@@ -1,9 +1,15 @@
-import { Body, Controller, Get, HttpException, HttpStatus, Post, UploadedFiles, UseGuards, UseInterceptors } from '@nestjs/common';
 import {
-  ApiBody,
-  ApiTags,
-  ApiProperty
-} from '@nestjs/swagger';
+  Body,
+  Controller,
+  Get,
+  HttpException,
+  HttpStatus,
+  Post,
+  UploadedFiles,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { ApiBody, ApiTags, ApiProperty } from '@nestjs/swagger';
 import { AppService } from './app.service';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { AuthService } from '@iverify/auth/src/lib/auth.service';
@@ -48,9 +54,9 @@ export class AppController {
     // const secretEnv = process.env.SECRET_ENV || '1v3r1fy';
     // if(secret !== secretEnv ) return new HttpException('Not authorized.', 403);
     try {
-      return await this.appService.createItemFromWp(url, content ,files , email)
-    }catch(e){
-      return new HttpException(e.message, 500)
+      return await this.appService.createItemFromWp(url, content, files, email);
+    } catch (e) {
+      return new HttpException(e.message, 500);
     }
   }
 
@@ -60,7 +66,7 @@ export class AppController {
     const token = await this.authService.createSubmitStoryToken();
     return { token };
   }
-   // test end point for UW
+  // test end point for UW
   // @Get('radio-messages')
   // @ApiTags('Radio Messages')
   // async testRadioMessages(){
