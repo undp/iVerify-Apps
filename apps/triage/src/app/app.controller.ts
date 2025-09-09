@@ -9,11 +9,11 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
-import { ApiBody, ApiTags, ApiProperty } from '@nestjs/swagger';
+import { ApiBody, ApiTags, ApiProperty, ApiSecurity, ApiHeader, ApiBearerAuth } from '@nestjs/swagger';
 import { AppService } from './app.service';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { AuthService } from '@iverify/auth/src/lib/auth.service';
-import { JwtAuthGuard } from '@iverify/auth/src/lib/guard/JwtAuthGuard.guard';
+import { JwtOrApiKeyAuthGuard } from './guards/jwt-or-apikey-auth.guard';
 
 class SubmitStoryDto {
   @ApiProperty()
@@ -45,11 +45,13 @@ export class AppController {
 
   @Post('submit-story')
   @ApiTags('Submit story')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtOrApiKeyAuthGuard)
   @ApiBody({ type: SubmitStoryDto })
+  @ApiBearerAuth('jwt')
+  @ApiSecurity('api-key')
   @UseInterceptors(FilesInterceptor('files'))
   async submitStory(@Body() body, @UploadedFiles() files: any){
-    const {url, content,email} = body;
+    const {url, content, email} = body;
     console.log('Submit story', body)
     // const secretEnv = process.env.SECRET_ENV || '1v3r1fy';
     // if(secret !== secretEnv ) return new HttpException('Not authorized.', 403);
