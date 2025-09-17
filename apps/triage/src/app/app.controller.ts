@@ -9,7 +9,7 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
-import { ApiBody, ApiTags, ApiProperty, ApiSecurity, ApiHeader, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiBody, ApiTags, ApiProperty, ApiSecurity, ApiExcludeEndpoint, ApiBearerAuth } from '@nestjs/swagger';
 import { AppService } from './app.service';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { AuthService } from '@iverify/auth/src/lib/auth.service';
@@ -63,6 +63,7 @@ export class AppController {
   }
 
   @Get('get-token')
+  @ApiExcludeEndpoint()
   @ApiTags('Get Submit Story Token')
   async generateToken() {
     const token = await this.authService.createSubmitStoryToken();
