@@ -272,8 +272,8 @@ export const TasksLabels = {
   },
   'pt-cv': {
     claim: 'Reclamação',
-    rating_justification: 'Justificativa da classificação',
-    evidences_and_references: 'Evidências e referências',
+    rating_justification: 'Verdict and verification process',
+    evidences_and_references: 'Evidence and References',
     card_title: 'Título do Conteúdo',
     toxic: 'Pontuação tóxica',
     threat_level: 'Nível de ameaça',
