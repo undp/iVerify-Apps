@@ -306,13 +306,13 @@ export const TasksLabels = {
     status_partly_false: 'Parcialmente falso',
     status_inconclusive: 'Inconclusivo',
     status_pre_checked: 'Pré-verificado',
-    category_checked: 'Categoria',
+    category_checked: 'Category',
     email_address: 'Endereço de e-mail',
     upload_file: 'Carregar ficheiros',
     audio_url: 'audio_url',
     message: 'mensagem',
     original_reported_date: 'Data original da denúncia',
-    meedan_category: 'Categoria',
+    meedan_category: 'Category',
   },
 };
 
