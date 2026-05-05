@@ -227,7 +227,7 @@ export const TasksLabels = {
     message: 'AUTOMÁTICO - Mensaje',
     original_reported_date: 'AUTOMÁTICO - Fecha de Transmisión del Contenido',
   },
-  pt: {
+  'pt': {
     claim: 'Reclamação',
     rating_justification: 'Justificativa da classificação',
     evidences_and_references: 'Evidências e referências',
