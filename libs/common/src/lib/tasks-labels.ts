@@ -364,7 +364,7 @@ export const TasksLabels = {
     meedan_category: 'Category',
     website_tipline_message: 'Website Tipline Message',
   },
-  'am-hy': {
+  'hy-am': {
     claim: 'Պնդում',
     rating_justification: 'Verdict and Verification Process',
     evidences_and_references: 'Evidence and References',
