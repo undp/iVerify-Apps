@@ -19,16 +19,6 @@
     }
   },
   "projects": {
-    "iverify": {
-      "tags": []
-    },
-    "iverify-e2e": {
-      "tags": [],
-      "implicitDependencies": ["iverify"]
-    },
-    "api": {
-      "tags": []
-    },
     "api-interfaces": {
       "tags": []
     },
@@ -44,12 +34,6 @@
     "triage": {
       "tags": []
     },
-    "crowdtangle-client": {
-      "tags": []
-    },
-    "ml-service-client": {
-      "tags": []
-    },
     "libs": {
       "tags": []
     },
@@ -60,9 +44,6 @@
       "tags": []
     },
     "email": {
-      "tags": []
-    },
-    "perspective-client": {
       "tags": []
     },
     "shared": {

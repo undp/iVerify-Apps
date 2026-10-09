@@ -121,8 +121,6 @@ The Dashboard front-end offers data visualizations of several indicators giving 
 * Both endpoints receive a minimum payload containing the dbid of the item that triggered the event. <!-- iVerifyApps will subsequently fetch the additional data it needs from Meedan Check. --> Instructions for how to set up a webhook (or *bot*) are on the [Check Wiki](https://github.com/meedan/check/wiki/Create-Bots-on-Check)
 * A WordPress website with [Secure Custom Fields](https://www.advancedcustomfields.com/) plugin enabled (see [undp-iVerify-web](https://github.com/undp/undp-iVerify-web) for detailed instructions on how to set up the WordPress site)
 
-* A Perspective API Key [Perspective](https://perspectiveapi.com/)
-
 <a name="envs"></a>
 #### **Environment variables**
 
@@ -138,9 +136,6 @@ The apps need a number of environment variables that can be stored in a single `
 - `WP_USERNAME`: login for iVerify WordPress REST API
 - `WP_PASSWORD`: login for iVerify WordPress REST API
 - `WP_PUBLISHED_FOLDER`: ID of the Meedan Check folder where published items are moved to
-<!--  -->
-- `ML_SERVICE_API_BASE`: base URL of the Detoxify server
-- `DETOXIFY_TRESHOLD`: toxicity cutoff
 <!--  -->
 - `DB_USER`: Database credentials
 - `DB_PORT`: Database credentials
