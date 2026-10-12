@@ -1,4 +1,4 @@
-import { TasksLabels } from "@iverify/common/src";
+import { TasksLabels } from "@iverify/common";
 import { Article } from "@iverify/iverify-common";
 import { Injectable } from "@nestjs/common";
 import { SharedHelper } from "../shared/helper";

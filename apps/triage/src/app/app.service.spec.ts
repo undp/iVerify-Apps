@@ -1,21 +1,23 @@
-import { Test } from '@nestjs/testing';
-
 import { AppService } from './app.service';
 
-describe('AppService', () => {
-  let service: AppService;
+describe('Triage AppService', () => {
+  const unitedwaveClient = { getPostsCount: jest.fn(), getPosts: jest.fn() };
+  const checkClient = { getLatestMeedanReport: jest.fn() };
+  const translate = { get: jest.fn() };
 
-  beforeAll(async () => {
-    const app = await Test.createTestingModule({
-      providers: [AppService],
-    }).compile();
+  const buildService = (enableRadioMessages: string) =>
+    new AppService(
+      unitedwaveClient as any,
+      checkClient as any,
+      { enableRadioMessages } as any,
+      translate as any
+    );
 
-    service = app.get<AppService>(AppService);
-  });
+  it('skips the radio import when the feature is switched off', async () => {
+    const result = await buildService('false').pullRadioMessages();
 
-  describe('getData', () => {
-    it('should return "Welcome to triage!"', () => {
-      // expect(service.getData()).toEqual({ message: 'Welcome to triage!' });
-    });
+    expect(result).toBeUndefined();
+    expect(checkClient.getLatestMeedanReport).not.toHaveBeenCalled();
+    expect(unitedwaveClient.getPostsCount).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { UnitedwaveClientService } from 'libs/unitedwave-client/src/lib/unitedwave-client.service';
+import { UnitedwaveClientService } from '@iverify/unitedwave-client';
 import { MeedanCheckClientService } from '@iverify/meedan-check-client';
 import { TriageConfig } from './config';
 import { TranslateService } from './TranslateService/TranslateService';

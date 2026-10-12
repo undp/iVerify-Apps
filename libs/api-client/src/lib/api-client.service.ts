@@ -1,4 +1,5 @@
-import { HttpException, HttpService, Injectable, Logger } from '@nestjs/common';
+import { HttpException, Injectable, Logger } from '@nestjs/common';
+import { HttpService } from '@nestjs/axios';
 import { ApiClientConfig } from './config';
 import { Article } from '@iverify/iverify-common';
 import { Observable } from 'rxjs';

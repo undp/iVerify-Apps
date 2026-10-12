@@ -1,71 +1,50 @@
 {
-  "implicitDependencies": {
-    "package.json": {
-      "dependencies": "*",
-      "devDependencies": "*"
-    },
-    ".eslintrc.json": "*"
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "analytics": false,
+  "namedInputs": {
+    "default": ["{projectRoot}/**/*", "sharedGlobals"],
+    "production": [
+      "default",
+      "!{projectRoot}/.eslintrc.json",
+      "!{projectRoot}/eslint.config.mjs",
+      "!{projectRoot}/**/?(*.)+(spec|test).[jt]s?(x)?(.snap)",
+      "!{projectRoot}/tsconfig.spec.json",
+      "!{projectRoot}/jest.config.[jt]s"
+    ],
+    "sharedGlobals": []
   },
-  "affected": {
-    "defaultBase": "master"
-  },
-  "npmScope": "iverify",
-  "tasksRunnerOptions": {
-    "default": {
-      "runner": "@nrwl/workspace/tasks-runners/default",
+  "plugins": [
+    {
+      "plugin": "@nx/webpack/plugin",
       "options": {
-        "cacheableOperations": ["build", "lint", "test", "e2e"]
+        "buildTargetName": "build",
+        "serveTargetName": "serve-webpack",
+        "previewTargetName": "preview",
+        "buildDepsTargetName": "build-deps",
+        "watchDepsTargetName": "watch-deps",
+        "serveStaticTargetName": "serve-static"
+      }
+    },
+    {
+      "plugin": "@nx/eslint/plugin",
+      "options": {
+        "targetName": "lint"
+      }
+    },
+    {
+      "plugin": "@nx/jest/plugin",
+      "options": {
+        "targetName": "test"
       }
     }
-  },
-  "projects": {
-    "api-interfaces": {
-      "tags": []
-    },
-    "publisher": {
-      "tags": []
-    },
-    "meedan-check-client": {
-      "tags": []
-    },
-    "wp-client": {
-      "tags": []
-    },
-    "triage": {
-      "tags": []
-    },
-    "libs": {
-      "tags": []
-    },
-    "iverify-common": {
-      "tags": []
-    },
-    "api-client": {
-      "tags": []
-    },
-    "email": {
-      "tags": []
-    },
-    "shared": {
-      "tags": []
-    },
-    "common": {
-      "tags": []
-    },
-    "unitedwave-client": {
-      "tags": []
-    },
-    "libs-s3": {
-      "tags": []
-    },
-    "s3": {
-      "tags": []
-    },
-    "libs-auth": {
-      "tags": []
-    },
-    "auth": {
-      "tags": []
+  ],
+  "targetDefaults": {
+    "test": {
+      "options": {
+        "env": {
+          "NODE_OPTIONS": "--experimental-vm-modules"
+        }
+      }
     }
   }
 }

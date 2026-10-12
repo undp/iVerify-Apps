@@ -1,4 +1,5 @@
-import { HttpException, HttpService, Injectable, Logger } from "@nestjs/common";
+import { HttpException, Injectable, Logger } from "@nestjs/common";
+import { HttpService } from "@nestjs/axios";
 import { UnitedwaveClientConfig } from "./config";
 import { catchError,concatMap, map, retry , reduce} from 'rxjs/operators';
 import { forkJoin } from "rxjs";
@@ -14,20 +15,20 @@ export class UnitedwaveClientService{
 
     formatDate(date: Date) {
       // Get date components
-      let year = date.getFullYear();
-      let month = String(date.getMonth() + 1).padStart(2, '0'); // Months are 0-based, so add 1
-      let day = String(date.getDate()).padStart(2, '0');
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0'); // Months are 0-based, so add 1
+      const day = String(date.getDate()).padStart(2, '0');
 
       // Get time components
-      let hours = String(date.getHours()).padStart(2, '0');
-      let minutes = String(date.getMinutes()).padStart(2, '0');
-      let seconds = String(date.getSeconds()).padStart(2, '0');
+      const hours = String(date.getHours()).padStart(2, '0');
+      const minutes = String(date.getMinutes()).padStart(2, '0');
+      const seconds = String(date.getSeconds()).padStart(2, '0');
 
       // Format the date and time in the desired format
       return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
     }
 
-    private replaceSpaces(str:String) {
+    private replaceSpaces(str:string) {
       return str.replace(/ /g, '%20');
     }
 

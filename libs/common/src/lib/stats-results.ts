@@ -1,4 +1,4 @@
-import { CountBy } from "@iverify/common/src";
+import { CountBy } from "./count-by.enum";
 
 export interface StatsResults{
     range?: {

@@ -3,10 +3,12 @@
   "compilerOptions": {
     "outDir": "../../dist/out-tsc",
     "module": "commonjs",
+    "moduleResolution": "bundler",
     "types": ["node"],
+    "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
-    "target": "es2015"
+    "target": "es2022"
   },
-  "exclude": ["**/*.spec.ts"],
-  "include": ["**/*.ts"]
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/**/*.spec.ts", "jest.config.js"]
 }

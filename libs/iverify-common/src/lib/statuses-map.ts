@@ -1,4 +1,4 @@
-import { TasksLabels } from "@iverify/common/src"
+import { TasksLabels } from "@iverify/common"
 
 const lan = process.env.language;
 

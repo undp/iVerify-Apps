@@ -2,7 +2,7 @@ import { MailerService } from '@nestjs-modules/mailer';
 import { Injectable } from '@nestjs/common';
 import { Article } from '@iverify/iverify-common';
 import { EmailTranslations } from './templates/email-translations';
-let converter = require('json-2-csv');
+const converter = require('json-2-csv');
 
 @Injectable()
 export class EmailService {
@@ -588,7 +588,7 @@ export class EmailService {
       console.log('Email sent successfully');
     } catch (error) {
       console.error('Error sending email:', error);
-      throw new Error('Email sending failed');
+      throw new Error('Email sending failed', { cause: error });
     }
   }
 
@@ -1185,7 +1185,7 @@ export class EmailService {
       console.log('Email sent successfully');
     } catch (error) {
       console.error('Error sending email:', error);
-      throw new Error('Email sending failed');
+      throw new Error('Email sending failed', { cause: error });
     }
   }
 }

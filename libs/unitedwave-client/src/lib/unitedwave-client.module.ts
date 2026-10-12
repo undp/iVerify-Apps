@@ -1,6 +1,7 @@
 import { UnitedwaveClientConfig } from './config';
 import { UnitedwaveClientService } from './unitedwave-client.service';
-import { HttpModule, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
+import { HttpModule } from '@nestjs/axios';
 
 @Module({
   imports: [HttpModule],

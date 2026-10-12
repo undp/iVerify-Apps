@@ -1,12 +1,13 @@
-import { HttpException, HttpService, Injectable, Logger } from '@nestjs/common';
+import { HttpException, Injectable, Logger } from '@nestjs/common';
+import { HttpService } from '@nestjs/axios';
 import { forkJoin, from, Observable, of } from 'rxjs';
 import { catchError, map, retry, switchMap, tap } from 'rxjs/operators';
 import { CheckClientConfig } from './config';
 import { CheckClientHelperService } from './helper.service';
 import { ToxicityScores } from './interfaces/toxicity-scores';
-import { S3Service } from 'libs/s3/src/lib/s3.service';
+import { S3Service } from '@iverify/s3';
 import { v4 as uuidv4 } from 'uuid';
-import { getLabel, MeedanLabels } from '@iverify/common/src';
+import { getLabel, MeedanLabels } from '@iverify/common';
 @Injectable()
 export class MeedanCheckClientService {
   private readonly logger = new Logger('MeedanCheckClient');

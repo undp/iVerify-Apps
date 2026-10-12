@@ -12,7 +12,7 @@ import {
 import { ApiBody, ApiTags, ApiProperty, ApiSecurity, ApiExcludeEndpoint, ApiBearerAuth } from '@nestjs/swagger';
 import { AppService } from './app.service';
 import { FilesInterceptor } from '@nestjs/platform-express';
-import { AuthService } from '@iverify/auth/src/lib/auth.service';
+import { AuthService } from '@iverify/auth';
 import { JwtOrApiKeyAuthGuard } from './guards/jwt-or-apikey-auth.guard';
 
 class SubmitStoryDto {

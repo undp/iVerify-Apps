@@ -3,5 +3,5 @@ export interface CreateCategoryDto{
     name: string
     slug?: string
     parent?: number
-    meta?: Object
+    meta?: object
 }

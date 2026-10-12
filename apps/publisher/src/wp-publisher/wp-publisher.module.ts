@@ -1,9 +1,10 @@
 import { WpClientModule } from '@iverify/wp-client';
-import { HttpModule, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
+import { HttpModule } from '@nestjs/axios';
 import { SharedModule } from '../shared/shared.module';
 import { WpPublisherHelper } from './wp-publisher-helper.service';
 import { WpPublisherService } from './wp-publisher.service';
-import { EmailModule } from '@iverify/email/src';
+import { EmailModule } from '@iverify/email';
 
 @Module({
   imports: [HttpModule, SharedModule, WpClientModule, EmailModule],

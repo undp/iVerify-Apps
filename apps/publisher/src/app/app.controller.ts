@@ -1,6 +1,7 @@
 import { MeedanCheckClientService } from '@iverify/meedan-check-client';
-import { Body, Controller, Get, HttpException, HttpService, Logger, Post } from '@nestjs/common';
-import { WpClientService } from 'libs/wp-client/src/lib/wp-client.service';
+import { Body, Controller, Get, HttpException, Logger, Post } from '@nestjs/common';
+import { HttpService } from '@nestjs/axios';
+import { WpClientService } from '@iverify/wp-client';
 import { catchError, tap } from 'rxjs/operators';
 import {
   ApiBody,

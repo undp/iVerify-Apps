@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 // import { throwIfEmpty } from 'rxjs/operators';
 import { ToxicityScores } from './interfaces/toxicity-scores';
-import { getLabel, MeedanLabels} from '@iverify/common/src';
+import { getLabel, MeedanLabels} from '@iverify/common';
 
 @Injectable()
 export class CheckClientHelperService {

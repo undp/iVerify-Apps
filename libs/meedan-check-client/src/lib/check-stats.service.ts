@@ -1,5 +1,6 @@
-import { TasksLabels } from "@iverify/common/src";
-import { HttpException, HttpService, Injectable, Logger } from "@nestjs/common";
+import { TasksLabels } from "@iverify/common";
+import { HttpException, Injectable, Logger } from "@nestjs/common";
+import { HttpService } from "@nestjs/axios";
 import { combineLatest, from, Observable } from "rxjs";
 import { catchError, concatMap, filter, map, reduce, retry} from "rxjs/operators";
 import { CheckClientConfig } from "./config";

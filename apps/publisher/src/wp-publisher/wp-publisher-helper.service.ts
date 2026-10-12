@@ -1,8 +1,8 @@
-import { getLabel, MeedanLabels,} from "@iverify/common/src";
+import { getLabel, MeedanLabels,} from "@iverify/common";
 import { Injectable } from "@nestjs/common";
-import { CommentStatus, CreatePostDto, PostFields, PostFormat, PostStatus } from "libs/wp-client/src/lib/interfaces/create-post.dto";
+import { CommentStatus, CreatePostDto, PostFields, PostFormat, PostStatus } from "@iverify/wp-client";
 import { SharedHelper } from "../shared/helper";
-var showdown  = require('showdown')
+const showdown  = require('showdown')
 
 @Injectable()
 export class WpPublisherHelper{
@@ -81,7 +81,7 @@ export class WpPublisherHelper{
         return this.formatMarkupText(evidence)
       }
 
-      let blocksArr = evidence.split('DESCRIPTION');
+      const blocksArr = evidence.split('DESCRIPTION');
       blocksArr.shift();
       const lis = blocksArr.reduce((acc, val) => {
         if(val.length){

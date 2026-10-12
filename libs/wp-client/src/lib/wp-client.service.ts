@@ -1,4 +1,5 @@
-import { HttpException, HttpService, Injectable } from "@nestjs/common";
+import { HttpException, Injectable } from "@nestjs/common";
+import { HttpService } from "@nestjs/axios";
 import { Observable, of } from "rxjs";
 import { catchError, map } from "rxjs/operators";
 import { WpConfig } from "./config";

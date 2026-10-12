@@ -40,3 +40,7 @@ testem.log
 .DS_Store
 Thumbs.db
 # *.env
+# Nx
+/.nx/cache
+/.nx/workspace-data
+/.nx/polygraph

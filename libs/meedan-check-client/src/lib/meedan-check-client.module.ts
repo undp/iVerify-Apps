@@ -1,9 +1,10 @@
-import { HttpModule, HttpService, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
+import { HttpModule, HttpService } from '@nestjs/axios';
 import { MeedanCheckClientService } from './meedan-check-client.service';
 import { CheckClientConfig } from './config';
 import { CheckClientHelperService } from './helper.service';
 import { CheckStatsService } from './check-stats.service';
-import { S3Module } from '@iverify/s3/src/lib/s3.module';
+import { S3Module } from '@iverify/s3';
 
 @Module({
   controllers: [],

@@ -1,4 +1,4 @@
-import { ApiClientService } from "@iverify/api-client/src";
+import { ApiClientService } from "@iverify/api-client";
 import { HttpException, Injectable, Logger } from "@nestjs/common";
 import { Cron, CronExpression, Timeout } from '@nestjs/schedule';
 import { AppService } from "./app.service";

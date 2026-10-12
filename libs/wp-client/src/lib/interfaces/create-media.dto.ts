@@ -17,7 +17,7 @@ export interface CreateMediaDto{
     author?: number
     comment_status?: CommentStatus
     ping_status?: PingStatus
-    meta?: Object
+    meta?: object
     template?: string
     alt_text?: string
     caption?: string

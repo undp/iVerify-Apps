@@ -1,9 +1,10 @@
-import { ApiClientService } from "@iverify/api-client/src";
+import { ApiClientService } from "@iverify/api-client";
 import { Article } from "@iverify/iverify-common";
-import { HttpException, HttpService, Injectable, Scope } from "@nestjs/common";
-import { CreateCategoryDto } from "libs/wp-client/src/lib/interfaces/create-category.dto";
-import { CommentStatus, CreatePostDto, PostFormat, PostStatus } from "libs/wp-client/src/lib/interfaces/create-post.dto";
-import { CreateTagDto } from "libs/wp-client/src/lib/interfaces/create-tag.dto";
+import { HttpException, Injectable, Scope } from "@nestjs/common";
+import { HttpService } from "@nestjs/axios";
+import { CreateCategoryDto } from "@iverify/wp-client";
+import { CommentStatus, CreatePostDto, PostFormat, PostStatus } from "@iverify/wp-client";
+import { CreateTagDto } from "@iverify/wp-client";
 import { report } from "node:process";
 import { combineLatest, from, iif, Observable, of, zip } from "rxjs";
 import { catchError, concatMap, filter, map, reduce, scan, shareReplay, switchMap, take, tap } from "rxjs/operators";

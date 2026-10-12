@@ -1,13 +1,14 @@
-import { HttpException, HttpService, Injectable, Scope } from '@nestjs/common';
-import { CreateCategoryDto } from 'libs/wp-client/src/lib/interfaces/create-category.dto';
+import { HttpException, Injectable, Scope } from '@nestjs/common';
+import { HttpService } from '@nestjs/axios';
+import { CreateCategoryDto } from '@iverify/wp-client';
 import {
   CommentStatus,
   CreatePostDto,
   PostFormat,
   PostStatus,
-} from 'libs/wp-client/src/lib/interfaces/create-post.dto';
-import { CreateTagDto } from 'libs/wp-client/src/lib/interfaces/create-tag.dto';
-import { WpClientService } from 'libs/wp-client/src/lib/wp-client.service';
+} from '@iverify/wp-client';
+import { CreateTagDto } from '@iverify/wp-client';
+import { WpClientService } from '@iverify/wp-client';
 import { combineLatest, forkJoin, from, iif, Observable, of, zip } from 'rxjs';
 import {
   catchError,
@@ -24,7 +25,7 @@ import {
 } from 'rxjs/operators';
 import { SharedService } from '../shared/shared.service';
 import { WpPublisherHelper } from './wp-publisher-helper.service';
-import { EmailService } from '@iverify/email/src';
+import { EmailService } from '@iverify/email';
 import { DateTime } from 'luxon';
 
 @Injectable()
