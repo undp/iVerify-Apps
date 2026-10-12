@@ -1,0 +1,45 @@
+# ------------------------------------------------------
+# THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+# ------------------------------------------------------
+
+type AuthPayload {
+  accessToken: String!
+  refreshToken: String!
+  user: AuthUser!
+}
+
+type AuthUser {
+  email: String!
+  id: String!
+  name: String!
+  permissions: [String!]!
+  roleId: String!
+  roleName: String!
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+type Health {
+  checkedAt: DateTime!
+  database: String!
+  status: String!
+}
+
+input LoginInput {
+  email: String!
+  password: String!
+}
+
+type Mutation {
+  login(input: LoginInput!): AuthPayload!
+  logout(refreshToken: String!): Boolean!
+  refreshTokens(refreshToken: String!): AuthPayload!
+}
+
+type Query {
+  health: Health!
+  me: AuthUser!
+}
