@@ -2,8 +2,6 @@ import { Injectable } from "@nestjs/common";
 
 @Injectable()
 export class SharedHelper{
-    constructor(){}
-
     extractTask(report: any, label: string){
         const edges = report.tasks.edges;
         if(!edges.length) return '';
