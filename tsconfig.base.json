@@ -20,7 +20,6 @@
     "strictNullChecks": false,
     "strictPropertyInitialization": false,
     "paths": {
-      "@iverify/api-client": ["./libs/api-client/src/index.ts"],
       "@iverify/auth": ["./libs/auth/src/index.ts"],
       "@iverify/common": ["./libs/common/src/index.ts"],
       "@iverify/email": ["./libs/email/src/index.ts"],

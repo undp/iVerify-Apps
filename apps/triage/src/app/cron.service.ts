@@ -1,4 +1,3 @@
-import { ApiClientService } from "@iverify/api-client";
 import { HttpException, Injectable, Logger } from "@nestjs/common";
 import { Cron, CronExpression, Timeout } from '@nestjs/schedule';
 import { AppService } from "./app.service";
@@ -7,7 +6,7 @@ import { AppService } from "./app.service";
 export class CronService{
     private readonly logger = new Logger('CronService');
 
-    constructor(private appService: AppService, private apiClient: ApiClientService){}
+    constructor(private appService: AppService){}
 
     // @Timeout(5000)
     // async handleTimeout(){

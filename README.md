@@ -116,7 +116,6 @@ The Dashboard front-end offers data visualizations of several indicators giving 
 * Meedan check folders and annotation structure as per the Iverify Standard.
 * On Meedan Check, there must be webhooks configured to hit these endpoints:
 	*  Event `report_published` sends data to the endpoint:  `PUBLISHER_URL/publish/publish-webhook`
-	*  Event `update_annotation_verification_status` sends data to the endpoint:  `API_URL/stats/item-status-changed`
 
 * Both endpoints receive a minimum payload containing the dbid of the item that triggered the event. <!-- iVerifyApps will subsequently fetch the additional data it needs from Meedan Check. --> Instructions for how to set up a webhook (or *bot*) are on the [Check Wiki](https://github.com/meedan/check/wiki/Create-Bots-on-Check)
 * A WordPress website with [Secure Custom Fields](https://www.advancedcustomfields.com/) plugin enabled (see [undp-iVerify-web](https://github.com/undp/undp-iVerify-web) for detailed instructions on how to set up the WordPress site)
@@ -154,7 +153,6 @@ The apps need a number of environment variables that can be stored in a single `
 - `PARTLY_FALSE_VALUE`: 'value' property of validation statuses on Meedan Check
 - `INCONCLUSIVE_VALUE`: 'value' property of validation statuses on Meedan Check
 - `PRE_CHECKED_VALUE`: 'value' property of validation statuses on Meedan Check
-<!-- - `API_URL`: base url of the Dashboard API -->
 - `JWT_SECRET`: secrets for Dashboard authentication through iVerify WordPress
 - `WT_SECRET_TOKEN`: secrets for Dashboard authentication through iVerify WordPress
 - `CLIENT_ID`: secrets for Dashboard authentication through iVerify WordPress
