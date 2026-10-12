@@ -2,7 +2,7 @@ import { getLabel, MeedanLabels,} from "@iverify/common";
 import { Injectable } from "@nestjs/common";
 import { CommentStatus, CreatePostDto, PostFields, PostFormat, PostStatus } from "@iverify/wp-client";
 import { SharedHelper } from "../shared/helper";
-const showdown  = require('showdown')
+import { renderMarkdown } from "./markdown";
 
 @Injectable()
 export class WpPublisherHelper{
@@ -108,9 +108,7 @@ export class WpPublisherHelper{
       // }
 
       try {
-        const converter = new showdown.Converter({simplifiedAutoLink: true, simpleLineBreaks: true, openLinksInNewWindow: true, emoji: true});
-        converter.setFlavor('github');
-        return converter.makeHtml(evidence);
+        return renderMarkdown(evidence);
       } catch (err) {
         return evidence;
       }
