@@ -1,4 +1,5 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
+import { Caller } from '../common/caller';
 import { User } from '../database/entities/user.entity';
 import { UsersService } from './users.service';
 
@@ -20,22 +21,42 @@ const buildUser = (overrides: Partial<User> = {}): User =>
     ...overrides,
   }) as User;
 
+const by: Caller = {
+  user: {
+    id: 'admin-1',
+    email: 'admin@example.org',
+    name: 'Admin',
+    roleId: 'admin-role',
+    roleName: 'Admin',
+    permissions: ['user.manage'],
+    mustChangePassword: false,
+  },
+  ip: '203.0.113.7',
+};
+
 describe('UsersService', () => {
   let repository: {
     find: jest.Mock;
     findOne: jest.Mock;
     exists: jest.Mock;
-    save: jest.Mock;
-    create: jest.Mock;
     update: jest.Mock;
     createQueryBuilder: jest.Mock;
+    manager: { transaction: jest.Mock };
   };
+  let manager: { create: jest.Mock; save: jest.Mock; update: jest.Mock };
   let otherManagers: jest.Mock;
   let roles: { getById: jest.Mock };
   let passwords: { hash: jest.Mock };
   let refreshTokens: { revokeAllForUser: jest.Mock };
   let loginAttempts: { clearForUser: jest.Mock };
+  let audit: { record: jest.Mock };
   let service: UsersService;
+
+  /** The audit event written by the one call, and the manager it was written with */
+  const recorded = () => ({
+    event: audit.record.mock.calls[0][0],
+    manager: audit.record.mock.calls[0][1],
+  });
 
   beforeEach(() => {
     otherManagers = jest.fn().mockResolvedValue(1);
@@ -45,14 +66,22 @@ describe('UsersService', () => {
       andWhere: jest.fn().mockReturnThis(),
       getCount: otherManagers,
     };
+    manager = {
+      create: jest.fn((_entity: unknown, data: unknown) => data),
+      save: jest.fn().mockResolvedValue({ id: 'user-1' }),
+      update: jest.fn(),
+    };
     repository = {
       find: jest.fn(),
       findOne: jest.fn().mockResolvedValue(buildUser()),
       exists: jest.fn().mockResolvedValue(false),
-      save: jest.fn().mockResolvedValue({ id: 'user-1' }),
-      create: jest.fn((data: unknown) => data),
       update: jest.fn(),
       createQueryBuilder: jest.fn().mockReturnValue(queryBuilder),
+      manager: {
+        transaction: jest.fn((work: (m: typeof manager) => unknown) =>
+          work(manager),
+        ),
+      },
     };
     roles = {
       getById: jest.fn().mockResolvedValue(role(['story.view'], 'role-2')),
@@ -60,12 +89,14 @@ describe('UsersService', () => {
     passwords = { hash: jest.fn().mockResolvedValue('hashed') };
     refreshTokens = { revokeAllForUser: jest.fn() };
     loginAttempts = { clearForUser: jest.fn() };
+    audit = { record: jest.fn() };
     service = new UsersService(
       repository as never,
       roles as never,
       passwords as never,
       refreshTokens as never,
       loginAttempts as never,
+      audit as never,
     );
   });
 
@@ -77,35 +108,37 @@ describe('UsersService', () => {
     };
 
     it('returns a generated password once and stores only its hash', async () => {
-      const { temporaryPassword } =
-        await service.createWithTemporaryPassword(input);
+      const { temporaryPassword } = await service.createWithTemporaryPassword(
+        input,
+        by,
+      );
 
       expect(temporaryPassword).toHaveLength(16);
       expect(passwords.hash).toHaveBeenCalledWith(temporaryPassword);
-      const stored = repository.create.mock.calls[0][0];
+      const stored = manager.create.mock.calls[0][1];
       expect(stored.passwordHash).toBe('hashed');
       expect(JSON.stringify(stored)).not.toContain(temporaryPassword);
     });
 
     it('marks the password as temporary so it has to be replaced at the first sign-in', async () => {
-      await service.createWithTemporaryPassword(input);
+      await service.createWithTemporaryPassword(input, by);
 
-      expect(repository.create.mock.calls[0][0]).toMatchObject({
+      expect(manager.create.mock.calls[0][1]).toMatchObject({
         mustChangePassword: true,
       });
     });
 
     it('keeps the email in lower case without spaces', async () => {
-      await service.createWithTemporaryPassword(input);
+      await service.createWithTemporaryPassword(input, by);
 
-      expect(repository.create.mock.calls[0][0].email).toBe(
+      expect(manager.create.mock.calls[0][1].email).toBe(
         'new.user@example.org',
       );
     });
 
     it('gives each user a different password', async () => {
-      const first = await service.createWithTemporaryPassword(input);
-      const second = await service.createWithTemporaryPassword(input);
+      const first = await service.createWithTemporaryPassword(input, by);
+      const second = await service.createWithTemporaryPassword(input, by);
 
       expect(first.temporaryPassword).not.toBe(second.temporaryPassword);
     });
@@ -114,28 +147,67 @@ describe('UsersService', () => {
       repository.exists.mockResolvedValue(true);
 
       await expect(
-        service.createWithTemporaryPassword(input),
+        service.createWithTemporaryPassword(input, by),
       ).rejects.toBeInstanceOf(ConflictException);
-      expect(repository.save).not.toHaveBeenCalled();
+      expect(manager.save).not.toHaveBeenCalled();
+      expect(audit.record).not.toHaveBeenCalled();
     });
 
     it('refuses a role that does not exist, before creating anything', async () => {
       roles.getById.mockRejectedValue(new NotFoundException());
 
       await expect(
-        service.createWithTemporaryPassword(input),
+        service.createWithTemporaryPassword(input, by),
       ).rejects.toBeInstanceOf(NotFoundException);
-      expect(repository.save).not.toHaveBeenCalled();
+      expect(manager.save).not.toHaveBeenCalled();
       expect(passwords.hash).not.toHaveBeenCalled();
+    });
+
+    describe('audit log', () => {
+      it('records who created the user, in the same transaction as the user', async () => {
+        const { temporaryPassword } = await service.createWithTemporaryPassword(
+          input,
+          by,
+        );
+
+        const { event, manager: usedManager } = recorded();
+        expect(event).toMatchObject({
+          by,
+          action: 'user.created',
+          entityType: 'user',
+          entityId: 'user-1',
+          changes: {
+            email: 'new.user@example.org',
+            name: 'New User',
+            role: 'role-2',
+          },
+        });
+        expect(usedManager).toBe(manager);
+        expect(JSON.stringify(event)).not.toContain(temporaryPassword);
+        expect(JSON.stringify(event)).not.toContain('hashed');
+      });
+
+      it('records a user made by the system, such as the first Admin, without an actor', async () => {
+        await service.create(
+          { email: 'first@example.org', name: 'First', roleId: 'role-2' },
+          null,
+        );
+
+        expect(recorded().event).toMatchObject({
+          by: null,
+          action: 'user.created',
+        });
+      });
     });
   });
 
   describe('resetPassword', () => {
     it('sets a new temporary password, flags it and ends all sessions', async () => {
-      const { temporaryPassword } = await service.resetPassword('user-1');
+      const { temporaryPassword } = await service.resetPassword('user-1', by);
 
       expect(passwords.hash).toHaveBeenCalledWith(temporaryPassword);
-      expect(repository.update).toHaveBeenCalledWith(
+      expect(manager.update).toHaveBeenCalledWith(
+        User,
         { id: 'user-1' },
         { passwordHash: 'hashed', mustChangePassword: true },
       );
@@ -147,7 +219,7 @@ describe('UsersService', () => {
         buildUser({ id: 'user-9', email: 'blocked@example.org' }),
       );
 
-      await service.resetPassword('user-9');
+      await service.resetPassword('user-9', by);
 
       expect(loginAttempts.clearForUser).toHaveBeenCalledWith(
         'blocked@example.org',
@@ -158,18 +230,34 @@ describe('UsersService', () => {
     it('fails for a user who does not exist', async () => {
       repository.findOne.mockResolvedValue(null);
 
-      await expect(service.resetPassword('missing')).rejects.toBeInstanceOf(
+      await expect(service.resetPassword('missing', by)).rejects.toBeInstanceOf(
         NotFoundException,
       );
       expect(passwords.hash).not.toHaveBeenCalled();
+    });
+
+    it('records the reset in the audit log with the same transaction, and never the password', async () => {
+      const { temporaryPassword } = await service.resetPassword('user-1', by);
+
+      const { event, manager: usedManager } = recorded();
+      expect(event).toMatchObject({
+        by,
+        action: 'user.password_reset',
+        entityType: 'user',
+        entityId: 'user-1',
+      });
+      expect(usedManager).toBe(manager);
+      expect(JSON.stringify(event)).not.toContain(temporaryPassword);
+      expect(JSON.stringify(event)).not.toContain('hashed');
     });
   });
 
   describe('setActive', () => {
     it('deactivating ends the sessions of the user', async () => {
-      await service.setActive('user-1', false);
+      await service.setActive('user-1', false, by);
 
-      expect(repository.update).toHaveBeenCalledWith(
+      expect(manager.update).toHaveBeenCalledWith(
+        User,
         { id: 'user-1' },
         { isActive: false },
       );
@@ -179,32 +267,57 @@ describe('UsersService', () => {
     it('reactivating does not touch sessions', async () => {
       repository.findOne.mockResolvedValue(buildUser({ isActive: false }));
 
-      await service.setActive('user-1', true);
+      await service.setActive('user-1', true, by);
 
       expect(refreshTokens.revokeAllForUser).not.toHaveBeenCalled();
     });
 
+    it('records deactivation and reactivation under their own actions', async () => {
+      await service.setActive('user-1', false, by);
+      expect(recorded().event).toMatchObject({
+        by,
+        action: 'user.deactivated',
+        entityType: 'user',
+        entityId: 'user-1',
+      });
+      expect(recorded().manager).toBe(manager);
+
+      audit.record.mockClear();
+      repository.findOne.mockResolvedValue(buildUser({ isActive: false }));
+      await service.setActive('user-1', true, by);
+      expect(recorded().event.action).toBe('user.reactivated');
+    });
+
+    it('does nothing, and records nothing, when the user is already in that state', async () => {
+      await service.setActive('user-1', true, by);
+
+      expect(manager.update).not.toHaveBeenCalled();
+      expect(audit.record).not.toHaveBeenCalled();
+      expect(refreshTokens.revokeAllForUser).not.toHaveBeenCalled();
+    });
+
     describe('lock-out guard', () => {
-      const manager = () => buildUser({ role: role(['user.manage']) as never });
+      const manages = () => buildUser({ role: role(['user.manage']) as never });
 
       it('refuses to deactivate the last active user who can manage users', async () => {
-        repository.findOne.mockResolvedValue(manager());
+        repository.findOne.mockResolvedValue(manages());
         otherManagers.mockResolvedValue(0);
 
-        await expect(service.setActive('user-1', false)).rejects.toBeInstanceOf(
-          ConflictException,
-        );
-        expect(repository.update).not.toHaveBeenCalled();
+        await expect(
+          service.setActive('user-1', false, by),
+        ).rejects.toBeInstanceOf(ConflictException);
+        expect(manager.update).not.toHaveBeenCalled();
+        expect(audit.record).not.toHaveBeenCalled();
         expect(refreshTokens.revokeAllForUser).not.toHaveBeenCalled();
       });
 
       it('allows it when another active user can manage users', async () => {
-        repository.findOne.mockResolvedValue(manager());
+        repository.findOne.mockResolvedValue(manages());
         otherManagers.mockResolvedValue(1);
 
-        await service.setActive('user-1', false);
+        await service.setActive('user-1', false, by);
 
-        expect(repository.update).toHaveBeenCalled();
+        expect(manager.update).toHaveBeenCalled();
       });
 
       it('also protects the last user who can manage roles', async () => {
@@ -213,10 +326,10 @@ describe('UsersService', () => {
         );
         otherManagers.mockResolvedValue(0);
 
-        await expect(service.setActive('user-1', false)).rejects.toThrow(
+        await expect(service.setActive('user-1', false, by)).rejects.toThrow(
           'who can manage roles',
         );
-        expect(repository.update).not.toHaveBeenCalled();
+        expect(manager.update).not.toHaveBeenCalled();
       });
 
       it('checks each protected permission the user holds, and names the one that would be lost', async () => {
@@ -226,14 +339,14 @@ describe('UsersService', () => {
         // someone else can manage users, nobody else can manage roles
         otherManagers.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
 
-        await expect(service.setActive('user-1', false)).rejects.toThrow(
+        await expect(service.setActive('user-1', false, by)).rejects.toThrow(
           'who can manage roles',
         );
         expect(otherManagers).toHaveBeenCalledTimes(2);
       });
 
       it('does not check for a user who cannot manage users', async () => {
-        await service.setActive('user-1', false);
+        await service.setActive('user-1', false, by);
 
         expect(repository.createQueryBuilder).not.toHaveBeenCalled();
       });
@@ -242,9 +355,10 @@ describe('UsersService', () => {
 
   describe('update', () => {
     it('changes the name without touching the role checks', async () => {
-      await service.update('user-1', { name: 'New Name' });
+      await service.update('user-1', { name: 'New Name' }, by);
 
-      expect(repository.update).toHaveBeenCalledWith(
+      expect(manager.update).toHaveBeenCalledWith(
+        User,
         { id: 'user-1' },
         { name: 'New Name' },
       );
@@ -255,9 +369,58 @@ describe('UsersService', () => {
       roles.getById.mockRejectedValue(new NotFoundException());
 
       await expect(
-        service.update('user-1', { roleId: 'nope' }),
+        service.update('user-1', { roleId: 'nope' }, by),
       ).rejects.toBeInstanceOf(NotFoundException);
-      expect(repository.update).not.toHaveBeenCalled();
+      expect(manager.update).not.toHaveBeenCalled();
+    });
+
+    describe('audit log', () => {
+      it('records the old and new name, in the same transaction', async () => {
+        await service.update('user-1', { name: 'New Name' }, by);
+
+        const { event, manager: usedManager } = recorded();
+        expect(event).toMatchObject({
+          by,
+          action: 'user.updated',
+          entityType: 'user',
+          entityId: 'user-1',
+          changes: { name: ['Someone', 'New Name'] },
+        });
+        expect(usedManager).toBe(manager);
+      });
+
+      it('records the role change by role name', async () => {
+        await service.update('user-1', { roleId: 'role-2' }, by);
+
+        expect(recorded().event.changes).toEqual({
+          role: ['role-1', 'role-2'],
+        });
+      });
+
+      it('records only what really changed', async () => {
+        await service.update(
+          'user-1',
+          { name: 'Someone', roleId: 'role-2' },
+          by,
+        );
+
+        expect(recorded().event.changes).toEqual({
+          role: ['role-1', 'role-2'],
+        });
+        expect(manager.update.mock.calls[0][2]).toEqual({ roleId: 'role-2' });
+      });
+
+      it('saves and records nothing when nothing changes', async () => {
+        const user = await service.update(
+          'user-1',
+          { name: 'Someone', roleId: 'role-1' },
+          by,
+        );
+
+        expect(user.id).toBe('user-1');
+        expect(manager.update).not.toHaveBeenCalled();
+        expect(audit.record).not.toHaveBeenCalled();
+      });
     });
 
     describe('lock-out guard', () => {
@@ -272,17 +435,19 @@ describe('UsersService', () => {
         otherManagers.mockResolvedValue(0);
 
         await expect(
-          service.update('user-1', { roleId: 'role-2' }),
+          service.update('user-1', { roleId: 'role-2' }, by),
         ).rejects.toBeInstanceOf(ConflictException);
-        expect(repository.update).not.toHaveBeenCalled();
+        expect(manager.update).not.toHaveBeenCalled();
+        expect(audit.record).not.toHaveBeenCalled();
       });
 
       it('allows it when another active user can manage users', async () => {
         otherManagers.mockResolvedValue(2);
 
-        await service.update('user-1', { roleId: 'role-2' });
+        await service.update('user-1', { roleId: 'role-2' }, by);
 
-        expect(repository.update).toHaveBeenCalledWith(
+        expect(manager.update).toHaveBeenCalledWith(
+          User,
           { id: 'user-1' },
           { roleId: 'role-2' },
         );
@@ -296,7 +461,7 @@ describe('UsersService', () => {
         otherManagers.mockResolvedValue(0);
 
         await expect(
-          service.update('user-1', { roleId: 'role-2' }),
+          service.update('user-1', { roleId: 'role-2' }, by),
         ).rejects.toThrow('who can manage roles');
       });
 
@@ -304,9 +469,9 @@ describe('UsersService', () => {
         otherManagers.mockResolvedValue(0);
         roles.getById.mockResolvedValue(role(['user.manage'], 'role-2'));
 
-        await service.update('user-1', { roleId: 'role-2' });
+        await service.update('user-1', { roleId: 'role-2' }, by);
 
-        expect(repository.update).toHaveBeenCalled();
+        expect(manager.update).toHaveBeenCalled();
       });
     });
   });

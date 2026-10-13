@@ -29,14 +29,17 @@ export class AuthResolver {
 
   @Public()
   @Mutation(() => AuthPayloadType)
-  refreshTokens(@Args('refreshToken') refreshToken: string) {
-    return this.auth.refresh(refreshToken);
+  refreshTokens(
+    @Args('refreshToken') refreshToken: string,
+    @ClientIp() ip: string,
+  ) {
+    return this.auth.refresh(refreshToken, ip);
   }
 
   @Public()
   @Mutation(() => Boolean)
-  logout(@Args('refreshToken') refreshToken: string) {
-    return this.auth.logout(refreshToken);
+  logout(@Args('refreshToken') refreshToken: string, @ClientIp() ip: string) {
+    return this.auth.logout(refreshToken, ip);
   }
 
   /** Replaces the signed-in user's password; the way out of a temporary password. */
@@ -45,11 +48,13 @@ export class AuthResolver {
   changePassword(
     @CurrentUser() user: AuthUser,
     @Args('input') input: ChangePasswordInput,
+    @ClientIp() ip: string,
   ) {
     return this.auth.changePassword(
       user.id,
       input.currentPassword,
       input.newPassword,
+      ip,
     );
   }
 

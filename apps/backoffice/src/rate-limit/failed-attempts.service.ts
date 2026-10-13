@@ -48,6 +48,13 @@ const LOCK = `
   SELECT GREATEST(0, CEIL(EXTRACT(EPOCH FROM ("lockedUntil" - now()))))::int AS "retryAfter" FROM locked
 `;
 
+export interface Consumption {
+  /** Seconds the caller has to wait; 0 when the attempt may go ahead */
+  wait: number;
+  /** True when this very attempt is the one that put the block in place */
+  blockStarted: boolean;
+}
+
 /**
  * Counters shared by every instance of the app, kept in PostgreSQL. An attempt is counted before the
  * password is checked and the counter is cleared when the attempt succeeds, so a burst of parallel
@@ -76,19 +83,23 @@ export class FailedAttemptsService
   }
 
   /**
-   * Counts an attempt for the key. Returns how many seconds the caller has to wait, or 0 when the
-   * attempt may go ahead. More attempts than the limit allows inside the window block the key.
+   * Counts an attempt for the key. More attempts than the limit allows inside the window block the key.
    */
-  async consume(key: string, limit: FailureLimit): Promise<number> {
+  async consume(key: string, limit: FailureLimit): Promise<Consumption> {
     const [row] = await this.attempts.query(COUNT_ATTEMPT, [
       key,
       limit.windowSeconds,
     ]);
-    if (row.retryAfter > 0) return row.retryAfter;
-    if (row.failures <= limit.maxFailures) return 0;
+    if (row.retryAfter > 0)
+      return { wait: row.retryAfter, blockStarted: false };
+    if (row.failures <= limit.maxFailures)
+      return { wait: 0, blockStarted: false };
 
     const [locked] = await this.attempts.query(LOCK, [key, limit.lockSeconds]);
-    return locked?.retryAfter ?? limit.lockSeconds;
+    return {
+      wait: locked?.retryAfter ?? limit.lockSeconds,
+      blockStarted: true,
+    };
   }
 
   /** Forgets the counters for these keys, for example after a successful login. */

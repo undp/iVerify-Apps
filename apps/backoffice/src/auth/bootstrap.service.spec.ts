@@ -43,6 +43,7 @@ describe('BootstrapService', () => {
         // the password came from the deployment settings, so it must be replaced at first sign-in
         mustChangePassword: true,
       }),
+      null, // made by the system, so the audit log shows no actor
     );
   });
 

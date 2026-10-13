@@ -18,6 +18,8 @@ export const PERMISSIONS = [
   'role.manage',
   'config.manage',
   'apikey.manage',
+  'audit.view',
+  'security.view',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -42,6 +44,9 @@ export const PERMISSION_DESCRIPTIONS: Record<Permission, string> = {
   'role.manage': 'Add, edit and remove roles and their permissions',
   'config.manage': 'Change the system configuration',
   'apikey.manage': 'Approve and manage API keys',
+  'audit.view': 'Read the audit log of changes to users, roles and stories',
+  'security.view':
+    'Read the security log of logins, blocks and password changes',
 };
 
 /**

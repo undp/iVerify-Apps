@@ -25,6 +25,7 @@ describe('AuthService', () => {
     findById: jest.Mock;
     markLoggedIn: jest.Mock;
     setPassword: jest.Mock;
+    findByEmail: jest.Mock;
   };
   let passwords: { verify: jest.Mock; hash: jest.Mock };
   let tokens: jest.Mocked<
@@ -47,6 +48,12 @@ describe('AuthService', () => {
     consumePasswordChange: jest.Mock;
     clearPasswordChange: jest.Mock;
   };
+  let securityLog: { record: jest.Mock };
+  let changePassword: (
+    userId: string,
+    current: string,
+    next: string,
+  ) => ReturnType<AuthService['changePassword']>;
   let service: AuthService;
 
   beforeEach(() => {
@@ -55,6 +62,7 @@ describe('AuthService', () => {
       findById: jest.fn().mockResolvedValue(user),
       markLoggedIn: jest.fn(),
       setPassword: jest.fn(),
+      findByEmail: jest.fn().mockResolvedValue(null),
     };
     passwords = {
       verify: jest.fn().mockResolvedValue(true),
@@ -84,6 +92,7 @@ describe('AuthService', () => {
       consumePasswordChange: jest.fn(),
       clearPasswordChange: jest.fn(),
     };
+    securityLog = { record: jest.fn() };
     service = new AuthService(
       credentials,
       users as never,
@@ -91,7 +100,10 @@ describe('AuthService', () => {
       tokens as never,
       refreshTokens as never,
       loginAttempts as never,
+      securityLog as never,
     );
+    changePassword = (userId, current, next) =>
+      service.changePassword(userId, current, next, '203.0.113.7');
   });
 
   describe('login', () => {
@@ -192,7 +204,7 @@ describe('AuthService', () => {
 
   describe('refresh', () => {
     it('swaps a valid refresh token for a new pair and revokes the old one', async () => {
-      const result = await service.refresh('old-refresh-token');
+      const result = await service.refresh('old-refresh-token', '203.0.113.7');
 
       expect(result.refreshToken).toBe('refresh-token');
       expect(refreshTokens.revoke).toHaveBeenCalledWith('old-id', 'user-1');
@@ -202,9 +214,9 @@ describe('AuthService', () => {
     it('treats a token that was already used as theft and revokes every session of that user', async () => {
       refreshTokens.revoke.mockResolvedValue(false);
 
-      await expect(service.refresh('old-refresh-token')).rejects.toBeInstanceOf(
-        UnauthorizedException,
-      );
+      await expect(
+        service.refresh('old-refresh-token', '203.0.113.7'),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
 
       expect(refreshTokens.revokeAllForUser).toHaveBeenCalledWith('user-1');
       expect(refreshTokens.store).not.toHaveBeenCalled();
@@ -213,20 +225,16 @@ describe('AuthService', () => {
     it('refuses to refresh for a user who has been deactivated', async () => {
       users.findById.mockResolvedValue(buildUser({ isActive: false }));
 
-      await expect(service.refresh('old-refresh-token')).rejects.toBeInstanceOf(
-        UnauthorizedException,
-      );
+      await expect(
+        service.refresh('old-refresh-token', '203.0.113.7'),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
       expect(refreshTokens.store).not.toHaveBeenCalled();
     });
   });
 
   describe('changePassword rate limiting', () => {
     it('counts the attempt for the user before the current password is checked', async () => {
-      await service.changePassword(
-        'user-1',
-        'old-password',
-        'a-brand-new-password',
-      );
+      await changePassword('user-1', 'old-password', 'a-brand-new-password');
 
       expect(loginAttempts.consumePasswordChange).toHaveBeenCalledWith(
         'user-1',
@@ -242,28 +250,20 @@ describe('AuthService', () => {
       );
 
       await expect(
-        service.changePassword(
-          'user-1',
-          'old-password',
-          'a-brand-new-password',
-        ),
+        changePassword('user-1', 'old-password', 'a-brand-new-password'),
       ).rejects.toBeInstanceOf(TooManyRequestsError);
       expect(passwords.verify).not.toHaveBeenCalled();
       expect(users.setPassword).not.toHaveBeenCalled();
     });
 
     it('clears the counter once the password has been changed, and not when the current password was wrong', async () => {
-      await service.changePassword(
-        'user-1',
-        'old-password',
-        'a-brand-new-password',
-      );
+      await changePassword('user-1', 'old-password', 'a-brand-new-password');
       expect(loginAttempts.clearPasswordChange).toHaveBeenCalledWith('user-1');
 
       loginAttempts.clearPasswordChange.mockClear();
       passwords.verify.mockResolvedValue(false);
       await expect(
-        service.changePassword('user-1', 'wrong', 'a-brand-new-password'),
+        changePassword('user-1', 'wrong', 'a-brand-new-password'),
       ).rejects.toBeInstanceOf(UnauthorizedException);
       expect(loginAttempts.clearPasswordChange).not.toHaveBeenCalled();
     });
@@ -275,7 +275,7 @@ describe('AuthService', () => {
         .mockResolvedValueOnce(buildUser({ mustChangePassword: true }))
         .mockResolvedValueOnce(buildUser({ mustChangePassword: false }));
 
-      const result = await service.changePassword(
+      const result = await changePassword(
         'user-1',
         'temporary-password',
         'a-brand-new-password',
@@ -294,11 +294,7 @@ describe('AuthService', () => {
     });
 
     it('ends every other session of the user', async () => {
-      await service.changePassword(
-        'user-1',
-        'old-password',
-        'a-brand-new-password',
-      );
+      await changePassword('user-1', 'old-password', 'a-brand-new-password');
 
       expect(refreshTokens.revokeAllForUser).toHaveBeenCalledWith('user-1');
       // the sessions are ended before the new refresh token is stored
@@ -311,7 +307,7 @@ describe('AuthService', () => {
       passwords.verify.mockResolvedValue(false);
 
       await expect(
-        service.changePassword('user-1', 'wrong', 'a-brand-new-password'),
+        changePassword('user-1', 'wrong', 'a-brand-new-password'),
       ).rejects.toBeInstanceOf(UnauthorizedException);
       expect(users.setPassword).not.toHaveBeenCalled();
       expect(refreshTokens.revokeAllForUser).not.toHaveBeenCalled();
@@ -319,9 +315,180 @@ describe('AuthService', () => {
 
     it('refuses to keep the same password', async () => {
       await expect(
-        service.changePassword('user-1', 'same-password-1', 'same-password-1'),
+        changePassword('user-1', 'same-password-1', 'same-password-1'),
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(users.setPassword).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('security log', () => {
+    const ip = '203.0.113.7';
+    const blocked = (started: boolean, scope = 'ip-email') =>
+      new TooManyRequestsError(900, { started, scope });
+
+    it('records a successful login', async () => {
+      credentials.verify.mockResolvedValue(user);
+
+      await service.login('admin@example.org', 'password', ip);
+
+      expect(securityLog.record).toHaveBeenCalledWith({
+        type: 'login.succeeded',
+        userId: 'user-1',
+        ip,
+        details: null,
+      });
+    });
+
+    it('notes when the login was made with a temporary password', async () => {
+      credentials.verify.mockResolvedValue(
+        buildUser({ mustChangePassword: true }),
+      );
+
+      await service.login('admin@example.org', 'password', ip);
+
+      expect(securityLog.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'login.succeeded',
+          details: { mustChangePassword: true },
+        }),
+      );
+    });
+
+    it('records a failed login for an account that exists, with the account', async () => {
+      credentials.verify.mockResolvedValue(null);
+      users.findByEmail.mockResolvedValue(user);
+
+      await expect(
+        service.login('admin@example.org', 'wrong', ip),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+
+      expect(securityLog.record).toHaveBeenCalledWith({
+        type: 'login.failed',
+        userId: 'user-1',
+        ip,
+        details: { accountKnown: true },
+      });
+    });
+
+    it('records a failed login for an unknown email without storing what was typed', async () => {
+      credentials.verify.mockResolvedValue(null);
+
+      await expect(
+        service.login('typed-by-mistake@example.org', 'wrong', ip),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+
+      const event = securityLog.record.mock.calls[0][0];
+      expect(event).toEqual({
+        type: 'login.failed',
+        userId: null,
+        ip,
+        details: { accountKnown: false },
+      });
+      expect(JSON.stringify(event)).not.toContain('typed-by-mistake');
+    });
+
+    it('records a login block once, when it starts', async () => {
+      loginAttempts.consumeLogin.mockRejectedValue(blocked(true));
+      users.findByEmail.mockResolvedValue(user);
+
+      await expect(
+        service.login('admin@example.org', 'password', ip),
+      ).rejects.toBeInstanceOf(TooManyRequestsError);
+
+      expect(securityLog.record).toHaveBeenCalledTimes(1);
+      expect(securityLog.record).toHaveBeenCalledWith({
+        type: 'login.blocked',
+        userId: 'user-1',
+        ip,
+        details: {
+          scope: 'ip-email',
+          retryAfterSeconds: 900,
+          accountKnown: true,
+        },
+      });
+    });
+
+    it('does not record the attempts that are refused while a block is already in place', async () => {
+      loginAttempts.consumeLogin.mockRejectedValue(blocked(false));
+
+      await expect(
+        service.login('admin@example.org', 'password', ip),
+      ).rejects.toBeInstanceOf(TooManyRequestsError);
+
+      expect(securityLog.record).not.toHaveBeenCalled();
+      expect(users.findByEmail).not.toHaveBeenCalled();
+    });
+
+    it('records the reuse of a refresh token', async () => {
+      refreshTokens.revoke.mockResolvedValue(false);
+
+      await expect(
+        service.refresh('old-refresh-token', ip),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+
+      expect(securityLog.record).toHaveBeenCalledWith({
+        type: 'token.reuse_detected',
+        userId: 'user-1',
+        ip,
+      });
+    });
+
+    it('records a logout, but not a logout of a token that was already finished', async () => {
+      await service.logout('old-refresh-token', ip);
+      expect(securityLog.record).toHaveBeenCalledWith({
+        type: 'logout',
+        userId: 'user-1',
+        ip,
+      });
+
+      securityLog.record.mockClear();
+      refreshTokens.revoke.mockResolvedValue(false);
+      await service.logout('old-refresh-token', ip);
+      expect(securityLog.record).not.toHaveBeenCalled();
+    });
+
+    it('records a password change', async () => {
+      await changePassword('user-1', 'old-password', 'a-brand-new-password');
+
+      expect(securityLog.record).toHaveBeenCalledWith({
+        type: 'password.changed',
+        userId: 'user-1',
+        ip,
+      });
+    });
+
+    it('records a wrong current password', async () => {
+      passwords.verify.mockResolvedValue(false);
+
+      await expect(
+        changePassword('user-1', 'wrong', 'a-brand-new-password'),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+
+      expect(securityLog.record).toHaveBeenCalledWith({
+        type: 'password.change_failed',
+        userId: 'user-1',
+        ip,
+      });
+      expect(securityLog.record).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'password.changed' }),
+      );
+    });
+
+    it('records when password changes get blocked', async () => {
+      loginAttempts.consumePasswordChange.mockRejectedValue(
+        blocked(true, 'password-change'),
+      );
+
+      await expect(
+        changePassword('user-1', 'old-password', 'a-brand-new-password'),
+      ).rejects.toBeInstanceOf(TooManyRequestsError);
+
+      expect(securityLog.record).toHaveBeenCalledWith({
+        type: 'password.change_blocked',
+        userId: 'user-1',
+        ip,
+        details: { retryAfterSeconds: 900 },
+      });
     });
   });
 
@@ -358,7 +525,7 @@ describe('AuthService', () => {
   });
 
   it('logout revokes only the given refresh token', async () => {
-    expect(await service.logout('old-refresh-token')).toBe(true);
+    expect(await service.logout('old-refresh-token', '203.0.113.7')).toBe(true);
     expect(refreshTokens.revoke).toHaveBeenCalledWith('old-id', 'user-1');
     expect(refreshTokens.revokeAllForUser).not.toHaveBeenCalled();
   });

@@ -5,9 +5,11 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { AuditService } from '../audit/audit.service';
 import { PasswordService } from '../auth/password.service';
 import { RefreshTokensService } from '../auth/refresh-tokens.service';
 import { generateTemporaryPassword } from '../auth/temporary-password';
+import { Caller } from '../common/caller';
 import {
   lockoutMessage,
   Permission,
@@ -39,6 +41,10 @@ export interface UserWithTemporaryPassword {
 export const normaliseEmail = (email: string): string =>
   email.trim().toLowerCase();
 
+/**
+ * Every change made on behalf of a person is recorded in the audit log in the same transaction, so a
+ * change cannot be saved without its record. `by` is the person making it, or null for the system.
+ */
 @Injectable()
 export class UsersService {
   constructor(
@@ -47,6 +53,7 @@ export class UsersService {
     private readonly passwords: PasswordService,
     private readonly refreshTokens: RefreshTokensService,
     private readonly loginAttempts: LoginAttemptsService,
+    private readonly audit: AuditService,
   ) {}
 
   findAll(): Promise<User[]> {
@@ -71,39 +78,56 @@ export class UsersService {
     return user;
   }
 
-  async create(data: CreateUserData): Promise<User> {
+  async create(data: CreateUserData, by: Caller | null): Promise<User> {
     const email = normaliseEmail(data.email);
     if (await this.users.exists({ where: { email } })) {
       throw new ConflictException('A user with this email already exists');
     }
-    const user = await this.users.save(
-      this.users.create({
-        ...data,
-        email,
-        passwordHash: data.passwordHash ?? null,
-        mustChangePassword: data.mustChangePassword ?? false,
-      }),
-    );
-    return this.getById(user.id);
+    const role = await this.roles.getById(data.roleId);
+
+    const created = await this.users.manager.transaction(async (manager) => {
+      const user = await manager.save(
+        manager.create(User, {
+          ...data,
+          email,
+          passwordHash: data.passwordHash ?? null,
+          mustChangePassword: data.mustChangePassword ?? false,
+        }),
+      );
+      await this.audit.record(
+        {
+          by,
+          action: 'user.created',
+          entityType: 'user',
+          entityId: user.id,
+          changes: { email, name: data.name, role: role.name },
+        },
+        manager,
+      );
+      return user;
+    });
+    return this.getById(created.id);
   }
 
   /**
    * Creates a user with a random password. The password is returned once, for the admin to pass on,
    * and the user has to replace it at their first sign-in.
    */
-  async createWithTemporaryPassword(data: {
-    email: string;
-    name: string;
-    roleId: string;
-  }): Promise<UserWithTemporaryPassword> {
+  async createWithTemporaryPassword(
+    data: { email: string; name: string; roleId: string },
+    by: Caller,
+  ): Promise<UserWithTemporaryPassword> {
     await this.roles.getById(data.roleId);
 
     const temporaryPassword = generateTemporaryPassword();
-    const user = await this.create({
-      ...data,
-      passwordHash: await this.passwords.hash(temporaryPassword),
-      mustChangePassword: true,
-    });
+    const user = await this.create(
+      {
+        ...data,
+        passwordHash: await this.passwords.hash(temporaryPassword),
+        mustChangePassword: true,
+      },
+      by,
+    );
     return { user, temporaryPassword };
   }
 
@@ -111,18 +135,37 @@ export class UsersService {
    * Gives the user a new random password and ends their sessions. Same hand-over rules as a new user.
    * Any rate limit block on the user is lifted, since they are about to sign in with a new password.
    */
-  async resetPassword(id: string): Promise<UserWithTemporaryPassword> {
+  async resetPassword(
+    id: string,
+    by: Caller,
+  ): Promise<UserWithTemporaryPassword> {
     const user = await this.getById(id);
 
     const temporaryPassword = generateTemporaryPassword();
-    await this.setPassword(id, await this.passwords.hash(temporaryPassword), {
-      mustChangePassword: true,
+    const passwordHash = await this.passwords.hash(temporaryPassword);
+    await this.users.manager.transaction(async (manager) => {
+      await manager.update(
+        User,
+        { id },
+        { passwordHash, mustChangePassword: true },
+      );
+      await this.audit.record(
+        {
+          by,
+          action: 'user.password_reset',
+          entityType: 'user',
+          entityId: id,
+          changes: { email: user.email },
+        },
+        manager,
+      );
     });
     await this.refreshTokens.revokeAllForUser(id);
     await this.loginAttempts.clearForUser(user.email, id);
     return { user: await this.getById(id), temporaryPassword };
   }
 
+  /** Used when people change their own password; that is a security event, not an audit one. */
   async setPassword(
     id: string,
     passwordHash: string,
@@ -134,35 +177,61 @@ export class UsersService {
     );
   }
 
-  async update(id: string, changes: UserChanges): Promise<User> {
+  async update(id: string, changes: UserChanges, by: Caller): Promise<User> {
     const user = await this.getById(id);
+    const data: UserChanges = {};
+    const changed: Record<string, [string, string]> = {};
 
+    if (changes.name !== undefined && changes.name !== user.name) {
+      data.name = changes.name;
+      changed.name = [user.name, changes.name];
+    }
     if (changes.roleId && changes.roleId !== user.roleId) {
       const newRole = await this.roles.getById(changes.roleId);
       if (user.isActive) {
         await this.assertProtectedPermissionsRemain(user, newRole.permissions);
       }
+      data.roleId = changes.roleId;
+      changed.role = [user.role.name, newRole.name];
     }
+    if (!Object.keys(data).length) return user;
 
-    await this.users.update(
-      { id },
-      {
-        ...(changes.name !== undefined && { name: changes.name }),
-        ...(changes.roleId !== undefined && { roleId: changes.roleId }),
-      },
-    );
+    await this.users.manager.transaction(async (manager) => {
+      await manager.update(User, { id }, data);
+      await this.audit.record(
+        {
+          by,
+          action: 'user.updated',
+          entityType: 'user',
+          entityId: id,
+          changes: changed,
+        },
+        manager,
+      );
+    });
     return this.getById(id);
   }
 
   /** Deactivating also ends the user's sessions at once. */
-  async setActive(id: string, isActive: boolean): Promise<User> {
+  async setActive(id: string, isActive: boolean, by: Caller): Promise<User> {
     const user = await this.getById(id);
+    if (user.isActive === isActive) return user;
 
-    if (!isActive && user.isActive) {
-      await this.assertProtectedPermissionsRemain(user, []);
-    }
+    if (!isActive) await this.assertProtectedPermissionsRemain(user, []);
 
-    await this.users.update({ id }, { isActive });
+    await this.users.manager.transaction(async (manager) => {
+      await manager.update(User, { id }, { isActive });
+      await this.audit.record(
+        {
+          by,
+          action: isActive ? 'user.reactivated' : 'user.deactivated',
+          entityType: 'user',
+          entityId: id,
+          changes: { email: user.email },
+        },
+        manager,
+      );
+    });
     if (!isActive) await this.refreshTokens.revokeAllForUser(id);
     return this.getById(id);
   }

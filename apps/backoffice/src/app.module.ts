@@ -4,6 +4,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { GraphQLModule } from '@nestjs/graphql';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { auditProviders } from './audit/audit.providers';
 import { authProviders } from './auth/auth.providers';
 import { buildGraphqlOptions } from './common/graphql.options';
 import configuration, { AppConfig, validateEnv } from './config/configuration';
@@ -48,6 +49,7 @@ import { usersProviders } from './users/users.providers';
   providers: [
     ...healthProviders,
     // Before the auth providers: guards run in this order, and the request limit comes first
+    ...auditProviders,
     ...rateLimitProviders,
     ...authProviders,
     ...usersProviders,

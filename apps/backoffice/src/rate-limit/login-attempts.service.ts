@@ -25,17 +25,27 @@ export class LoginAttemptsService {
     });
     const hashedEmail = emailKey(email);
 
-    const pairWait = await this.attempts.consume(
+    const pair = await this.attempts.consume(
       `login:pair:${hashedEmail}:${hashKeyPart(ip)}`,
       loginPair,
     );
-    if (pairWait) throw new TooManyRequestsError(pairWait);
+    if (pair.wait) {
+      throw new TooManyRequestsError(pair.wait, {
+        started: pair.blockStarted,
+        scope: 'ip-email',
+      });
+    }
 
-    const emailWait = await this.attempts.consume(
+    const overall = await this.attempts.consume(
       `login:email:${hashedEmail}`,
       loginEmail,
     );
-    if (emailWait) throw new TooManyRequestsError(emailWait);
+    if (overall.wait) {
+      throw new TooManyRequestsError(overall.wait, {
+        started: overall.blockStarted,
+        scope: 'email',
+      });
+    }
   }
 
   /** A successful login clears the counters for that email. */
@@ -50,11 +60,16 @@ export class LoginAttemptsService {
   /** Counts an attempt to change the password of this user, and throws when they are blocked. */
   async consumePasswordChange(userId: string): Promise<void> {
     const { passwordChange } = this.config.get('rateLimit', { infer: true });
-    const wait = await this.attempts.consume(
+    const result = await this.attempts.consume(
       `password-change:${userId}`,
       passwordChange,
     );
-    if (wait) throw new TooManyRequestsError(wait);
+    if (result.wait) {
+      throw new TooManyRequestsError(result.wait, {
+        started: result.blockStarted,
+        scope: 'password-change',
+      });
+    }
   }
 
   async clearPasswordChange(userId: string): Promise<void> {

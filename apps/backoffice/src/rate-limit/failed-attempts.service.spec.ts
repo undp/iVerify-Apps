@@ -11,14 +11,20 @@ describe('FailedAttemptsService', () => {
     it('lets an attempt through while the count is within the limit', async () => {
       query.mockResolvedValue([{ failures: 3, retryAfter: 0 }]);
 
-      expect(await service.consume('some-key', limit)).toBe(0);
+      expect(await service.consume('some-key', limit)).toEqual({
+        wait: 0,
+        blockStarted: false,
+      });
       expect(query).toHaveBeenCalledTimes(1);
     });
 
     it('lets the last allowed attempt through', async () => {
       query.mockResolvedValue([{ failures: 5, retryAfter: 0 }]);
 
-      expect(await service.consume('some-key', limit)).toBe(0);
+      expect(await service.consume('some-key', limit)).toEqual({
+        wait: 0,
+        blockStarted: false,
+      });
     });
 
     it('counts the attempt for the key using the window from the limit', async () => {
@@ -34,14 +40,20 @@ describe('FailedAttemptsService', () => {
         .mockResolvedValueOnce([{ failures: 6, retryAfter: 0 }])
         .mockResolvedValueOnce([{ retryAfter: 600 }]);
 
-      expect(await service.consume('some-key', limit)).toBe(600);
+      expect(await service.consume('some-key', limit)).toEqual({
+        wait: 600,
+        blockStarted: true,
+      });
       expect(query.mock.calls[1][1]).toEqual(['some-key', 600]);
     });
 
     it('reports the time left on a block that is already in place, without extending it', async () => {
       query.mockResolvedValue([{ failures: 9, retryAfter: 420 }]);
 
-      expect(await service.consume('some-key', limit)).toBe(420);
+      expect(await service.consume('some-key', limit)).toEqual({
+        wait: 420,
+        blockStarted: false,
+      });
       expect(query).toHaveBeenCalledTimes(1);
     });
 
@@ -50,7 +62,10 @@ describe('FailedAttemptsService', () => {
         .mockResolvedValueOnce([{ failures: 6, retryAfter: 0 }])
         .mockResolvedValueOnce([]);
 
-      expect(await service.consume('some-key', limit)).toBe(600);
+      expect(await service.consume('some-key', limit)).toEqual({
+        wait: 600,
+        blockStarted: true,
+      });
     });
   });
 

@@ -1,6 +1,6 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import { DEFAULT_ROLES } from './default-roles';
 import { Permission } from '../common/permissions';
 import { Role } from '../database/entities/role.entity';
@@ -17,8 +17,16 @@ export class RolesService {
     return this.roles.find({ order: { name: 'ASC' } });
   }
 
-  async getById(id: string): Promise<Role> {
-    const role = await this.roles.findOne({ where: { id } });
+  /** Runs the work in one transaction. Pass the manager to the methods below to include them. */
+  runInTransaction<T>(
+    work: (manager: EntityManager) => Promise<T>,
+  ): Promise<T> {
+    return this.roles.manager.transaction(work);
+  }
+
+  async getById(id: string, manager?: EntityManager): Promise<Role> {
+    const repository = manager ? manager.getRepository(Role) : this.roles;
+    const role = await repository.findOne({ where: { id } });
     if (!role) throw new NotFoundException('Role not found');
     return role;
   }
@@ -31,12 +39,12 @@ export class RolesService {
       .getOne();
   }
 
-  create(data: {
-    name: string;
-    description: string | null;
-    permissions: string[];
-  }): Promise<Role> {
-    return this.roles.save(this.roles.create(data));
+  create(
+    data: { name: string; description: string | null; permissions: string[] },
+    manager?: EntityManager,
+  ): Promise<Role> {
+    const repository = manager ? manager.getRepository(Role) : this.roles;
+    return repository.save(repository.create(data));
   }
 
   async update(
@@ -46,8 +54,10 @@ export class RolesService {
       description?: string | null;
       permissions?: string[];
     },
+    manager?: EntityManager,
   ): Promise<Role> {
-    await this.roles.update(
+    const repository = manager ? manager.getRepository(Role) : this.roles;
+    await repository.update(
       { id },
       {
         ...(changes.name !== undefined && { name: changes.name }),
@@ -59,11 +69,12 @@ export class RolesService {
         }),
       },
     );
-    return this.getById(id);
+    return this.getById(id, manager);
   }
 
-  async remove(id: string): Promise<void> {
-    await this.roles.delete({ id });
+  async remove(id: string, manager?: EntityManager): Promise<void> {
+    const repository = manager ? manager.getRepository(Role) : this.roles;
+    await repository.delete({ id });
   }
 
   /** The oldest role that grants the permission, whatever admins have renamed it to. */

@@ -12,6 +12,7 @@ describe('LoginAttemptsService', () => {
   const consume = jest.fn();
   const reset = jest.fn();
   const resetPrefix = jest.fn();
+  const allowed = { wait: 0, blockStarted: false };
   const service = new LoginAttemptsService(
     { consume, reset, resetPrefix } as never,
     new ConfigService({ rateLimit }) as never,
@@ -19,7 +20,7 @@ describe('LoginAttemptsService', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
-    consume.mockResolvedValue(0);
+    consume.mockResolvedValue(allowed);
   });
 
   describe('consumeLogin', () => {
@@ -61,7 +62,7 @@ describe('LoginAttemptsService', () => {
     });
 
     it('blocks when this address has made too many attempts, and does not touch the count for the email', async () => {
-      consume.mockResolvedValueOnce(840);
+      consume.mockResolvedValueOnce({ wait: 840, blockStarted: true });
 
       const error = await service
         .consumeLogin('person@example.org', '203.0.113.7')
@@ -72,8 +73,38 @@ describe('LoginAttemptsService', () => {
       expect(consume).toHaveBeenCalledTimes(1);
     });
 
+    it('tells the caller which limit was hit and whether this attempt started the block', async () => {
+      consume.mockResolvedValueOnce({ wait: 840, blockStarted: true });
+      const pair = (await service
+        .consumeLogin('person@example.org', '203.0.113.7')
+        .catch((e: unknown) => e)) as TooManyRequestsError;
+      expect(pair.block).toEqual({ started: true, scope: 'ip-email' });
+
+      consume
+        .mockResolvedValueOnce(allowed)
+        .mockResolvedValueOnce({ wait: 300, blockStarted: false });
+      const overall = (await service
+        .consumeLogin('person@example.org', '203.0.113.7')
+        .catch((e: unknown) => e)) as TooManyRequestsError;
+      expect(overall.block).toEqual({ started: false, scope: 'email' });
+    });
+
+    it('keeps the block details out of what the client receives', async () => {
+      consume.mockResolvedValueOnce({ wait: 840, blockStarted: true });
+      const error = (await service
+        .consumeLogin('person@example.org', '203.0.113.7')
+        .catch((e: unknown) => e)) as TooManyRequestsError;
+
+      expect(error.extensions).toEqual({
+        code: 'TOO_MANY_REQUESTS',
+        retryAfterSeconds: 840,
+      });
+    });
+
     it('blocks when the email has had too many attempts from anywhere', async () => {
-      consume.mockResolvedValueOnce(0).mockResolvedValueOnce(300);
+      consume
+        .mockResolvedValueOnce(allowed)
+        .mockResolvedValueOnce({ wait: 300, blockStarted: false });
 
       await expect(
         service.consumeLogin('person@example.org', '203.0.113.7'),
@@ -107,7 +138,7 @@ describe('LoginAttemptsService', () => {
     });
 
     it('blocks the user when they have tried too often', async () => {
-      consume.mockResolvedValue(120);
+      consume.mockResolvedValue({ wait: 120, blockStarted: true });
 
       await expect(
         service.consumePasswordChange('user-1'),

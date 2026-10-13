@@ -14,7 +14,9 @@ import {
   CREDENTIALS_VERIFIER,
   CredentialsVerifier,
 } from './credentials-verifier';
+import { SecurityLogService } from '../audit/security-log.service';
 import { LoginAttemptsService } from '../rate-limit/login-attempts.service';
+import { TooManyRequestsError } from '../rate-limit/too-many-requests.error';
 import { PasswordService } from './password.service';
 import { RefreshTokensService } from './refresh-tokens.service';
 import { TokenService } from './token.service';
@@ -37,6 +39,7 @@ export class AuthService {
     private readonly tokens: TokenService,
     private readonly refreshTokens: RefreshTokensService,
     private readonly loginAttempts: LoginAttemptsService,
+    private readonly securityLog: SecurityLogService,
   ) {}
 
   /**
@@ -48,18 +51,60 @@ export class AuthService {
     password: string,
     ip: string,
   ): Promise<AuthResult> {
-    await this.loginAttempts.consumeLogin(email, ip);
+    try {
+      await this.loginAttempts.consumeLogin(email, ip);
+    } catch (error) {
+      await this.noteLoginBlock(error, email, ip);
+      throw error;
+    }
 
     const user = await this.credentials.verify(email, password);
-    if (!user) throw new UnauthorizedException('Invalid email or password');
+    if (!user) {
+      // The text typed as the email is not stored: people sometimes type a password there
+      const account = await this.users.findByEmail(email);
+      await this.securityLog.record({
+        type: 'login.failed',
+        userId: account?.id ?? null,
+        ip,
+        details: { accountKnown: !!account },
+      });
+      throw new UnauthorizedException('Invalid email or password');
+    }
 
     await this.loginAttempts.clearLogin(email, ip);
     await this.users.markLoggedIn(user.id);
+    await this.securityLog.record({
+      type: 'login.succeeded',
+      userId: user.id,
+      ip,
+      details: user.mustChangePassword ? { mustChangePassword: true } : null,
+    });
     return this.issueTokens(user);
   }
 
+  /** Notes in the security log that a block has just begun; the refused attempts after it are not logged. */
+  private async noteLoginBlock(
+    error: unknown,
+    email: string,
+    ip: string,
+  ): Promise<void> {
+    if (!(error instanceof TooManyRequestsError) || !error.block.started)
+      return;
+    const account = await this.users.findByEmail(email);
+    await this.securityLog.record({
+      type: 'login.blocked',
+      userId: account?.id ?? null,
+      ip,
+      details: {
+        scope: error.block.scope,
+        retryAfterSeconds: error.retryAfterSeconds,
+        accountKnown: !!account,
+      },
+    });
+  }
+
   /** Swaps a refresh token for a new pair. Each refresh token works once. */
-  async refresh(refreshToken: string): Promise<AuthResult> {
+  async refresh(refreshToken: string, ip: string): Promise<AuthResult> {
     const payload = await this.tokens.verifyRefreshToken(refreshToken);
 
     if (!(await this.refreshTokens.revoke(payload.jti, payload.sub))) {
@@ -68,6 +113,11 @@ export class AuthService {
       this.logger.warn(
         `Refresh token reuse detected for user ${payload.sub}; all sessions revoked`,
       );
+      await this.securityLog.record({
+        type: 'token.reuse_detected',
+        userId: payload.sub,
+        ip,
+      });
       throw new UnauthorizedException('Invalid or expired token');
     }
 
@@ -77,9 +127,15 @@ export class AuthService {
     return this.issueTokens(user);
   }
 
-  async logout(refreshToken: string): Promise<boolean> {
+  async logout(refreshToken: string, ip: string): Promise<boolean> {
     const payload = await this.tokens.verifyRefreshToken(refreshToken);
-    await this.refreshTokens.revoke(payload.jti, payload.sub);
+    if (await this.refreshTokens.revoke(payload.jti, payload.sub)) {
+      await this.securityLog.record({
+        type: 'logout',
+        userId: payload.sub,
+        ip,
+      });
+    }
     return true;
   }
 
@@ -91,14 +147,32 @@ export class AuthService {
     userId: string,
     currentPassword: string,
     newPassword: string,
+    ip: string,
   ): Promise<AuthResult> {
-    await this.loginAttempts.consumePasswordChange(userId);
+    try {
+      await this.loginAttempts.consumePasswordChange(userId);
+    } catch (error) {
+      if (error instanceof TooManyRequestsError && error.block.started) {
+        await this.securityLog.record({
+          type: 'password.change_blocked',
+          userId,
+          ip,
+          details: { retryAfterSeconds: error.retryAfterSeconds },
+        });
+      }
+      throw error;
+    }
 
     const user = await this.users.findById(userId);
     if (
       !user ||
       !(await this.passwords.verify(currentPassword, user.passwordHash))
     ) {
+      await this.securityLog.record({
+        type: 'password.change_failed',
+        userId,
+        ip,
+      });
       throw new UnauthorizedException('The current password is not correct');
     }
     if (newPassword === currentPassword) {
@@ -114,6 +188,7 @@ export class AuthService {
       { mustChangePassword: false },
     );
     await this.refreshTokens.revokeAllForUser(userId);
+    await this.securityLog.record({ type: 'password.changed', userId, ip });
     return this.issueTokens(await this.users.findById(userId));
   }
 

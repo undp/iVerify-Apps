@@ -16,6 +16,8 @@ export interface AppConfig {
   isProduction: boolean;
   port: number;
   corsOrigins: string[];
+  /** Security log entries older than this are deleted; the audit log is kept */
+  securityLogRetentionDays: number;
   database: {
     host: string;
     port: number;
@@ -109,6 +111,16 @@ export function validateEnv(
       problems.push(`${key} must be a number`);
     }
   }
+  const retention = env['SECURITY_LOG_RETENTION_DAYS'];
+  if (
+    retention !== undefined &&
+    retention !== '' &&
+    (!Number.isInteger(Number(retention)) || Number(retention) < 1)
+  ) {
+    problems.push(
+      'SECURITY_LOG_RETENTION_DAYS must be a whole number of at least 1',
+    );
+  }
   for (const key of Object.keys(RATE_LIMIT_DEFAULTS)) {
     const value = env[key];
     if (value === undefined || value === '') continue;
@@ -141,6 +153,8 @@ export default (): AppConfig => {
       .split(',')
       .map((origin) => origin.trim())
       .filter(Boolean),
+    securityLogRetentionDays:
+      Number(process.env.SECURITY_LOG_RETENTION_DAYS) || 180,
     database: {
       host: process.env.DATABASE_HOST,
       port: Number(process.env.DATABASE_PORT) || 5432,

@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Permission } from './permissions';
 import { AuthUser } from './auth-user';
+import { Caller } from './caller';
 import { getRequest } from './request';
 
 export const IS_PUBLIC_KEY = 'auth:isPublic';
@@ -44,6 +45,14 @@ export const SkipRateLimit = () => SetMetadata(SKIP_RATE_LIMIT_KEY, true);
 export const ClientIp = createParamDecorator(
   (_data: unknown, context: ExecutionContext): string =>
     getRequest(context).ip ?? 'unknown',
+);
+
+/** Who is making the request (the signed-in user) and their IP address, for the audit log. */
+export const CurrentCaller = createParamDecorator(
+  (_data: unknown, context: ExecutionContext): Caller => {
+    const request = getRequest(context);
+    return { user: request.user, ip: request.ip ?? 'unknown' };
+  },
 );
 
 /** The signed-in user, as resolved by the auth guard. */

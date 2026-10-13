@@ -2,6 +2,52 @@
 # THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
 # ------------------------------------------------------
 
+type AuditEvent {
+  """noun.verb, for example user.created"""
+  action: String!
+
+  """The actor's email when it happened"""
+  actorEmail: String
+
+  """Empty when the system made the change"""
+  actorId: ID
+
+  """The actor's name when it happened"""
+  actorName: String
+
+  """What changed, for example {"name": ["Old", "New"]}"""
+  changes: JSON
+  entityId: String!
+  entityType: String!
+  id: ID!
+  ip: String
+  occurredAt: DateTime!
+  reason: String
+}
+
+input AuditEventFilter {
+  """
+  An exact action such as user.created, or a prefix ending in a dot such as "user." for all of them
+  """
+  action: String
+
+  """Only changes made by this user"""
+  actorId: ID
+  entityId: String
+
+  """user, role, story, ..."""
+  entityType: String
+  from: DateTime
+  to: DateTime
+}
+
+type AuditEventPage {
+  items: [AuditEvent!]!
+
+  """How many events match in all"""
+  total: Int!
+}
+
 type AuthPayload {
   accessToken: String!
   refreshToken: String!
@@ -46,6 +92,9 @@ type Health {
   status: String!
 }
 
+"""Any JSON value"""
+scalar JSON
+
 input LoginInput {
   email: String!
   password: String!
@@ -65,6 +114,14 @@ type Mutation {
   updateUser(input: UpdateUserInput!): User!
 }
 
+input PageInput {
+  """How many to return, up to 200 (default 50)"""
+  limit: Int
+
+  """How many to skip (default 0)"""
+  offset: Int
+}
+
 type Permission {
   description: String!
 
@@ -76,10 +133,12 @@ type Permission {
 }
 
 type Query {
+  auditEvents(filter: AuditEventFilter, page: PageInput): AuditEventPage!
   health: Health!
   me: AuthUser!
   permissions: [Permission!]!
   roles: [Role!]!
+  securityEvents(filter: SecurityEventFilter, page: PageInput): SecurityEventPage!
   user(id: ID!): User!
   users: [User!]!
 }
@@ -92,6 +151,32 @@ type Role {
 
   """How many users have this role"""
   userCount: Int!
+}
+
+type SecurityEvent {
+  details: JSON
+  id: ID!
+  ip: String
+  occurredAt: DateTime!
+
+  """login.succeeded, login.failed, login.blocked, password.changed, ..."""
+  type: String!
+
+  """The account concerned, when there is one"""
+  userId: ID
+}
+
+input SecurityEventFilter {
+  from: DateTime
+  ip: String
+  to: DateTime
+  type: String
+  userId: ID
+}
+
+type SecurityEventPage {
+  items: [SecurityEvent!]!
+  total: Int!
 }
 
 input UpdateRoleInput {

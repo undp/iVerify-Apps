@@ -52,14 +52,17 @@ export class BootstrapService implements OnApplicationBootstrap {
       return;
     }
 
-    await this.users.create({
-      email,
-      name: 'Administrator',
-      roleId: adminRole.id,
-      passwordHash: await this.passwords.hash(password),
-      // The password came from the deployment settings, so the Admin replaces it at the first sign-in
-      mustChangePassword: true,
-    });
+    await this.users.create(
+      {
+        email,
+        name: 'Administrator',
+        roleId: adminRole.id,
+        passwordHash: await this.passwords.hash(password),
+        // The password came from the deployment settings, so the Admin replaces it at the first sign-in
+        mustChangePassword: true,
+      },
+      null, // made by the system, so the audit log shows no actor
+    );
     this.logger.log(
       `Created the first Admin (${email}), who has to change the password at the first sign-in.`,
     );

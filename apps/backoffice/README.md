@@ -96,6 +96,37 @@ times are in seconds), and the values below are the defaults.
 - Testing tip: the login request limit also applies to automated test runs. Raise `LOGIN_IP_MAX_REQUESTS` in
   `.env.backoffice` if a suite signs in more than 30 times a minute.
 
+## Audit log and security log
+
+Two separate logs, because they differ in volume, privacy, how long they are kept and who reads them.
+
+| | Audit log (`audit_events`) | Security log (`security_events`) |
+| --- | --- | --- |
+| What | Changes people make: users created, edited, deactivated or reset; roles created, changed or deleted (stories and publishing will follow) | How people get in or are kept out: logins, failed logins, blocks, password changes, logouts, refresh token reuse |
+| Read with | `auditEvents` and the `audit.view` permission | `securityEvents` and the `security.view` permission |
+| Kept | For good | `SECURITY_LOG_RETENTION_DAYS` days (default 180), then deleted at start-up and every hour |
+| Holds | Who (id, name and email as they were, IP), what, which record, why where a reason is asked, and what changed | The account when there is one, the IP, and a few facts such as which limit blocked a login |
+
+- **Append-only.** The database refuses to update, delete or truncate an audit event, and to update a security
+  event (security events can only be deleted by the retention clean-up). This protects against mistakes in the
+  app; someone who owns the database can still drop the triggers.
+- **Written with the change.** Each audit event is saved in the same database transaction as the change it
+  describes, so a change cannot be saved without its record, and a record cannot exist for a change that failed.
+  Changes that do nothing (the same name again) are neither saved nor recorded, and a change the lock-out guard
+  refuses leaves no record. The security log is written on a best-effort basis: if it cannot be written the
+  request still goes ahead and the problem is logged.
+- **Never recorded:** passwords, temporary passwords, hashes and tokens. The text typed as the email in a failed
+  login is not stored either, since people sometimes type a password there: a failed login for an unknown email
+  is recorded with no account, only the IP. A block is recorded once, when it starts, not for each refused attempt.
+- **Reading.** Both queries take an optional filter and `page: { limit, offset }` (up to 200, default 50), return the
+  newest first and report the `total`. Audit filters: `entityType`, `entityId` (the history of one record), `actorId`,
+  `action` (exact, or a prefix ending in a dot such as `user.`), `from` and `to`. Security filters: `type`, `userId`,
+  `ip`, `from` and `to`. `changes` and `details` are JSON.
+- **Writing from new code.** Call `AuditService.record({ by, action, entityType, entityId, reason?, changes? }, manager)` inside
+  the transaction that makes the change, with `by` from the `@CurrentCaller()` parameter. Use `noun.verb` action names.
+- **Existing installs.** The migration gives `audit.view` and `security.view` to every role that can already manage
+  roles (they could grant themselves anything). A fresh install gets them through the default Admin role.
+
 ## Roles and permissions
 
 Roles are data; the list of permissions is in `src/common/permissions.ts`. Users with `role.manage` run the
