@@ -1,4 +1,5 @@
 import { BadRequestException, UnauthorizedException } from '@nestjs/common';
+import { TooManyRequestsError } from '../rate-limit/too-many-requests.error';
 import { AuthService } from './auth.service';
 import { CredentialsVerifier } from './credentials-verifier';
 import { TokenService } from './token.service';
@@ -40,6 +41,12 @@ describe('AuthService', () => {
     revoke: jest.Mock;
     revokeAllForUser: jest.Mock;
   };
+  let loginAttempts: {
+    consumeLogin: jest.Mock;
+    clearLogin: jest.Mock;
+    consumePasswordChange: jest.Mock;
+    clearPasswordChange: jest.Mock;
+  };
   let service: AuthService;
 
   beforeEach(() => {
@@ -71,12 +78,19 @@ describe('AuthService', () => {
       revoke: jest.fn().mockResolvedValue(true),
       revokeAllForUser: jest.fn(),
     };
+    loginAttempts = {
+      consumeLogin: jest.fn(),
+      clearLogin: jest.fn(),
+      consumePasswordChange: jest.fn(),
+      clearPasswordChange: jest.fn(),
+    };
     service = new AuthService(
       credentials,
       users as never,
       passwords as never,
       tokens as never,
       refreshTokens as never,
+      loginAttempts as never,
     );
   });
 
@@ -84,7 +98,11 @@ describe('AuthService', () => {
     it('returns tokens and the user with their permissions', async () => {
       credentials.verify.mockResolvedValue(user);
 
-      const result = await service.login('admin@example.org', 'password');
+      const result = await service.login(
+        'admin@example.org',
+        'password',
+        '203.0.113.7',
+      );
 
       expect(result).toMatchObject({
         accessToken: 'access-token',
@@ -104,16 +122,68 @@ describe('AuthService', () => {
         buildUser({ mustChangePassword: true }),
       );
 
-      const result = await service.login('admin@example.org', 'password');
+      const result = await service.login(
+        'admin@example.org',
+        'password',
+        '203.0.113.7',
+      );
 
       expect(result.user.mustChangePassword).toBe(true);
+    });
+
+    describe('rate limiting', () => {
+      it('counts the attempt for this email and address before the password is checked', async () => {
+        credentials.verify.mockResolvedValue(user);
+
+        await service.login('Admin@Example.org', 'password', '203.0.113.7');
+
+        expect(loginAttempts.consumeLogin).toHaveBeenCalledWith(
+          'Admin@Example.org',
+          '203.0.113.7',
+        );
+        expect(
+          loginAttempts.consumeLogin.mock.invocationCallOrder[0],
+        ).toBeLessThan(credentials.verify.mock.invocationCallOrder[0]);
+      });
+
+      it('never looks at the password when the attempt is blocked', async () => {
+        loginAttempts.consumeLogin.mockRejectedValue(
+          new TooManyRequestsError(600),
+        );
+
+        await expect(
+          service.login('admin@example.org', 'password', '203.0.113.7'),
+        ).rejects.toBeInstanceOf(TooManyRequestsError);
+        expect(credentials.verify).not.toHaveBeenCalled();
+        expect(refreshTokens.store).not.toHaveBeenCalled();
+      });
+
+      it('clears the counters after a successful login', async () => {
+        credentials.verify.mockResolvedValue(user);
+
+        await service.login('admin@example.org', 'password', '203.0.113.7');
+
+        expect(loginAttempts.clearLogin).toHaveBeenCalledWith(
+          'admin@example.org',
+          '203.0.113.7',
+        );
+      });
+
+      it('keeps the counters after a failed login', async () => {
+        credentials.verify.mockResolvedValue(null);
+
+        await expect(
+          service.login('admin@example.org', 'wrong', '203.0.113.7'),
+        ).rejects.toBeInstanceOf(UnauthorizedException);
+        expect(loginAttempts.clearLogin).not.toHaveBeenCalled();
+      });
     });
 
     it('rejects credentials the verifier does not accept, without issuing anything', async () => {
       credentials.verify.mockResolvedValue(null);
 
       await expect(
-        service.login('admin@example.org', 'wrong'),
+        service.login('admin@example.org', 'wrong', '203.0.113.7'),
       ).rejects.toBeInstanceOf(UnauthorizedException);
       expect(tokens.signAccessToken).not.toHaveBeenCalled();
       expect(refreshTokens.store).not.toHaveBeenCalled();
@@ -147,6 +217,55 @@ describe('AuthService', () => {
         UnauthorizedException,
       );
       expect(refreshTokens.store).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('changePassword rate limiting', () => {
+    it('counts the attempt for the user before the current password is checked', async () => {
+      await service.changePassword(
+        'user-1',
+        'old-password',
+        'a-brand-new-password',
+      );
+
+      expect(loginAttempts.consumePasswordChange).toHaveBeenCalledWith(
+        'user-1',
+      );
+      expect(
+        loginAttempts.consumePasswordChange.mock.invocationCallOrder[0],
+      ).toBeLessThan(passwords.verify.mock.invocationCallOrder[0]);
+    });
+
+    it('stops without checking anything when the user is blocked', async () => {
+      loginAttempts.consumePasswordChange.mockRejectedValue(
+        new TooManyRequestsError(300),
+      );
+
+      await expect(
+        service.changePassword(
+          'user-1',
+          'old-password',
+          'a-brand-new-password',
+        ),
+      ).rejects.toBeInstanceOf(TooManyRequestsError);
+      expect(passwords.verify).not.toHaveBeenCalled();
+      expect(users.setPassword).not.toHaveBeenCalled();
+    });
+
+    it('clears the counter once the password has been changed, and not when the current password was wrong', async () => {
+      await service.changePassword(
+        'user-1',
+        'old-password',
+        'a-brand-new-password',
+      );
+      expect(loginAttempts.clearPasswordChange).toHaveBeenCalledWith('user-1');
+
+      loginAttempts.clearPasswordChange.mockClear();
+      passwords.verify.mockResolvedValue(false);
+      await expect(
+        service.changePassword('user-1', 'wrong', 'a-brand-new-password'),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(loginAttempts.clearPasswordChange).not.toHaveBeenCalled();
     });
   });
 

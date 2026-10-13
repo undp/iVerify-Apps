@@ -10,6 +10,7 @@ import configuration, { AppConfig, validateEnv } from './config/configuration';
 import { ENTITIES } from './database/entities';
 import { buildDataSourceOptions } from './database/typeorm.config';
 import { healthControllers, healthProviders } from './health/health.providers';
+import { rateLimitProviders } from './rate-limit/rate-limit.providers';
 import { rolesProviders } from './roles/roles.providers';
 import { usersProviders } from './users/users.providers';
 
@@ -46,6 +47,8 @@ import { usersProviders } from './users/users.providers';
   controllers: [...healthControllers],
   providers: [
     ...healthProviders,
+    // Before the auth providers: guards run in this order, and the request limit comes first
+    ...rateLimitProviders,
     ...authProviders,
     ...usersProviders,
     ...rolesProviders,

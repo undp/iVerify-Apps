@@ -24,6 +24,16 @@ async function bootstrap() {
   );
   app.enableShutdownHooks();
 
+  // Behind a load balancer the client address is in X-Forwarded-For; tell Express how many proxies to believe
+  const { trustProxyHops } = config.get('rateLimit', { infer: true });
+  if (trustProxyHops > 0) {
+    app.getHttpAdapter().getInstance().set('trust proxy', trustProxyHops);
+  } else if (config.get('isProduction', { infer: true })) {
+    Logger.warn(
+      'TRUST_PROXY_HOPS is 0. If the app runs behind a load balancer, every client looks like the load balancer and shares one rate limit.',
+    );
+  }
+
   const corsOrigins = config.get('corsOrigins', { infer: true });
   if (corsOrigins.length) app.enableCors({ origin: corsOrigins });
 

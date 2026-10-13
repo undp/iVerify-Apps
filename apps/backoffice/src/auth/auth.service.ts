@@ -14,6 +14,7 @@ import {
   CREDENTIALS_VERIFIER,
   CredentialsVerifier,
 } from './credentials-verifier';
+import { LoginAttemptsService } from '../rate-limit/login-attempts.service';
 import { PasswordService } from './password.service';
 import { RefreshTokensService } from './refresh-tokens.service';
 import { TokenService } from './token.service';
@@ -35,12 +36,24 @@ export class AuthService {
     private readonly passwords: PasswordService,
     private readonly tokens: TokenService,
     private readonly refreshTokens: RefreshTokensService,
+    private readonly loginAttempts: LoginAttemptsService,
   ) {}
 
-  async login(email: string, password: string): Promise<AuthResult> {
+  /**
+   * The attempt is counted before the password is looked at, and the count is cleared when it works,
+   * so only a limited number of guesses ever reach the password check.
+   */
+  async login(
+    email: string,
+    password: string,
+    ip: string,
+  ): Promise<AuthResult> {
+    await this.loginAttempts.consumeLogin(email, ip);
+
     const user = await this.credentials.verify(email, password);
     if (!user) throw new UnauthorizedException('Invalid email or password');
 
+    await this.loginAttempts.clearLogin(email, ip);
     await this.users.markLoggedIn(user.id);
     return this.issueTokens(user);
   }
@@ -79,6 +92,8 @@ export class AuthService {
     currentPassword: string,
     newPassword: string,
   ): Promise<AuthResult> {
+    await this.loginAttempts.consumePasswordChange(userId);
+
     const user = await this.users.findById(userId);
     if (
       !user ||
@@ -92,6 +107,7 @@ export class AuthService {
       );
     }
 
+    await this.loginAttempts.clearPasswordChange(userId);
     await this.users.setPassword(
       userId,
       await this.passwords.hash(newPassword),

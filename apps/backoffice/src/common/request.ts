@@ -4,6 +4,8 @@ import { AuthUser } from './auth-user';
 
 export interface AuthenticatedRequest {
   headers: Record<string, string | string[] | undefined>;
+  /** The client address; behind a proxy this is only right when TRUST_PROXY_HOPS is set */
+  ip?: string;
   user?: AuthUser;
 }
 

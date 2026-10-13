@@ -1,3 +1,16 @@
+/** Too many failed attempts inside the window blocks further attempts for `lockSeconds`. */
+export interface FailureLimit {
+  maxFailures: number;
+  windowSeconds: number;
+  lockSeconds: number;
+}
+
+/** At most `maxRequests` inside the window. */
+export interface RequestLimit {
+  maxRequests: number;
+  windowSeconds: number;
+}
+
 export interface AppConfig {
   nodeEnv: string;
   isProduction: boolean;
@@ -21,7 +34,43 @@ export interface AppConfig {
     email?: string;
     password?: string;
   };
+  rateLimit: {
+    /** How many proxies sit in front of the app (a load balancer is one); 0 when it is reached directly */
+    trustProxyHops: number;
+    /** Failed logins for one email from one IP address */
+    loginPair: FailureLimit;
+    /** Failed logins for one email from any IP address */
+    loginEmail: FailureLimit;
+    /** Wrong current passwords in changePassword, per user */
+    passwordChange: FailureLimit;
+    /** Login requests per IP address */
+    loginIp: RequestLimit;
+    /** All requests per IP address */
+    apiIp: RequestLimit;
+  };
 }
+
+/** Each setting and the value used when it is not set. */
+const RATE_LIMIT_DEFAULTS = {
+  LOGIN_PAIR_MAX_FAILURES: 5,
+  LOGIN_PAIR_WINDOW_SECONDS: 15 * 60,
+  LOGIN_PAIR_LOCK_SECONDS: 15 * 60,
+  LOGIN_EMAIL_MAX_FAILURES: 20,
+  LOGIN_EMAIL_WINDOW_SECONDS: 60 * 60,
+  LOGIN_EMAIL_LOCK_SECONDS: 15 * 60,
+  PASSWORD_CHANGE_MAX_FAILURES: 5,
+  PASSWORD_CHANGE_WINDOW_SECONDS: 15 * 60,
+  PASSWORD_CHANGE_LOCK_SECONDS: 15 * 60,
+  LOGIN_IP_MAX_REQUESTS: 30,
+  LOGIN_IP_WINDOW_SECONDS: 60,
+  API_IP_MAX_REQUESTS: 300,
+  API_IP_WINDOW_SECONDS: 60,
+} as const;
+
+const rateLimitSetting = (name: keyof typeof RATE_LIMIT_DEFAULTS): number =>
+  process.env[name] === undefined || process.env[name] === ''
+    ? RATE_LIMIT_DEFAULTS[name]
+    : Number(process.env[name]);
 
 const REQUIRED = [
   'DATABASE_HOST',
@@ -60,6 +109,21 @@ export function validateEnv(
       problems.push(`${key} must be a number`);
     }
   }
+  for (const key of Object.keys(RATE_LIMIT_DEFAULTS)) {
+    const value = env[key];
+    if (value === undefined || value === '') continue;
+    if (!Number.isInteger(Number(value)) || Number(value) < 1) {
+      problems.push(`${key} must be a whole number of at least 1`);
+    }
+  }
+  const hops = env['TRUST_PROXY_HOPS'];
+  if (
+    hops !== undefined &&
+    hops !== '' &&
+    (!Number.isInteger(Number(hops)) || Number(hops) < 0)
+  ) {
+    problems.push('TRUST_PROXY_HOPS must be a whole number, 0 or more');
+  }
 
   if (problems.length) {
     throw new Error(`Invalid environment:\n - ${problems.join('\n - ')}`);
@@ -94,6 +158,32 @@ export default (): AppConfig => {
     bootstrapAdmin: {
       email: process.env.BOOTSTRAP_ADMIN_EMAIL,
       password: process.env.BOOTSTRAP_ADMIN_PASSWORD,
+    },
+    rateLimit: {
+      trustProxyHops: Number(process.env.TRUST_PROXY_HOPS) || 0,
+      loginPair: {
+        maxFailures: rateLimitSetting('LOGIN_PAIR_MAX_FAILURES'),
+        windowSeconds: rateLimitSetting('LOGIN_PAIR_WINDOW_SECONDS'),
+        lockSeconds: rateLimitSetting('LOGIN_PAIR_LOCK_SECONDS'),
+      },
+      loginEmail: {
+        maxFailures: rateLimitSetting('LOGIN_EMAIL_MAX_FAILURES'),
+        windowSeconds: rateLimitSetting('LOGIN_EMAIL_WINDOW_SECONDS'),
+        lockSeconds: rateLimitSetting('LOGIN_EMAIL_LOCK_SECONDS'),
+      },
+      passwordChange: {
+        maxFailures: rateLimitSetting('PASSWORD_CHANGE_MAX_FAILURES'),
+        windowSeconds: rateLimitSetting('PASSWORD_CHANGE_WINDOW_SECONDS'),
+        lockSeconds: rateLimitSetting('PASSWORD_CHANGE_LOCK_SECONDS'),
+      },
+      loginIp: {
+        maxRequests: rateLimitSetting('LOGIN_IP_MAX_REQUESTS'),
+        windowSeconds: rateLimitSetting('LOGIN_IP_WINDOW_SECONDS'),
+      },
+      apiIp: {
+        maxRequests: rateLimitSetting('API_IP_MAX_REQUESTS'),
+        windowSeconds: rateLimitSetting('API_IP_WINDOW_SECONDS'),
+      },
     },
   };
 };

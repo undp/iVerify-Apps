@@ -70,6 +70,32 @@ Admins (the `user.manage` permission) manage users through GraphQL: `users`, `us
   is refused. Deactivating or resetting a user also ends their sessions.
 - **Default roles** are created once, on a fresh install, and then belong to the admins: renamed or removed roles are not brought back.
 
+## Rate limiting
+
+Wrong passwords and request floods are limited. Every limit is an environment setting (see `.env.example`;
+times are in seconds), and the values below are the defaults.
+
+| What is counted | Default limit | When it is passed |
+| --- | --- | --- |
+| Failed logins for one email from one IP address | 5 in 15 minutes | That email from that address is blocked for 15 minutes |
+| Failed logins for one email from any address | 20 in 1 hour | Login for that email is blocked for 15 minutes |
+| Wrong current passwords in `changePassword`, per user | 5 in 15 minutes | That user cannot change the password for 15 minutes |
+| Login requests per IP address | 30 per minute | Further logins are refused until the minute is over |
+| All requests per IP address | 300 per minute | Further requests are refused until the minute is over |
+
+- A blocked call fails with the GraphQL error code `TOO_MANY_REQUESTS`, the same generic message every time, and
+  `retryAfterSeconds` in the error extensions. Unknown emails are counted and answered exactly like real ones.
+- An attempt is counted before the password is checked and the count is cleared when the login works, so parallel
+  guesses are counted exactly and a blocked attempt costs almost nothing. A successful login clears the counters of
+  that email; resetting a user's password as an admin lifts any block on them.
+- The failed login counters live in PostgreSQL (table `failed_attempts`, keys are hashes, so no emails or addresses
+  are stored) and are shared by every running instance. The two per address limits are kept in memory per instance.
+- The health check (`GET /health` and the `health` query) is not limited.
+- **Behind a load balancer set `TRUST_PROXY_HOPS=1`.** Otherwise every client looks like the load balancer and
+  they all share one limit. It is `0` by default, and the app logs a warning at start-up in production while it is `0`.
+- Testing tip: the login request limit also applies to automated test runs. Raise `LOGIN_IP_MAX_REQUESTS` in
+  `.env.backoffice` if a suite signs in more than 30 times a minute.
+
 ## Roles and permissions
 
 Roles are data; the list of permissions is in `src/common/permissions.ts`. Users with `role.manage` run the

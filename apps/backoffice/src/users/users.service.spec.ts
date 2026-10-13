@@ -34,6 +34,7 @@ describe('UsersService', () => {
   let roles: { getById: jest.Mock };
   let passwords: { hash: jest.Mock };
   let refreshTokens: { revokeAllForUser: jest.Mock };
+  let loginAttempts: { clearForUser: jest.Mock };
   let service: UsersService;
 
   beforeEach(() => {
@@ -58,11 +59,13 @@ describe('UsersService', () => {
     };
     passwords = { hash: jest.fn().mockResolvedValue('hashed') };
     refreshTokens = { revokeAllForUser: jest.fn() };
+    loginAttempts = { clearForUser: jest.fn() };
     service = new UsersService(
       repository as never,
       roles as never,
       passwords as never,
       refreshTokens as never,
+      loginAttempts as never,
     );
   });
 
@@ -137,6 +140,19 @@ describe('UsersService', () => {
         { passwordHash: 'hashed', mustChangePassword: true },
       );
       expect(refreshTokens.revokeAllForUser).toHaveBeenCalledWith('user-1');
+    });
+
+    it('lifts any rate limit block on the user', async () => {
+      repository.findOne.mockResolvedValue(
+        buildUser({ id: 'user-9', email: 'blocked@example.org' }),
+      );
+
+      await service.resetPassword('user-9');
+
+      expect(loginAttempts.clearForUser).toHaveBeenCalledWith(
+        'blocked@example.org',
+        'user-9',
+      );
     });
 
     it('fails for a user who does not exist', async () => {

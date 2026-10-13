@@ -14,6 +14,7 @@ import {
   PROTECTED_PERMISSIONS,
 } from '../common/permissions';
 import { User } from '../database/entities/user.entity';
+import { LoginAttemptsService } from '../rate-limit/login-attempts.service';
 import { RolesService } from '../roles/roles.service';
 
 export interface CreateUserData {
@@ -45,6 +46,7 @@ export class UsersService {
     private readonly roles: RolesService,
     private readonly passwords: PasswordService,
     private readonly refreshTokens: RefreshTokensService,
+    private readonly loginAttempts: LoginAttemptsService,
   ) {}
 
   findAll(): Promise<User[]> {
@@ -105,15 +107,19 @@ export class UsersService {
     return { user, temporaryPassword };
   }
 
-  /** Gives the user a new random password and ends their sessions. Same hand-over rules as a new user. */
+  /**
+   * Gives the user a new random password and ends their sessions. Same hand-over rules as a new user.
+   * Any rate limit block on the user is lifted, since they are about to sign in with a new password.
+   */
   async resetPassword(id: string): Promise<UserWithTemporaryPassword> {
-    await this.getById(id);
+    const user = await this.getById(id);
 
     const temporaryPassword = generateTemporaryPassword();
     await this.setPassword(id, await this.passwords.hash(temporaryPassword), {
       mustChangePassword: true,
     });
     await this.refreshTokens.revokeAllForUser(id);
+    await this.loginAttempts.clearForUser(user.email, id);
     return { user: await this.getById(id), temporaryPassword };
   }
 

@@ -3,7 +3,9 @@ import { AuthUser } from '../common/auth-user';
 import { AuthService } from './auth.service';
 import {
   AllowPendingPasswordChange,
+  ClientIp,
   CurrentUser,
+  LimitLoginRequests,
   Public,
 } from '../common/decorators';
 import {
@@ -17,10 +19,12 @@ import {
 export class AuthResolver {
   constructor(private readonly auth: AuthService) {}
 
+  /** Too many wrong passwords block the email for a while; the error code is TOO_MANY_REQUESTS. */
   @Public()
+  @LimitLoginRequests()
   @Mutation(() => AuthPayloadType)
-  login(@Args('input') input: LoginInput) {
-    return this.auth.login(input.email, input.password);
+  login(@Args('input') input: LoginInput, @ClientIp() ip: string) {
+    return this.auth.login(input.email, input.password, ip);
   }
 
   @Public()
