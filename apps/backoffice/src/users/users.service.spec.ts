@@ -191,6 +191,31 @@ describe('UsersService', () => {
         expect(repository.update).toHaveBeenCalled();
       });
 
+      it('also protects the last user who can manage roles', async () => {
+        repository.findOne.mockResolvedValue(
+          buildUser({ role: role(['role.manage']) as never }),
+        );
+        otherManagers.mockResolvedValue(0);
+
+        await expect(service.setActive('user-1', false)).rejects.toThrow(
+          'who can manage roles',
+        );
+        expect(repository.update).not.toHaveBeenCalled();
+      });
+
+      it('checks each protected permission the user holds, and names the one that would be lost', async () => {
+        repository.findOne.mockResolvedValue(
+          buildUser({ role: role(['user.manage', 'role.manage']) as never }),
+        );
+        // someone else can manage users, nobody else can manage roles
+        otherManagers.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
+
+        await expect(service.setActive('user-1', false)).rejects.toThrow(
+          'who can manage roles',
+        );
+        expect(otherManagers).toHaveBeenCalledTimes(2);
+      });
+
       it('does not check for a user who cannot manage users', async () => {
         await service.setActive('user-1', false);
 
@@ -245,6 +270,18 @@ describe('UsersService', () => {
           { id: 'user-1' },
           { roleId: 'role-2' },
         );
+      });
+
+      it('lets a user keep user.manage in the new role but refuses losing role.manage', async () => {
+        repository.findOne.mockResolvedValue(
+          buildUser({ role: role(['user.manage', 'role.manage']) as never }),
+        );
+        roles.getById.mockResolvedValue(role(['user.manage'], 'role-2'));
+        otherManagers.mockResolvedValue(0);
+
+        await expect(
+          service.update('user-1', { roleId: 'role-2' }),
+        ).rejects.toThrow('who can manage roles');
       });
 
       it('allows moving to another role that can also manage users', async () => {

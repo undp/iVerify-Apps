@@ -25,5 +25,33 @@ export type Permission = (typeof PERMISSIONS)[number];
 export const isPermission = (value: string): value is Permission =>
   (PERMISSIONS as readonly string[]).includes(value);
 
-/** The permission that decides who can manage users; the lock-out guard keeps at least one active user holding it. */
-export const MANAGE_USERS_PERMISSION: Permission = 'user.manage';
+/** What each permission lets a user do, in words the permission grid can show. */
+export const PERMISSION_DESCRIPTIONS: Record<Permission, string> = {
+  'intake.view': 'See incoming intakes',
+  'intake.admit': 'Admit an intake for fact-checking',
+  'intake.reject': 'Reject an intake',
+  'story.view': 'See stories',
+  'story.assign': 'Assign a story to a user',
+  'story.edit': 'Research a story and write its report',
+  'story.review': 'Review a story in editorial review',
+  'story.set_verdict': 'Set the verdict of a story',
+  'story.publish': 'Give final approval and publish a story',
+  'story.unpublish': 'Take a published story down',
+  'story.archive': 'Archive and restore stories',
+  'user.manage': 'Add, edit, deactivate and reset users',
+  'role.manage': 'Add, edit and remove roles and their permissions',
+  'config.manage': 'Change the system configuration',
+  'apikey.manage': 'Approve and manage API keys',
+};
+
+/**
+ * Permissions that at least one active user must always hold, or nobody could repair a mistake.
+ * The value says what the holders can do, for the error message.
+ */
+export const PROTECTED_PERMISSIONS: Partial<Record<Permission, string>> = {
+  'user.manage': 'manage users',
+  'role.manage': 'manage roles',
+};
+
+export const lockoutMessage = (permission: Permission): string =>
+  `There must always be at least one active user who can ${PROTECTED_PERMISSIONS[permission]}`;

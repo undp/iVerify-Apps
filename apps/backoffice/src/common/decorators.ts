@@ -9,6 +9,7 @@ import { getRequest } from './request';
 
 export const IS_PUBLIC_KEY = 'auth:isPublic';
 export const PERMISSIONS_KEY = 'auth:permissions';
+export const ANY_PERMISSION_KEY = 'auth:anyPermission';
 export const ALLOW_PENDING_PASSWORD_CHANGE_KEY =
   'auth:allowPendingPasswordChange';
 
@@ -25,6 +26,10 @@ export const AllowPendingPasswordChange = () =>
 /** The caller must hold every listed permission. */
 export const RequirePermissions = (...permissions: Permission[]) =>
   SetMetadata(PERMISSIONS_KEY, permissions);
+
+/** The caller must hold at least one of the listed permissions. */
+export const RequireAnyPermission = (...permissions: Permission[]) =>
+  SetMetadata(ANY_PERMISSION_KEY, permissions);
 
 /** The signed-in user, as resolved by the auth guard. */
 export const CurrentUser = createParamDecorator(

@@ -23,6 +23,49 @@ export class RolesService {
     return role;
   }
 
+  /** Role names are unique regardless of upper or lower case. */
+  findByName(name: string): Promise<Role | null> {
+    return this.roles
+      .createQueryBuilder('role')
+      .where('LOWER(role.name) = LOWER(:name)', { name: name.trim() })
+      .getOne();
+  }
+
+  create(data: {
+    name: string;
+    description: string | null;
+    permissions: string[];
+  }): Promise<Role> {
+    return this.roles.save(this.roles.create(data));
+  }
+
+  async update(
+    id: string,
+    changes: {
+      name?: string;
+      description?: string | null;
+      permissions?: string[];
+    },
+  ): Promise<Role> {
+    await this.roles.update(
+      { id },
+      {
+        ...(changes.name !== undefined && { name: changes.name }),
+        ...(changes.description !== undefined && {
+          description: changes.description,
+        }),
+        ...(changes.permissions !== undefined && {
+          permissions: changes.permissions,
+        }),
+      },
+    );
+    return this.getById(id);
+  }
+
+  async remove(id: string): Promise<void> {
+    await this.roles.delete({ id });
+  }
+
   /** The oldest role that grants the permission, whatever admins have renamed it to. */
   findFirstWithPermission(permission: Permission): Promise<Role | null> {
     return this.roles

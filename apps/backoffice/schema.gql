@@ -23,6 +23,12 @@ input ChangePasswordInput {
   newPassword: String!
 }
 
+input CreateRoleInput {
+  description: String
+  name: String!
+  permissions: [String!]!
+}
+
 input CreateUserInput {
   email: String!
   name: String!
@@ -47,18 +53,32 @@ input LoginInput {
 
 type Mutation {
   changePassword(input: ChangePasswordInput!): AuthPayload!
+  createRole(input: CreateRoleInput!): Role!
   createUser(input: CreateUserInput!): UserWithTemporaryPassword!
+  deleteRole(id: ID!): Boolean!
   login(input: LoginInput!): AuthPayload!
   logout(refreshToken: String!): Boolean!
   refreshTokens(refreshToken: String!): AuthPayload!
   resetUserPassword(id: ID!): UserWithTemporaryPassword!
   setUserActive(id: ID!, isActive: Boolean!): User!
+  updateRole(input: UpdateRoleInput!): Role!
   updateUser(input: UpdateUserInput!): User!
+}
+
+type Permission {
+  description: String!
+
+  """The part before the dot, for grouping columns in the grid"""
+  group: String!
+
+  """The name roles refer to, for example story.edit"""
+  name: String!
 }
 
 type Query {
   health: Health!
   me: AuthUser!
+  permissions: [Permission!]!
   roles: [Role!]!
   user(id: ID!): User!
   users: [User!]!
@@ -69,6 +89,19 @@ type Role {
   id: ID!
   name: String!
   permissions: [String!]!
+
+  """How many users have this role"""
+  userCount: Int!
+}
+
+input UpdateRoleInput {
+  """Send null to clear the description"""
+  description: String
+  id: ID!
+  name: String
+
+  """The complete list of permissions the role should have afterwards"""
+  permissions: [String!]
 }
 
 input UpdateUserInput {

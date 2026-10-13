@@ -9,6 +9,7 @@ import { AuthService } from '../auth.service';
 import {
   AllowPendingPasswordChange,
   Public,
+  RequireAnyPermission,
   RequirePermissions,
 } from '../../common/decorators';
 import { GqlExecutionContext } from '@nestjs/graphql';
@@ -23,6 +24,17 @@ class Sample {
 
   restricted() {
     return 'restricted';
+  }
+
+  @RequireAnyPermission('story.edit', 'user.manage')
+  needsOneOf() {
+    return 'needsOneOf';
+  }
+
+  @RequirePermissions('story.view')
+  @RequireAnyPermission('story.edit', 'user.manage')
+  needsBoth() {
+    return 'needsBoth';
   }
 
   @AllowPendingPasswordChange()
@@ -173,6 +185,60 @@ describe('PermissionsGuard', () => {
     expect(() =>
       guard.canActivate(contextFor(Sample.prototype.needsTwo, { user })),
     ).toThrow(ForbiddenException);
+  });
+
+  describe('@RequireAnyPermission', () => {
+    const userWith = (...permissions: string[]) => ({
+      user: { ...editor, permissions },
+    });
+
+    it('allows a user who holds any one of the permissions', () => {
+      expect(
+        guard.canActivate(
+          contextFor(Sample.prototype.needsOneOf, userWith('user.manage')),
+        ),
+      ).toBe(true);
+      expect(
+        guard.canActivate(
+          contextFor(Sample.prototype.needsOneOf, userWith('story.edit')),
+        ),
+      ).toBe(true);
+    });
+
+    it('refuses a user who holds none of them', () => {
+      expect(() =>
+        guard.canActivate(
+          contextFor(Sample.prototype.needsOneOf, userWith('story.view')),
+        ),
+      ).toThrow(ForbiddenException);
+    });
+
+    it('refuses when there is no signed-in user', () => {
+      expect(() =>
+        guard.canActivate(contextFor(Sample.prototype.needsOneOf, {})),
+      ).toThrow(ForbiddenException);
+    });
+
+    it('works together with @RequirePermissions: both rules must pass', () => {
+      expect(
+        guard.canActivate(
+          contextFor(
+            Sample.prototype.needsBoth,
+            userWith('story.view', 'user.manage'),
+          ),
+        ),
+      ).toBe(true);
+      expect(() =>
+        guard.canActivate(
+          contextFor(Sample.prototype.needsBoth, userWith('user.manage')),
+        ),
+      ).toThrow(ForbiddenException);
+      expect(() =>
+        guard.canActivate(
+          contextFor(Sample.prototype.needsBoth, userWith('story.view')),
+        ),
+      ).toThrow(ForbiddenException);
+    });
   });
 
   it('refuses when there is no signed-in user', () => {

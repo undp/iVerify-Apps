@@ -8,7 +8,11 @@ import { Repository } from 'typeorm';
 import { PasswordService } from '../auth/password.service';
 import { RefreshTokensService } from '../auth/refresh-tokens.service';
 import { generateTemporaryPassword } from '../auth/temporary-password';
-import { MANAGE_USERS_PERMISSION } from '../common/permissions';
+import {
+  lockoutMessage,
+  Permission,
+  PROTECTED_PERMISSIONS,
+} from '../common/permissions';
 import { User } from '../database/entities/user.entity';
 import { RolesService } from '../roles/roles.service';
 
@@ -129,12 +133,8 @@ export class UsersService {
 
     if (changes.roleId && changes.roleId !== user.roleId) {
       const newRole = await this.roles.getById(changes.roleId);
-      if (
-        user.isActive &&
-        this.canManageUsers(user) &&
-        !newRole.permissions.includes(MANAGE_USERS_PERMISSION)
-      ) {
-        await this.assertAnotherUserCanManageUsers(id);
+      if (user.isActive) {
+        await this.assertProtectedPermissionsRemain(user, newRole.permissions);
       }
     }
 
@@ -152,8 +152,8 @@ export class UsersService {
   async setActive(id: string, isActive: boolean): Promise<User> {
     const user = await this.getById(id);
 
-    if (!isActive && user.isActive && this.canManageUsers(user)) {
-      await this.assertAnotherUserCanManageUsers(id);
+    if (!isActive && user.isActive) {
+      await this.assertProtectedPermissionsRemain(user, []);
     }
 
     await this.users.update({ id }, { isActive });
@@ -165,28 +165,63 @@ export class UsersService {
     await this.users.update({ id }, { lastLoginAt: new Date() });
   }
 
-  private canManageUsers(user: User): boolean {
-    return user.role.permissions.includes(MANAGE_USERS_PERMISSION);
+  /** How many users each role has, keyed by role id. Roles nobody has are left out. */
+  async countUsersPerRole(): Promise<Record<string, number>> {
+    const rows: { roleId: string; total: string }[] = await this.users
+      .createQueryBuilder('user')
+      .select('user.roleId', 'roleId')
+      .addSelect('COUNT(*)', 'total')
+      .groupBy('user.roleId')
+      .getRawMany();
+    return Object.fromEntries(
+      rows.map((row) => [row.roleId, Number(row.total)]),
+    );
   }
 
-  /** Lock-out guard: refuses a change that would leave nobody able to manage users. */
-  private async assertAnotherUserCanManageUsers(
-    changingUserId: string,
-  ): Promise<void> {
-    const others = await this.users
+  /** How many active users hold the permission through their role, optionally leaving one user or role out. */
+  countActiveWithPermission(
+    permission: Permission,
+    exclude: { userId?: string; roleId?: string } = {},
+  ): Promise<number> {
+    const query = this.users
       .createQueryBuilder('user')
       .innerJoin('user.role', 'role')
       .where('user.isActive = true')
-      .andWhere('user.id != :changingUserId', { changingUserId })
-      .andWhere(':permission = ANY(role.permissions)', {
-        permission: MANAGE_USERS_PERMISSION,
-      })
-      .getCount();
+      .andWhere(':permission = ANY(role.permissions)', { permission });
+    if (exclude.userId) {
+      query.andWhere('user.id != :excludedUserId', {
+        excludedUserId: exclude.userId,
+      });
+    }
+    if (exclude.roleId) {
+      query.andWhere('role.id != :excludedRoleId', {
+        excludedRoleId: exclude.roleId,
+      });
+    }
+    return query.getCount();
+  }
 
-    if (others === 0) {
-      throw new ConflictException(
-        'There must always be at least one active user who can manage users',
-      );
+  /**
+   * Lock-out guard: the user is about to keep only `remaining` permissions (none, if deactivated).
+   * Refuses when that would leave nobody active holding user.manage or role.manage.
+   */
+  private async assertProtectedPermissionsRemain(
+    user: User,
+    remaining: string[],
+  ): Promise<void> {
+    for (const permission of Object.keys(
+      PROTECTED_PERMISSIONS,
+    ) as Permission[]) {
+      if (
+        !user.role.permissions.includes(permission) ||
+        remaining.includes(permission)
+      ) {
+        continue;
+      }
+      const others = await this.countActiveWithPermission(permission, {
+        userId: user.id,
+      });
+      if (others === 0) throw new ConflictException(lockoutMessage(permission));
     }
   }
 }

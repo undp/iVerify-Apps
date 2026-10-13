@@ -69,3 +69,17 @@ Admins (the `user.manage` permission) manage users through GraphQL: `users`, `us
 - **Lock-out guard.** Deactivating the last active user who can manage users, or moving them to a role that cannot,
   is refused. Deactivating or resetting a user also ends their sessions.
 - **Default roles** are created once, on a fresh install, and then belong to the admins: renamed or removed roles are not brought back.
+
+## Roles and permissions
+
+Roles are data; the list of permissions is in `src/common/permissions.ts`. Users with `role.manage` run the
+permission grid through GraphQL: `permissions` (every permission with its group and description), `roles` (with
+permissions and how many users have each; also readable with `user.manage`, to choose a role for a user),
+`createRole`, `updateRole` (rename, describe, or replace the permissions) and `deleteRole`.
+
+- Role names are unique, ignoring upper and lower case. `updateRole` takes the complete list of permissions the role
+  should have afterwards. Unknown or repeated permissions are refused.
+- Changes apply at once: permissions are read from the role on every request, so no one has to sign in again.
+- **Lock-out guard.** A change is refused when it would leave no active user holding `user.manage` or `role.manage`
+  through any role. This covers taking the permission out of a role, moving or deactivating the last holder, and
+  deleting. A role that still has users cannot be deleted.
