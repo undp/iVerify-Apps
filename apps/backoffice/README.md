@@ -14,15 +14,37 @@ On start the app runs pending migrations, creates the four default roles if they
 empty database, creates the first Admin from `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD`.
 In development the GraphQL schema is also written to `apps/backoffice/schema.gql`.
 
+## Layout
+
+One Nest module, `AppModule`. Each feature is a folder holding its resolver (or controller, for REST routes),
+service and DTOs, plus a `<feature>.providers.ts` that lists what `AppModule` registers. The folders are not Nest
+modules of their own.
+
+```
+src/
+  main.ts, app.module.ts
+  config/      environment loading and validation
+  database/    entities/ and migrations/ for the whole app, connection settings, CLI data source
+  common/      @Public, @RequirePermissions, @CurrentUser, AuthUser, the permission list, GraphQL setup
+  health/      GET /health and the health query
+  auth/        login, refresh, logout, me; token and password services; the global guards; start-up seeding
+  users/       users
+  roles/       roles and the default roles
+```
+
+A feature injects repositories only for the entities it owns, and goes through the owning feature's service for
+anything else.
+
 ## Database
 
-| Command                                               | What it does                                    |
-| ----------------------------------------------------- | ----------------------------------------------- |
-| `npm run db:migration:generate -- <path/to/Name>`     | Writes a migration from the entity changes      |
-| `npm run db:migrate` / `npm run db:migrate:revert`    | Runs or reverts migrations by hand              |
+| Command                                            | What it does                               |
+| -------------------------------------------------- | ------------------------------------------ |
+| `npm run db:migration:generate -- <path/to/Name>`  | Writes a migration from the entity changes |
+| `npm run db:migrate` / `npm run db:migrate:revert` | Runs or reverts migrations by hand         |
 
-New migrations go in `src/shared/database/migrations` and must be added to the list in `migrations/index.ts`
-(the app is bundled, so migrations are listed explicitly).
+Entities live in `src/database/entities` and are listed in `entities/index.ts`. New migrations go in
+`src/database/migrations` and must be added to the list in `migrations/index.ts`
+(the app is bundled, so both are listed explicitly).
 
 ## Auth
 
@@ -32,4 +54,4 @@ New migrations go in `src/shared/database/migrations` and must be added to the l
   resolver to require permissions; they are read from the user's current role on every request.
 - Passwords are hashed with scrypt. The credential check sits behind the `CredentialsVerifier` interface so another
   user source can be swapped in.
-- Roles and their permissions are data. The list of permissions is in `src/shared/security/permissions.ts`.
+- Roles and their permissions are data. The list of permissions is in `src/common/permissions.ts`.
