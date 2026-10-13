@@ -10,6 +10,7 @@ import {
 import { AuthGuard } from './guards/auth.guard';
 import { PermissionsGuard } from './guards/permissions.guard';
 import { PasswordService } from './password.service';
+import { RefreshTokensService } from './refresh-tokens.service';
 import { TokenService } from './token.service';
 
 /** Login and tokens, the global guards, and the start-up seeding of roles and the first Admin. */
@@ -18,6 +19,7 @@ export const authProviders: Provider[] = [
   AuthResolver,
   PasswordService,
   TokenService,
+  RefreshTokensService,
   BootstrapService,
   { provide: CREDENTIALS_VERIFIER, useClass: LocalCredentialsVerifier },
   // Order matters: sign-in is checked first, then the permissions of the signed-in user

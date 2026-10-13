@@ -1,12 +1,11 @@
 import {
+  BadRequestException,
   Inject,
   Injectable,
   Logger,
   UnauthorizedException,
 } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
-import { IsNull, Repository } from 'typeorm';
 import { User } from '../database/entities/user.entity';
 import { UsersService } from '../users/users.service';
 import { AuthUser } from '../common/auth-user';
@@ -15,7 +14,8 @@ import {
   CREDENTIALS_VERIFIER,
   CredentialsVerifier,
 } from './credentials-verifier';
-import { RefreshToken } from '../database/entities/refresh-token.entity';
+import { PasswordService } from './password.service';
+import { RefreshTokensService } from './refresh-tokens.service';
 import { TokenService } from './token.service';
 
 export interface AuthResult {
@@ -32,9 +32,9 @@ export class AuthService {
     @Inject(CREDENTIALS_VERIFIER)
     private readonly credentials: CredentialsVerifier,
     private readonly users: UsersService,
+    private readonly passwords: PasswordService,
     private readonly tokens: TokenService,
-    @InjectRepository(RefreshToken)
-    private readonly refreshTokens: Repository<RefreshToken>,
+    private readonly refreshTokens: RefreshTokensService,
   ) {}
 
   async login(email: string, password: string): Promise<AuthResult> {
@@ -49,13 +49,9 @@ export class AuthService {
   async refresh(refreshToken: string): Promise<AuthResult> {
     const payload = await this.tokens.verifyRefreshToken(refreshToken);
 
-    const revoked = await this.refreshTokens.update(
-      { id: payload.jti, userId: payload.sub, revokedAt: IsNull() },
-      { revokedAt: new Date() },
-    );
-    if (!revoked.affected) {
+    if (!(await this.refreshTokens.revoke(payload.jti, payload.sub))) {
       // Unknown, expired-and-removed or already used: a used token coming back means it may have leaked
-      await this.revokeAll(payload.sub);
+      await this.refreshTokens.revokeAllForUser(payload.sub);
       this.logger.warn(
         `Refresh token reuse detected for user ${payload.sub}; all sessions revoked`,
       );
@@ -70,11 +66,39 @@ export class AuthService {
 
   async logout(refreshToken: string): Promise<boolean> {
     const payload = await this.tokens.verifyRefreshToken(refreshToken);
-    await this.refreshTokens.update(
-      { id: payload.jti, userId: payload.sub, revokedAt: IsNull() },
-      { revokedAt: new Date() },
-    );
+    await this.refreshTokens.revoke(payload.jti, payload.sub);
     return true;
+  }
+
+  /**
+   * Replaces the user's own password. This is also how a temporary password is retired: the flag is
+   * cleared, every other session of the user ends, and a fresh pair of tokens is returned.
+   */
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<AuthResult> {
+    const user = await this.users.findById(userId);
+    if (
+      !user ||
+      !(await this.passwords.verify(currentPassword, user.passwordHash))
+    ) {
+      throw new UnauthorizedException('The current password is not correct');
+    }
+    if (newPassword === currentPassword) {
+      throw new BadRequestException(
+        'The new password must be different from the current one',
+      );
+    }
+
+    await this.users.setPassword(
+      userId,
+      await this.passwords.hash(newPassword),
+      { mustChangePassword: false },
+    );
+    await this.refreshTokens.revokeAllForUser(userId);
+    return this.issueTokens(await this.users.findById(userId));
   }
 
   /** Resolves an access token to the signed-in user, using their current role and permissions. */
@@ -86,24 +110,13 @@ export class AuthService {
     return toAuthUser(user);
   }
 
-  private revokeAll(userId: string) {
-    return this.refreshTokens.update(
-      { userId, revokedAt: IsNull() },
-      { revokedAt: new Date() },
-    );
-  }
-
   private async issueTokens(user: User): Promise<AuthResult> {
     const tokenId = randomUUID();
     const [accessToken, refresh] = await Promise.all([
       this.tokens.signAccessToken(user.id),
       this.tokens.signRefreshToken(user.id, tokenId),
     ]);
-    await this.refreshTokens.insert({
-      id: tokenId,
-      userId: user.id,
-      expiresAt: refresh.expiresAt,
-    });
+    await this.refreshTokens.store(tokenId, user.id, refresh.expiresAt);
     return { accessToken, refreshToken: refresh.token, user: toAuthUser(user) };
   }
 }

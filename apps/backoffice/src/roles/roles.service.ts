@@ -1,7 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { DEFAULT_ROLES } from './default-roles';
+import { Permission } from '../common/permissions';
 import { Role } from '../database/entities/role.entity';
 
 @Injectable()
@@ -12,20 +13,42 @@ export class RolesService {
     @InjectRepository(Role) private readonly roles: Repository<Role>,
   ) {}
 
-  findByName(name: string): Promise<Role | null> {
-    return this.roles.findOne({ where: { name } });
-  }
-
   findAll(): Promise<Role[]> {
     return this.roles.find({ order: { name: 'ASC' } });
   }
 
-  /** Creates the default roles that do not exist yet. Existing roles are never changed. */
-  async ensureDefaultRoles(): Promise<void> {
-    for (const defaults of DEFAULT_ROLES) {
-      if (await this.findByName(defaults.name)) continue;
-      await this.roles.save(this.roles.create(defaults));
-      this.logger.log(`Created default role "${defaults.name}"`);
-    }
+  async getById(id: string): Promise<Role> {
+    const role = await this.roles.findOne({ where: { id } });
+    if (!role) throw new NotFoundException('Role not found');
+    return role;
+  }
+
+  /** The oldest role that grants the permission, whatever admins have renamed it to. */
+  findFirstWithPermission(permission: Permission): Promise<Role | null> {
+    return this.roles
+      .createQueryBuilder('role')
+      .where(':permission = ANY(role.permissions)', { permission })
+      .orderBy('role.createdAt', 'ASC')
+      .getOne();
+  }
+
+  /**
+   * Creates the default roles on a fresh install, when there are no roles at all. After that the
+   * roles belong to the admins, so a default role that was renamed or removed is never brought back.
+   */
+  async seedDefaultRoles(): Promise<void> {
+    await this.roles.manager.transaction(async (manager) => {
+      // One instance at a time, so two instances starting together cannot both seed
+      await manager.query(
+        `SELECT pg_advisory_xact_lock(hashtext('iverify:seed-default-roles'))`,
+      );
+      const roles = manager.getRepository(Role);
+      if ((await roles.count()) > 0) return;
+
+      await roles.save(DEFAULT_ROLES.map((defaults) => roles.create(defaults)));
+      this.logger.log(
+        `Created the default roles: ${DEFAULT_ROLES.map((role) => role.name).join(', ')}`,
+      );
+    });
   }
 }

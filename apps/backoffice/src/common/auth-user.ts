@@ -6,4 +6,6 @@ export interface AuthUser {
   roleId: string;
   roleName: string;
   permissions: string[];
+  /** While true, only changing the password (and signing out) is allowed */
+  mustChangePassword: boolean;
 }

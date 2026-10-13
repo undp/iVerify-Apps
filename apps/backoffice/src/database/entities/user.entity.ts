@@ -25,6 +25,10 @@ export class User {
   @Column({ type: 'varchar', length: 255, nullable: true })
   passwordHash: string | null;
 
+  /** True while the password is one an admin handed over; the user must replace it at their first sign-in */
+  @Column({ type: 'boolean', default: false })
+  mustChangePassword: boolean;
+
   @Column({ type: 'uuid' })
   roleId: string;
 

@@ -1,8 +1,17 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { AuthUser } from '../common/auth-user';
 import { AuthService } from './auth.service';
-import { CurrentUser, Public } from '../common/decorators';
-import { AuthPayloadType, AuthUserType, LoginInput } from './dto/auth.types';
+import {
+  AllowPendingPasswordChange,
+  CurrentUser,
+  Public,
+} from '../common/decorators';
+import {
+  AuthPayloadType,
+  AuthUserType,
+  ChangePasswordInput,
+  LoginInput,
+} from './dto/auth.types';
 
 @Resolver()
 export class AuthResolver {
@@ -26,6 +35,21 @@ export class AuthResolver {
     return this.auth.logout(refreshToken);
   }
 
+  /** Replaces the signed-in user's password; the way out of a temporary password. */
+  @AllowPendingPasswordChange()
+  @Mutation(() => AuthPayloadType)
+  changePassword(
+    @CurrentUser() user: AuthUser,
+    @Args('input') input: ChangePasswordInput,
+  ) {
+    return this.auth.changePassword(
+      user.id,
+      input.currentPassword,
+      input.newPassword,
+    );
+  }
+
+  @AllowPendingPasswordChange()
   @Query(() => AuthUserType)
   me(@CurrentUser() user: AuthUser) {
     return user;

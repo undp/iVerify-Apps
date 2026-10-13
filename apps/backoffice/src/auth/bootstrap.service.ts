@@ -7,7 +7,7 @@ import { UsersService } from '../users/users.service';
 
 const MIN_BOOTSTRAP_PASSWORD_LENGTH = 10;
 
-/** On start-up: makes sure the default roles exist and, on an empty install, creates the first Admin. */
+/** On start-up of a fresh install: creates the default roles and the first Admin. */
 @Injectable()
 export class BootstrapService implements OnApplicationBootstrap {
   private readonly logger = new Logger(BootstrapService.name);
@@ -20,7 +20,7 @@ export class BootstrapService implements OnApplicationBootstrap {
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
-    await this.roles.ensureDefaultRoles();
+    await this.roles.seedDefaultRoles();
     await this.ensureFirstAdmin();
   }
 
@@ -43,15 +43,25 @@ export class BootstrapService implements OnApplicationBootstrap {
       return;
     }
 
-    const adminRole = await this.roles.findByName('Admin');
+    // Whichever role can manage users, so this still works if admins have renamed "Admin"
+    const adminRole = await this.roles.findFirstWithPermission('user.manage');
+    if (!adminRole) {
+      this.logger.error(
+        'No role has the user.manage permission, so the first Admin cannot be created.',
+      );
+      return;
+    }
+
     await this.users.create({
       email,
       name: 'Administrator',
       roleId: adminRole.id,
       passwordHash: await this.passwords.hash(password),
+      // The password came from the deployment settings, so the Admin replaces it at the first sign-in
+      mustChangePassword: true,
     });
     this.logger.log(
-      `Created the first Admin (${email}). Change the password after signing in.`,
+      `Created the first Admin (${email}), who has to change the password at the first sign-in.`,
     );
   }
 }

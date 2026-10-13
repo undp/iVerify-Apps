@@ -11,10 +11,22 @@ type AuthPayload {
 type AuthUser {
   email: String!
   id: String!
+  mustChangePassword: Boolean!
   name: String!
   permissions: [String!]!
   roleId: String!
   roleName: String!
+}
+
+input ChangePasswordInput {
+  currentPassword: String!
+  newPassword: String!
+}
+
+input CreateUserInput {
+  email: String!
+  name: String!
+  roleId: ID!
 }
 
 """
@@ -34,12 +46,55 @@ input LoginInput {
 }
 
 type Mutation {
+  changePassword(input: ChangePasswordInput!): AuthPayload!
+  createUser(input: CreateUserInput!): UserWithTemporaryPassword!
   login(input: LoginInput!): AuthPayload!
   logout(refreshToken: String!): Boolean!
   refreshTokens(refreshToken: String!): AuthPayload!
+  resetUserPassword(id: ID!): UserWithTemporaryPassword!
+  setUserActive(id: ID!, isActive: Boolean!): User!
+  updateUser(input: UpdateUserInput!): User!
 }
 
 type Query {
   health: Health!
   me: AuthUser!
+  roles: [Role!]!
+  user(id: ID!): User!
+  users: [User!]!
+}
+
+type Role {
+  description: String
+  id: ID!
+  name: String!
+  permissions: [String!]!
+}
+
+input UpdateUserInput {
+  id: ID!
+  name: String
+  roleId: ID
+}
+
+type User {
+  createdAt: DateTime!
+  email: String!
+  id: ID!
+  isActive: Boolean!
+  lastLoginAt: DateTime
+
+  """True while the user still has a temporary password to replace"""
+  mustChangePassword: Boolean!
+  name: String!
+  roleId: ID!
+  roleName: String!
+}
+
+type UserWithTemporaryPassword {
+  """
+  Shown this once, for the admin to pass on. It is not stored and cannot be read again.
+  """
+  temporaryPassword: String!
+  user: User!
 }

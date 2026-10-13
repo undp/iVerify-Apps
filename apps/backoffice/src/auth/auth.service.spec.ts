@@ -1,4 +1,4 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { CredentialsVerifier } from './credentials-verifier';
 import { TokenService } from './token.service';
@@ -12,13 +12,20 @@ const buildUser = (overrides: Partial<User> = {}): User =>
     roleId: 'role-1',
     role: { id: 'role-1', name: 'Admin', permissions: ['user.manage'] },
     isActive: true,
+    mustChangePassword: false,
+    passwordHash: 'stored-hash',
     ...overrides,
   }) as User;
 
 describe('AuthService', () => {
   const user = buildUser();
   let credentials: jest.Mocked<CredentialsVerifier>;
-  let users: { findById: jest.Mock; markLoggedIn: jest.Mock };
+  let users: {
+    findById: jest.Mock;
+    markLoggedIn: jest.Mock;
+    setPassword: jest.Mock;
+  };
+  let passwords: { verify: jest.Mock; hash: jest.Mock };
   let tokens: jest.Mocked<
     Pick<
       TokenService,
@@ -28,7 +35,11 @@ describe('AuthService', () => {
       | 'verifyAccessToken'
     >
   >;
-  let refreshTokens: { update: jest.Mock; insert: jest.Mock };
+  let refreshTokens: {
+    store: jest.Mock;
+    revoke: jest.Mock;
+    revokeAllForUser: jest.Mock;
+  };
   let service: AuthService;
 
   beforeEach(() => {
@@ -36,6 +47,11 @@ describe('AuthService', () => {
     users = {
       findById: jest.fn().mockResolvedValue(user),
       markLoggedIn: jest.fn(),
+      setPassword: jest.fn(),
+    };
+    passwords = {
+      verify: jest.fn().mockResolvedValue(true),
+      hash: jest.fn().mockResolvedValue('new-hash'),
     };
     tokens = {
       signAccessToken: jest.fn().mockResolvedValue('access-token'),
@@ -51,12 +67,14 @@ describe('AuthService', () => {
         .mockResolvedValue({ sub: 'user-1', typ: 'access' }),
     };
     refreshTokens = {
-      update: jest.fn().mockResolvedValue({ affected: 1 }),
-      insert: jest.fn(),
+      store: jest.fn(),
+      revoke: jest.fn().mockResolvedValue(true),
+      revokeAllForUser: jest.fn(),
     };
     service = new AuthService(
       credentials,
       users as never,
+      passwords as never,
       tokens as never,
       refreshTokens as never,
     );
@@ -74,9 +92,21 @@ describe('AuthService', () => {
         user: { id: 'user-1', roleName: 'Admin', permissions: ['user.manage'] },
       });
       expect(users.markLoggedIn).toHaveBeenCalledWith('user-1');
-      expect(refreshTokens.insert).toHaveBeenCalledWith(
-        expect.objectContaining({ userId: 'user-1' }),
+      expect(refreshTokens.store).toHaveBeenCalledWith(
+        expect.any(String),
+        'user-1',
+        expect.any(Date),
       );
+    });
+
+    it('tells the client when the user still has a temporary password', async () => {
+      credentials.verify.mockResolvedValue(
+        buildUser({ mustChangePassword: true }),
+      );
+
+      const result = await service.login('admin@example.org', 'password');
+
+      expect(result.user.mustChangePassword).toBe(true);
     });
 
     it('rejects credentials the verifier does not accept, without issuing anything', async () => {
@@ -86,7 +116,7 @@ describe('AuthService', () => {
         service.login('admin@example.org', 'wrong'),
       ).rejects.toBeInstanceOf(UnauthorizedException);
       expect(tokens.signAccessToken).not.toHaveBeenCalled();
-      expect(refreshTokens.insert).not.toHaveBeenCalled();
+      expect(refreshTokens.store).not.toHaveBeenCalled();
     });
   });
 
@@ -95,27 +125,19 @@ describe('AuthService', () => {
       const result = await service.refresh('old-refresh-token');
 
       expect(result.refreshToken).toBe('refresh-token');
-      expect(refreshTokens.update).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 'old-id', userId: 'user-1' }),
-        expect.objectContaining({ revokedAt: expect.any(Date) }),
-      );
-      expect(refreshTokens.insert).toHaveBeenCalledTimes(1);
+      expect(refreshTokens.revoke).toHaveBeenCalledWith('old-id', 'user-1');
+      expect(refreshTokens.store).toHaveBeenCalledTimes(1);
     });
 
     it('treats a token that was already used as theft and revokes every session of that user', async () => {
-      refreshTokens.update
-        .mockResolvedValueOnce({ affected: 0 })
-        .mockResolvedValueOnce({ affected: 3 });
+      refreshTokens.revoke.mockResolvedValue(false);
 
       await expect(service.refresh('old-refresh-token')).rejects.toBeInstanceOf(
         UnauthorizedException,
       );
 
-      expect(refreshTokens.update).toHaveBeenLastCalledWith(
-        expect.objectContaining({ userId: 'user-1' }),
-        expect.objectContaining({ revokedAt: expect.any(Date) }),
-      );
-      expect(refreshTokens.insert).not.toHaveBeenCalled();
+      expect(refreshTokens.revokeAllForUser).toHaveBeenCalledWith('user-1');
+      expect(refreshTokens.store).not.toHaveBeenCalled();
     });
 
     it('refuses to refresh for a user who has been deactivated', async () => {
@@ -124,7 +146,63 @@ describe('AuthService', () => {
       await expect(service.refresh('old-refresh-token')).rejects.toBeInstanceOf(
         UnauthorizedException,
       );
-      expect(refreshTokens.insert).not.toHaveBeenCalled();
+      expect(refreshTokens.store).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('changePassword', () => {
+    it('stores the new password hash, clears the temporary flag and signs the user in again', async () => {
+      users.findById
+        .mockResolvedValueOnce(buildUser({ mustChangePassword: true }))
+        .mockResolvedValueOnce(buildUser({ mustChangePassword: false }));
+
+      const result = await service.changePassword(
+        'user-1',
+        'temporary-password',
+        'a-brand-new-password',
+      );
+
+      expect(passwords.verify).toHaveBeenCalledWith(
+        'temporary-password',
+        'stored-hash',
+      );
+      expect(passwords.hash).toHaveBeenCalledWith('a-brand-new-password');
+      expect(users.setPassword).toHaveBeenCalledWith('user-1', 'new-hash', {
+        mustChangePassword: false,
+      });
+      expect(result.user.mustChangePassword).toBe(false);
+      expect(result.refreshToken).toBe('refresh-token');
+    });
+
+    it('ends every other session of the user', async () => {
+      await service.changePassword(
+        'user-1',
+        'old-password',
+        'a-brand-new-password',
+      );
+
+      expect(refreshTokens.revokeAllForUser).toHaveBeenCalledWith('user-1');
+      // the sessions are ended before the new refresh token is stored
+      expect(
+        refreshTokens.revokeAllForUser.mock.invocationCallOrder[0],
+      ).toBeLessThan(refreshTokens.store.mock.invocationCallOrder[0]);
+    });
+
+    it('refuses when the current password is wrong, and changes nothing', async () => {
+      passwords.verify.mockResolvedValue(false);
+
+      await expect(
+        service.changePassword('user-1', 'wrong', 'a-brand-new-password'),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(users.setPassword).not.toHaveBeenCalled();
+      expect(refreshTokens.revokeAllForUser).not.toHaveBeenCalled();
+    });
+
+    it('refuses to keep the same password', async () => {
+      await expect(
+        service.changePassword('user-1', 'same-password-1', 'same-password-1'),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(users.setPassword).not.toHaveBeenCalled();
     });
   });
 
@@ -162,9 +240,7 @@ describe('AuthService', () => {
 
   it('logout revokes only the given refresh token', async () => {
     expect(await service.logout('old-refresh-token')).toBe(true);
-    expect(refreshTokens.update).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'old-id', userId: 'user-1' }),
-      expect.objectContaining({ revokedAt: expect.any(Date) }),
-    );
+    expect(refreshTokens.revoke).toHaveBeenCalledWith('old-id', 'user-1');
+    expect(refreshTokens.revokeAllForUser).not.toHaveBeenCalled();
   });
 });

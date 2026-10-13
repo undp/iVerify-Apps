@@ -24,3 +24,6 @@ export type Permission = (typeof PERMISSIONS)[number];
 
 export const isPermission = (value: string): value is Permission =>
   (PERMISSIONS as readonly string[]).includes(value);
+
+/** The permission that decides who can manage users; the lock-out guard keeps at least one active user holding it. */
+export const MANAGE_USERS_PERMISSION: Permission = 'user.manage';

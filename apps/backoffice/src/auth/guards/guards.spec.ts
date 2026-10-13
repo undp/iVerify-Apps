@@ -6,8 +6,13 @@ import {
 import { Reflector } from '@nestjs/core';
 import { AuthUser } from '../../common/auth-user';
 import { AuthService } from '../auth.service';
-import { Public, RequirePermissions } from '../../common/decorators';
-import { AuthGuard } from './auth.guard';
+import {
+  AllowPendingPasswordChange,
+  Public,
+  RequirePermissions,
+} from '../../common/decorators';
+import { GqlExecutionContext } from '@nestjs/graphql';
+import { AuthGuard, PASSWORD_CHANGE_REQUIRED } from './auth.guard';
 import { PermissionsGuard } from './permissions.guard';
 
 class Sample {
@@ -18,6 +23,11 @@ class Sample {
 
   restricted() {
     return 'restricted';
+  }
+
+  @AllowPendingPasswordChange()
+  changePassword() {
+    return 'changePassword';
   }
 
   @RequirePermissions('story.edit', 'story.review')
@@ -41,6 +51,7 @@ const editor: AuthUser = {
   roleId: 'role-1',
   roleName: 'Editor',
   permissions: ['story.edit', 'story.review'],
+  mustChangePassword: false,
 };
 
 describe('AuthGuard', () => {
@@ -80,6 +91,50 @@ describe('AuthGuard', () => {
     ).toBe(true);
     expect(authenticate).toHaveBeenCalledWith('good-token');
     expect(request.user).toEqual(editor);
+  });
+
+  describe('while the user still has a temporary password', () => {
+    const pending = { ...editor, mustChangePassword: true };
+    const requestWithToken = () => ({
+      headers: { authorization: 'Bearer good-token' },
+    });
+
+    beforeEach(() => authenticate.mockResolvedValue(pending));
+
+    it('blocks ordinary routes with a code the client can act on', async () => {
+      const result = guard.canActivate(
+        contextFor(Sample.prototype.restricted, requestWithToken()),
+      );
+
+      await expect(result).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(result).rejects.toThrow(/change your temporary password/);
+    });
+
+    it('blocks ordinary GraphQL calls with the PASSWORD_CHANGE_REQUIRED code', async () => {
+      const graphqlContext = {
+        ...contextFor(Sample.prototype.restricted, requestWithToken()),
+        getType: () => 'graphql',
+      } as unknown as ExecutionContext;
+      // GraphQL calls keep the request in the context argument
+      jest.spyOn(GqlExecutionContext, 'create').mockReturnValue({
+        getContext: () => ({ req: requestWithToken() }),
+      } as never);
+
+      await expect(guard.canActivate(graphqlContext)).rejects.toMatchObject({
+        extensions: { code: PASSWORD_CHANGE_REQUIRED },
+      });
+    });
+
+    it('lets the user change the password', async () => {
+      const request: { headers: object; user?: AuthUser } = requestWithToken();
+
+      expect(
+        await guard.canActivate(
+          contextFor(Sample.prototype.changePassword, request),
+        ),
+      ).toBe(true);
+      expect(request.user).toEqual(pending);
+    });
   });
 
   it('passes on the failure when the token is not valid', async () => {

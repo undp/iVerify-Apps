@@ -55,3 +55,17 @@ Entities live in `src/database/entities` and are listed in `entities/index.ts`. 
 - Passwords are hashed with scrypt. The credential check sits behind the `CredentialsVerifier` interface so another
   user source can be swapped in.
 - Roles and their permissions are data. The list of permissions is in `src/common/permissions.ts`.
+
+## Users
+
+Admins (the `user.manage` permission) manage users through GraphQL: `users`, `user(id)`, `roles`, `createUser`,
+`updateUser`, `setUserActive` and `resetUserPassword`.
+
+- **Temporary passwords.** `createUser` and `resetUserPassword` generate a random 16 character password and return it
+  once in the response (`temporaryPassword`). Only its hash is stored, so it cannot be shown again; reset it to get a new one.
+- **First sign-in.** Such a user has `mustChangePassword: true`. Until they call `changePassword`, every call except
+  `me`, `changePassword` and `logout` fails with the error code `PASSWORD_CHANGE_REQUIRED`. Changing the password
+  ends all their other sessions and returns a fresh pair of tokens. The first Admin created from `BOOTSTRAP_ADMIN_*` is treated the same way.
+- **Lock-out guard.** Deactivating the last active user who can manage users, or moving them to a role that cannot,
+  is refused. Deactivating or resetting a user also ends their sessions.
+- **Default roles** are created once, on a fresh install, and then belong to the admins: renamed or removed roles are not brought back.
