@@ -6,14 +6,20 @@ import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { auditProviders } from './audit/audit.providers';
 import { authProviders } from './auth/auth.providers';
+import { criteriaProviders } from './criteria/criteria.providers';
 import { buildGraphqlOptions } from './common/graphql.options';
 import configuration, { AppConfig, validateEnv } from './config/configuration';
 import { ENTITIES } from './database/entities';
 import { buildDataSourceOptions } from './database/typeorm.config';
 import { healthControllers, healthProviders } from './health/health.providers';
+import { languagesProviders } from './languages/languages.providers';
 import { rateLimitProviders } from './rate-limit/rate-limit.providers';
 import { rolesProviders } from './roles/roles.providers';
 import { usersProviders } from './users/users.providers';
+import {
+  verdictsControllers,
+  verdictsProviders,
+} from './verdicts/verdicts.providers';
 
 /**
  * The only Nest module. Each feature folder exports its providers (and controllers, for REST
@@ -45,7 +51,7 @@ import { usersProviders } from './users/users.providers';
     }),
     JwtModule.register({}),
   ],
-  controllers: [...healthControllers],
+  controllers: [...healthControllers, ...verdictsControllers],
   providers: [
     ...healthProviders,
     // Before the auth providers: guards run in this order, and the request limit comes first
@@ -54,6 +60,9 @@ import { usersProviders } from './users/users.providers';
     ...authProviders,
     ...usersProviders,
     ...rolesProviders,
+    ...languagesProviders,
+    ...verdictsProviders,
+    ...criteriaProviders,
   ],
 })
 export class AppModule {}

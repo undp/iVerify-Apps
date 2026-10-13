@@ -1,9 +1,13 @@
 import { AuditEvent } from './audit-event.entity';
+import { Criterion } from './criterion.entity';
 import { FailedAttempt } from './failed-attempt.entity';
+import { Language } from './language.entity';
 import { RefreshToken } from './refresh-token.entity';
 import { Role } from './role.entity';
 import { SecurityEvent } from './security-event.entity';
+import { Translation } from './translation.entity';
 import { User } from './user.entity';
+import { Verdict } from './verdict.entity';
 
 /** Every entity, listed explicitly because the app is bundled with webpack. Add new ones here. */
 export const ENTITIES = [
@@ -13,4 +17,8 @@ export const ENTITIES = [
   FailedAttempt,
   AuditEvent,
   SecurityEvent,
+  Language,
+  Translation,
+  Verdict,
+  Criterion,
 ];

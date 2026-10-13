@@ -30,6 +30,10 @@ src/
   auth/        login, refresh, logout, me; token and password services; the global guards; start-up seeding
   users/       users
   roles/       roles and the default roles
+  languages/   the languages and their base-language chains
+  translations/ per-language texts of configurable records, and the lookup that falls back through the chain
+  verdicts/    the verdict list (icon, colour, order, translated name and description)
+  criteria/    the intake and review checklists
 ```
 
 A feature injects repositories only for the entities it owns, and goes through the owning feature's service for
@@ -176,3 +180,35 @@ permissions and how many users have each; also readable with `user.manage`, to c
 - **Lock-out guard.** A change is refused when it would leave no active user holding `user.manage` or `role.manage`
   through any role. This covers taking the permission out of a role, moving or deactivating the last holder, and
   deleting. A role that still has users cannot be deleted.
+
+## Languages and configurations
+
+Everything an admin can configure and that users read in their own language (verdicts, the two checklists, later
+categories) keeps its texts in one `translations` table: one row per language, record and field. Writing needs
+`config.manage`; reading needs only a signed-in user, except `languages`, which is public so the sign-in screen can
+offer a choice.
+
+- **Languages.** English, French and Spanish are delivered and cannot be changed or removed. An admin can add a language
+  (`createLanguage`) with a code such as `pt-cv`, a name and a **base language**. `updateLanguage` changes the name or
+  base. A base that would make a loop is refused, and a language that is the base of another cannot be removed. Removing
+  a language removes the texts written in it.
+- **Lookup.** A language uses its own text for a field; where it has none, its base language's, then that language's base,
+  and so on up to English. An unknown language code gives English. Queries take `languageCode` and return the resolved text.
+- **Admin form.** Each record also returns `translations`: one entry per language with its text and an `inherited` flag,
+  so the form can show which texts are not yet written. In a mutation, a field that is left out is kept, and `null` or an
+  empty string takes the language's own text away so it inherits again. The English text of a required field
+  (a verdict's name, a checklist item's text) cannot be removed.
+- **Verdicts.** Delivered: True, Half True, Unproven, Misleading, False and Harmful, each with a colour and no icon
+  until one is uploaded. Admins can add, edit, reorder (`reorderVerdicts` takes every id once) and delete them;
+  positions stay 1..n without gaps. Name is up to 100 characters, description up to 500.
+- **Verdict icons** are uploaded image files, kept in the database. Send the file as the body of
+  `PUT /verdicts/:id/icon` with its image type as the `Content-Type` (needs `config.manage`); `DELETE` removes it.
+  PNG, JPEG, WebP and SVG up to 256 KB are accepted, the bytes must match the type, and an SVG cannot contain scripts.
+  The verdict's `iconUrl` (null while there is none) is the public `GET /verdicts/:id/icon?v=...` route, served with
+  `nosniff` and a sandboxing content security policy, and cached for a year because the address changes with the icon.
+  Uploads and removals are audited (`verdict.icon_changed`, `verdict.icon_removed`).
+- **Checklists.** `criteria(kind: INTAKE | REVIEW)` returns one checklist; each has five delivered items. Same
+  operations as verdicts, with the order kept per checklist. Text is up to 300 characters.
+- **Audit.** `language.*`, `verdict.*` and `criterion.*` events are written in the same transaction as the change. Text
+  changes record language, field, old and new text; saving the same values again, or the same order, records nothing.
+- **Not yet enforced.** Deleting a verdict or language that stories use will be refused once stories exist.

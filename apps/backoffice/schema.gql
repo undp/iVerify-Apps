@@ -69,6 +69,24 @@ input ChangePasswordInput {
   newPassword: String!
 }
 
+input CreateCriterionInput {
+  kind: CriterionKind!
+
+  """Must include the English text"""
+  translations: [CriterionTextInput!]!
+}
+
+input CreateLanguageInput {
+  """The language it takes every text from until a text is edited"""
+  baseLanguageId: ID!
+
+  """
+  For example pt-cv: 2 or 3 letters, optionally followed by parts of letters or digits
+  """
+  code: String!
+  name: String!
+}
+
 input CreateRoleInput {
   description: String
   name: String!
@@ -79,6 +97,56 @@ input CreateUserInput {
   email: String!
   name: String!
   roleId: ID!
+}
+
+input CreateVerdictInput {
+  """Hex colour such as #2e7d32"""
+  colour: String!
+
+  """Must include the English name"""
+  translations: [VerdictTextsInput!]!
+}
+
+type Criterion {
+  id: ID!
+  kind: CriterionKind!
+
+  """Where it comes in its checklist, starting at 1"""
+  position: Int!
+
+  """The text in the language asked for"""
+  text: String!
+
+  """Every language, for the admin form"""
+  translations: [CriterionTranslation!]!
+}
+
+"""
+INTAKE is the checklist shown when an intake is admitted; REVIEW is the editorial review checklist
+"""
+enum CriterionKind {
+  INTAKE
+  REVIEW
+}
+
+input CriterionTextInput {
+  languageCode: String!
+
+  """
+  Leave out to keep it; send null or empty to go back to the inherited text. The English text is required.
+  """
+  text: String
+}
+
+type CriterionTranslation {
+  """
+  True when this language has not written the text and uses its base language's
+  """
+  inherited: Boolean!
+  languageCode: String!
+
+  """The text in this language, or the one inherited from its base language"""
+  text: String!
 }
 
 """
@@ -95,6 +163,25 @@ type Health {
 """Any JSON value"""
 scalar JSON
 
+type Language {
+  """
+  The code of the language whose texts it uses until a text is edited. English has none.
+  """
+  baseLanguageCode: String
+
+  """Lower case, for example en, fr or pt-cv"""
+  code: String!
+  id: ID!
+
+  """
+  English, French and Spanish are delivered with the system and cannot be changed or removed
+  """
+  isBuiltIn: Boolean!
+
+  """How the language is called, in its own words"""
+  name: String!
+}
+
 input LoginInput {
   email: String!
   password: String!
@@ -102,16 +189,27 @@ input LoginInput {
 
 type Mutation {
   changePassword(input: ChangePasswordInput!): AuthPayload!
+  createCriterion(input: CreateCriterionInput!): Criterion!
+  createLanguage(input: CreateLanguageInput!): Language!
   createRole(input: CreateRoleInput!): Role!
   createUser(input: CreateUserInput!): UserWithTemporaryPassword!
+  createVerdict(input: CreateVerdictInput!): Verdict!
+  deleteCriterion(id: ID!): Boolean!
+  deleteLanguage(id: ID!): Boolean!
   deleteRole(id: ID!): Boolean!
+  deleteVerdict(id: ID!): Boolean!
   login(input: LoginInput!): AuthPayload!
   logout(refreshToken: String!): Boolean!
   refreshTokens(refreshToken: String!): AuthPayload!
+  reorderCriteria(ids: [ID!]!, kind: CriterionKind!): [Criterion!]!
+  reorderVerdicts(ids: [ID!]!): [Verdict!]!
   resetUserPassword(id: ID!): UserWithTemporaryPassword!
   setUserActive(id: ID!, isActive: Boolean!): User!
+  updateCriterion(input: UpdateCriterionInput!): Criterion!
+  updateLanguage(input: UpdateLanguageInput!): Language!
   updateRole(input: UpdateRoleInput!): Role!
   updateUser(input: UpdateUserInput!): User!
+  updateVerdict(input: UpdateVerdictInput!): Verdict!
 }
 
 input PageInput {
@@ -134,13 +232,16 @@ type Permission {
 
 type Query {
   auditEvents(filter: AuditEventFilter, page: PageInput): AuditEventPage!
+  criteria(kind: CriterionKind!, languageCode: String): [Criterion!]!
   health: Health!
+  languages: [Language!]!
   me: AuthUser!
   permissions: [Permission!]!
   roles: [Role!]!
   securityEvents(filter: SecurityEventFilter, page: PageInput): SecurityEventPage!
   user(id: ID!): User!
   users: [User!]!
+  verdicts(languageCode: String): [Verdict!]!
 }
 
 type Role {
@@ -179,6 +280,17 @@ type SecurityEventPage {
   total: Int!
 }
 
+input UpdateCriterionInput {
+  id: ID!
+  translations: [CriterionTextInput!]!
+}
+
+input UpdateLanguageInput {
+  baseLanguageId: ID
+  id: ID!
+  name: String
+}
+
 input UpdateRoleInput {
   """Send null to clear the description"""
   description: String
@@ -193,6 +305,14 @@ input UpdateUserInput {
   id: ID!
   name: String
   roleId: ID
+}
+
+input UpdateVerdictInput {
+  colour: String
+  id: ID!
+
+  """Only the languages and fields that are sent are changed"""
+  translations: [VerdictTextsInput!]
 }
 
 type User {
@@ -215,4 +335,51 @@ type UserWithTemporaryPassword {
   """
   temporaryPassword: String!
   user: User!
+}
+
+type Verdict {
+  """Hex colour such as #2e7d32"""
+  colour: String!
+
+  """The description in the language asked for"""
+  description: String!
+
+  """
+  Where the uploaded icon can be fetched (relative to the API address), or null while there is none
+  """
+  iconUrl: String
+  id: ID!
+
+  """The name in the language asked for"""
+  name: String!
+
+  """Where it comes in the list, starting at 1"""
+  position: Int!
+
+  """Every language, for the admin form"""
+  translations: [VerdictTranslation!]!
+}
+
+input VerdictTextsInput {
+  description: String
+  languageCode: String!
+
+  """
+  Leave out to keep it; send null or empty to go back to the inherited text. The English name is required.
+  """
+  name: String
+}
+
+type VerdictTranslation {
+  description: String!
+  descriptionInherited: Boolean!
+  languageCode: String!
+
+  """The name in this language, or the one inherited from its base language"""
+  name: String!
+
+  """
+  True when this language has not written the name and uses its base language's
+  """
+  nameInherited: Boolean!
 }
