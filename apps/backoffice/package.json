@@ -1,0 +1,12 @@
+{
+  "name": "backoffice",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Packages the app loads at run time without importing them, so the build cannot see them. They are added to the runtime package list of the built app.",
+  "dependencies": {
+    "@as-integrations/express5": "*",
+    "@nestjs/platform-express": "*",
+    "pg": "*",
+    "tslib": "*"
+  }
+}

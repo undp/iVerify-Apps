@@ -35,6 +35,42 @@ src/
 A feature injects repositories only for the entities it owns, and goes through the owning feature's service for
 anything else.
 
+## Docker image and CI
+
+**Image.** Build the app, then the image, from the repository root:
+
+```bash
+npx nx build backoffice --configuration=production
+docker build -f apps/backoffice/Dockerfile -t backoffice .
+docker run -p 3336:3336 --env-file .env.backoffice backoffice
+```
+
+- It is about 80 MB, runs as an unprivileged user (`iverify`) that cannot change the app's files, listens on port
+  3336 (`PORT`) and reports `healthy` through a built-in health check on `GET /health`.
+- Settings come from the environment (see `.env.example`). At start-up it applies pending migrations, creates the
+  default roles and, on an empty database, the first Admin. `docker stop` shuts it down cleanly in under a second.
+- It runs in production mode: GraphQL introspection is off and the schema is not written to a file.
+- Inside a container `DATABASE_HOST` must be an address the container can reach, not `localhost`
+  (`host.docker.internal` on Docker Desktop).
+- The built app brings its own `package.json` and lockfile, so the image installs exactly the versions pinned in the
+  repository lockfile. A few packages are loaded at run time and cannot be seen by the build (the PostgreSQL driver,
+  the Express adapters); they are listed in `apps/backoffice/package.json` so they end up in that list. If a new
+  package is only loaded by name at run time, add it there.
+- `.dockerignore` keeps `node_modules`, `.git`, settings files and local test files out of every image build.
+
+**CI** (`.github/workflows/ci.yml`) runs on pull requests and on every branch except `main`, with a PostgreSQL service:
+
+1. lint, test and build every project;
+2. apply all migrations to an **empty** database;
+3. fail if the entities need a migration that has not been written (the same check as
+   `npm run db:migration:generate`, which must report "No changes");
+4. build the backoffice image, start it on a new database and check that `/health` answers and the first Admin can
+   sign in.
+
+When a change to an entity fails step 3, run `npm run db:migration:generate -- apps/backoffice/src/database/migrations/<Name>`
+and add the new class to `src/database/migrations/index.ts`. `main` is deployed by `deployment-main.yml`, which does
+not build the backoffice yet.
+
 ## Database
 
 | Command                                            | What it does                               |
