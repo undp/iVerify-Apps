@@ -2,6 +2,31 @@
 # THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
 # ------------------------------------------------------
 
+input AdmitIntakeInput {
+  """
+  Other new intakes to admit into the same story, picked from the similar ones. None are attached automatically
+  """
+  additionalIntakeIds: [ID!]
+
+  """Intake checklist items that were ticked; the rest count as not ticked"""
+  checklist: [ChecklistTickInput!]
+
+  """The claim text; the intake's own when left out"""
+  description: String
+
+  """The database ID or the Intake ID"""
+  intakeId: ID!
+
+  """Required; the intake suggests one as suggestedTitle"""
+  title: String!
+}
+
+type AssignableUser {
+  id: ID!
+  name: String!
+  roleName: String!
+}
+
 type AuditEvent {
   """noun.verb, for example user.created"""
   action: String!
@@ -64,9 +89,65 @@ type AuthUser {
   roleName: String!
 }
 
+type Category {
+  """The description in the language asked for"""
+  description: String!
+  id: ID!
+
+  """The name in the language asked for"""
+  name: String!
+
+  """Where it comes in the list, starting at 1"""
+  position: Int!
+
+  """Every language, for the admin form"""
+  translations: [CategoryTranslation!]!
+}
+
+input CategoryTextsInput {
+  description: String
+  languageCode: String!
+
+  """
+  Leave out to keep it; send null or empty to go back to the inherited text. The English name is required.
+  """
+  name: String
+}
+
+type CategoryTranslation {
+  description: String!
+  descriptionInherited: Boolean!
+  languageCode: String!
+
+  """The name in this language, or the one inherited from its base language"""
+  name: String!
+
+  """
+  True when this language has not written the name and uses its base language's
+  """
+  nameInherited: Boolean!
+}
+
 input ChangePasswordInput {
   currentPassword: String!
   newPassword: String!
+}
+
+type ChecklistLine {
+  checked: Boolean!
+
+  """The item as it read when it was recorded"""
+  text: String!
+}
+
+input ChecklistTickInput {
+  checked: Boolean!
+  criterionId: ID!
+}
+
+input CreateCategoryInput {
+  """Must include the English name"""
+  translations: [CategoryTextsInput!]!
 }
 
 input CreateCriterionInput {
@@ -246,28 +327,42 @@ input LoginInput {
 }
 
 type Mutation {
+  admitIntake(input: AdmitIntakeInput!): Story!
+  approveStoryReview(id: ID!): Story!
+  archiveStory(id: ID!): Story!
+  assignStory(id: ID!, userId: ID!): Story!
   changePassword(input: ChangePasswordInput!): AuthPayload!
+  createCategory(input: CreateCategoryInput!): Category!
   createCriterion(input: CreateCriterionInput!): Criterion!
   createLanguage(input: CreateLanguageInput!): Language!
   createRole(input: CreateRoleInput!): Role!
   createUser(input: CreateUserInput!): UserWithTemporaryPassword!
   createVerdict(input: CreateVerdictInput!): Verdict!
+  deleteCategory(id: ID!): Boolean!
   deleteCriterion(id: ID!): Boolean!
   deleteLanguage(id: ID!): Boolean!
   deleteRole(id: ID!): Boolean!
   deleteVerdict(id: ID!): Boolean!
   login(input: LoginInput!): AuthPayload!
   logout(refreshToken: String!): Boolean!
+  moveStoryBack(id: ID!, remark: String!, toStatus: StoryStatus!): Story!
   refreshTokens(refreshToken: String!): AuthPayload!
-  rejectIntake(id: ID!, reason: String!): Intake!
+  rejectIntake(id: ID!, reason: String): Intake!
+  reorderCategories(ids: [ID!]!): [Category!]!
   reorderCriteria(ids: [ID!]!, kind: CriterionKind!): [Criterion!]!
   reorderVerdicts(ids: [ID!]!): [Verdict!]!
   resetUserPassword(id: ID!): UserWithTemporaryPassword!
   restoreIntake(id: ID!): Intake!
+  restoreStory(id: ID!): Story!
+  setStoryReviewChecks(checks: [ChecklistTickInput!]!, id: ID!): Story!
+  setStoryVerdict(id: ID!, verdictId: ID): Story!
   setUserActive(id: ID!, isActive: Boolean!): User!
+  submitStoryForReview(id: ID!): Story!
+  updateCategory(input: UpdateCategoryInput!): Category!
   updateCriterion(input: UpdateCriterionInput!): Criterion!
   updateLanguage(input: UpdateLanguageInput!): Language!
   updateRole(input: UpdateRoleInput!): Role!
+  updateStory(input: UpdateStoryInput!): Story!
   updateUser(input: UpdateUserInput!): User!
   updateVerdict(input: UpdateVerdictInput!): Verdict!
 }
@@ -291,7 +386,9 @@ type Permission {
 }
 
 type Query {
+  assignableUsers: [AssignableUser!]!
   auditEvents(filter: AuditEventFilter, page: PageInput): AuditEventPage!
+  categories(languageCode: String): [Category!]!
   criteria(kind: CriterionKind!, languageCode: String): [Criterion!]!
   health: Health!
   intake(id: ID!): Intake!
@@ -302,6 +399,10 @@ type Query {
   roles: [Role!]!
   securityEvents(filter: SecurityEventFilter, page: PageInput): SecurityEventPage!
   similarIntakes(id: ID!): [Intake!]!
+  stories(filter: StoryFilterInput, page: PageInput): StoryPage!
+  story(id: ID!): Story!
+  storyCounts: StoryCounts!
+  storyHistory(id: ID!): [StoryStatusChange!]!
   user(id: ID!): User!
   users: [User!]!
   verdicts(languageCode: String): [Verdict!]!
@@ -343,6 +444,169 @@ type SecurityEventPage {
   total: Int!
 }
 
+type Story {
+  """Set while the story is in Archived Stories"""
+  archivedAt: DateTime
+  archivedByName: String
+  assignee: StoryAssignee
+  categoryId: ID
+
+  """Step 2: the claim"""
+  claim: String!
+  createdAt: DateTime!
+
+  """The claim as submitted, edited when admitting"""
+  description: String!
+  evidenceAndReferences: String!
+  id: ID!
+
+  """The intake checklist as ticked when the intake was admitted"""
+  intakeChecklist: [ChecklistLine!]!
+
+  """The intakes admitted into this story, oldest first"""
+  intakes: [StoryIntake!]!
+
+  """
+  The remark that came with the move into the current status, if any. Older remarks are in storyHistory
+  """
+  lastRemark: StoryRemark
+  ratingJustification: String!
+
+  """Step 1"""
+  researchNotes: String!
+
+  """The review checklist as ticked in editorial review"""
+  reviewChecklist: [ChecklistLine!]!
+  status: StoryStatus!
+
+  """The readable ID, such as STO-2026-0031"""
+  storyId: String!
+  submittedAt: DateTime
+  subtitle: String!
+  tags: [String!]!
+  title: String!
+  updatedAt: DateTime!
+  verdictId: ID
+
+  """
+  Raised by every change. Send it back as baseVersion when saving to be told if someone else saved first
+  """
+  version: Int!
+}
+
+type StoryAssignee {
+  id: ID!
+  name: String!
+}
+
+type StoryCounts {
+  """In Archived Stories"""
+  archived: Int!
+  finalApproval: Int!
+  inProgress: Int!
+  pending: Int!
+  published: Int!
+  readyForReview: Int!
+  unpublished: Int!
+}
+
+input StoryFilterInput {
+  """true lists Archived Stories instead of the live ones"""
+  archived: Boolean
+  assigneeId: ID
+  categoryId: ID
+
+  """Matches the Story ID, title, claim and tags"""
+  search: String
+  status: StoryStatus
+  tag: String
+  verdictId: ID
+}
+
+type StoryIntake {
+  channel: String!
+  id: ID!
+  intakeId: String!
+  receivedAt: DateTime!
+  url: String
+}
+
+type StoryPage {
+  items: [StorySummary!]!
+
+  """How many stories match in all"""
+  total: Int!
+}
+
+type StoryRemark {
+  at: DateTime!
+  byName: String
+  fromStatus: StoryStatus
+  remark: String!
+  toStatus: StoryStatus!
+}
+
+"""
+PENDING until someone is assigned, IN_PROGRESS while it is researched and written, READY_FOR_REVIEW from submission until the editor approves the review, FINAL_APPROVAL until a supervisor publishes it, then PUBLISHED and UNPUBLISHED. Archived is not a status: see archivedAt.
+"""
+enum StoryStatus {
+  FINAL_APPROVAL
+  IN_PROGRESS
+  PENDING
+  PUBLISHED
+  READY_FOR_REVIEW
+  UNPUBLISHED
+}
+
+type StoryStatusChange {
+  at: DateTime!
+  byName: String
+
+  """Extra facts, such as the assignee before and after"""
+  details: JSON
+
+  """Empty for the admission that created the story"""
+  fromStatus: StoryStatus
+  id: ID!
+
+  """admitted, advanced, sent_back, reassigned, archived or restored"""
+  kind: String!
+  remark: String
+
+  """The same as fromStatus for reassigning, archiving and restoring"""
+  toStatus: StoryStatus!
+}
+
+type StorySummary {
+  """Set while the story is in Archived Stories"""
+  archivedAt: DateTime
+  archivedByName: String
+  assignee: StoryAssignee
+  categoryId: ID
+  createdAt: DateTime!
+  id: ID!
+  status: StoryStatus!
+
+  """The readable ID, such as STO-2026-0031"""
+  storyId: String!
+  tags: [String!]!
+  title: String!
+  updatedAt: DateTime!
+  verdictId: ID
+
+  """
+  Raised by every change. Send it back as baseVersion when saving to be told if someone else saved first
+  """
+  version: Int!
+}
+
+input UpdateCategoryInput {
+  id: ID!
+
+  """Only the languages and fields that are sent are changed"""
+  translations: [CategoryTextsInput!]
+}
+
 input UpdateCriterionInput {
   id: ID!
   translations: [CriterionTextInput!]!
@@ -362,6 +626,27 @@ input UpdateRoleInput {
 
   """The complete list of permissions the role should have afterwards"""
   permissions: [String!]
+}
+
+input UpdateStoryInput {
+  """
+  The version you were looking at. The save is refused if someone saved after it
+  """
+  baseVersion: Int
+
+  """The category to file the story under; null takes it off"""
+  categoryId: ID
+  claim: String
+  description: String
+  evidenceAndReferences: String
+  id: ID!
+  ratingJustification: String
+  researchNotes: String
+  subtitle: String
+
+  """Replaces the tags. Lower-cased; empty and repeated tags are dropped"""
+  tags: [String!]
+  title: String
 }
 
 input UpdateUserInput {

@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { PasswordService } from '../auth/password.service';
 import { RefreshTokensService } from '../auth/refresh-tokens.service';
@@ -58,6 +58,12 @@ export class UsersService {
 
   findAll(): Promise<User[]> {
     return this.users.find({ order: { name: 'ASC' } });
+  }
+
+  findByIds(ids: string[]): Promise<User[]> {
+    return ids.length
+      ? this.users.findBy({ id: In(ids) })
+      : Promise.resolve([]);
   }
 
   findById(id: string): Promise<User | null> {

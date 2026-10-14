@@ -34,7 +34,9 @@ src/
   translations/ per-language texts of configurable records, and the lookup that falls back through the chain
   verdicts/    the verdict list (icon, colour, order, translated name and description)
   criteria/    the intake and review checklists
+  categories/  the topics stories are filed under
   intake/      intakes received from the triage service, their list, similar submissions, rejection and restore
+  stories/     admitting an intake into a story, assignment, the report, review, verdict, archive
 ```
 
 A feature injects repositories only for the entities it owns, and goes through the owning feature's service for
@@ -236,8 +238,84 @@ forwards their addresses.
 - **Similar submissions.** Links are compared after removing tracking parameters, `www.`, fragments and trailing
   slashes; short links are not resolved.
 - **Deciding.** Admitting, rejecting and restoring intakes are one permission, `intake.manage`. `rejectIntake(id, reason)`
-  needs a reason and works only on a NEW intake; `restoreIntake(id)` puts a REJECTED one back among the new ones and
+  works only on a NEW intake and the reason is optional; `restoreIntake(id)` puts a REJECTED one back among the new ones and
   clears the decision (the audit log keeps what the rejection said). When two people act at once, one wins. Both are
   audited (`intake.rejected`, `intake.restored`). The Rejected Forms page is the list filtered to REJECTED. Admitting
-  an intake comes with stories.
+  an intake is done from a story's side (see Stories).
 - Receiving an intake writes no audit event: the intake is the record.
+
+## Categories
+
+Admins with `config.manage` run the topics stories are filed under: `createCategory`,
+`updateCategory`, `reorderCategories`, `deleteCategory`. A category has a name (up to 100 characters, English required)
+and a description (up to 500) in every system language, with the same inherited-texts behaviour as verdicts. Everyone
+signed in can read them with `categories(languageCode)`. Five are delivered (Politics, Economy, Security, Gender and
+Society, Environment and Health, each in English, French and Spanish); a country renames, reorders, removes or adds to
+them. **A category is optional on a story**, since some countries use none, so deleting every category is fine. A category
+that stories are filed under cannot be deleted. How a category maps to WordPress is the publisher's concern and is not
+stored here.
+
+## Stories
+
+A story is created by admitting an intake and is linked to that intake and to any others the supervisor attached. It has a
+Story ID such as `STORY-2026-001` (numbered each year, at least three digits, no upper limit); queries take the database
+ID or the Story ID.
+
+**Statuses** are a fixed list, and the story moves through them in this order:
+
+| Status | Meaning |
+| --- | --- |
+| Pending | Admitted, nobody assigned |
+| In Progress | Assigned to a fact-checker (set when someone is assigned) |
+| Ready for Review | The report was submitted and waits for the editor |
+| Final Approval | The editorial review passed; a supervisor still has to publish |
+| Published | Live on WordPress (set by publishing, which comes later) |
+| Unpublished | Taken off WordPress by a supervisor |
+
+**Archived** is not a status but a flag on the story (`archivedAt`): the status and all progress stay as they were, a
+story that is not Published can be archived, and restoring returns it to exactly where it was.
+
+- **Admit** (`admitIntake`, `intake.manage`): a title is required (the intake offers `suggestedTitle`, marked `[TEMP]`),
+  and the claim text can be edited. `additionalIntakeIds` lists the other new intakes to admit into the same story; the
+  supervisor picks them from the suggestions (`similarIntakes`), and nothing is attached automatically. Intake checklist
+  ticks are stored with the item text as it was. The frontend only enables Admit when every item is ticked; the server
+  does not insist. Two people admitting at once: one wins, and no Story ID is wasted.
+- **Reading** needs `story.view`: `stories(filter, page)` (status, assignee, verdict, category, tag, search; `archived:
+  true` for Archived Stories), `storyCounts`, `story(id)` (with `lastRemark`) and `storyHistory(id)`.
+- **Assign** (`assignStory`, `story.assign`): the user must be active and hold `story.edit` (`assignableUsers` lists them);
+  a Pending story becomes In Progress.
+- **Write** (`updateStory`, `story.edit`): title, category, research notes, the report fields (claim, subtitle, rating
+  justification, evidence and references) and free-text tags. Send the `version` you loaded as `baseVersion`: if someone
+  saved since, the save is refused instead of overwriting them.
+- **Submit** (`submitStoryForReview`, `story.edit`): In Progress becomes Ready for Review, and is refused until the
+  **title, claim and rating justification** are filled in (the message lists what is missing). The category is optional.
+- **Review**: `setStoryReviewChecks` and `setStoryVerdict` (`story.review`, `story.set_verdict`) work while the story is
+  Ready for Review. **Approve** (`approveStoryReview`, `story.review`) moves it to Final Approval, and the server refuses
+  unless **every review checklist item is ticked** and the required fields are still filled in. Whether a verdict is
+  also required is not decided yet (the client has to say): `APPROVAL_REQUIRES_VERDICT` in `story-workflow.ts` switches it on.
+- **Shifting left** (`moveStoryBack(id, toStatus, remark)`): always needs a **remark**. The moves allowed are In Progress
+  → Pending (takes the assignee off), Ready for Review → In Progress, Final Approval → Ready for Review or In Progress, and
+  Unpublished → Pending, In Progress, Ready for Review or Final Approval. A Published story has to be unpublished first.
+  Who may do it depends on the status the story leaves: `story.assign` from In Progress, `story.review` from Ready for
+  Review, `story.publish` from Final Approval and from Unpublished. The verdict and the ticks stay.
+- **Remarks and the life cycle.** There is no separate history table: every move, with its remark (the audit `reason`),
+  who made it and when, plus admitting, reassigning, archiving and restoring, is recorded in the audit log in the same
+  transaction as the change, and a story's timeline is read from those events. The story shows only the remark of the move
+  into its current status (`lastRemark`; a later move without a remark clears it), and `storyHistory` returns the whole life
+  oldest first. Both are readable by anyone who can see the story (`story.view`) and show only the step, remark, name and
+  time, not the audit log's IP addresses or emails, so `audit.view` is not needed.
+- **Archive** (`archiveStory`, `story.archive`): not for a Published story. An archived story cannot be assigned, edited or
+  moved. `restoreStory` brings it back.
+- **Publish and unpublish** (Final Approval → Published → Unpublished) exist in the service (`story.publish`,
+  `story.unpublish`, with a required remark for unpublishing) but are not in the API yet: they come with the WordPress
+  publisher, which will call them once a post is live or taken down.
+- A verdict used by a story cannot be deleted, nor can a category.
+
+Not built yet: notifications when a story is assigned, and publishing to WordPress. A user with `story.edit` can edit any
+story that is not archived, published or unpublished, not only their own.
+
+## Errors
+
+GraphQL errors carry a code in `extensions.code`: `BAD_REQUEST`, `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`
+(for example an intake already decided, a story changed by someone else, or a move that is not allowed),
+`PAYLOAD_TOO_LARGE`, `TOO_MANY_REQUESTS` and `PASSWORD_CHANGE_REQUIRED`. A malformed ID is `NOT_FOUND`, not a server error.

@@ -341,10 +341,23 @@ describe('IntakeService', () => {
       expect(audit.record.mock.calls[0][1]).toBe(manager);
     });
 
-    it('needs a reason', async () => {
-      await expect(
-        service.reject('66666666-6666-4666-8666-666666666666', '   ', by),
-      ).rejects.toThrow(/reason is required/);
+    it.each([[undefined], [null], ['   ']])(
+      'rejects without a reason (%p): the reason is optional',
+      async (reason) => {
+        await service.reject(
+          '66666666-6666-4666-8666-666666666666',
+          reason as never,
+          by,
+        );
+        expect(manager.update.mock.calls[0][2]).toMatchObject({
+          state: 'rejected',
+          rejectionReason: null,
+        });
+        expect(audit.record.mock.calls[0][0].reason).toBeNull();
+      },
+    );
+
+    it('limits the length of a reason that is given', async () => {
       await expect(
         service.reject(
           '66666666-6666-4666-8666-666666666666',
@@ -416,6 +429,78 @@ describe('IntakeService', () => {
         service.restore('66666666-6666-4666-8666-666666666666', by),
       ).rejects.toThrow(/has not been rejected/);
       expect(manager.update).not.toHaveBeenCalled();
+    });
+  });
+  describe('admitInto', () => {
+    const STORY = '11111111-1111-4111-8111-111111111111';
+    let admitManager: { update: jest.Mock };
+
+    beforeEach(() => {
+      admitManager = { update: jest.fn().mockResolvedValue({ affected: 1 }) };
+    });
+
+    it('admits exactly the intakes it is given, each only if it is still new', async () => {
+      const second = intake({
+        id: '88888888-8888-4888-8888-888888888888',
+        intakeId: 'INTAKE-2026-0002',
+      });
+      await service.admitInto(
+        [intake(), second],
+        STORY,
+        by,
+        admitManager as never,
+      );
+
+      expect(admitManager.update).toHaveBeenCalledTimes(2);
+      expect(admitManager.update).toHaveBeenCalledWith(
+        Intake,
+        { id: '66666666-6666-4666-8666-666666666666', state: 'new' },
+        expect.objectContaining({
+          state: 'admitted',
+          storyId: STORY,
+          decidedById: 'sup-1',
+          decidedByName: 'Supervisor',
+        }),
+      );
+      expect(admitManager.update).toHaveBeenCalledWith(
+        Intake,
+        { id: '88888888-8888-4888-8888-888888888888', state: 'new' },
+        expect.objectContaining({ state: 'admitted', storyId: STORY }),
+      );
+    });
+
+    it('does not pull in other intakes that sent the same link', async () => {
+      await service.admitInto([intake()], STORY, by, admitManager as never);
+      expect(admitManager.update).toHaveBeenCalledTimes(1);
+    });
+
+    it('fails, naming the intake, when someone else decided one first', async () => {
+      admitManager.update
+        .mockResolvedValueOnce({ affected: 1 })
+        .mockResolvedValueOnce({ affected: 0 });
+      await expect(
+        service.admitInto(
+          [intake(), intake({ intakeId: 'INTAKE-2026-0002' })],
+          STORY,
+          by,
+          admitManager as never,
+        ),
+      ).rejects.toThrow(/INTAKE-2026-0002 has already been decided/);
+    });
+  });
+
+  describe('forStory', () => {
+    it('finds the intakes of the stories, oldest first, and nothing for no stories', async () => {
+      await service.forStory(['s1', 's2']);
+      expect(query.where).toHaveBeenCalledWith(
+        'intake.storyId IN (:...storyIds)',
+        { storyIds: ['s1', 's2'] },
+      );
+      expect(query.orderBy).toHaveBeenCalledWith('intake.receivedAt', 'ASC');
+
+      repo.createQueryBuilder.mockClear();
+      await expect(service.forStory([])).resolves.toEqual([]);
+      expect(repo.createQueryBuilder).not.toHaveBeenCalled();
     });
   });
 });

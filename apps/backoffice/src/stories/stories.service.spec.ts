@@ -1,0 +1,1403 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import { Caller } from '../common/caller';
+import {
+  IntakeChecklistResult,
+  StoryReviewCheck,
+} from '../database/entities/checklist-result.entity';
+import { Intake } from '../database/entities/intake.entity';
+import { Story } from '../database/entities/story.entity';
+import { cleanTags, StoriesService } from './stories.service';
+import { toHistoryEntry } from './story-history';
+
+const STORY = '11111111-1111-4111-8111-111111111111';
+const CATEGORY = '99999999-9999-4999-8999-999999999999';
+const OTHER_CATEGORY = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const MAIN_INTAKE = '66666666-6666-4666-8666-666666666666';
+const OTHER_INTAKE = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const story = (overrides: Partial<Story> = {}): Story =>
+  ({
+    id: '11111111-1111-4111-8111-111111111111',
+    storyId: 'STORY-2026-001',
+    title: 'A claim',
+    description: '',
+    status: 'in_progress',
+    assigneeId: null,
+    researchNotes: '',
+    claim: '',
+    subtitle: '',
+    ratingJustification: '',
+    evidenceAndReferences: '',
+    tags: [],
+    verdictId: null,
+    categoryId: CATEGORY,
+    version: 3,
+    submittedAt: null,
+    archivedAt: null,
+    archivedByName: null,
+    ...overrides,
+  }) as Story;
+
+const by: Caller = {
+  user: {
+    id: 'sup-1',
+    email: 'sup@example.org',
+    name: 'Supervisor',
+    roleId: 'r1',
+    roleName: 'Supervisor',
+    permissions: [],
+    mustChangePassword: false,
+  },
+  ip: '203.0.113.7',
+};
+
+/** A caller holding the given permissions. */
+const caller = (...permissions: string[]): Caller => ({
+  ...by,
+  user: { ...by.user, permissions: permissions as never },
+});
+
+const writer = (overrides: object = {}) => ({
+  id: '22222222-2222-4222-8222-222222222222',
+  name: 'Fiona',
+  isActive: true,
+  role: { name: 'Fact-Checker', permissions: ['story.view', 'story.edit'] },
+  ...overrides,
+});
+
+const criterion = (id: string, text: string) => ({
+  criterion: { id },
+  text,
+});
+
+describe('cleanTags', () => {
+  it('lower-cases, trims and drops empty and repeated tags', () => {
+    expect(cleanTags([' Health ', 'health', '', 'Vaccines', '  '])).toEqual([
+      'health',
+      'vaccines',
+    ]);
+  });
+});
+
+describe('StoriesService', () => {
+  let stored: Story | null;
+  let updateQuery: Record<string, jest.Mock>;
+  let listQuery: Record<string, jest.Mock>;
+  let manager: Record<string, jest.Mock>;
+  let repo: Record<string, jest.Mock | object>;
+  let intakes: Record<string, jest.Mock>;
+  let criteria: { list: jest.Mock };
+  let verdicts: { get: jest.Mock };
+  let categories: { get: jest.Mock };
+  let users: Record<string, jest.Mock>;
+  let counters: { next: jest.Mock };
+  let audit: { record: jest.Mock; forEntity: jest.Mock };
+  let service: StoriesService;
+
+  const changeData = () => updateQuery.set.mock.calls[0][0];
+  const action = (n = 0) => audit.record.mock.calls[n][0];
+  /**
+   * The timeline the audit events written by the call would give: this proves that they carry
+   * everything a story's history needs, since the history is read from them.
+   */
+  const history = () =>
+    audit.record.mock.calls
+      .map(([input]) =>
+        toHistoryEntry({
+          id: 'event',
+          occurredAt: new Date('2026-10-14T10:00:00Z'),
+          actorName: 'Supervisor',
+          reason: null,
+          ...input,
+        } as never),
+      )
+      .filter((entry) => entry !== null);
+
+  beforeEach(() => {
+    stored = story();
+    updateQuery = {};
+    for (const name of ['update', 'set', 'where', 'andWhere']) {
+      updateQuery[name] = jest.fn(() => updateQuery);
+    }
+    updateQuery.execute = jest.fn().mockResolvedValue({ affected: 1 });
+
+    manager = {
+      create: jest.fn((_e: unknown, data: object) => data),
+      save: jest.fn((data: object) =>
+        Promise.resolve({
+          id: '77777777-7777-4777-8777-777777777777',
+          ...data,
+        }),
+      ),
+      insert: jest.fn(),
+      find: jest.fn().mockResolvedValue([]),
+      createQueryBuilder: jest.fn(() => ({
+        ...updateQuery,
+        insert: jest.fn().mockReturnThis(),
+        into: jest.fn().mockReturnThis(),
+        values: jest.fn().mockReturnThis(),
+        orUpdate: jest.fn().mockReturnThis(),
+        execute: updateQuery.execute,
+        update: updateQuery.update,
+      })),
+    };
+    listQuery = {};
+    for (const name of [
+      'where',
+      'andWhere',
+      'orderBy',
+      'addOrderBy',
+      'take',
+      'skip',
+    ]) {
+      listQuery[name] = jest.fn(() => listQuery);
+    }
+    listQuery.getManyAndCount = jest.fn().mockResolvedValue([[], 0]);
+    repo = {
+      findOne: jest.fn(() => Promise.resolve(stored)),
+      createQueryBuilder: jest.fn(() => listQuery),
+      manager: {
+        ...manager,
+        transaction: jest.fn((work: (m: object) => unknown) => work(manager)),
+      },
+    };
+    (repo.manager as Record<string, jest.Mock>).find = manager.find;
+    intakes = {
+      get: jest.fn((id: string) =>
+        Promise.resolve(
+          id === OTHER_INTAKE
+            ? ({
+                id: OTHER_INTAKE,
+                intakeId: 'INTAKE-2026-0002',
+                state: 'new',
+                description: 'Same link, other sender',
+              } as Intake)
+            : ({
+                id: MAIN_INTAKE,
+                intakeId: 'INTAKE-2026-0001',
+                state: 'new',
+                description: 'Is this true?',
+                normalisedUrl: 'example.com/a',
+              } as Intake),
+        ),
+      ),
+      admitInto: jest.fn().mockResolvedValue(undefined),
+      forStory: jest.fn().mockResolvedValue([]),
+    };
+    criteria = {
+      list: jest
+        .fn()
+        .mockResolvedValue([
+          criterion('c1', 'Public interest?'),
+          criterion('c2', 'Verifiable?'),
+        ]),
+    };
+    verdicts = {
+      get: jest.fn((id: string) =>
+        Promise.resolve({
+          verdict: { id },
+          name:
+            id === '44444444-4444-4444-8444-444444444444' ? 'True' : 'False',
+        }),
+      ),
+    };
+    categories = {
+      get: jest.fn((id: string) => {
+        if (id !== CATEGORY && id !== OTHER_CATEGORY) {
+          return Promise.reject(new NotFoundException('Category not found'));
+        }
+        return Promise.resolve({
+          category: { id },
+          name: id === CATEGORY ? 'Health' : 'Elections',
+        });
+      }),
+    };
+    users = {
+      findAll: jest.fn().mockResolvedValue([]),
+      findById: jest.fn().mockResolvedValue(writer()),
+      findByIds: jest.fn().mockResolvedValue([]),
+    };
+    counters = { next: jest.fn().mockResolvedValue(31) };
+    audit = { record: jest.fn(), forEntity: jest.fn().mockResolvedValue([]) };
+    service = new StoriesService(
+      repo as never,
+      intakes as never,
+      criteria as never,
+      verdicts as never,
+      categories as never,
+      users as never,
+      counters as never,
+      audit as never,
+    );
+  });
+
+  describe('admit', () => {
+    it('creates a Pending story with the next Story ID, takes only the intake and records the checklist', async () => {
+      await service.admit(
+        'INTAKE-2026-0001',
+        {
+          title: '  Vaccine claim ',
+          checklist: [{ criterionId: 'c2', checked: true }],
+        },
+        by,
+      );
+
+      const year = new Date().getUTCFullYear();
+      expect(counters.next).toHaveBeenCalledWith(`story-${year}`, manager);
+      expect(manager.create).toHaveBeenCalledWith(Story, {
+        storyId: `STORY-${year}-031`,
+        title: 'Vaccine claim',
+        description: 'Is this true?',
+        status: 'pending',
+      });
+      const [taken, storyId, , usedManager] = intakes.admitInto.mock.calls[0];
+      expect(taken.map((i: Intake) => i.id)).toEqual([MAIN_INTAKE]);
+      expect(storyId).toBe('77777777-7777-4777-8777-777777777777');
+      expect(usedManager).toBe(manager);
+      expect(manager.insert).toHaveBeenCalledWith(IntakeChecklistResult, [
+        {
+          intakeId: MAIN_INTAKE,
+          position: 0,
+          criterionId: 'c1',
+          text: 'Public interest?',
+          checked: false,
+        },
+        {
+          intakeId: MAIN_INTAKE,
+          position: 1,
+          criterionId: 'c2',
+          text: 'Verifiable?',
+          checked: true,
+        },
+      ]);
+      expect(history()).toEqual([
+        expect.objectContaining({
+          kind: 'admitted',
+          fromStatus: null,
+          toStatus: 'pending',
+          byName: 'Supervisor',
+          details: {
+            intakes: ['INTAKE-2026-0001'],
+            checklist: '1 of 2 ticked',
+          },
+        }),
+      ]);
+      expect(action(0)).toMatchObject({
+        action: 'story.admitted',
+        changes: {
+          intake: 'INTAKE-2026-0001',
+          attachedIntakes: [],
+          checklist: '1 of 2 ticked',
+        },
+      });
+      expect(action(1)).toMatchObject({
+        action: 'intake.admitted',
+        entityId: MAIN_INTAKE,
+      });
+    });
+
+    it('takes in the other intakes the supervisor picked, once each, and nothing else', async () => {
+      await service.admit(
+        'INTAKE-2026-0001',
+        {
+          title: 't',
+          additionalIntakeIds: [OTHER_INTAKE, OTHER_INTAKE, MAIN_INTAKE],
+        },
+        by,
+      );
+      const taken = intakes.admitInto.mock.calls[0][0] as Intake[];
+      expect(taken.map((i) => i.id)).toEqual([MAIN_INTAKE, OTHER_INTAKE]);
+      expect(history()[0].details.intakes).toEqual([
+        'INTAKE-2026-0001',
+        'INTAKE-2026-0002',
+      ]);
+      expect(action(0).changes.attachedIntakes).toEqual(['INTAKE-2026-0002']);
+      expect(action(1)).toMatchObject({ entityId: MAIN_INTAKE });
+      expect(action(2)).toMatchObject({ entityId: OTHER_INTAKE });
+    });
+
+    it('refuses to attach an intake that has been decided, and creates nothing', async () => {
+      intakes.get.mockImplementation((id: string) =>
+        Promise.resolve(
+          id === OTHER_INTAKE
+            ? { id, intakeId: 'INTAKE-2026-0002', state: 'rejected' }
+            : {
+                id,
+                intakeId: 'INTAKE-2026-0001',
+                state: 'new',
+                description: '',
+              },
+        ),
+      );
+      await expect(
+        service.admit(
+          'x',
+          { title: 't', additionalIntakeIds: [OTHER_INTAKE] },
+          by,
+        ),
+      ).rejects.toThrow(/INTAKE-2026-0002 has already been rejected/);
+      expect(manager.save).not.toHaveBeenCalled();
+    });
+
+    it('does not insist that every checklist item is ticked: the frontend does', async () => {
+      await service.admit('x', { title: 't' }, by);
+      const rows = manager.insert.mock.calls.filter(
+        (call) => call[0] === IntakeChecklistResult,
+      )[0][1];
+      expect(rows.map((r: { checked: boolean }) => r.checked)).toEqual([
+        false,
+        false,
+      ]);
+    });
+
+    it('admits when no checklist is configured', async () => {
+      criteria.list.mockResolvedValue([]);
+      await expect(
+        service.admit('x', { title: 't' }, by),
+      ).resolves.toBeDefined();
+    });
+
+    it('refuses more than 50 attached intakes', async () => {
+      const ids = Array.from({ length: 51 }, (_, i) => `id-${i}`);
+      await expect(
+        service.admit('x', { title: 't', additionalIntakeIds: ids }, by),
+      ).rejects.toThrow(/At most 50 more intakes/);
+    });
+
+    it('uses the description sent instead of the intake text', async () => {
+      await service.admit(
+        'x',
+        { title: 't', description: ' Edited claim ' },
+        by,
+      );
+      expect(manager.create.mock.calls[0][1].description).toBe('Edited claim');
+    });
+
+    it('refuses an intake that has been decided, and a missing title', async () => {
+      intakes.get.mockResolvedValue({
+        intakeId: 'INTAKE-2026-0001',
+        state: 'rejected',
+      });
+      await expect(service.admit('x', { title: 't' }, by)).rejects.toThrow(
+        /already been rejected/,
+      );
+      intakes.get.mockResolvedValue({ state: 'new', description: '' });
+      await expect(service.admit('x', { title: '   ' }, by)).rejects.toThrow(
+        /title is required/,
+      );
+      expect(manager.save).not.toHaveBeenCalled();
+    });
+
+    it('refuses checklist items that are unknown or repeated', async () => {
+      await expect(
+        service.admit(
+          'x',
+          { title: 't', checklist: [{ criterionId: 'nope', checked: true }] },
+          by,
+        ),
+      ).rejects.toThrow(/not in this checklist/);
+      await expect(
+        service.admit(
+          'x',
+          {
+            title: 't',
+            checklist: [
+              { criterionId: 'c1', checked: true },
+              { criterionId: 'c1', checked: false },
+            ],
+          },
+          by,
+        ),
+      ).rejects.toThrow(/more than once/);
+    });
+  });
+
+  describe('list', () => {
+    it('shows live stories by default and archived ones when asked', async () => {
+      await service.list({});
+      expect(listQuery.where).toHaveBeenLastCalledWith(
+        'story.archivedAt IS NULL',
+      );
+      await service.list({ archived: true });
+      expect(listQuery.where).toHaveBeenLastCalledWith(
+        'story.archivedAt IS NOT NULL',
+      );
+    });
+
+    it('filters, and escapes search characters that mean something to LIKE', async () => {
+      await service.list(
+        { status: 'pending', tag: ' Health ', search: '50%' },
+        { limit: 5, offset: 10 },
+      );
+      expect(listQuery.andWhere).toHaveBeenCalledWith(
+        'story.status = :status',
+        { status: 'pending' },
+      );
+      expect(listQuery.andWhere).toHaveBeenCalledWith(
+        ':tag = ANY(story.tags)',
+        { tag: 'health' },
+      );
+      expect(listQuery.andWhere.mock.calls.at(-1)[1]).toEqual({
+        search: '%50\\%%',
+      });
+      expect(listQuery.take).toHaveBeenCalledWith(5);
+      expect(listQuery.skip).toHaveBeenCalledWith(10);
+    });
+  });
+
+  describe('list by category', () => {
+    it('filters by category', async () => {
+      await service.list({ categoryId: CATEGORY });
+      expect(listQuery.andWhere).toHaveBeenCalledWith(
+        'story.categoryId = :categoryId',
+        { categoryId: CATEGORY },
+      );
+    });
+  });
+
+  describe('get', () => {
+    it('finds by database ID or by Story ID in any case', async () => {
+      await service.get('0b0e2e6e-0000-4000-8000-000000000000');
+      expect(repo.findOne).toHaveBeenLastCalledWith({
+        where: { id: '0b0e2e6e-0000-4000-8000-000000000000' },
+      });
+      await service.get(' story-2026-031 ');
+      expect(repo.findOne).toHaveBeenLastCalledWith({
+        where: { storyId: 'STORY-2026-031' },
+      });
+    });
+
+    it('says when there is none', async () => {
+      stored = null;
+      await expect(service.get('x')).rejects.toThrow(NotFoundException);
+    });
+
+    it('treats an ID that is neither a UUID nor a Story ID as not found, without asking the database', async () => {
+      (repo.findOne as jest.Mock).mockClear();
+      await expect(service.get('abc')).rejects.toThrow(NotFoundException);
+      await expect(service.get('')).rejects.toThrow(NotFoundException);
+      expect(repo.findOne).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('assign', () => {
+    it('moves a Pending story to In Progress and records who and the status change', async () => {
+      stored = story({ status: 'pending' });
+      await service.assign(
+        '11111111-1111-4111-8111-111111111111',
+        '22222222-2222-4222-8222-222222222222',
+        by,
+      );
+
+      expect(changeData()).toMatchObject({
+        assigneeId: '22222222-2222-4222-8222-222222222222',
+        status: 'in_progress',
+      });
+      expect(action()).toMatchObject({
+        action: 'story.assigned',
+        changes: {
+          assignee: [null, 'Fiona'],
+          status: ['pending', 'in_progress'],
+        },
+      });
+    });
+
+    it('keeps the status when a story already in progress is given to someone else', async () => {
+      stored = story({
+        status: 'ready_for_review',
+        assigneeId: '33333333-3333-4333-8333-333333333333',
+      });
+      users.findById.mockImplementation((id: string) =>
+        Promise.resolve(
+          id === '33333333-3333-4333-8333-333333333333'
+            ? writer({
+                id: '33333333-3333-4333-8333-333333333333',
+                name: 'Old',
+              })
+            : writer(),
+        ),
+      );
+      await service.assign(
+        '11111111-1111-4111-8111-111111111111',
+        '22222222-2222-4222-8222-222222222222',
+        by,
+      );
+      expect(changeData().status).toBe('ready_for_review');
+      expect(action().changes.assignee).toEqual(['Old', 'Fiona']);
+      expect(action().changes.status).toBe('ready_for_review');
+    });
+
+    it('does nothing when the story already belongs to that user', async () => {
+      stored = story({ assigneeId: '22222222-2222-4222-8222-222222222222' });
+      await service.assign(
+        '11111111-1111-4111-8111-111111111111',
+        '22222222-2222-4222-8222-222222222222',
+        by,
+      );
+      expect(updateQuery.execute).not.toHaveBeenCalled();
+      expect(audit.record).not.toHaveBeenCalled();
+    });
+
+    it('says the user is not found for something that is not a user ID', async () => {
+      await expect(service.assign(STORY, 'not-a-uuid', by)).rejects.toThrow(
+        /User not found/,
+      );
+      expect(users.findById).not.toHaveBeenCalled();
+    });
+
+    it('refuses users who cannot work on stories, inactive users and unknown ones', async () => {
+      users.findById.mockResolvedValue(
+        writer({ role: { name: 'Auditor', permissions: ['story.view'] } }),
+      );
+      await expect(
+        service.assign(
+          '11111111-1111-4111-8111-111111111111',
+          '22222222-2222-4222-8222-222222222222',
+          by,
+        ),
+      ).rejects.toThrow(/cannot work on stories/);
+      users.findById.mockResolvedValue(writer({ isActive: false }));
+      await expect(
+        service.assign(
+          '11111111-1111-4111-8111-111111111111',
+          '22222222-2222-4222-8222-222222222222',
+          by,
+        ),
+      ).rejects.toThrow(/not an active user/);
+      users.findById.mockResolvedValue(null);
+      await expect(
+        service.assign(
+          '11111111-1111-4111-8111-111111111111',
+          '22222222-2222-4222-8222-222222222222',
+          by,
+        ),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it.each([
+      ['archived', { archivedAt: new Date() }, /archived/],
+      ['published', { status: 'published' }, /published and cannot be changed/],
+    ])('refuses a story that is %s', async (_name, overrides, message) => {
+      stored = story(overrides);
+      await expect(
+        service.assign(
+          '11111111-1111-4111-8111-111111111111',
+          '22222222-2222-4222-8222-222222222222',
+          by,
+        ),
+      ).rejects.toThrow(message);
+    });
+  });
+
+  describe('assign history', () => {
+    it('writes the assignment to the story history', async () => {
+      stored = story({ status: 'pending' });
+      await service.assign(STORY, '22222222-2222-4222-8222-222222222222', by);
+      expect(history()).toEqual([
+        expect.objectContaining({
+          kind: 'advanced',
+          fromStatus: 'pending',
+          toStatus: 'in_progress',
+          details: { assignee: [null, 'Fiona'] },
+        }),
+      ]);
+    });
+
+    it('records giving it to someone else as a reassignment, with no change of status', async () => {
+      stored = story({
+        status: 'ready_for_review',
+        assigneeId: '33333333-3333-4333-8333-333333333333',
+      });
+      users.findById.mockImplementation((id: string) =>
+        Promise.resolve(
+          id === '33333333-3333-4333-8333-333333333333'
+            ? writer({ id, name: 'Old' })
+            : writer(),
+        ),
+      );
+      await service.assign(STORY, '22222222-2222-4222-8222-222222222222', by);
+      expect(history()).toEqual([
+        expect.objectContaining({
+          kind: 'reassigned',
+          fromStatus: 'ready_for_review',
+          toStatus: 'ready_for_review',
+          details: { assignee: ['Old', 'Fiona'] },
+        }),
+      ]);
+    });
+  });
+
+  describe('update', () => {
+    it('saves only what differs and says which texts changed without copying them', async () => {
+      stored = story({ title: 'Old title', claim: 'Same', tags: ['a'] });
+      await service.update(
+        '11111111-1111-4111-8111-111111111111',
+        {
+          title: ' New title ',
+          claim: 'Same',
+          ratingJustification: ' Because ',
+          tags: ['A', 'B', 'b'],
+          baseVersion: 3,
+        },
+        by,
+      );
+
+      expect(changeData()).toMatchObject({
+        title: 'New title',
+        ratingJustification: 'Because',
+        tags: ['a', 'b'],
+      });
+      expect(changeData().claim).toBeUndefined();
+      expect(updateQuery.andWhere).toHaveBeenCalledWith(
+        'version = :baseVersion',
+        { baseVersion: 3 },
+      );
+      expect(action().changes).toEqual({
+        storyId: 'STORY-2026-001',
+        title: ['Old title', 'New title'],
+        fields: ['ratingJustification'],
+        tags: [['a'], ['a', 'b']],
+      });
+    });
+
+    it('refuses to save over a newer version, even when nothing else would change', async () => {
+      await expect(
+        service.update(
+          '11111111-1111-4111-8111-111111111111',
+          { title: 'A claim', baseVersion: 2 },
+          by,
+        ),
+      ).rejects.toThrow(/Someone else has changed this story/);
+    });
+
+    it('reports a clash that happens between reading and saving', async () => {
+      updateQuery.execute.mockResolvedValue({ affected: 0 });
+      await expect(
+        service.update(
+          '11111111-1111-4111-8111-111111111111',
+          { title: 'Another', baseVersion: 3 },
+          by,
+        ),
+      ).rejects.toThrow(/at the same time/);
+      expect(audit.record).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when nothing differs', async () => {
+      await service.update(
+        '11111111-1111-4111-8111-111111111111',
+        { title: 'A claim', tags: [] },
+        by,
+      );
+      expect(updateQuery.execute).not.toHaveBeenCalled();
+      expect(audit.record).not.toHaveBeenCalled();
+    });
+
+    it('files the story under a category and records the names', async () => {
+      stored = story({ categoryId: null });
+      await service.update(STORY, { categoryId: CATEGORY }, by);
+      expect(changeData().categoryId).toBe(CATEGORY);
+      expect(action().changes.category).toEqual([null, 'Health']);
+    });
+
+    it('changes and clears the category', async () => {
+      await service.update(STORY, { categoryId: OTHER_CATEGORY }, by);
+      expect(action().changes.category).toEqual(['Health', 'Elections']);
+
+      updateQuery.set.mockClear();
+      audit.record.mockClear();
+      await service.update(STORY, { categoryId: null }, by);
+      expect(changeData().categoryId).toBeNull();
+      expect(action().changes.category).toEqual(['Health', null]);
+    });
+
+    it('refuses a category that does not exist, and does nothing for the same one', async () => {
+      await expect(
+        service.update(
+          STORY,
+          { categoryId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' },
+          by,
+        ),
+      ).rejects.toThrow(/Category not found/);
+
+      updateQuery.execute.mockClear();
+      await service.update(STORY, { categoryId: CATEGORY }, by);
+      expect(updateQuery.execute).not.toHaveBeenCalled();
+    });
+
+    it('refuses an empty title, long texts and too many tags', async () => {
+      await expect(
+        service.update(
+          '11111111-1111-4111-8111-111111111111',
+          { title: ' ' },
+          by,
+        ),
+      ).rejects.toThrow(/title is required/);
+      await expect(
+        service.update(
+          '11111111-1111-4111-8111-111111111111',
+          { claim: 'x'.repeat(50001) },
+          by,
+        ),
+      ).rejects.toThrow(/at most 50000/);
+      await expect(
+        service.update(
+          '11111111-1111-4111-8111-111111111111',
+          { tags: Array.from({ length: 21 }, (_, i) => `t${i}`) },
+          by,
+        ),
+      ).rejects.toThrow(/At most 20 tags/);
+      await expect(
+        service.update(
+          '11111111-1111-4111-8111-111111111111',
+          { tags: ['x'.repeat(51)] },
+          by,
+        ),
+      ).rejects.toThrow(/tag must be at most 50/);
+    });
+  });
+
+  describe('submitForReview', () => {
+    const complete = { claim: 'The claim', ratingJustification: 'Because' };
+
+    it('moves a complete story to Ready for Review, only if it is still In Progress', async () => {
+      stored = story(complete);
+      await service.submitForReview(STORY, by);
+
+      expect(changeData()).toMatchObject({ status: 'ready_for_review' });
+      expect(changeData().submittedAt).toBeInstanceOf(Date);
+      expect(updateQuery.andWhere).toHaveBeenCalledWith(
+        'status = :fromStatus',
+        { fromStatus: 'in_progress' },
+      );
+      expect(history()).toEqual([
+        expect.objectContaining({
+          kind: 'advanced',
+          fromStatus: 'in_progress',
+          toStatus: 'ready_for_review',
+        }),
+      ]);
+      expect(action()).toMatchObject({
+        action: 'story.submitted',
+        changes: { status: ['in_progress', 'ready_for_review'] },
+      });
+    });
+
+    it('lists what is still missing: title, claim and rating justification (the category is optional)', async () => {
+      await expect(service.submitForReview(STORY, by)).rejects.toThrow(
+        'Fill in the following before submitting the report: claim, rating justification',
+      );
+      stored = story({ ...complete, title: ' ' });
+      await expect(service.submitForReview(STORY, by)).rejects.toThrow(
+        'Fill in the following before submitting the report: title',
+      );
+      expect(updateQuery.execute).not.toHaveBeenCalled();
+    });
+
+    it('needs an assignee and the right status', async () => {
+      stored = story({ ...complete, status: 'pending' });
+      await expect(service.submitForReview(STORY, by)).rejects.toThrow(
+        /Assign the story/,
+      );
+      stored = story({ ...complete, status: 'ready_for_review' });
+      await expect(service.submitForReview(STORY, by)).rejects.toThrow(
+        /ready for review, so it cannot be submitted/,
+      );
+    });
+  });
+
+  describe('approveReview', () => {
+    const ready = () =>
+      story({
+        status: 'ready_for_review',
+        claim: 'The claim',
+        ratingJustification: 'Because',
+      });
+    const ticks = (...checked: boolean[]) =>
+      checked.map((value, i) => ({ criterionId: `c${i + 1}`, checked: value }));
+
+    beforeEach(() => {
+      stored = ready();
+      manager.find.mockResolvedValue(ticks(true, true));
+    });
+
+    it('moves the story to Final Approval once every review item is ticked', async () => {
+      await service.approveReview(STORY, by);
+
+      expect(changeData()).toMatchObject({ status: 'final_approval' });
+      expect(updateQuery.andWhere).toHaveBeenCalledWith(
+        'status = :fromStatus',
+        { fromStatus: 'ready_for_review' },
+      );
+      expect(history()).toEqual([
+        expect.objectContaining({
+          kind: 'advanced',
+          fromStatus: 'ready_for_review',
+          toStatus: 'final_approval',
+        }),
+      ]);
+      expect(action()).toMatchObject({
+        action: 'story.review_approved',
+        changes: { status: ['ready_for_review', 'final_approval'] },
+      });
+    });
+
+    it('does not need a verdict yet (the client has not decided)', async () => {
+      stored = { ...ready(), verdictId: null } as Story;
+      await expect(service.approveReview(STORY, by)).resolves.toBeDefined();
+    });
+
+    it('refuses while a review item is not ticked, and says how many are left', async () => {
+      manager.find.mockResolvedValue(ticks(true, false));
+      await expect(service.approveReview(STORY, by)).rejects.toThrow(
+        'Tick every item of the review checklist before approving (1 left)',
+      );
+      manager.find.mockResolvedValue([]);
+      await expect(service.approveReview(STORY, by)).rejects.toThrow(
+        'Tick every item of the review checklist before approving (2 left)',
+      );
+      expect(updateQuery.execute).not.toHaveBeenCalled();
+    });
+
+    it('counts a review item added since the ticks were made as not ticked', async () => {
+      criteria.list.mockResolvedValue([
+        criterion('c1', 'a'),
+        criterion('c2', 'b'),
+        criterion('c3', 'new item'),
+      ]);
+      await expect(service.approveReview(STORY, by)).rejects.toThrow(
+        /\(1 left\)/,
+      );
+    });
+
+    it('approves when no review checklist is configured', async () => {
+      criteria.list.mockResolvedValue([]);
+      manager.find.mockResolvedValue([]);
+      await expect(service.approveReview(STORY, by)).resolves.toBeDefined();
+    });
+
+    it('refuses when a required field was emptied after submitting', async () => {
+      stored = { ...ready(), claim: ' ' } as Story;
+      await expect(service.approveReview(STORY, by)).rejects.toThrow(
+        'Fill in the following before approving: claim',
+      );
+    });
+
+    it('refuses a story that is not in review', async () => {
+      stored = story({ status: 'in_progress' });
+      await expect(service.approveReview(STORY, by)).rejects.toThrow(
+        /in progress, so its review cannot be approved/,
+      );
+    });
+  });
+
+  describe('moveBack', () => {
+    const editor = caller('story.review');
+    const supervisor = caller('story.publish');
+    const assigner = caller('story.assign');
+
+    it('moves a story in review back to In Progress with the remark', async () => {
+      stored = story({ status: 'ready_for_review' });
+      await service.moveBack(STORY, 'in_progress', ' Needs sources ', editor);
+
+      expect(changeData()).toEqual({
+        status: 'in_progress',
+        version: expect.any(Function),
+      });
+      expect(updateQuery.andWhere).toHaveBeenCalledWith(
+        'status = :fromStatus',
+        { fromStatus: 'ready_for_review' },
+      );
+      expect(history()).toEqual([
+        expect.objectContaining({
+          kind: 'sent_back',
+          fromStatus: 'ready_for_review',
+          toStatus: 'in_progress',
+          remark: 'Needs sources',
+        }),
+      ]);
+      expect(action()).toMatchObject({
+        action: 'story.moved_back',
+        reason: 'Needs sources',
+        changes: { status: ['ready_for_review', 'in_progress'] },
+      });
+    });
+
+    it('needs a remark for every move back', async () => {
+      stored = story({ status: 'ready_for_review' });
+      await expect(
+        service.moveBack(STORY, 'in_progress', '  ', editor),
+      ).rejects.toThrow(/remark is required/);
+      await expect(
+        service.moveBack(STORY, 'in_progress', 'x'.repeat(1001), editor),
+      ).rejects.toThrow(/at most 1000/);
+      expect(updateQuery.execute).not.toHaveBeenCalled();
+    });
+
+    it('lets the supervisor send a story in Final Approval back to review or to the writer', async () => {
+      stored = story({ status: 'final_approval' });
+      await service.moveBack(
+        STORY,
+        'ready_for_review',
+        'Check the numbers',
+        supervisor,
+      );
+      expect(changeData().status).toBe('ready_for_review');
+      updateQuery.set.mockClear();
+      await service.moveBack(
+        STORY,
+        'in_progress',
+        'Needs a rewrite',
+        supervisor,
+      );
+      expect(changeData().status).toBe('in_progress');
+    });
+
+    it('moves an In Progress story back to Pending and takes the assignee off', async () => {
+      stored = story({
+        status: 'in_progress',
+        assigneeId: '22222222-2222-4222-8222-222222222222',
+      });
+      await service.moveBack(STORY, 'pending', 'Wrong person', assigner);
+      expect(changeData()).toMatchObject({
+        status: 'pending',
+        assigneeId: null,
+      });
+      expect(history()[0].details).toEqual({ assignee: ['Fiona', null] });
+    });
+
+    it.each(['pending', 'in_progress', 'ready_for_review', 'final_approval'])(
+      'lets an unpublished story shift left to %s with a reason',
+      async (target) => {
+        stored = story({ status: 'unpublished' });
+        await service.moveBack(
+          STORY,
+          target as never,
+          'Needs fixing',
+          supervisor,
+        );
+        expect(changeData().status).toBe(target);
+        expect(history()[0]).toMatchObject({
+          kind: 'sent_back',
+          fromStatus: 'unpublished',
+          toStatus: target,
+          remark: 'Needs fixing',
+        });
+      },
+    );
+
+    it('keeps the verdict and the ticks when a story moves back', async () => {
+      stored = story({ status: 'final_approval', verdictId: 'v' });
+      await service.moveBack(STORY, 'in_progress', 'again', supervisor);
+      expect(changeData().verdictId).toBeUndefined();
+    });
+
+    it('refuses moves that are not shifts left', async () => {
+      stored = story({ status: 'ready_for_review' });
+      await expect(
+        service.moveBack(STORY, 'pending', 'why', editor),
+      ).rejects.toThrow(/ready for review cannot be moved back to pending/);
+      await expect(
+        service.moveBack(STORY, 'final_approval', 'why', editor),
+      ).rejects.toThrow(ConflictException);
+      stored = story({ status: 'pending' });
+      await expect(
+        service.moveBack(STORY, 'pending', 'why', assigner),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it('wants a published story unpublished first', async () => {
+      stored = story({ status: 'published' });
+      await expect(
+        service.moveBack(STORY, 'final_approval', 'why', supervisor),
+      ).rejects.toThrow(/has to be unpublished before it can be moved back/);
+    });
+
+    it('is for the people responsible for the step the story leaves', async () => {
+      stored = story({ status: 'ready_for_review' });
+      await expect(
+        service.moveBack(STORY, 'in_progress', 'why', assigner),
+      ).rejects.toThrow(ForbiddenException);
+      stored = story({ status: 'final_approval' });
+      await expect(
+        service.moveBack(STORY, 'in_progress', 'why', editor),
+      ).rejects.toThrow(/permission to move a story back from final approval/);
+      stored = story({ status: 'unpublished' });
+      await expect(
+        service.moveBack(STORY, 'pending', 'why', editor),
+      ).rejects.toThrow(ForbiddenException);
+      expect(updateQuery.execute).not.toHaveBeenCalled();
+    });
+
+    it('refuses an archived story', async () => {
+      stored = story({ status: 'ready_for_review', archivedAt: new Date() });
+      await expect(
+        service.moveBack(STORY, 'in_progress', 'why', editor),
+      ).rejects.toThrow(/archived/);
+    });
+  });
+
+  describe('publish and unpublish (not in the API yet)', () => {
+    it('publishes a story in Final Approval for someone who may publish', async () => {
+      stored = story({ status: 'final_approval' });
+      await service.publish(STORY, caller('story.publish'));
+      expect(changeData().status).toBe('published');
+      expect(history()[0]).toMatchObject({
+        kind: 'advanced',
+        fromStatus: 'final_approval',
+        toStatus: 'published',
+      });
+      expect(action()).toMatchObject({ action: 'story.published' });
+    });
+
+    it('refuses to publish without permission or from another status', async () => {
+      stored = story({ status: 'final_approval' });
+      await expect(
+        service.publish(STORY, caller('story.review')),
+      ).rejects.toThrow(ForbiddenException);
+      stored = story({ status: 'ready_for_review' });
+      await expect(
+        service.publish(STORY, caller('story.publish')),
+      ).rejects.toThrow(/not final approval/);
+    });
+
+    it('unpublishes with a required remark, for someone who may unpublish', async () => {
+      stored = story({ status: 'published' });
+      await expect(
+        service.unpublish(STORY, '  ', caller('story.unpublish')),
+      ).rejects.toThrow(/remark is required/);
+      await service.unpublish(
+        STORY,
+        'Source retracted',
+        caller('story.unpublish'),
+      );
+      expect(changeData().status).toBe('unpublished');
+      expect(history()[0]).toMatchObject({
+        toStatus: 'unpublished',
+        remark: 'Source retracted',
+      });
+      expect(action()).toMatchObject({
+        action: 'story.unpublished',
+        reason: 'Source retracted',
+      });
+      await expect(
+        service.unpublish(STORY, 'x', caller('story.publish')),
+      ).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('history and the last remark', () => {
+    const event = (action: string, overrides: object = {}) => ({
+      id: `event-${action}-${Math.random()}`,
+      action,
+      reason: null,
+      actorName: 'Ed',
+      occurredAt: new Date('2026-10-14T10:00:00Z'),
+      changes: {},
+      ...overrides,
+    });
+    const events = {
+      admitted: event('story.admitted', {
+        actorName: 'Sam',
+        changes: {
+          intake: 'INTAKE-2026-0001',
+          attachedIntakes: ['INTAKE-2026-0002'],
+          checklist: '2 of 5 ticked',
+        },
+      }),
+      assigned: event('story.assigned', {
+        changes: {
+          assignee: [null, 'Fiona'],
+          status: ['pending', 'in_progress'],
+        },
+      }),
+      edited: event('story.updated', { changes: { fields: ['claim'] } }),
+      submitted: event('story.submitted', {
+        changes: { status: ['in_progress', 'ready_for_review'] },
+      }),
+      back: event('story.moved_back', {
+        reason: 'Add a second source',
+        changes: { status: ['ready_for_review', 'in_progress'] },
+      }),
+      archived: event('story.archived', { changes: { status: 'in_progress' } }),
+    };
+    const audited = (...list: object[]) =>
+      audit.forEntity.mockResolvedValue(list);
+
+    it("reads the timeline from the story's audit events, leaving out edits and ticks", async () => {
+      audited(
+        events.admitted,
+        events.assigned,
+        events.edited,
+        events.submitted,
+        events.back,
+        events.archived,
+      );
+      const history = await service.history(STORY);
+
+      expect(audit.forEntity).toHaveBeenCalledWith('story', STORY);
+      expect(
+        history.map((h) => [h.kind, h.fromStatus, h.toStatus, h.remark]),
+      ).toEqual([
+        ['admitted', null, 'pending', null],
+        ['advanced', 'pending', 'in_progress', null],
+        ['advanced', 'in_progress', 'ready_for_review', null],
+        ['sent_back', 'ready_for_review', 'in_progress', 'Add a second source'],
+        ['archived', 'in_progress', 'in_progress', null],
+      ]);
+      expect(history[0]).toMatchObject({
+        byName: 'Sam',
+        details: {
+          intakes: ['INTAKE-2026-0001', 'INTAKE-2026-0002'],
+          checklist: '2 of 5 ticked',
+        },
+      });
+      expect(history[1].details).toEqual({ assignee: [null, 'Fiona'] });
+    });
+
+    it('shows the remark that came with the move into the current status', async () => {
+      audited(events.admitted, events.back);
+      const view = await service.get(STORY);
+      expect(view.lastRemark).toEqual({
+        remark: 'Add a second source',
+        byName: 'Ed',
+        at: new Date('2026-10-14T10:00:00Z'),
+        fromStatus: 'ready_for_review',
+        toStatus: 'in_progress',
+      });
+    });
+
+    it('shows only the latest move, so a later move without a remark clears it', async () => {
+      audited(events.admitted, events.back, events.submitted);
+      expect((await service.get(STORY)).lastRemark).toBeNull();
+    });
+
+    it('is not changed by archiving or editing after the move', async () => {
+      audited(events.back, events.edited, events.archived);
+      expect((await service.get(STORY)).lastRemark?.remark).toBe(
+        'Add a second source',
+      );
+    });
+
+    it('leaves the remark out of lists, and does not read the audit log for them', async () => {
+      listQuery.getManyAndCount.mockResolvedValue([[story()], 1]);
+      const page = await service.list({});
+      expect(page.items[0].lastRemark).toBeNull();
+      expect(audit.forEntity).not.toHaveBeenCalled();
+    });
+
+    it('says when there is no such story', async () => {
+      await expect(service.history('abc')).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('setVerdict', () => {
+    beforeEach(() => {
+      stored = story({ status: 'ready_for_review' });
+    });
+
+    it('sets the verdict while in review and records old and new names', async () => {
+      stored = story({
+        status: 'ready_for_review',
+        verdictId: '55555555-5555-4555-8555-555555555555',
+      });
+      await service.setVerdict(
+        '11111111-1111-4111-8111-111111111111',
+        '44444444-4444-4444-8444-444444444444',
+        by,
+      );
+      expect(changeData().verdictId).toBe(
+        '44444444-4444-4444-8444-444444444444',
+      );
+      expect(action().changes.verdict).toEqual(['False', 'True']);
+    });
+
+    it('clears it with null, and does nothing when it is the same', async () => {
+      stored = story({
+        status: 'ready_for_review',
+        verdictId: '44444444-4444-4444-8444-444444444444',
+      });
+      await service.setVerdict(
+        '11111111-1111-4111-8111-111111111111',
+        null,
+        by,
+      );
+      expect(changeData().verdictId).toBeNull();
+
+      updateQuery.set.mockClear();
+      audit.record.mockClear();
+      await service.setVerdict(
+        '11111111-1111-4111-8111-111111111111',
+        '44444444-4444-4444-8444-444444444444',
+        by,
+      );
+      expect(updateQuery.set).not.toHaveBeenCalled();
+    });
+
+    it('is only possible in review, and an unknown verdict is refused', async () => {
+      stored = story({ status: 'in_progress' });
+      await expect(
+        service.setVerdict(
+          '11111111-1111-4111-8111-111111111111',
+          '44444444-4444-4444-8444-444444444444',
+          by,
+        ),
+      ).rejects.toThrow(/while the story is in review/);
+      stored = story({ status: 'ready_for_review' });
+      verdicts.get.mockRejectedValue(
+        new NotFoundException('Verdict not found'),
+      );
+      await expect(
+        service.setVerdict('11111111-1111-4111-8111-111111111111', 'nope', by),
+      ).rejects.toThrow(/Verdict not found/);
+    });
+  });
+
+  describe('setReviewChecks', () => {
+    beforeEach(() => {
+      stored = story({ status: 'ready_for_review' });
+    });
+
+    it('records every item, ticked or not, and what changed', async () => {
+      manager.find.mockResolvedValue([
+        { criterionId: 'c1', checked: true },
+      ] as StoryReviewCheck[]);
+      await service.setReviewChecks(
+        '11111111-1111-4111-8111-111111111111',
+        [{ criterionId: 'c2', checked: true }],
+        by,
+      );
+
+      expect(action()).toMatchObject({
+        action: 'story.review_checked',
+        changes: { ticked: '2 of 2', changed: { 'Verifiable?': true } },
+      });
+    });
+
+    it('records nothing when no tick changes', async () => {
+      manager.find.mockResolvedValue([
+        { criterionId: 'c1', checked: false },
+        { criterionId: 'c2', checked: false },
+      ] as StoryReviewCheck[]);
+      await service.setReviewChecks(
+        '11111111-1111-4111-8111-111111111111',
+        [{ criterionId: 'c1', checked: false }],
+        by,
+      );
+      expect(audit.record).not.toHaveBeenCalled();
+    });
+
+    it('refuses unknown items and a story that is not in review', async () => {
+      await expect(
+        service.setReviewChecks(
+          '11111111-1111-4111-8111-111111111111',
+          [{ criterionId: 'nope', checked: true }],
+          by,
+        ),
+      ).rejects.toThrow(/not in this checklist/);
+      stored = story({ status: 'in_progress' });
+      await expect(
+        service.setReviewChecks('11111111-1111-4111-8111-111111111111', [], by),
+      ).rejects.toThrow(/while the story is in review/);
+    });
+  });
+
+  describe('archive and restore', () => {
+    it('archives a story that is not published and says who did it', async () => {
+      await service.archive('11111111-1111-4111-8111-111111111111', by);
+      expect(changeData()).toMatchObject({ archivedByName: 'Supervisor' });
+      expect(changeData().archivedAt).toBeInstanceOf(Date);
+      expect(history()).toEqual([
+        expect.objectContaining({
+          kind: 'archived',
+          fromStatus: 'in_progress',
+          toStatus: 'in_progress',
+        }),
+      ]);
+      expect(action()).toMatchObject({
+        action: 'story.archived',
+        changes: { status: 'in_progress' },
+      });
+    });
+
+    it('refuses a published story and one already archived', async () => {
+      stored = story({ status: 'published' });
+      await expect(
+        service.archive('11111111-1111-4111-8111-111111111111', by),
+      ).rejects.toThrow(/Unpublish it first/);
+      stored = story({ archivedAt: new Date() });
+      await expect(
+        service.archive('11111111-1111-4111-8111-111111111111', by),
+      ).rejects.toThrow(/already archived/);
+    });
+
+    it('restores an archived story, and refuses one that is not archived', async () => {
+      stored = story({ archivedAt: new Date(), archivedByName: 'Supervisor' });
+      await service.restore('11111111-1111-4111-8111-111111111111', by);
+      expect(changeData()).toMatchObject({
+        archivedAt: null,
+        archivedByName: null,
+      });
+      expect(action()).toMatchObject({
+        action: 'story.restored',
+        changes: { archivedBy: 'Supervisor' },
+      });
+
+      stored = story();
+      await expect(
+        service.restore('11111111-1111-4111-8111-111111111111', by),
+      ).rejects.toThrow(/is not archived/);
+    });
+  });
+
+  describe('counts', () => {
+    it('counts live stories per status and the archived ones separately', async () => {
+      const raw = jest.fn().mockResolvedValue([
+        { status: 'pending', archived: false, count: '4' },
+        { status: 'in_progress', archived: false, count: '2' },
+        { status: 'pending', archived: true, count: '3' },
+      ]);
+      const query: Record<string, jest.Mock> = { getRawMany: raw };
+      for (const name of ['select', 'addSelect', 'groupBy', 'addGroupBy']) {
+        query[name] = jest.fn(() => query);
+      }
+      (repo.createQueryBuilder as jest.Mock).mockReturnValue(query);
+
+      await expect(service.counts()).resolves.toEqual({
+        byStatus: {
+          pending: 4,
+          in_progress: 2,
+          ready_for_review: 0,
+          final_approval: 0,
+          published: 0,
+          unpublished: 0,
+        },
+        archived: 3,
+      });
+    });
+  });
+
+  describe('assignableUsers', () => {
+    it('lists active users whose role can work on stories', async () => {
+      users.findAll.mockResolvedValue([
+        writer({ id: 'a' }),
+        writer({ id: 'b', isActive: false }),
+        writer({
+          id: 'c',
+          role: { name: 'Auditor', permissions: ['story.view'] },
+        }),
+      ]);
+      expect((await service.assignableUsers()).map((u) => u.id)).toEqual(['a']);
+    });
+  });
+});
+
+describe('story ID checks', () => {
+  it('uses ConflictException and BadRequestException from Nest', () => {
+    expect(new ConflictException().getStatus()).toBe(409);
+    expect(new BadRequestException().getStatus()).toBe(400);
+  });
+});

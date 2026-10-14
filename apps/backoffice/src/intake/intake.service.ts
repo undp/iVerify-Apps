@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { Caller } from '../common/caller';
 import { IdCountersService } from '../common/id-counters.service';
@@ -191,11 +191,14 @@ export class IntakeService {
       .getMany();
   }
 
-  /** Only a new intake can be rejected, and a reason is required. */
-  async reject(id: string, reason: string, by: Caller): Promise<Intake> {
-    const text = reason?.trim();
-    if (!text) throw new BadRequestException('A reason is required');
-    if (text.length > INTAKE_LIMITS.rejectionReason) {
+  /** Only a new intake can be rejected. The reason is optional. */
+  async reject(
+    id: string,
+    reason: string | null | undefined,
+    by: Caller,
+  ): Promise<Intake> {
+    const text = reason?.trim() || null;
+    if (text && text.length > INTAKE_LIMITS.rejectionReason) {
       throw new BadRequestException(
         `The reason must be at most ${INTAKE_LIMITS.rejectionReason} characters`,
       );
@@ -239,6 +242,47 @@ export class IntakeService {
       );
     });
     return this.get(intake.id);
+  }
+
+  /**
+   * Marks the intakes admitted into the story, in the transaction that creates the story. Every one
+   * must still be new: if someone decided any of them first, the whole admission fails.
+   */
+  async admitInto(
+    intakes: Intake[],
+    storyId: string,
+    by: Caller,
+    manager: EntityManager,
+  ): Promise<void> {
+    const decision = {
+      state: 'admitted',
+      storyId,
+      decidedAt: new Date(),
+      decidedById: by.user.id,
+      decidedByName: by.user.name,
+    };
+    for (const intake of intakes) {
+      const result = await manager.update(
+        Intake,
+        { id: intake.id, state: 'new' },
+        decision,
+      );
+      if (!result.affected) {
+        throw new ConflictException(
+          `${intake.intakeId} has already been decided`,
+        );
+      }
+    }
+  }
+
+  /** The intakes admitted into a story, oldest first. */
+  forStory(storyIds: string[]): Promise<Intake[]> {
+    if (!storyIds.length) return Promise.resolve([]);
+    return this.intakes
+      .createQueryBuilder('intake')
+      .where('intake.storyId IN (:...storyIds)', { storyIds })
+      .orderBy('intake.receivedAt', 'ASC')
+      .getMany();
   }
 
   /** Puts a rejected intake back among the new ones, for when it was rejected by mistake. */

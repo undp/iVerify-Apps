@@ -56,6 +56,17 @@ export class AuditService {
     });
   }
 
+  /**
+   * Every event of one record, oldest first, with no paging and no filter on who is asking: for the
+   * pages of the record itself (a story's timeline), not for the audit log screen.
+   */
+  forEntity(entityType: string, entityId: string): Promise<AuditEvent[]> {
+    return this.events.find({
+      where: { entityType, entityId },
+      order: { occurredAt: 'ASC', id: 'ASC' },
+    });
+  }
+
   /** Newest first. */
   async list(
     filter: AuditFilter = {},

@@ -76,7 +76,8 @@ export class IntakeResolver {
   @Mutation(() => IntakeType)
   async rejectIntake(
     @Args('id', { type: () => ID }) id: string,
-    @Args('reason') reason: string,
+    @Args('reason', { type: () => String, nullable: true })
+    reason: string | null,
     @CurrentCaller() by: Caller,
   ) {
     return toIntakeType(

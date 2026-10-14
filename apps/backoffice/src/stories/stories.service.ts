@@ -1,0 +1,1091 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { EntityManager, In, Repository } from 'typeorm';
+import { AuditService } from '../audit/audit.service';
+import { Caller } from '../common/caller';
+import { IdCountersService } from '../common/id-counters.service';
+import { isUuid } from '../common/uuid';
+import { Page, PageInput, pageWindow } from '../common/paging';
+import { CategoriesService } from '../categories/categories.service';
+import { CriteriaService } from '../criteria/criteria.service';
+import {
+  IntakeChecklistResult,
+  StoryReviewCheck,
+} from '../database/entities/checklist-result.entity';
+import { Intake } from '../database/entities/intake.entity';
+import {
+  Story,
+  STORY_STATUSES,
+  StoryStatus,
+} from '../database/entities/story.entity';
+import { User } from '../database/entities/user.entity';
+import { IntakeService } from '../intake/intake.service';
+import { UsersService } from '../users/users.service';
+import { VerdictsService } from '../verdicts/verdicts.service';
+import {
+  APPROVAL_REQUIRES_VERDICT,
+  canMoveBack,
+  missingReportFields,
+  PERMISSION_TO_MOVE_BACK_FROM,
+  statusLabel,
+} from './story-workflow';
+import {
+  historyOf,
+  lastRemarkOf,
+  StoryHistoryEntry,
+  StoryRemark,
+} from './story-history';
+
+export const STORY_LIMITS = {
+  title: 300,
+  text: 50000,
+  tag: 50,
+  tags: 20,
+  reason: 1000,
+};
+const STORY_ID_PATTERN = /^STORY-\d{4}-\d{3,}$/i;
+const MAX_ATTACHED_INTAKES = 50;
+
+/**
+ * STORY-2026-001: the year and the number counted within it, at least three digits. The digits only
+ * set a minimum width, so there is no limit: the thousandth story of a year is STORY-2026-1000.
+ */
+export const formatStoryId = (year: number, number: number): string =>
+  `STORY-${year}-${String(number).padStart(3, '0')}`;
+
+/** A checklist tick sent by the user. */
+export interface ChecklistTick {
+  criterionId: string;
+  checked: boolean;
+}
+
+export interface AdmitInput {
+  title: string;
+  /** The claim text, editable when admitting; the intake's own text when left out */
+  description?: string | null;
+  checklist?: ChecklistTick[] | null;
+  /**
+   * Other new intakes to admit into the same story, picked by the supervisor from the suggestions
+   * (intakes that sent the same link). Nothing is attached unless it is listed here.
+   */
+  additionalIntakeIds?: string[] | null;
+}
+
+export interface StoryChanges {
+  title?: string;
+  description?: string;
+  researchNotes?: string;
+  claim?: string;
+  subtitle?: string;
+  ratingJustification?: string;
+  evidenceAndReferences?: string;
+  tags?: string[];
+  /** Null takes the category off */
+  categoryId?: string | null;
+  /** The version the user was looking at; the change is refused if someone has saved since */
+  baseVersion?: number;
+}
+
+export interface StoryFilter {
+  status?: StoryStatus;
+  assigneeId?: string;
+  verdictId?: string;
+  categoryId?: string;
+  tag?: string;
+  /** Matches the Story ID, title, claim and tags */
+  search?: string;
+  /** Archived Stories (the trash) when true; the live list otherwise */
+  archived?: boolean;
+}
+
+export interface ChecklistLine {
+  text: string;
+  checked: boolean;
+}
+
+/** A story with what the pages around it show. */
+export interface StoryView {
+  story: Story;
+  assignee: { id: string; name: string } | null;
+  intakes: Intake[];
+  intakeChecklist: ChecklistLine[];
+  reviewChecklist: ChecklistLine[];
+  /** Only filled in when one story is asked for, not in lists */
+  lastRemark: StoryRemark | null;
+}
+
+export interface StoryCounts {
+  byStatus: Record<StoryStatus, number>;
+  archived: number;
+}
+
+const TEXT_FIELDS = [
+  'description',
+  'researchNotes',
+  'claim',
+  'subtitle',
+  'ratingJustification',
+  'evidenceAndReferences',
+] as const;
+
+/** Lower case, trimmed, no empty tags and no repeats. */
+export function cleanTags(tags: string[]): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const tag of tags) {
+    const value = tag.trim().toLowerCase();
+    if (value && !seen.has(value)) {
+      seen.add(value);
+      result.push(value);
+    }
+  }
+  return result;
+}
+
+@Injectable()
+export class StoriesService {
+  constructor(
+    @InjectRepository(Story) private readonly stories: Repository<Story>,
+    private readonly intakes: IntakeService,
+    private readonly criteria: CriteriaService,
+    private readonly verdicts: VerdictsService,
+    private readonly categories: CategoriesService,
+    private readonly users: UsersService,
+    private readonly counters: IdCountersService,
+    private readonly audit: AuditService,
+  ) {}
+
+  /**
+   * Admits a new intake for fact-checking: creates the story (Pending) from it, takes in the other
+   * intakes the supervisor picked from the suggestions, and keeps which checklist items were ticked.
+   * The checklist is for the user's convenience: the frontend asks for every item to be ticked, the
+   * server does not insist.
+   */
+  async admit(
+    idOrIntakeId: string,
+    input: AdmitInput,
+    by: Caller,
+  ): Promise<StoryView> {
+    const intake = await this.intakes.get(idOrIntakeId);
+    this.assertNew(intake);
+    const title = this.cleanTitle(input.title);
+    const description = this.cleanText(
+      input.description ?? intake.description,
+      'description',
+    );
+
+    const extras: Intake[] = [];
+    const wanted = [...new Set(input.additionalIntakeIds ?? [])];
+    if (wanted.length > MAX_ATTACHED_INTAKES) {
+      throw new BadRequestException(
+        `At most ${MAX_ATTACHED_INTAKES} more intakes can be attached to a story`,
+      );
+    }
+    for (const id of wanted) {
+      const other = await this.intakes.get(id);
+      if (other.id === intake.id || extras.some((e) => e.id === other.id)) {
+        continue;
+      }
+      this.assertNew(other);
+      extras.push(other);
+    }
+
+    const checklist = await this.intakeChecklist(input.checklist ?? []);
+    const ticked = `${checklist.filter((l) => l.checked).length} of ${checklist.length} ticked`;
+
+    const storyId = await this.stories.manager.transaction(async (manager) => {
+      const year = new Date().getUTCFullYear();
+      const number = await this.counters.next(`story-${year}`, manager);
+      const story = await manager.save(
+        manager.create(Story, {
+          storyId: formatStoryId(year, number),
+          title,
+          description,
+          status: 'pending',
+        }),
+      );
+
+      await this.intakes.admitInto([intake, ...extras], story.id, by, manager);
+      await manager.insert(
+        IntakeChecklistResult,
+        checklist.map((line) => ({ intakeId: intake.id, ...line })),
+      );
+
+      await this.audit.record(
+        {
+          by,
+          action: 'story.admitted',
+          entityType: 'story',
+          entityId: story.id,
+          changes: {
+            storyId: story.storyId,
+            title,
+            intake: intake.intakeId,
+            attachedIntakes: extras.map((e) => e.intakeId),
+            checklist: ticked,
+          },
+        },
+        manager,
+      );
+      for (const admitted of [intake, ...extras]) {
+        await this.audit.record(
+          {
+            by,
+            action: 'intake.admitted',
+            entityType: 'intake',
+            entityId: admitted.id,
+            changes: { intakeId: admitted.intakeId, story: story.storyId },
+          },
+          manager,
+        );
+      }
+      return story.id;
+    });
+    return this.get(storyId);
+  }
+
+  /** The live list, newest first, or the Archived Stories when `archived` is set. */
+  async list(
+    filter: StoryFilter = {},
+    page?: PageInput,
+  ): Promise<Page<StoryView>> {
+    const query = this.stories.createQueryBuilder('story');
+    query.where(
+      filter.archived
+        ? 'story.archivedAt IS NOT NULL'
+        : 'story.archivedAt IS NULL',
+    );
+    if (filter.status) {
+      query.andWhere('story.status = :status', { status: filter.status });
+    }
+    if (filter.assigneeId) {
+      query.andWhere('story.assigneeId = :assigneeId', {
+        assigneeId: filter.assigneeId,
+      });
+    }
+    if (filter.verdictId) {
+      query.andWhere('story.verdictId = :verdictId', {
+        verdictId: filter.verdictId,
+      });
+    }
+    if (filter.categoryId) {
+      query.andWhere('story.categoryId = :categoryId', {
+        categoryId: filter.categoryId,
+      });
+    }
+    if (filter.tag) {
+      query.andWhere(':tag = ANY(story.tags)', {
+        tag: filter.tag.trim().toLowerCase(),
+      });
+    }
+    const search = filter.search?.trim();
+    if (search) {
+      query.andWhere(
+        `(story.storyId ILIKE :search OR story.title ILIKE :search OR story.claim ILIKE :search OR array_to_string(story.tags, ' ') ILIKE :search)`,
+        { search: `%${search.replace(/[\\%_]/g, '\\$&')}%` },
+      );
+    }
+
+    const window = pageWindow(page);
+    const [stories, total] = await query
+      .orderBy('story.createdAt', 'DESC')
+      .addOrderBy('story.id', 'ASC')
+      .take(window.take)
+      .skip(window.skip)
+      .getManyAndCount();
+    return { items: await this.views(stories, false), total };
+  }
+
+  /** How many live stories have each status, and how many are archived. */
+  async counts(): Promise<StoryCounts> {
+    const rows: { status: string; archived: boolean; count: string }[] =
+      await this.stories
+        .createQueryBuilder('story')
+        .select('story.status', 'status')
+        .addSelect('story.archivedAt IS NOT NULL', 'archived')
+        .addSelect('COUNT(*)', 'count')
+        .groupBy('story.status')
+        .addGroupBy('story.archivedAt IS NOT NULL')
+        .getRawMany();
+
+    const byStatus = Object.fromEntries(
+      STORY_STATUSES.map((status) => [status, 0]),
+    ) as Record<StoryStatus, number>;
+    let archived = 0;
+    for (const row of rows) {
+      if (row.archived) archived += Number(row.count);
+      else byStatus[row.status as StoryStatus] += Number(row.count);
+    }
+    return { byStatus, archived };
+  }
+
+  /** By its database ID or its Story ID (STORY-2026-031). */
+  async get(idOrStoryId: string): Promise<StoryView> {
+    const story = await this.getEntity(idOrStoryId);
+    return (await this.views([story], true))[0];
+  }
+
+  /** Users who can be given a story: active, and allowed to work on stories. */
+  async assignableUsers(): Promise<User[]> {
+    const users = await this.users.findAll();
+    return users.filter(
+      (user) => user.isActive && user.role.permissions.includes('story.edit'),
+    );
+  }
+
+  /** Gives the story to a user. A Pending story becomes In Progress. */
+  async assign(id: string, userId: string, by: Caller): Promise<StoryView> {
+    const story = await this.getEntity(id);
+    this.assertWorkable(story);
+
+    const user = isUuid(userId) ? await this.users.findById(userId) : null;
+    if (!user) throw new NotFoundException('User not found');
+    if (!user.isActive) {
+      throw new BadRequestException(`${user.name} is not an active user`);
+    }
+    if (!user.role.permissions.includes('story.edit')) {
+      throw new BadRequestException(
+        `${user.name} cannot work on stories with the ${user.role.name} role`,
+      );
+    }
+    if (story.assigneeId === user.id) return this.get(story.id);
+
+    const previous = story.assigneeId
+      ? ((await this.users.findById(story.assigneeId))?.name ?? null)
+      : null;
+    const status = story.status === 'pending' ? 'in_progress' : story.status;
+
+    await this.stories.manager.transaction(async (manager) => {
+      await this.change(manager, story, { assigneeId: user.id, status }, {});
+      await this.audit.record(
+        {
+          by,
+          action: 'story.assigned',
+          entityType: 'story',
+          entityId: story.id,
+          changes: {
+            storyId: story.storyId,
+            assignee: [previous, user.name],
+            status:
+              status !== story.status ? [story.status, status] : story.status,
+          },
+        },
+        manager,
+      );
+    });
+    return this.get(story.id);
+  }
+
+  /** Changes the title, the research notes, the report fields or the tags. Only what is sent changes. */
+  async update(
+    id: string,
+    changes: StoryChanges,
+    by: Caller,
+  ): Promise<StoryView> {
+    const story = await this.getEntity(id);
+    this.assertWorkable(story);
+
+    const data: Partial<Story> = {};
+    const changed: Record<string, unknown> = {};
+    const changedFields: string[] = [];
+
+    if (changes.title !== undefined) {
+      const title = this.cleanTitle(changes.title);
+      if (title !== story.title) {
+        data.title = title;
+        changed.title = [story.title, title];
+      }
+    }
+    for (const field of TEXT_FIELDS) {
+      const raw = changes[field];
+      if (raw === undefined) continue;
+      const value = this.cleanText(raw, field);
+      if (value !== story[field]) {
+        data[field] = value;
+        changedFields.push(field);
+      }
+    }
+    // The texts can be long, so the log says which were changed, not what they were
+    if (changedFields.length) changed.fields = changedFields;
+    if (changes.tags !== undefined) {
+      const tags = this.cleanTagList(changes.tags);
+      if (tags.join('\u0000') !== story.tags.join('\u0000')) {
+        data.tags = tags;
+        changed.tags = [story.tags, tags];
+      }
+    }
+    if (changes.categoryId !== undefined) {
+      const category = changes.categoryId
+        ? await this.categories.get(changes.categoryId)
+        : null;
+      const categoryId = category?.category.id ?? null;
+      if (categoryId !== story.categoryId) {
+        const before = story.categoryId
+          ? (await this.categories.get(story.categoryId)).name
+          : null;
+        data.categoryId = categoryId;
+        changed.category = [before, category?.name ?? null];
+      }
+    }
+    if (!Object.keys(changed).length) {
+      this.assertVersion(story, changes.baseVersion);
+      return this.get(story.id);
+    }
+
+    await this.stories.manager.transaction(async (manager) => {
+      await this.change(manager, story, data, {
+        baseVersion: changes.baseVersion,
+      });
+      await this.audit.record(
+        {
+          by,
+          action: 'story.updated',
+          entityType: 'story',
+          entityId: story.id,
+          changes: { storyId: story.storyId, ...changed },
+        },
+        manager,
+      );
+    });
+    return this.get(story.id);
+  }
+
+  /** Step 2 done: the report goes to Ready for Review. It needs a claim text. */
+  async submitForReview(id: string, by: Caller): Promise<StoryView> {
+    const story = await this.getEntity(id);
+    this.assertWorkable(story);
+    if (story.status !== 'in_progress') {
+      throw new ConflictException(
+        story.status === 'pending'
+          ? 'Assign the story to someone before it is submitted'
+          : `The story is ${statusLabel(story.status)}, so it cannot be submitted`,
+      );
+    }
+    const missing = missingReportFields(story);
+    if (missing.length) {
+      throw new BadRequestException(
+        `Fill in the following before submitting the report: ${missing.join(', ')}`,
+      );
+    }
+
+    await this.stories.manager.transaction(async (manager) => {
+      await this.change(
+        manager,
+        story,
+        { status: 'ready_for_review', submittedAt: new Date() },
+        { fromStatus: 'in_progress' },
+      );
+      await this.audit.record(
+        {
+          by,
+          action: 'story.submitted',
+          entityType: 'story',
+          entityId: story.id,
+          changes: {
+            storyId: story.storyId,
+            status: ['in_progress', 'ready_for_review'],
+          },
+        },
+        manager,
+      );
+    });
+    return this.get(story.id);
+  }
+
+  /**
+   * The editor passes the editorial review: Ready for Review becomes Final Approval. Every item of
+   * the review checklist must be ticked and the required report fields filled in.
+   */
+  async approveReview(id: string, by: Caller): Promise<StoryView> {
+    const story = await this.getEntity(id);
+    this.assertWorkable(story);
+    if (story.status !== 'ready_for_review') {
+      throw new ConflictException(
+        `The story is ${statusLabel(story.status)}, so its review cannot be approved`,
+      );
+    }
+    const missing = missingReportFields(story);
+    if (missing.length) {
+      throw new BadRequestException(
+        `Fill in the following before approving: ${missing.join(', ')}`,
+      );
+    }
+    if (APPROVAL_REQUIRES_VERDICT && !story.verdictId) {
+      throw new BadRequestException('Set the verdict before approving');
+    }
+    const items = await this.criteria.list('review');
+    const rows = await this.stories.manager.find(StoryReviewCheck, {
+      where: { storyId: story.id },
+    });
+    const ticked = new Set(
+      rows
+        .filter((row) => row.checked && row.criterionId)
+        .map((r) => r.criterionId),
+    );
+    const left = items.filter((item) => !ticked.has(item.criterion.id));
+    if (left.length) {
+      throw new BadRequestException(
+        `Tick every item of the review checklist before approving (${left.length} left)`,
+      );
+    }
+
+    await this.stories.manager.transaction(async (manager) => {
+      await this.change(
+        manager,
+        story,
+        { status: 'final_approval' },
+        { fromStatus: 'ready_for_review' },
+      );
+      await this.audit.record(
+        {
+          by,
+          action: 'story.review_approved',
+          entityType: 'story',
+          entityId: story.id,
+          changes: {
+            storyId: story.storyId,
+            status: ['ready_for_review', 'final_approval'],
+          },
+        },
+        manager,
+      );
+    });
+    return this.get(story.id);
+  }
+
+  /**
+   * Shifts a story left to an earlier status, always with a remark. Who may do it depends on the
+   * status it leaves (the person responsible for that step), and only the moves in MOVES_BACK_TO are
+   * allowed. Moving back to Pending takes the assignee off. The verdict and the checklist ticks stay.
+   */
+  async moveBack(
+    id: string,
+    to: StoryStatus,
+    remark: string,
+    by: Caller,
+  ): Promise<StoryView> {
+    const text = this.cleanRemark(remark);
+    const story = await this.getEntity(id);
+    if (story.archivedAt) {
+      throw new ConflictException(
+        `${story.storyId} is archived. Restore it first`,
+      );
+    }
+    const from = story.status as StoryStatus;
+    if (from === 'published') {
+      throw new ConflictException(
+        'A published story has to be unpublished before it can be moved back',
+      );
+    }
+    if (!canMoveBack(from, to)) {
+      throw new ConflictException(
+        `A story that is ${statusLabel(from)} cannot be moved back to ${statusLabel(to)}`,
+      );
+    }
+    const needed = PERMISSION_TO_MOVE_BACK_FROM[from];
+    if (needed && !by.user.permissions.includes(needed)) {
+      throw new ForbiddenException(
+        `You do not have permission to move a story back from ${statusLabel(from)}`,
+      );
+    }
+
+    const data: Partial<Story> = { status: to };
+    const details: Record<string, unknown> = {};
+    if (to === 'pending' && story.assigneeId) {
+      const previous =
+        (await this.users.findById(story.assigneeId))?.name ?? null;
+      data.assigneeId = null;
+      details.assignee = [previous, null];
+    }
+
+    await this.stories.manager.transaction(async (manager) => {
+      await this.change(manager, story, data, { fromStatus: from });
+      await this.audit.record(
+        {
+          by,
+          action: 'story.moved_back',
+          entityType: 'story',
+          entityId: story.id,
+          reason: text,
+          changes: { storyId: story.storyId, status: [from, to], ...details },
+        },
+        manager,
+      );
+    });
+    return this.get(story.id);
+  }
+
+  /**
+   * Final Approval becomes Published. Not reachable from the API yet: publishing to WordPress comes
+   * with the publisher, which will call this once the post is live.
+   */
+  async publish(id: string, by: Caller): Promise<StoryView> {
+    return this.forward(id, by, {
+      from: 'final_approval',
+      to: 'published',
+      permission: 'story.publish',
+      action: 'story.published',
+    });
+  }
+
+  /**
+   * Published becomes Unpublished, with a remark. Not reachable from the API yet, like publish. From
+   * Unpublished the story can be moved back to any earlier status with moveBack.
+   */
+  async unpublish(id: string, remark: string, by: Caller): Promise<StoryView> {
+    return this.forward(id, by, {
+      from: 'published',
+      to: 'unpublished',
+      permission: 'story.unpublish',
+      action: 'story.unpublished',
+      remark: this.cleanRemark(remark),
+    });
+  }
+
+  /**
+   * The whole life of the story, oldest first: every move with its remark, reassignments, archiving
+   * and restoring. Read from the audit log, which records each of them in the same transaction as
+   * the change, so there is no second record to keep in step.
+   */
+  async history(id: string): Promise<StoryHistoryEntry[]> {
+    const story = await this.getEntity(id);
+    return this.timeline(story.id);
+  }
+
+  /** Editorial review: sets the verdict, or clears it with null. */
+  async setVerdict(
+    id: string,
+    verdictId: string | null,
+    by: Caller,
+  ): Promise<StoryView> {
+    if (verdictId && !isUuid(verdictId)) {
+      throw new NotFoundException('Verdict not found');
+    }
+    const story = await this.getEntity(id);
+    this.assertWorkable(story);
+    if (story.status !== 'ready_for_review') {
+      throw new ConflictException(
+        'The verdict is set while the story is in review',
+      );
+    }
+    const verdict = verdictId ? await this.verdicts.get(verdictId) : null;
+    if ((verdict?.verdict.id ?? null) === story.verdictId) {
+      return this.get(story.id);
+    }
+    const before = story.verdictId
+      ? (await this.verdicts.get(story.verdictId)).name
+      : null;
+
+    await this.stories.manager.transaction(async (manager) => {
+      await this.change(
+        manager,
+        story,
+        { verdictId: verdict?.verdict.id ?? null },
+        {},
+      );
+      await this.audit.record(
+        {
+          by,
+          action: 'story.verdict_set',
+          entityType: 'story',
+          entityId: story.id,
+          changes: {
+            storyId: story.storyId,
+            verdict: [before, verdict?.name ?? null],
+          },
+        },
+        manager,
+      );
+    });
+    return this.get(story.id);
+  }
+
+  /** Editorial review: ticks (or unticks) items of the review checklist. Items not sent stay as they are. */
+  async setReviewChecks(
+    id: string,
+    ticks: ChecklistTick[],
+    by: Caller,
+  ): Promise<StoryView> {
+    const story = await this.getEntity(id);
+    this.assertWorkable(story);
+    if (story.status !== 'ready_for_review') {
+      throw new ConflictException(
+        'The review checklist is filled in while the story is in review',
+      );
+    }
+
+    const items = await this.criteria.list('review');
+    const known = new Set(items.map((item) => item.criterion.id));
+    this.assertTicks(ticks, known);
+    const sent = new Map(ticks.map((tick) => [tick.criterionId, tick.checked]));
+
+    const existing = await this.stories.manager.find(StoryReviewCheck, {
+      where: { storyId: story.id },
+    });
+    const old = new Map(existing.map((row) => [row.criterionId, row.checked]));
+    const lines = items.map((item, position) => ({
+      storyId: story.id,
+      position,
+      criterionId: item.criterion.id,
+      text: item.text,
+      checked:
+        sent.get(item.criterion.id) ?? old.get(item.criterion.id) ?? false,
+    }));
+    const changedLines = lines.filter(
+      (line) => line.checked !== (old.get(line.criterionId) ?? false),
+    );
+    if (!changedLines.length && existing.length) return this.get(story.id);
+
+    await this.stories.manager.transaction(async (manager) => {
+      await manager
+        .createQueryBuilder()
+        .insert()
+        .into(StoryReviewCheck)
+        .values(lines)
+        .orUpdate(['checked', 'text', 'position'], ['storyId', 'criterionId'])
+        .execute();
+      await this.change(manager, story, {}, {});
+      await this.audit.record(
+        {
+          by,
+          action: 'story.review_checked',
+          entityType: 'story',
+          entityId: story.id,
+          changes: {
+            storyId: story.storyId,
+            ticked: `${lines.filter((l) => l.checked).length} of ${lines.length}`,
+            changed: Object.fromEntries(
+              changedLines.map((line) => [line.text, line.checked]),
+            ),
+          },
+        },
+        manager,
+      );
+    });
+    return this.get(story.id);
+  }
+
+  /** Moves a story that is not published to Archived Stories. Nothing is deleted. */
+  async archive(id: string, by: Caller): Promise<StoryView> {
+    const story = await this.getEntity(id);
+    if (story.archivedAt) {
+      throw new ConflictException(`${story.storyId} is already archived`);
+    }
+    if (story.status === 'published') {
+      throw new ConflictException(
+        'A published story cannot be archived. Unpublish it first',
+      );
+    }
+
+    await this.stories.manager.transaction(async (manager) => {
+      await this.change(
+        manager,
+        story,
+        { archivedAt: new Date(), archivedByName: by.user.name },
+        {},
+      );
+      await this.audit.record(
+        {
+          by,
+          action: 'story.archived',
+          entityType: 'story',
+          entityId: story.id,
+          changes: { storyId: story.storyId, status: story.status },
+        },
+        manager,
+      );
+    });
+    return this.get(story.id);
+  }
+
+  async restore(id: string, by: Caller): Promise<StoryView> {
+    const story = await this.getEntity(id);
+    if (!story.archivedAt) {
+      throw new ConflictException(`${story.storyId} is not archived`);
+    }
+
+    await this.stories.manager.transaction(async (manager) => {
+      await this.change(
+        manager,
+        story,
+        { archivedAt: null, archivedByName: null },
+        {},
+      );
+      await this.audit.record(
+        {
+          by,
+          action: 'story.restored',
+          entityType: 'story',
+          entityId: story.id,
+          changes: {
+            storyId: story.storyId,
+            status: story.status,
+            archivedBy: story.archivedByName,
+          },
+        },
+        manager,
+      );
+    });
+    return this.get(story.id);
+  }
+
+  // ---------------------------------------------------------------- helpers
+
+  private async getEntity(idOrStoryId: string): Promise<Story> {
+    const key = idOrStoryId.trim();
+    const where = STORY_ID_PATTERN.test(key)
+      ? { storyId: key.toUpperCase() }
+      : isUuid(key)
+        ? { id: key }
+        : null;
+    const story = where ? await this.stories.findOne({ where }) : null;
+    if (!story) throw new NotFoundException('Story not found');
+    return story;
+  }
+
+  /** Archived and published stories are not worked on any more. */
+  private assertWorkable(story: Story): void {
+    if (story.archivedAt) {
+      throw new ConflictException(
+        `${story.storyId} is archived. Restore it first`,
+      );
+    }
+    if (story.status === 'published' || story.status === 'unpublished') {
+      throw new ConflictException(
+        `${story.storyId} is ${statusLabel(story.status)} and cannot be changed here`,
+      );
+    }
+  }
+
+  private assertNew(intake: Intake): void {
+    if (intake.state !== 'new') {
+      throw new ConflictException(
+        `${intake.intakeId} has already been ${intake.state}`,
+      );
+    }
+  }
+
+  private cleanRemark(remark: string): string {
+    const text = remark?.trim();
+    if (!text) throw new BadRequestException('A remark is required');
+    if (text.length > STORY_LIMITS.reason) {
+      throw new BadRequestException(
+        `The remark must be at most ${STORY_LIMITS.reason} characters`,
+      );
+    }
+    return text;
+  }
+
+  /** A move forwards that has no step of its own in the API yet (publishing and unpublishing). */
+  private async forward(
+    id: string,
+    by: Caller,
+    move: {
+      from: StoryStatus;
+      to: StoryStatus;
+      permission: 'story.publish' | 'story.unpublish';
+      action: string;
+      remark?: string;
+    },
+  ): Promise<StoryView> {
+    if (!by.user.permissions.includes(move.permission)) {
+      throw new ForbiddenException('You do not have permission to do this');
+    }
+    const story = await this.getEntity(id);
+    if (story.archivedAt) {
+      throw new ConflictException(
+        `${story.storyId} is archived. Restore it first`,
+      );
+    }
+    if (story.status !== move.from) {
+      throw new ConflictException(
+        `The story is ${statusLabel(story.status)}, not ${statusLabel(move.from)}`,
+      );
+    }
+    await this.stories.manager.transaction(async (manager) => {
+      await this.change(
+        manager,
+        story,
+        { status: move.to },
+        { fromStatus: move.from },
+      );
+      await this.audit.record(
+        {
+          by,
+          action: move.action,
+          entityType: 'story',
+          entityId: story.id,
+          reason: move.remark,
+          changes: { storyId: story.storyId, status: [move.from, move.to] },
+        },
+        manager,
+      );
+    });
+    return this.get(story.id);
+  }
+
+  private assertVersion(story: Story, baseVersion?: number): void {
+    if (baseVersion !== undefined && baseVersion !== story.version) {
+      throw new ConflictException(
+        'Someone else has changed this story since you opened it. Reload it to see their changes',
+      );
+    }
+  }
+
+  /**
+   * Saves a change and raises the version. `fromStatus` makes the change only happen if the story is
+   * still in that status, and `baseVersion` only if nobody has saved since the user loaded it, so
+   * two people acting at once cannot both succeed.
+   */
+  private async change(
+    manager: EntityManager,
+    story: Story,
+    data: Partial<Story>,
+    options: { fromStatus?: StoryStatus; baseVersion?: number },
+  ): Promise<void> {
+    const query = manager
+      .createQueryBuilder()
+      .update(Story)
+      .set({ ...data, version: () => '"version" + 1' })
+      .where('id = :id', { id: story.id });
+    if (options.fromStatus) {
+      query.andWhere('status = :fromStatus', {
+        fromStatus: options.fromStatus,
+      });
+    }
+    if (options.baseVersion !== undefined) {
+      query.andWhere('version = :baseVersion', {
+        baseVersion: options.baseVersion,
+      });
+    }
+    const result = await query.execute();
+    if (!result.affected) {
+      throw new ConflictException(
+        'Someone else has changed this story at the same time. Reload it and try again',
+      );
+    }
+  }
+
+  private cleanTitle(title: string): string {
+    const value = title?.trim();
+    if (!value) throw new BadRequestException('The title is required');
+    if (value.length > STORY_LIMITS.title) {
+      throw new BadRequestException(
+        `The title must be at most ${STORY_LIMITS.title} characters`,
+      );
+    }
+    return value;
+  }
+
+  private cleanText(text: string, field: string): string {
+    const value = text?.trim() ?? '';
+    if (value.length > STORY_LIMITS.text) {
+      throw new BadRequestException(
+        `The ${field} must be at most ${STORY_LIMITS.text} characters`,
+      );
+    }
+    return value;
+  }
+
+  private cleanTagList(tags: string[]): string[] {
+    const cleaned = cleanTags(tags);
+    if (cleaned.some((tag) => tag.length > STORY_LIMITS.tag)) {
+      throw new BadRequestException(
+        `A tag must be at most ${STORY_LIMITS.tag} characters`,
+      );
+    }
+    if (cleaned.length > STORY_LIMITS.tags) {
+      throw new BadRequestException(
+        `At most ${STORY_LIMITS.tags} tags are accepted`,
+      );
+    }
+    return cleaned;
+  }
+
+  private assertTicks(ticks: ChecklistTick[], known: Set<string>): void {
+    const seen = new Set<string>();
+    for (const tick of ticks) {
+      if (!known.has(tick.criterionId)) {
+        throw new BadRequestException(
+          'A checklist item that is not in this checklist was sent',
+        );
+      }
+      if (seen.has(tick.criterionId)) {
+        throw new BadRequestException(
+          'A checklist item was sent more than once',
+        );
+      }
+      seen.add(tick.criterionId);
+    }
+  }
+
+  /** Every intake criterion with whether it was ticked; items not sent count as not ticked. */
+  private async intakeChecklist(ticks: ChecklistTick[]) {
+    const items = await this.criteria.list('intake');
+    this.assertTicks(ticks, new Set(items.map((i) => i.criterion.id)));
+    const sent = new Map(ticks.map((tick) => [tick.criterionId, tick.checked]));
+    return items.map((item, position) => ({
+      position,
+      criterionId: item.criterion.id,
+      text: item.text,
+      checked: sent.get(item.criterion.id) ?? false,
+    }));
+  }
+
+  private async views(stories: Story[], detail: boolean): Promise<StoryView[]> {
+    const ids = stories.map((story) => story.id);
+    const assigneeIds = [
+      ...new Set(stories.map((s) => s.assigneeId).filter(Boolean)),
+    ] as string[];
+    const [people, intakes, intakeChecks, reviewChecks, timelines] =
+      await Promise.all([
+        this.users.findByIds(assigneeIds),
+        detail ? this.intakes.forStory(ids) : Promise.resolve([] as Intake[]),
+        detail && ids.length
+          ? this.stories.manager.find(IntakeChecklistResult, {
+              where: { intake: { storyId: In(ids) } },
+              relations: { intake: true },
+            })
+          : Promise.resolve([] as IntakeChecklistResult[]),
+        detail && ids.length
+          ? this.stories.manager.find(StoryReviewCheck, {
+              where: { storyId: In(ids) },
+            })
+          : Promise.resolve([] as StoryReviewCheck[]),
+        detail
+          ? Promise.all(stories.map((story) => this.timeline(story.id)))
+          : Promise.resolve([] as StoryHistoryEntry[][]),
+      ]);
+    const names = new Map(people.map((user) => [user.id, user.name]));
+
+    return stories.map((story, index) => ({
+      story,
+      assignee: story.assigneeId
+        ? {
+            id: story.assigneeId,
+            name: names.get(story.assigneeId) ?? 'Unknown user',
+          }
+        : null,
+      intakes: intakes.filter((intake) => intake.storyId === story.id),
+      intakeChecklist: intakeChecks
+        .filter((row) => row.intake?.storyId === story.id)
+        .sort((a, b) => a.position - b.position)
+        .map(({ text, checked }) => ({ text, checked })),
+      reviewChecklist: reviewChecks
+        .filter((row) => row.storyId === story.id)
+        .sort((a, b) => a.position - b.position)
+        .map(({ text, checked }) => ({ text, checked })),
+      lastRemark: detail ? lastRemarkOf(timelines[index]) : null,
+    }));
+  }
+
+  private async timeline(storyId: string): Promise<StoryHistoryEntry[]> {
+    return historyOf(await this.audit.forEntity('story', storyId));
+  }
+}

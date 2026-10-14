@@ -356,5 +356,18 @@ describe('VerdictsService', () => {
         NotFoundException,
       );
     });
+
+    it('says so when stories use the verdict (the database refuses the delete)', async () => {
+      manager.delete.mockRejectedValue({ driverError: { code: '23001' } });
+      await expect(service.remove('a', by)).rejects.toThrow(
+        /Stories use this verdict/,
+      );
+      expect(audit.record).not.toHaveBeenCalled();
+    });
+
+    it('passes on other database errors', async () => {
+      manager.delete.mockRejectedValue(new Error('disk full'));
+      await expect(service.remove('a', by)).rejects.toThrow('disk full');
+    });
   });
 });

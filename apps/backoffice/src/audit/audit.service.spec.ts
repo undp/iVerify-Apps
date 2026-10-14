@@ -135,6 +135,20 @@ describe('AuditService', () => {
     });
   });
 
+  describe('forEntity', () => {
+    it('returns every event of one record, oldest first, without paging', async () => {
+      const events = [{ id: '1' }, { id: '2' }] as AuditEvent[];
+      const find = jest.fn().mockResolvedValue(events);
+      const service = new AuditService({ find } as never);
+
+      await expect(service.forEntity('story', 'story-1')).resolves.toBe(events);
+      expect(find).toHaveBeenCalledWith({
+        where: { entityType: 'story', entityId: 'story-1' },
+        order: { occurredAt: 'ASC', id: 'ASC' },
+      });
+    });
+  });
+
   describe('list', () => {
     const build = (result?: [unknown[], number]) => {
       const query = fakeQuery(result);

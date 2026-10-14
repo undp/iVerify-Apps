@@ -11,11 +11,13 @@ import { buildGraphqlOptions } from './common/graphql.options';
 import configuration, { AppConfig, validateEnv } from './config/configuration';
 import { ENTITIES } from './database/entities';
 import { buildDataSourceOptions } from './database/typeorm.config';
+import { categoriesProviders } from './categories/categories.providers';
 import { healthControllers, healthProviders } from './health/health.providers';
 import { languagesProviders } from './languages/languages.providers';
 import { rateLimitProviders } from './rate-limit/rate-limit.providers';
 import { rolesProviders } from './roles/roles.providers';
 import { intakeControllers, intakeProviders } from './intake/intake.providers';
+import { storiesProviders } from './stories/stories.providers';
 import { usersProviders } from './users/users.providers';
 import {
   verdictsControllers,
@@ -68,7 +70,9 @@ import {
     ...languagesProviders,
     ...verdictsProviders,
     ...criteriaProviders,
+    ...categoriesProviders,
     ...intakeProviders,
+    ...storiesProviders,
   ],
 })
 export class AppModule {}

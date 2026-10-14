@@ -1,0 +1,68 @@
+import { Permission } from '../common/permissions';
+import { Story, StoryStatus } from '../database/entities/story.entity';
+
+/**
+ * The life of a story, forwards: Pending → In Progress (someone is assigned) → Ready for Review (the
+ * report is submitted) → Final Approval (editorial review passed) → Published → Unpublished.
+ * Archived is not a status: it is a flag on the story, so the status and all progress stay as they were
+ * and restoring returns the story to where it was.
+ *
+ * Going backwards ("shifting left") is always done with a remark, and only to the states listed here.
+ * A published story cannot move back until it has been unpublished.
+ */
+export const MOVES_BACK_TO: Record<StoryStatus, StoryStatus[]> = {
+  pending: [],
+  in_progress: ['pending'],
+  ready_for_review: ['in_progress'],
+  final_approval: ['ready_for_review', 'in_progress'],
+  published: [],
+  unpublished: ['pending', 'in_progress', 'ready_for_review', 'final_approval'],
+};
+
+/** Who may move a story back from each status: the people responsible for that step. */
+export const PERMISSION_TO_MOVE_BACK_FROM: Partial<
+  Record<StoryStatus, Permission>
+> = {
+  in_progress: 'story.assign',
+  ready_for_review: 'story.review',
+  final_approval: 'story.publish',
+  unpublished: 'story.publish',
+};
+
+export const canMoveBack = (from: StoryStatus, to: StoryStatus): boolean =>
+  MOVES_BACK_TO[from].includes(to);
+
+/** What a user sees for a status, in messages. */
+export const statusLabel = (status: string): string =>
+  status.replace(/_/g, ' ');
+
+/**
+ * Fields that must be filled in before a story leaves the writing step and again when the review is
+ * approved. The title is required as well (see missingReportFields). The category is optional: some
+ * countries do not use categories at all.
+ */
+export const REQUIRED_REPORT_FIELDS: {
+  field: 'claim' | 'ratingJustification';
+  label: string;
+}[] = [
+  { field: 'claim', label: 'claim' },
+  { field: 'ratingJustification', label: 'rating justification' },
+];
+
+/**
+ * Whether approving the editorial review needs a verdict. The client puts the verdict in the review
+ * step and has not yet said whether it is required there, so it is not required for now; switch this
+ * on when they answer.
+ */
+export const APPROVAL_REQUIRES_VERDICT = false;
+
+/** The labels of the required fields that are still empty: title, claim and rating justification. */
+export const missingReportFields = (
+  story: Pick<Story, 'title' | 'claim' | 'ratingJustification'>,
+): string[] => {
+  const missing = REQUIRED_REPORT_FIELDS.filter(
+    ({ field }) => !story[field]?.trim(),
+  ).map(({ label }) => label);
+  if (!story.title?.trim()) missing.unshift('title');
+  return missing;
+};

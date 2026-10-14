@@ -1,0 +1,160 @@
+import { AuditEvent } from '../database/entities/audit-event.entity';
+
+/** The kinds of entry in a story's timeline. */
+export type HistoryKind =
+  | 'admitted'
+  | 'advanced'
+  | 'sent_back'
+  | 'reassigned'
+  | 'archived'
+  | 'restored';
+
+/** One step in the life of a story, as the story's pages show it. */
+export interface StoryHistoryEntry {
+  id: string;
+  kind: HistoryKind;
+  /** Empty for the admission that created the story */
+  fromStatus: string | null;
+  /** The same as fromStatus for reassigning, archiving and restoring, which do not change it */
+  toStatus: string;
+  /** Why, when the person said (always given when a story is moved back) */
+  remark: string | null;
+  /** Extra facts such as the assignee before and after, or the intakes a story was admitted from */
+  details: Record<string, unknown> | null;
+  byName: string | null;
+  at: Date;
+}
+
+/** The remark that came with the move into the story's current status. */
+export interface StoryRemark {
+  remark: string;
+  byName: string | null;
+  at: Date;
+  fromStatus: string | null;
+  toStatus: string;
+}
+
+type Changes = Record<string, unknown>;
+
+/**
+ * The status in an audit event's changes: `[from, to]` for a move, or the current status as plain text
+ * for something that leaves it where it was.
+ */
+const statusIn = (changes: Changes): [string | null, string] | null => {
+  const status = changes['status'];
+  if (Array.isArray(status) && status.length === 2) {
+    return [status[0] as string, status[1] as string];
+  }
+  return typeof status === 'string' ? [status, status] : null;
+};
+
+const detailsOf = (changes: Changes, keys: string[]) => {
+  const picked = Object.fromEntries(
+    keys
+      .filter((key) => changes[key] !== undefined)
+      .map((k) => [k, changes[k]]),
+  );
+  return Object.keys(picked).length ? picked : null;
+};
+
+/**
+ * Reads one audit event of a story as a step of its life, or null for an event that is not one
+ * (edits, ticks, the verdict). The audit log is the single record of what happened; the story's
+ * timeline is only a way of reading it, so there is no second table to keep in step.
+ */
+export function toHistoryEntry(event: AuditEvent): StoryHistoryEntry | null {
+  const changes = (event.changes ?? {}) as Changes;
+  const entry = (
+    kind: HistoryKind,
+    from: string | null,
+    to: string,
+    extra: Pick<StoryHistoryEntry, 'remark' | 'details'>,
+  ): StoryHistoryEntry => ({
+    id: event.id,
+    kind,
+    fromStatus: from,
+    toStatus: to,
+    ...extra,
+    byName: event.actorName,
+    at: event.occurredAt,
+  });
+  const status = statusIn(changes);
+
+  switch (event.action) {
+    case 'story.admitted':
+      return entry('admitted', null, 'pending', {
+        remark: null,
+        details: {
+          intakes: [
+            changes['intake'],
+            ...((changes['attachedIntakes'] as unknown[]) ?? []),
+          ],
+          checklist: changes['checklist'],
+        },
+      });
+    case 'story.assigned':
+      return (
+        status &&
+        entry(
+          status[0] !== status[1] ? 'advanced' : 'reassigned',
+          status[0],
+          status[1],
+          { remark: null, details: detailsOf(changes, ['assignee']) },
+        )
+      );
+    case 'story.submitted':
+    case 'story.review_approved':
+    case 'story.published':
+    case 'story.unpublished':
+      return (
+        status &&
+        entry('advanced', status[0], status[1], {
+          remark: event.reason,
+          details: null,
+        })
+      );
+    case 'story.moved_back':
+      return (
+        status &&
+        entry('sent_back', status[0], status[1], {
+          remark: event.reason,
+          details: detailsOf(changes, ['assignee']),
+        })
+      );
+    case 'story.archived':
+      return (
+        status &&
+        entry('archived', status[0], status[1], { remark: null, details: null })
+      );
+    case 'story.restored':
+      return (
+        status &&
+        entry('restored', status[0], status[1], { remark: null, details: null })
+      );
+    default:
+      return null;
+  }
+}
+
+/** A story's timeline, oldest first, from its audit events (given oldest first). */
+export const historyOf = (events: AuditEvent[]): StoryHistoryEntry[] =>
+  events.map(toHistoryEntry).filter((e): e is StoryHistoryEntry => e !== null);
+
+/**
+ * Only the remark of the latest move is shown with a story; a later move without one clears it.
+ * Archiving, restoring and reassigning do not change the status, so they leave it alone.
+ */
+export function lastRemarkOf(history: StoryHistoryEntry[]): StoryRemark | null {
+  const move = [...history]
+    .reverse()
+    .find((e) => ['admitted', 'advanced', 'sent_back'].includes(e.kind));
+  return move?.remark
+    ? {
+        remark: move.remark,
+        byName: move.byName,
+        at: move.at,
+        fromStatus: move.fromStatus,
+        toStatus: move.toStatus,
+      }
+    : null;
+}

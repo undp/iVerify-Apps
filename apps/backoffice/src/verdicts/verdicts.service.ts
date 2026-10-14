@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
   PayloadTooLargeException,
@@ -312,35 +313,48 @@ export class VerdictsService {
     return this.list();
   }
 
-  /** Once stories carry a verdict, one that a story uses will be refused here until it is replaced. */
+  /** Refused while a story carries this verdict. */
   async remove(id: string, by: Caller): Promise<boolean> {
     const verdict = await this.getEntity(id);
     const own = await this.translations.ownTexts(ENTITY, id);
 
-    await this.verdicts.manager.transaction(async (manager) => {
-      await this.translations.removeAll(ENTITY, id, manager);
-      await manager.delete(Verdict, { id });
-      // Close the gap in the numbering
-      await manager.query(
-        `UPDATE "verdicts" v SET "position" = r.n
-         FROM (SELECT "id", row_number() OVER (ORDER BY "position", "createdAt") AS n FROM "verdicts") r
-         WHERE v."id" = r."id" AND v."position" <> r.n`,
-      );
-      await this.audit.record(
-        {
-          by,
-          action: 'verdict.deleted',
-          entityType: ENTITY,
-          entityId: id,
-          changes: {
-            name: own['en']?.['name'] ?? null,
-            hadIcon: !!verdict.iconUpdatedAt,
-            colour: verdict.colour,
+    try {
+      await this.verdicts.manager.transaction(async (manager) => {
+        await this.translations.removeAll(ENTITY, id, manager);
+        await manager.delete(Verdict, { id });
+        // Close the gap in the numbering
+        await manager.query(
+          `UPDATE "verdicts" v SET "position" = r.n
+           FROM (SELECT "id", row_number() OVER (ORDER BY "position", "createdAt") AS n FROM "verdicts") r
+           WHERE v."id" = r."id" AND v."position" <> r.n`,
+        );
+        await this.audit.record(
+          {
+            by,
+            action: 'verdict.deleted',
+            entityType: ENTITY,
+            entityId: id,
+            changes: {
+              name: own['en']?.['name'] ?? null,
+              hadIcon: !!verdict.iconUpdatedAt,
+              colour: verdict.colour,
+            },
           },
-        },
-        manager,
-      );
-    });
+          manager,
+        );
+      });
+    } catch (error) {
+      // A story that carries this verdict holds a foreign key to it
+      // (23001 is the code for ON DELETE RESTRICT, 23503 for the other foreign key refusals)
+      const code = (error as { driverError?: { code?: string } })?.driverError
+        ?.code;
+      if (code === '23001' || code === '23503') {
+        throw new ConflictException(
+          'Stories use this verdict. Give them another verdict first',
+        );
+      }
+      throw error;
+    }
     return true;
   }
 

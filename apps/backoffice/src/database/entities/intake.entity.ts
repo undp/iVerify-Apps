@@ -3,10 +3,13 @@ import {
   CreateDateColumn,
   Entity,
   Index,
+  JoinColumn,
+  ManyToOne,
   PrimaryGeneratedColumn,
   Unique,
   UpdateDateColumn,
 } from 'typeorm';
+import { Story } from './story.entity';
 
 export const INTAKE_STATES = ['new', 'admitted', 'rejected'] as const;
 export type IntakeState = (typeof INTAKE_STATES)[number];
@@ -78,6 +81,15 @@ export class Intake {
 
   @Column({ type: 'text', nullable: true })
   rejectionReason: string | null;
+
+  /** The story this intake was admitted into (several similar intakes can share one) */
+  @Index()
+  @Column({ type: 'uuid', nullable: true })
+  storyId: string | null;
+
+  @ManyToOne(() => Story, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'storyId' })
+  story?: Story | null;
 
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;

@@ -1,4 +1,9 @@
 import { AuditEvent } from './audit-event.entity';
+import {
+  IntakeChecklistResult,
+  StoryReviewCheck,
+} from './checklist-result.entity';
+import { Category } from './category.entity';
 import { Criterion } from './criterion.entity';
 import { FailedAttempt } from './failed-attempt.entity';
 import { IdCounter } from './id-counter.entity';
@@ -7,6 +12,7 @@ import { Language } from './language.entity';
 import { RefreshToken } from './refresh-token.entity';
 import { Role } from './role.entity';
 import { SecurityEvent } from './security-event.entity';
+import { Story } from './story.entity';
 import { Translation } from './translation.entity';
 import { User } from './user.entity';
 import { Verdict } from './verdict.entity';
@@ -25,4 +31,8 @@ export const ENTITIES = [
   Criterion,
   IdCounter,
   Intake,
+  Story,
+  IntakeChecklistResult,
+  StoryReviewCheck,
+  Category,
 ];
