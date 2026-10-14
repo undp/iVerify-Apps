@@ -34,6 +34,7 @@ src/
   translations/ per-language texts of configurable records, and the lookup that falls back through the chain
   verdicts/    the verdict list (icon, colour, order, translated name and description)
   criteria/    the intake and review checklists
+  intake/      intakes received from the triage service, their list, similar submissions, rejection and restore
 ```
 
 A feature injects repositories only for the entities it owns, and goes through the owning feature's service for
@@ -212,3 +213,31 @@ offer a choice.
 - **Audit.** `language.*`, `verdict.*` and `criterion.*` events are written in the same transaction as the change. Text
   changes record language, field, old and new text; saving the same values again, or the same order, records nothing.
 - **Not yet enforced.** Deleting a verdict or language that stories use will be refused once stories exist.
+
+## Intake
+
+Everything that arrives (website form, radio, later the tiplines) comes through the **triage service**, which turns
+it into one request and sends it here instead of to Meedan Check. Triage keeps storing attached files itself and
+forwards their addresses.
+
+- **`POST /intake-requests`** creates an intake. JSON body: `channel` (required; lower case name such as `website`,
+  `radio`, `whatsapp`), and at least one of `url`, `content`, `attachmentUrls`; optionally `title`, `email`,
+  `externalReference` and `receivedAt`. It answers `201 { id, intakeId, state, created: true }`.
+- **No sign-in.** Only triage calls it, from inside the same private network, so the route has no token and is
+  not limited per IP address (all of triage shares one). **The load balancer must never route `/intake-requests`
+  to the internet.**
+- **Retries.** A request with a `channel` and `externalReference` already seen answers `200` with the intake created
+  the first time and `created: false`, also when copies arrive at the same moment (a unique key decides).
+- **Intake ID.** `INTAKE-<year>-<number>`, numbered from 0001 each year, with no upper limit (the 10000th is INTAKE-2026-10000) by a counter that is incremented in the same
+  transaction as the insert, so numbers are never repeated and refused requests use none.
+- **Reading.** `intakes(filter, page)` (state NEW / ADMITTED / REJECTED, channel, search, received from and until;
+  newest first), `intake(id)` (database ID or Intake ID) and `similarIntakes(id)` need `intake.view`. The sender's
+  email is returned only to users with `intake.view_contact` (Admin and Supervisor by default).
+- **Similar submissions.** Links are compared after removing tracking parameters, `www.`, fragments and trailing
+  slashes; short links are not resolved.
+- **Deciding.** Admitting, rejecting and restoring intakes are one permission, `intake.manage`. `rejectIntake(id, reason)`
+  needs a reason and works only on a NEW intake; `restoreIntake(id)` puts a REJECTED one back among the new ones and
+  clears the decision (the audit log keeps what the rejection said). When two people act at once, one wins. Both are
+  audited (`intake.rejected`, `intake.restored`). The Rejected Forms page is the list filtered to REJECTED. Admitting
+  an intake comes with stories.
+- Receiving an intake writes no audit event: the intake is the record.

@@ -15,6 +15,7 @@ import { healthControllers, healthProviders } from './health/health.providers';
 import { languagesProviders } from './languages/languages.providers';
 import { rateLimitProviders } from './rate-limit/rate-limit.providers';
 import { rolesProviders } from './roles/roles.providers';
+import { intakeControllers, intakeProviders } from './intake/intake.providers';
 import { usersProviders } from './users/users.providers';
 import {
   verdictsControllers,
@@ -51,7 +52,11 @@ import {
     }),
     JwtModule.register({}),
   ],
-  controllers: [...healthControllers, ...verdictsControllers],
+  controllers: [
+    ...healthControllers,
+    ...verdictsControllers,
+    ...intakeControllers,
+  ],
   providers: [
     ...healthProviders,
     // Before the auth providers: guards run in this order, and the request limit comes first
@@ -63,6 +68,7 @@ import {
     ...languagesProviders,
     ...verdictsProviders,
     ...criteriaProviders,
+    ...intakeProviders,
   ],
 })
 export class AppModule {}

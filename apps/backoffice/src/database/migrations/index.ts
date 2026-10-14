@@ -5,6 +5,7 @@ import { AddFailedAttempts1791878435632 } from './1791878435632-AddFailedAttempt
 import { AddAuditLogs1791880558254 } from './1791880558254-AddAuditLogs';
 import { AddConfigurationTables1791885907642 } from './1791885907642-AddConfigurationTables';
 import { SeedConfigurationDefaults1791885960000 } from './1791885960000-SeedConfigurationDefaults';
+import { AddIntake1791890041239 } from './1791890041239-AddIntake';
 
 /** Every migration, oldest first. Add new ones to this list. */
 export const MIGRATIONS: (new () => MigrationInterface)[] = [
@@ -14,4 +15,5 @@ export const MIGRATIONS: (new () => MigrationInterface)[] = [
   AddAuditLogs1791880558254,
   AddConfigurationTables1791885907642,
   SeedConfigurationDefaults1791885960000,
+  AddIntake1791890041239,
 ];

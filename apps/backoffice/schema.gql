@@ -160,6 +160,64 @@ type Health {
   status: String!
 }
 
+type Intake {
+  """Addresses of attached files"""
+  attachmentUrls: [String!]!
+
+  """website, radio, whatsapp, messenger, ..."""
+  channel: String!
+  decidedAt: DateTime
+  decidedByName: String
+
+  """The text that came with the submission"""
+  description: String!
+  id: ID!
+
+  """The readable ID, such as INTAKE-2026-0412"""
+  intakeId: String!
+  receivedAt: DateTime!
+  rejectionReason: String
+
+  """Who sent it. Null unless the caller holds intake.view_contact"""
+  senderEmail: String
+  state: IntakeState!
+
+  """
+  The title to pre-fill when admitting: the title sent with it, or [TEMP] and the start of the text
+  """
+  suggestedTitle: String!
+  title: String
+  url: String
+}
+
+input IntakeFilterInput {
+  channel: String
+
+  """Received from"""
+  from: DateTime
+
+  """Matches the Intake ID, title, text and link"""
+  search: String
+  state: IntakeState
+
+  """Received until"""
+  to: DateTime
+}
+
+type IntakePage {
+  items: [Intake!]!
+
+  """How many intakes match in all"""
+  total: Int!
+}
+
+"""NEW intakes wait for a decision; REJECTED ones are the Rejected Forms"""
+enum IntakeState {
+  ADMITTED
+  NEW
+  REJECTED
+}
+
 """Any JSON value"""
 scalar JSON
 
@@ -201,9 +259,11 @@ type Mutation {
   login(input: LoginInput!): AuthPayload!
   logout(refreshToken: String!): Boolean!
   refreshTokens(refreshToken: String!): AuthPayload!
+  rejectIntake(id: ID!, reason: String!): Intake!
   reorderCriteria(ids: [ID!]!, kind: CriterionKind!): [Criterion!]!
   reorderVerdicts(ids: [ID!]!): [Verdict!]!
   resetUserPassword(id: ID!): UserWithTemporaryPassword!
+  restoreIntake(id: ID!): Intake!
   setUserActive(id: ID!, isActive: Boolean!): User!
   updateCriterion(input: UpdateCriterionInput!): Criterion!
   updateLanguage(input: UpdateLanguageInput!): Language!
@@ -234,11 +294,14 @@ type Query {
   auditEvents(filter: AuditEventFilter, page: PageInput): AuditEventPage!
   criteria(kind: CriterionKind!, languageCode: String): [Criterion!]!
   health: Health!
+  intake(id: ID!): Intake!
+  intakes(filter: IntakeFilterInput, page: PageInput): IntakePage!
   languages: [Language!]!
   me: AuthUser!
   permissions: [Permission!]!
   roles: [Role!]!
   securityEvents(filter: SecurityEventFilter, page: PageInput): SecurityEventPage!
+  similarIntakes(id: ID!): [Intake!]!
   user(id: ID!): User!
   users: [User!]!
   verdicts(languageCode: String): [Verdict!]!

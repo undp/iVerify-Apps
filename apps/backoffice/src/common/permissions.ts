@@ -4,8 +4,8 @@
  */
 export const PERMISSIONS = [
   'intake.view',
-  'intake.admit',
-  'intake.reject',
+  'intake.manage',
+  'intake.view_contact',
   'story.view',
   'story.assign',
   'story.edit',
@@ -30,8 +30,8 @@ export const isPermission = (value: string): value is Permission =>
 /** What each permission lets a user do, in words the permission grid can show. */
 export const PERMISSION_DESCRIPTIONS: Record<Permission, string> = {
   'intake.view': 'See incoming intakes',
-  'intake.admit': 'Admit an intake for fact-checking',
-  'intake.reject': 'Reject an intake',
+  'intake.manage': 'Admit, reject and restore intakes',
+  'intake.view_contact': 'See who sent an intake (their email)',
   'story.view': 'See stories',
   'story.assign': 'Assign a story to a user',
   'story.edit': 'Research a story and write its report',

@@ -23,8 +23,8 @@ export const DEFAULT_ROLES: DefaultRole[] = [
       'Admits intakes, assigns stories, gives final approval and publishes',
     permissions: [
       'intake.view',
-      'intake.admit',
-      'intake.reject',
+      'intake.manage',
+      'intake.view_contact',
       'story.view',
       'story.assign',
       'story.edit',

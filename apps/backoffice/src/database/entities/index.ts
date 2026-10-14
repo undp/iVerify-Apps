@@ -1,6 +1,8 @@
 import { AuditEvent } from './audit-event.entity';
 import { Criterion } from './criterion.entity';
 import { FailedAttempt } from './failed-attempt.entity';
+import { IdCounter } from './id-counter.entity';
+import { Intake } from './intake.entity';
 import { Language } from './language.entity';
 import { RefreshToken } from './refresh-token.entity';
 import { Role } from './role.entity';
@@ -21,4 +23,6 @@ export const ENTITIES = [
   Translation,
   Verdict,
   Criterion,
+  IdCounter,
+  Intake,
 ];
