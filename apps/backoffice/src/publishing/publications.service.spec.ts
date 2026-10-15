@@ -63,6 +63,7 @@ describe('PublicationsService', () => {
   let builder: Record<string, jest.Mock>;
   let publisher: Record<string, jest.Mock>;
   let audit: { record: jest.Mock };
+  let submitters: { storyPublished: jest.Mock };
   let service: PublicationsService;
 
   const updates = () => (repo.update as jest.Mock).mock.calls.map((c) => c[1]);
@@ -114,11 +115,13 @@ describe('PublicationsService', () => {
       unpublish: jest.fn().mockResolvedValue(undefined),
     };
     audit = { record: jest.fn() };
+    submitters = { storyPublished: jest.fn().mockResolvedValue(1) };
     service = new PublicationsService(
       repo as never,
       stories as never,
       builder as never,
       publisher as never,
+      submitters as never,
       audit as never,
       {
         get: () => ({ language: 'en', pollSeconds: 5, maxAttempts: 3 }),
@@ -314,14 +317,54 @@ describe('PublicationsService', () => {
         expect.objectContaining({ storyId: 'STORY-2026-001' }),
         'ref-old',
       );
-      expect(lastUpdate()).toMatchObject({
+      // What the site gave back is kept first, and the job is done once the story has followed
+      const kept = Object.assign({}, ...updates());
+      expect(kept).toMatchObject({
         state: 'done',
         reference: 'ref-1',
         url: 'https://site/p/1',
         contentHash: 'fingerprint-1',
         lastError: null,
       });
-      expect(lastUpdate().publishedAt).toBeInstanceOf(Date);
+      expect(kept.publishedAt).toBeInstanceOf(Date);
+      expect(updates()[0]).not.toHaveProperty('state');
+      expect(lastUpdate()).toMatchObject({ state: 'done' });
+    });
+
+    it('tells the people who sent the claim in, with the address of the post, the first time', async () => {
+      stored = story({ status: 'final_approval' });
+      withJob(job());
+      await service.work();
+      expect(submitters.storyPublished).toHaveBeenCalledWith(
+        stored,
+        'https://site/p/1',
+      );
+    });
+
+    it('does not tell them again when a published story is sent again', async () => {
+      stored = story({ status: 'published' });
+      withJob(job());
+      await service.work();
+      expect(submitters.storyPublished).not.toHaveBeenCalled();
+    });
+
+    it('is still published when telling them fails', async () => {
+      stored = story({ status: 'final_approval' });
+      submitters.storyPublished.mockRejectedValue(new Error('mail is down'));
+      withJob(job());
+      await service.work();
+      expect(stories.markPublished).toHaveBeenCalled();
+      expect(lastUpdate()).toMatchObject({ state: 'done' });
+    });
+
+    it('is not done until the story has followed the site', async () => {
+      withJob(job());
+      stories.markPublished.mockImplementation(async () => {
+        expect(updates().some((u) => u.state === 'done')).toBe(false);
+        return {};
+      });
+      await service.work();
+      expect(lastUpdate()).toMatchObject({ state: 'done' });
     });
 
     it('then marks the story Published, crediting the person who asked', async () => {

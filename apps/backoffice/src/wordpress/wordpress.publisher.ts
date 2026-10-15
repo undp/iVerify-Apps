@@ -11,25 +11,15 @@ import {
   WpPost,
   WpTerm,
 } from './wordpress.client';
+import { decodeEntities } from './entities';
 import {
   buildPost,
   LEGACY_ID_FIELD,
+  PostReference,
   STORY_ID_FIELD,
   readReference,
   writeReference,
 } from './wordpress-post';
-
-/** WordPress returns names with HTML entities in them ("Gender &amp; Society"). */
-const decodeEntities = (text: string): string =>
-  text
-    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, code) =>
-      String.fromCodePoint(parseInt(code, 16)),
-    )
-    .replace(/&quot;/g, '"')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&');
 
 /** Names are matched ignoring case and surrounding spaces, as the publisher always did. */
 const sameName = (a: string, b: string): boolean =>
@@ -62,8 +52,10 @@ export class WordPressPublisher extends ContentPublisher {
       const known = readReference(previous);
 
       const author = await this.client.currentUser();
+      const mediaId = await this.mediaId(story, known);
       const body = buildPost(story, {
         authorId: author.id,
+        mediaId,
         verdictCategoryId: story.verdict
           ? await this.categoryId(story.verdict)
           : null,
@@ -73,7 +65,12 @@ export class WordPressPublisher extends ContentPublisher {
       const post = await this.write(known?.postId ?? null, story, body);
       this.logger.log(`${story.storyId} is post ${post.id} on WordPress`);
       return {
-        reference: writeReference({ postId: post.id }),
+        reference: writeReference({
+          postId: post.id,
+          ...(mediaId === null || !story.image
+            ? {}
+            : { mediaId, imageHash: story.image.hash }),
+        }),
         url: post.link ?? null,
       };
     });
@@ -89,6 +86,27 @@ export class WordPressPublisher extends ContentPublisher {
     }
     await this.guarded(() => this.client.trashPost(known.postId));
     this.logger.log(`Post ${known.postId} moved to the trash: ${reason}`);
+  }
+
+  /**
+   * The media item for the story's picture: the one made last time when the picture is the same,
+   * otherwise a new upload. A story with no picture (there is nowhere to keep pictures) has none.
+   */
+  private async mediaId(
+    story: PublishableStory,
+    known: PostReference | null,
+  ): Promise<number | null> {
+    const { image } = story;
+    if (!image) return null;
+    if (known?.mediaId && known.imageHash === image.hash) {
+      return known.mediaId;
+    }
+    const { id } = await this.client.uploadMedia(
+      image.data,
+      image.fileName,
+      image.mimeType,
+    );
+    return id;
   }
 
   /**

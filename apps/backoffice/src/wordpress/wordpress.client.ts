@@ -35,14 +35,29 @@ export interface WpPost {
   status: string;
 }
 
+/** What the digest needs of a post. */
+export interface WpPostSummary {
+  id: number;
+  link: string;
+  title: { rendered: string };
+  /** When it was published, in UTC, as WordPress writes it (no zone) */
+  date_gmt: string;
+  /** The media item that is its picture, or 0 */
+  featured_media: number;
+}
+
 export interface WpTerm {
   id: number;
   name: string;
 }
 
 interface RequestOptions {
+  /** The part of the API the path is in; the standard one when left out */
+  namespace?: string;
   query?: Record<string, string | number>;
   body?: unknown;
+  /** A file sent as the body as it is, with the headers that describe it */
+  file?: { data: Buffer; headers: Record<string, string> };
 }
 
 /** The statuses to look in when searching for a post: trashed ones too, so an unpublished post is found. */
@@ -87,6 +102,61 @@ export class WordPressClient {
         },
       });
       return posts[0] ?? null;
+    } catch (error) {
+      if (error instanceof WordPressError && error.status === 404) return null;
+      throw error;
+    }
+  }
+
+  /** Adds an image to the media library, as the old publisher did, and gives back its media item. */
+  async uploadMedia(
+    data: Buffer,
+    fileName: string,
+    mimeType: string,
+  ): Promise<{ id: number }> {
+    return this.request<{ id: number }>('POST', '/media', {
+      file: {
+        data,
+        headers: {
+          'Content-Type': mimeType,
+          'Content-Disposition': `attachment; filename="${fileName.replace(/[^\w.-]/g, '_')}"`,
+        },
+      },
+    });
+  }
+
+  /** The addresses the site's newsletter plugin has, which wants its own key. */
+  async listSubscribers(apiKey: string): Promise<string[]> {
+    const list = await this.request<unknown>('GET', '/get_subscribers', {
+      namespace: 'newsletter/v1',
+      query: { api_key: apiKey },
+    });
+    return Array.isArray(list)
+      ? list.filter((item): item is string => typeof item === 'string')
+      : [];
+  }
+
+  /** The posts published after the given time, newest first (at most 100). */
+  listPostsSince(since: Date): Promise<WpPostSummary[]> {
+    return this.request<WpPostSummary[]>('GET', '/posts', {
+      query: {
+        after: since.toISOString(),
+        per_page: 100,
+        orderby: 'date',
+        order: 'desc',
+        _fields: 'id,link,title,date_gmt,featured_media',
+      },
+    });
+  }
+
+  /** The public address of a media item, or null when there is none (it was deleted, for example). */
+  async mediaAddress(id: number): Promise<string | null> {
+    try {
+      const media = await this.request<{
+        source_url?: string;
+        guid?: { rendered?: string };
+      }>('GET', `/media/${id}`, { query: { _fields: 'source_url,guid' } });
+      return media.source_url ?? media.guid?.rendered ?? null;
     } catch (error) {
       if (error instanceof WordPressError && error.status === 404) return null;
       throw error;
@@ -157,7 +227,7 @@ export class WordPressClient {
   private async request<T>(
     method: 'GET' | 'POST' | 'DELETE',
     path: string,
-    { query, body }: RequestOptions = {},
+    { namespace = 'wp/v2', query, body, file }: RequestOptions = {},
   ): Promise<T> {
     const { url, username, applicationPassword, timeoutSeconds } =
       this.settings;
@@ -169,7 +239,7 @@ export class WordPressClient {
       );
     }
 
-    const address = new URL(`${url}/wp-json/wp/v2${path}`);
+    const address = new URL(`${url}/wp-json/${namespace}${path}`);
     for (const [key, value] of Object.entries(query ?? {})) {
       address.searchParams.set(key, String(value));
     }
@@ -182,8 +252,13 @@ export class WordPressClient {
           Authorization: `Basic ${Buffer.from(`${username}:${applicationPassword}`).toString('base64')}`,
           Accept: 'application/json',
           ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+          ...(file?.headers ?? {}),
         },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: file
+          ? new Uint8Array(file.data)
+          : body === undefined
+            ? undefined
+            : JSON.stringify(body),
         signal: AbortSignal.timeout(timeoutSeconds * 1000),
       });
     } catch (error) {

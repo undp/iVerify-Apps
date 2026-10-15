@@ -53,6 +53,37 @@ export interface AppConfig {
     applicationPassword?: string;
     timeoutSeconds: number;
   };
+  /** Where files such as story pictures are kept (an S3 bucket); with no bucket, no pictures can be stored */
+  storage: {
+    bucket?: string;
+    region: string;
+    /** For an S3-compatible server instead of AWS (S3Mock, LocalStack, ...) */
+    endpoint?: string;
+    /** Addresses like https://host/bucket/key instead of https://bucket.host/key; most compatible servers need it */
+    forcePathStyle: boolean;
+    /** Put in front of every key, so that several deployments can share one bucket, such as "cv/" */
+    keyPrefix: string;
+  };
+  /** Outgoing email over SMTP; with no host, no email is sent */
+  mail: {
+    host?: string;
+    port: number;
+    /** True for a connection that is encrypted from the start (usually port 465) */
+    secure: boolean;
+    user?: string;
+    password?: string;
+    /** The address emails come from, such as "iVerify <no-reply@example.org>" */
+    from?: string;
+  };
+  /** The daily email to subscribers about what was fact-checked */
+  digest: {
+    /** The time of day it is sent, HH:MM */
+    time: string;
+    /** The time zone that time is in */
+    timezone: string;
+    /** The key the site's newsletter plugin wants for its list of subscribers */
+    subscribersApiKey?: string;
+  };
   rateLimit: {
     /** How many proxies sit in front of the app (a load balancer is one); 0 when it is reached directly */
     trustProxyHops: number;
@@ -101,6 +132,17 @@ const publishingSetting = (name: keyof typeof PUBLISHING_DEFAULTS): number =>
   process.env[name] === undefined || process.env[name] === ''
     ? PUBLISHING_DEFAULTS[name]
     : Number(process.env[name]);
+
+const DIGEST_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+const isTimeZone = (name: string): boolean => {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: name });
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 const REQUIRED = [
   'DATABASE_HOST',
@@ -192,6 +234,50 @@ export function validateEnv(
       );
     }
   }
+  if (env['MAIL_HOST'] && !env['MAIL_FROM']) {
+    problems.push('MAIL_FROM is required when MAIL_HOST is set');
+  }
+  if (env['MAIL_FROM'] && !String(env['MAIL_FROM']).includes('@')) {
+    problems.push('MAIL_FROM must be an email address');
+  }
+  if (!env['MAIL_USER'] !== !env['MAIL_PASSWORD']) {
+    problems.push('MAIL_USER and MAIL_PASSWORD must be set together');
+  }
+  const mailPort = env['MAIL_PORT'];
+  if (
+    mailPort !== undefined &&
+    mailPort !== '' &&
+    (!Number.isInteger(Number(mailPort)) ||
+      Number(mailPort) < 1 ||
+      Number(mailPort) > 65535)
+  ) {
+    problems.push('MAIL_PORT must be a port number');
+  }
+  const digestTime = env['DIGEST_TIME'];
+  if (
+    digestTime !== undefined &&
+    digestTime !== '' &&
+    !DIGEST_TIME.test(String(digestTime))
+  ) {
+    problems.push('DIGEST_TIME must be a time of day such as 00:00');
+  }
+  const digestZone = env['DIGEST_TIMEZONE'] || env['CRON_TIMEZONE'];
+  if (digestZone && !isTimeZone(String(digestZone))) {
+    problems.push('DIGEST_TIMEZONE must be a time zone such as UTC');
+  }
+  if (env['S3_ENDPOINT']) {
+    try {
+      const { protocol } = new URL(String(env['S3_ENDPOINT']));
+      if (protocol !== 'http:' && protocol !== 'https:') throw new Error();
+    } catch {
+      problems.push(
+        'S3_ENDPOINT must be a web address such as https://s3.example.org',
+      );
+    }
+  }
+  if (env['S3_KEY_PREFIX'] && /^\/|\.\./.test(String(env['S3_KEY_PREFIX']))) {
+    problems.push('S3_KEY_PREFIX must not start with / or contain ..');
+  }
   const hops = env['TRUST_PROXY_HOPS'];
   if (
     hops !== undefined &&
@@ -247,6 +333,29 @@ export default (): AppConfig => {
       username: process.env.WORDPRESS_USERNAME,
       applicationPassword: process.env.WORDPRESS_APP_PASSWORD,
       timeoutSeconds: publishingSetting('WORDPRESS_TIMEOUT_SECONDS'),
+    },
+    storage: {
+      bucket: process.env.S3_BUCKET || undefined,
+      region: process.env.S3_REGION || 'us-east-1',
+      endpoint: process.env.S3_ENDPOINT?.replace(/\/+$/, '') || undefined,
+      forcePathStyle: process.env.S3_FORCE_PATH_STYLE === 'true',
+      keyPrefix: (process.env.S3_KEY_PREFIX || '')
+        .replace(/\/*$/, '/')
+        .replace(/^\/$/, ''),
+    },
+    mail: {
+      host: process.env.MAIL_HOST || undefined,
+      port: Number(process.env.MAIL_PORT) || 587,
+      secure: process.env.MAIL_SECURE === 'true',
+      user: process.env.MAIL_USER || undefined,
+      password: process.env.MAIL_PASSWORD || undefined,
+      from: process.env.MAIL_FROM || undefined,
+    },
+    digest: {
+      time: process.env.DIGEST_TIME || '00:00',
+      timezone:
+        process.env.DIGEST_TIMEZONE || process.env.CRON_TIMEZONE || 'UTC',
+      subscribersApiKey: process.env.SUBSCRIBE_API_KEY || undefined,
     },
     rateLimit: {
       trustProxyHops: Number(process.env.TRUST_PROXY_HOPS) || 0,

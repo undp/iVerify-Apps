@@ -1,6 +1,8 @@
 import { Provider } from '@nestjs/common';
+import { DigestSource } from '../notifications/digest-source';
 import { ContentPublisher } from '../publishing/content-publisher';
 import { WordPressClient } from './wordpress.client';
+import { WordPressDigestSource } from './wordpress.digest-source';
 import { WordPressPublisher } from './wordpress.publisher';
 
 /**
@@ -10,5 +12,7 @@ import { WordPressPublisher } from './wordpress.publisher';
 export const wordpressProviders: Provider[] = [
   WordPressClient,
   WordPressPublisher,
+  WordPressDigestSource,
   { provide: ContentPublisher, useExisting: WordPressPublisher },
+  { provide: DigestSource, useExisting: WordPressDigestSource },
 ];

@@ -104,6 +104,10 @@ export class Story {
   @Column({ type: 'int', nullable: true })
   checkId: number | null;
 
+  /** When the story's picture was set, or null while it has none (the picture is in StoryImage) */
+  @Column({ type: 'timestamptz', nullable: true })
+  imageUpdatedAt: Date | null;
+
   /** Bumped by every change, so two people editing at once can be told apart */
   @Column({ type: 'int', default: 1 })
   version: number;

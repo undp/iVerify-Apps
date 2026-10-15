@@ -219,6 +219,13 @@ export class StoryType extends StorySummaryType {
   @Field(() => Date, { nullable: true })
   submittedAt: Date | null;
 
+  @Field(() => String, {
+    nullable: true,
+    description:
+      'Where the picture of the story can be fetched (sign in is needed), or null while it has none and the default thumbnail is used',
+  })
+  imageUrl: string | null;
+
   @Field(() => Int, {
     nullable: true,
     description:
@@ -278,6 +285,9 @@ export const toStoryType = (view: StoryView): StoryType => ({
   evidenceAndReferences: view.story.evidenceAndReferences,
   submittedAt: view.story.submittedAt,
   checkId: view.story.checkId,
+  imageUrl: view.story.imageUpdatedAt
+    ? `/stories/${view.story.id}/image?v=${view.story.imageUpdatedAt.getTime()}`
+    : null,
   intakes: view.intakes.map(({ id, intakeId, channel, url, receivedAt }) => ({
     id,
     intakeId,

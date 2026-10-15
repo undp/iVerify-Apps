@@ -1,4 +1,5 @@
 import { Story } from '../database/entities/story.entity';
+import { StorageError } from '../storage/object-storage';
 import { PublishableBuilder } from './publishable-builder';
 
 const story = (overrides: Partial<Story> = {}): Story =>
@@ -19,14 +20,24 @@ const story = (overrides: Partial<Story> = {}): Story =>
 describe('PublishableBuilder', () => {
   let verdicts: { get: jest.Mock };
   let categories: { get: jest.Mock };
+  let media: { imageForPublication: jest.Mock };
   let builder: PublishableBuilder;
 
   beforeEach(() => {
     verdicts = { get: jest.fn().mockResolvedValue({ name: 'Faux' }) };
     categories = { get: jest.fn().mockResolvedValue({ name: 'Santé' }) };
+    media = {
+      imageForPublication: jest.fn().mockResolvedValue({
+        data: Buffer.from('bytes'),
+        mimeType: 'image/png',
+        fileName: 'story-2026-001.png',
+        hash: 'h1',
+      }),
+    };
     builder = new PublishableBuilder(
       verdicts as never,
       categories as never,
+      media as never,
       { get: () => ({ language: 'fr' }) } as never,
     );
   });
@@ -44,6 +55,12 @@ describe('PublishableBuilder', () => {
       tags: ['water'],
       verdict: 'Faux',
       category: 'Santé',
+      image: {
+        data: Buffer.from('bytes'),
+        mimeType: 'image/png',
+        fileName: 'story-2026-001.png',
+        hash: 'h1',
+      },
     });
     expect(verdicts.get).toHaveBeenCalledWith('v1', 'fr');
     expect(categories.get).toHaveBeenCalledWith('c1', 'fr');
@@ -64,6 +81,38 @@ describe('PublishableBuilder', () => {
       '555123',
     );
     expect((await builder.build(story({ checkId: null }))).legacyId).toBeNull();
+  });
+
+  describe('the picture', () => {
+    it('is none when there is nowhere to keep pictures', async () => {
+      media.imageForPublication.mockResolvedValue(null);
+      const publishable = await builder.build(story());
+      expect(publishable.image).toBeNull();
+      expect(() => builder.fingerprint(publishable)).not.toThrow();
+    });
+
+    it('turns a failure of storage into a failure to publish, retryable when storage may recover', async () => {
+      media.imageForPublication.mockRejectedValue(
+        new StorageError('S3 is down', true),
+      );
+      await expect(builder.build(story())).rejects.toMatchObject({
+        name: 'PublishingError',
+        retryable: true,
+        message: expect.stringContaining('S3 is down'),
+      });
+      media.imageForPublication.mockRejectedValue(
+        new StorageError('Access denied', false),
+      );
+      await expect(builder.build(story())).rejects.toMatchObject({
+        retryable: false,
+      });
+    });
+
+    it('lets other failures through as they are', async () => {
+      const failure = new Error('boom');
+      media.imageForPublication.mockRejectedValue(failure);
+      await expect(builder.build(story())).rejects.toBe(failure);
+    });
   });
 
   describe('fingerprint', () => {
@@ -87,6 +136,17 @@ describe('PublishableBuilder', () => {
         ).not.toBe(base);
       }
       verdicts.get.mockResolvedValue({ name: 'Vrai' });
+      expect(builder.fingerprint(await builder.build(story()))).not.toBe(base);
+    });
+
+    it('changes when the picture changes, and does not hold the picture itself', async () => {
+      const base = builder.fingerprint(await builder.build(story()));
+      media.imageForPublication.mockResolvedValue({
+        data: Buffer.from('other bytes'),
+        mimeType: 'image/png',
+        fileName: 'story-2026-001.png',
+        hash: 'h2',
+      });
       expect(builder.fingerprint(await builder.build(story()))).not.toBe(base);
     });
   });

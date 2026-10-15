@@ -4,6 +4,7 @@ import {
   StoryReviewCheck,
 } from './checklist-result.entity';
 import { Category } from './category.entity';
+import { DigestRun } from './digest-run.entity';
 import { Criterion } from './criterion.entity';
 import { FailedAttempt } from './failed-attempt.entity';
 import { IdCounter } from './id-counter.entity';
@@ -14,6 +15,8 @@ import { Publication } from './publication.entity';
 import { Role } from './role.entity';
 import { SecurityEvent } from './security-event.entity';
 import { Story } from './story.entity';
+import { StoryImage } from './story-image.entity';
+import { StorySettings } from './story-settings.entity';
 import { Translation } from './translation.entity';
 import { User } from './user.entity';
 import { Verdict } from './verdict.entity';
@@ -37,4 +40,7 @@ export const ENTITIES = [
   StoryReviewCheck,
   Category,
   Publication,
+  StoryImage,
+  StorySettings,
+  DigestRun,
 ];

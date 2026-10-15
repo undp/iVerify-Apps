@@ -853,6 +853,18 @@ export class StoriesService {
 
   // ---------------------------------------------------------------- helpers
 
+  /** The story, once it is known that it can still be edited (so that a picture can be put on it). */
+  async forEditing(idOrStoryId: string): Promise<Story> {
+    const story = await this.getEntity(idOrStoryId);
+    this.assertEditable(story);
+    return story;
+  }
+
+  /** The story as it is stored, without the extras of a view. */
+  entity(idOrStoryId: string): Promise<Story> {
+    return this.getEntity(idOrStoryId);
+  }
+
   private async getEntity(idOrStoryId: string): Promise<Story> {
     const key = idOrStoryId.trim();
     const where = STORY_ID_PATTERN.test(key)

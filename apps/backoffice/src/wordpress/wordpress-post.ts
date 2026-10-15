@@ -22,6 +22,8 @@ export interface PostContext {
   /** The WordPress category carrying the verdict, if the story has a verdict */
   verdictCategoryId: number | null;
   tagIds: number[];
+  /** The media item (in the WordPress library) that is the post's picture, if it has one */
+  mediaId: number | null;
 }
 
 /**
@@ -36,6 +38,8 @@ export interface WordPressPostBody {
   title: string;
   categories: number[];
   tags: number[];
+  /** Left out for a post with no picture */
+  featured_media?: number;
   fields: {
     /** The story ID (see STORY_ID_FIELD) */
     story_id: string;
@@ -70,6 +74,7 @@ export function buildPost(
     categories:
       context.verdictCategoryId === null ? [] : [context.verdictCategoryId],
     tags: context.tagIds,
+    ...(context.mediaId === null ? {} : { featured_media: context.mediaId }),
     fields: {
       story_id: story.storyId,
       ...(story.legacyId === null ? {} : { [LEGACY_ID_FIELD]: story.legacyId }),
@@ -87,6 +92,9 @@ export function buildPost(
 /** The bridge's handle on a published story: the WordPress post. */
 export interface PostReference {
   postId: number;
+  /** The media item made for the picture, and which picture it was, so an unchanged one is not sent again */
+  mediaId?: number;
+  imageHash?: string;
 }
 
 export const writeReference = (reference: PostReference): string =>

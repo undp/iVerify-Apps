@@ -82,6 +82,10 @@ export class Intake {
   @Column({ type: 'text', nullable: true })
   rejectionReason: string | null;
 
+  /** When the sender was told that their submission was fact-checked and published; null until then */
+  @Column({ type: 'timestamptz', nullable: true })
+  publishedNotifiedAt: Date | null;
+
   /** The story this intake was admitted into (several similar intakes can share one) */
   @Index()
   @Column({ type: 'uuid', nullable: true })

@@ -213,3 +213,146 @@ describe('publishing settings', () => {
     }
   });
 });
+
+describe('mail and digest settings', () => {
+  const mail = {
+    MAIL_HOST: 'smtp.example.org',
+    MAIL_FROM: 'iVerify <no-reply@example.org>',
+  };
+
+  it('accepts mail being set up, or not at all', () => {
+    expect(() => validateEnv({ ...validEnv, ...mail })).not.toThrow();
+    expect(() =>
+      validateEnv({
+        ...validEnv,
+        ...mail,
+        MAIL_USER: 'user',
+        MAIL_PASSWORD: 'secret',
+        MAIL_PORT: '465',
+      }),
+    ).not.toThrow();
+    expect(() => validateEnv(validEnv)).not.toThrow();
+  });
+
+  it('refuses a mail host with no sender address, and a sender that is not an address', () => {
+    expect(() =>
+      validateEnv({ ...validEnv, MAIL_HOST: 'smtp.example.org' }),
+    ).toThrow(/MAIL_FROM is required when MAIL_HOST is set/);
+    expect(() =>
+      validateEnv({ ...validEnv, ...mail, MAIL_FROM: 'nobody' }),
+    ).toThrow(/MAIL_FROM must be an email address/);
+  });
+
+  it('wants the user and the password together, and a real port', () => {
+    expect(() =>
+      validateEnv({ ...validEnv, ...mail, MAIL_USER: 'user' }),
+    ).toThrow(/MAIL_USER and MAIL_PASSWORD must be set together/);
+    expect(() =>
+      validateEnv({ ...validEnv, ...mail, MAIL_PORT: '70000' }),
+    ).toThrow(/MAIL_PORT must be a port number/);
+  });
+
+  it('checks the time of the digest and its time zone', () => {
+    expect(() => validateEnv({ ...validEnv, DIGEST_TIME: '24:00' })).toThrow(
+      /DIGEST_TIME must be a time of day/,
+    );
+    expect(() => validateEnv({ ...validEnv, DIGEST_TIME: '7:5' })).toThrow(
+      /DIGEST_TIME/,
+    );
+    expect(() =>
+      validateEnv({ ...validEnv, DIGEST_TIMEZONE: 'Mars/Olympus' }),
+    ).toThrow(/DIGEST_TIMEZONE must be a time zone/);
+    expect(() =>
+      validateEnv({
+        ...validEnv,
+        DIGEST_TIME: '06:30',
+        DIGEST_TIMEZONE: 'Africa/Johannesburg',
+      }),
+    ).not.toThrow();
+  });
+
+  it('reads the settings with their defaults', () => {
+    const saved = { ...process.env };
+    try {
+      for (const key of Object.keys(process.env)) {
+        if (/^(MAIL_|DIGEST_|CRON_TIMEZONE|SUBSCRIBE_)/.test(key)) {
+          delete process.env[key];
+        }
+      }
+      expect(configuration().mail).toEqual({
+        host: undefined,
+        port: 587,
+        secure: false,
+        user: undefined,
+        password: undefined,
+        from: undefined,
+      });
+      expect(configuration().digest).toEqual({
+        time: '00:00',
+        timezone: 'UTC',
+        subscribersApiKey: undefined,
+      });
+
+      process.env.MAIL_SECURE = 'true';
+      process.env.CRON_TIMEZONE = 'Asia/Colombo';
+      process.env.SUBSCRIBE_API_KEY = 'key';
+      expect(configuration().mail.secure).toBe(true);
+      expect(configuration().digest.timezone).toBe('Asia/Colombo');
+      expect(configuration().digest.subscribersApiKey).toBe('key');
+    } finally {
+      process.env = saved;
+    }
+  });
+});
+
+describe('storage settings', () => {
+  it('checks the endpoint and the prefix', () => {
+    expect(() =>
+      validateEnv({ ...validEnv, S3_ENDPOINT: 'ftp://s3.example.org' }),
+    ).toThrow(/S3_ENDPOINT must be a web address/);
+    expect(() =>
+      validateEnv({ ...validEnv, S3_KEY_PREFIX: '../other' }),
+    ).toThrow(/S3_KEY_PREFIX/);
+    expect(() => validateEnv({ ...validEnv, S3_KEY_PREFIX: '/root' })).toThrow(
+      /S3_KEY_PREFIX/,
+    );
+    expect(() =>
+      validateEnv({
+        ...validEnv,
+        S3_ENDPOINT: 'http://localhost:9000',
+        S3_KEY_PREFIX: 'cv/',
+      }),
+    ).not.toThrow();
+  });
+
+  it('reads the settings with their defaults, and ends a prefix with one slash', () => {
+    const saved = { ...process.env };
+    try {
+      for (const key of Object.keys(process.env)) {
+        if (/^S3_/.test(key)) delete process.env[key];
+      }
+      expect(configuration().storage).toEqual({
+        bucket: undefined,
+        region: 'us-east-1',
+        endpoint: undefined,
+        forcePathStyle: false,
+        keyPrefix: '',
+      });
+
+      process.env.S3_BUCKET = 'iverify-media';
+      process.env.S3_ENDPOINT = 'http://localhost:9000///';
+      process.env.S3_FORCE_PATH_STYLE = 'true';
+      process.env.S3_KEY_PREFIX = 'cv';
+      expect(configuration().storage).toMatchObject({
+        bucket: 'iverify-media',
+        endpoint: 'http://localhost:9000',
+        forcePathStyle: true,
+        keyPrefix: 'cv/',
+      });
+      process.env.S3_KEY_PREFIX = 'cv//';
+      expect(configuration().storage.keyPrefix).toBe('cv/');
+    } finally {
+      process.env = saved;
+    }
+  });
+});

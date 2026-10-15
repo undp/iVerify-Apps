@@ -187,6 +187,23 @@ describe('WordPressClient', () => {
       ).rejects.toMatchObject({ status: 503, retryable: true });
     });
 
+    it('uploads an image to the media library as the file itself', async () => {
+      fetchMock.mockResolvedValue(answer({ id: 31 }));
+      const bytes = Buffer.from([1, 2, 3, 4]);
+      await expect(
+        client().uploadMedia(bytes, 'story 2026/001.jpg', 'image/jpeg'),
+      ).resolves.toEqual({ id: 31 });
+
+      const { url, init } = lastCall();
+      expect(url.pathname).toBe('/wp-json/wp/v2/media');
+      expect(init.method).toBe('POST');
+      expect(init.headers['Content-Type']).toBe('image/jpeg');
+      expect(init.headers['Content-Disposition']).toBe(
+        'attachment; filename="story_2026_001.jpg"',
+      );
+      expect(Buffer.from(init.body)).toEqual(bytes);
+    });
+
     it('updates a post by its ID', async () => {
       fetchMock.mockResolvedValue(
         answer({ id: 9, link: 'l', status: 'publish' }),
@@ -216,6 +233,58 @@ describe('WordPressClient', () => {
       fetchMock.mockResolvedValueOnce(answer({ message: 'Oops' }, 500));
       await expect(client().trashPost(9)).rejects.toMatchObject({
         status: 500,
+      });
+    });
+  });
+
+  describe('the digest', () => {
+    it('asks the newsletter plugin for the subscribers, in its own part of the API, with the key', async () => {
+      fetchMock.mockResolvedValue(
+        answer(['a@example.org', 3, 'b@example.org']),
+      );
+      await expect(client().listSubscribers('key')).resolves.toEqual([
+        'a@example.org',
+        'b@example.org',
+      ]);
+      const { url } = lastCall();
+      expect(url.pathname).toBe('/wp-json/newsletter/v1/get_subscribers');
+      expect(url.searchParams.get('api_key')).toBe('key');
+    });
+
+    it('gives no subscribers for an answer that is not a list', async () => {
+      fetchMock.mockResolvedValue(answer({ message: 'nothing' }));
+      await expect(client().listSubscribers('key')).resolves.toEqual([]);
+    });
+
+    it('lists the posts published after a time, newest first', async () => {
+      fetchMock.mockResolvedValue(answer([{ id: 1 }]));
+      await client().listPostsSince(new Date('2026-10-14T01:02:03.000Z'));
+      const { url } = lastCall();
+      expect(url.pathname).toBe('/wp-json/wp/v2/posts');
+      expect(url.searchParams.get('after')).toBe('2026-10-14T01:02:03.000Z');
+      expect(url.searchParams.get('orderby')).toBe('date');
+      expect(url.searchParams.get('order')).toBe('desc');
+      expect(url.searchParams.get('per_page')).toBe('100');
+    });
+
+    it('finds the address of a media item, and gives null when it is gone', async () => {
+      fetchMock.mockResolvedValueOnce(
+        answer({ source_url: 'https://x/1.png' }),
+      );
+      await expect(client().mediaAddress(9)).resolves.toBe('https://x/1.png');
+      expect(lastCall().url.pathname).toBe('/wp-json/wp/v2/media/9');
+
+      fetchMock.mockResolvedValueOnce(
+        answer({ guid: { rendered: 'https://x/2.png' } }),
+      );
+      await expect(client().mediaAddress(9)).resolves.toBe('https://x/2.png');
+
+      fetchMock.mockResolvedValueOnce(answer({ message: 'gone' }, 404));
+      await expect(client().mediaAddress(9)).resolves.toBeNull();
+
+      fetchMock.mockResolvedValueOnce(answer({ message: 'down' }, 503));
+      await expect(client().mediaAddress(9)).rejects.toMatchObject({
+        status: 503,
       });
     });
   });

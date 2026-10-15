@@ -20,6 +20,7 @@ import { Story } from '../database/entities/story.entity';
 import { StoriesService, StoryView } from '../stories/stories.service';
 import { missingReportFields, statusLabel } from '../stories/story-workflow';
 import { ContentPublisher, PublishingError } from './content-publisher';
+import { SubmitterNotifier } from '../notifications/submitter-notifier';
 import { PublishableBuilder } from './publishable-builder';
 
 /** Seconds to wait before the next try, after the first failure, the second, and so on. */
@@ -52,6 +53,7 @@ export class PublicationsService
     private readonly stories: StoriesService,
     private readonly builder: PublishableBuilder,
     private readonly publisher: ContentPublisher,
+    private readonly submitters: SubmitterNotifier,
     private readonly audit: AuditService,
     private readonly config: ConfigService<AppConfig, true>,
   ) {}
@@ -251,19 +253,33 @@ export class PublicationsService
     const publishable = await this.builder.build(story);
     const item = await this.publisher.publish(publishable, job.reference);
 
-    // The site has the story now. Everything after this is bookkeeping.
+    // The site has the story now. Everything after this is bookkeeping: what the site gave back is
+    // kept at once, and the job is only done once the story's status has followed.
     await this.publications.update(job.id, {
-      state: 'done',
       reference: item.reference,
       url: item.url,
       contentHash: this.builder.fingerprint(publishable),
-      lastError: null,
       publishedAt: new Date(),
-      finishedAt: new Date(),
     });
-    await this.recordOutcome(job, () =>
+    const note = await this.recordOutcome(job, () =>
       this.stories.markPublished(story.id, this.callerOf(job)),
     );
+    await this.publications.update(job.id, {
+      state: 'done',
+      lastError: note,
+      finishedAt: new Date(),
+    });
+    // Whoever sent the claim in hears of it the first time it is published. Email never decides
+    // whether a story is published, so a failure here is only logged.
+    if (story.status === 'final_approval') {
+      try {
+        await this.submitters.storyPublished(story, item.url);
+      } catch (error) {
+        this.logger.warn(
+          `${story.storyId}: the submitters were not told: ${(error as Error).message}`,
+        );
+      }
+    }
   }
 
   private async takeOff(job: Publication, story: Story): Promise<void> {
@@ -281,36 +297,36 @@ export class PublicationsService
     }
     await this.publisher.unpublish(job.reference, job.remark ?? '');
     // The reference is kept: publishing the story again brings the same item back
-    await this.publications.update(job.id, {
-      state: 'done',
-      lastError: null,
-      finishedAt: new Date(),
-    });
-    await this.recordOutcome(job, () =>
+    const note = await this.recordOutcome(job, () =>
       this.stories.markUnpublished(
         story.id,
         job.remark ?? 'Taken off the site',
         this.callerOf(job),
       ),
     );
+    await this.publications.update(job.id, {
+      state: 'done',
+      lastError: note,
+      finishedAt: new Date(),
+    });
   }
 
   /**
    * Changes the story's status to match what the site now shows. If the story was moved in the
-   * meantime and no longer fits, that is noted rather than undone: the site is the fact.
+   * meantime and no longer fits, that is noted rather than undone: the site is the fact. Gives the
+   * note to keep with the publication, or null when the status followed.
    */
   private async recordOutcome(
     job: Publication,
     change: () => Promise<unknown>,
-  ): Promise<void> {
+  ): Promise<string | null> {
     try {
       await change();
+      return null;
     } catch (error) {
       const note = `The site was updated but the story's status could not follow: ${(error as Error).message}`;
       this.logger.warn(`${job.storyId}: ${note}`);
-      await this.publications.update(job.id, {
-        lastError: note.slice(0, MAX_ERROR_LENGTH),
-      });
+      return note.slice(0, MAX_ERROR_LENGTH);
     }
   }
 

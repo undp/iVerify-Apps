@@ -17,11 +17,14 @@
  *                                         the next 2 API requests answer 503 (any status)
  *   POST /__control {"dropNext": true}    the next post creation is carried out but the connection is
  *                                         cut before the answer, as if the network failed
+ *   POST /__control {"subscribers": ["a@example.org"]}
+ *                                         the addresses the newsletter plugin lists (key: testkey)
  *   POST /__control {"deletePost": 5}     removes a post as if someone deleted it in WordPress
  *   POST /__control {"seedPost": {"check_id": "555123", "status": "publish"}}
  *                                         adds a post as the Meedan-era publishing made it: it has a
  *                                         check_id field and no story_id
  */
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 
 const port = Number(process.argv[2]) || 4010;
@@ -35,6 +38,8 @@ const reset = () => {
     posts: new Map(),
     categories: [{ id: 1, name: 'Uncategorized' }],
     tags: [],
+    media: new Map(),
+    subscribers: [],
     failNext: 0,
     failStatus: 503,
     dropNext: false,
@@ -49,6 +54,13 @@ const send = (res, status, body) => {
 };
 const wpError = (res, status, code, message, data = {}) =>
   send(res, status, { code, message, data: { status, ...data } });
+
+const readRaw = (req) =>
+  new Promise((resolve) => {
+    const chunks = [];
+    req.on('data', (chunk) => chunks.push(chunk));
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+  });
 
 const readBody = (req) =>
   new Promise((resolve) => {
@@ -106,6 +118,12 @@ const server = createServer(async (req, res) => {
       posts: [...state.posts.values()],
       categories: state.categories,
       tags: state.tags,
+      // The uploaded files, described (the bytes themselves are not listed)
+      media: [...state.media.values()].map(({ data, ...item }) => ({
+        ...item,
+        bytes: data.length,
+        sha256: createHash('sha256').update(data).digest('hex'),
+      })),
       log: state.log,
     });
   }
@@ -120,6 +138,7 @@ const server = createServer(async (req, res) => {
       state.failStatus = body.status ?? 503;
     }
     if (body.dropNext !== undefined) state.dropNext = body.dropNext;
+    if (body.subscribers !== undefined) state.subscribers = body.subscribers;
     if (body.deletePost !== undefined)
       state.posts.delete(Number(body.deletePost));
     if (body.seedPost !== undefined) {
@@ -127,6 +146,7 @@ const server = createServer(async (req, res) => {
       const post = {
         id: state.nextId++,
         title: 'Published by Meedan',
+        date_gmt: new Date().toISOString().slice(0, 19),
         ...rest,
         status,
         fields: { check_id: String(check_id) },
@@ -135,6 +155,24 @@ const server = createServer(async (req, res) => {
       return send(res, 200, { id: post.id });
     }
     return send(res, 200, { ok: true });
+  }
+
+  // ---- the newsletter plugin's list of subscribers
+  if (path === '/wp-json/newsletter/v1/get_subscribers') {
+    state.log.push(`${req.method} ${path}${url.search}`);
+    const expected = `Basic ${Buffer.from(`${USER}:${PASSWORD}`).toString('base64')}`;
+    if (req.headers.authorization !== expected) {
+      return wpError(
+        res,
+        401,
+        'rest_forbidden',
+        'Sorry, you are not allowed to do that.',
+      );
+    }
+    if (url.searchParams.get('api_key') !== 'testkey') {
+      return wpError(res, 403, 'invalid_api_key', 'Invalid API key.');
+    }
+    return send(res, 200, state.subscribers);
   }
 
   // ---- the REST API
@@ -165,10 +203,77 @@ const server = createServer(async (req, res) => {
   }
 
   const route = path.slice(prefix.length);
+  if (route === '/media' && req.method === 'POST') {
+    const data = await readRaw(req);
+    const disposition = String(req.headers['content-disposition'] ?? '');
+    const fileName = /filename="([^"]*)"/.exec(disposition)?.[1];
+    if (!fileName || !data.length) {
+      return wpError(res, 400, 'rest_upload_no_data', 'No data supplied.');
+    }
+    const item = {
+      id: state.nextId++,
+      fileName,
+      mimeType: String(req.headers['content-type'] ?? ''),
+      data,
+    };
+    state.media.set(item.id, item);
+    return send(res, 201, {
+      id: item.id,
+      source_url: `http://localhost:${port}/uploads/${fileName}`,
+    });
+  }
+
   const body =
     req.method === 'GET' || req.method === 'DELETE' ? {} : await readBody(req);
 
+  // Like WordPress, a featured image has to be a media item that exists
+  if (
+    body.featured_media !== undefined &&
+    body.featured_media !== 0 &&
+    !state.media.has(body.featured_media)
+  ) {
+    return wpError(
+      res,
+      400,
+      'rest_invalid_param',
+      'Invalid parameter(s): featured_media',
+    );
+  }
+
   if (route === '/users/me') return send(res, 200, { id: 3, name: USER });
+
+  if (
+    route === '/posts' &&
+    req.method === 'GET' &&
+    !url.searchParams.get('meta_key')
+  ) {
+    const after = url.searchParams.get('after');
+    const listed = [...state.posts.values()]
+      .filter((post) => post.status === 'publish')
+      .filter(
+        (post) => !after || new Date(`${post.date_gmt}Z`) > new Date(after),
+      )
+      .sort((a, b) => b.date_gmt.localeCompare(a.date_gmt))
+      .slice(0, Number(url.searchParams.get('per_page')) || 10)
+      .map((post) => ({
+        id: post.id,
+        link: link(post.id),
+        title: { rendered: String(post.title ?? '').replace(/&/g, '&amp;') },
+        date_gmt: post.date_gmt,
+        featured_media: post.featured_media ?? 0,
+      }));
+    return send(res, 200, listed);
+  }
+
+  const mediaMatch = route.match(/^\/media\/(\d+)$/);
+  if (mediaMatch && req.method === 'GET') {
+    const item = state.media.get(Number(mediaMatch[1]));
+    if (!item)
+      return wpError(res, 404, 'rest_post_invalid_id', 'Invalid post ID.');
+    return send(res, 200, {
+      source_url: `http://localhost:${port}/uploads/${item.fileName}`,
+    });
+  }
 
   if (route === '/posts' && req.method === 'GET') {
     const key = url.searchParams.get('meta_key');
@@ -186,6 +291,7 @@ const server = createServer(async (req, res) => {
   if (route === '/posts' && req.method === 'POST') {
     const post = {
       id: state.nextId++,
+      date_gmt: new Date().toISOString().slice(0, 19),
       ...body,
       status: body.status ?? 'draft',
     };

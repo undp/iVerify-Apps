@@ -35,6 +35,10 @@ src/
   verdicts/    the verdict list (icon, colour, order, translated name and description)
   criteria/    the intake and review checklists
   categories/  the topics stories are filed under
+  media/       a story's picture and the default thumbnail, and the shape they are cropped to
+  storage/     where files are kept (an S3 bucket); nothing else knows it is S3
+  mail/        sending email over SMTP
+  notifications/ the emails the platform sends: to the person who sent a claim in, and the daily digest
   publishing/  sending stories to the public site and taking them off: the queue, the worker, the publication state
   wordpress/   the WordPress bridge: everything that is specific to WordPress
   intake/      intakes received from the triage service, their list, similar submissions, rejection and restore
@@ -361,13 +365,84 @@ refused): `WORDPRESS_URL`, `WORDPRESS_USERNAME` and `WORDPRESS_APP_PASSWORD`, an
 service user, never a personal account. Also `PUBLISHING_LANGUAGE`, `PUBLISHING_POLL_SECONDS`,
 `PUBLISHING_MAX_ATTEMPTS` and `WORDPRESS_TIMEOUT_SECONDS`; see `.env.example`.
 
-**Not covered yet:** the story's image (custom upload and crop, and the default thumbnail), the live preview, the email to
-the submitter and the subscriber digest. The theme's `toxic` flag is never set, because the back office does not track it.
+- **The picture.** Every post is sent with a featured image: the story's own picture, or the default thumbnail when it has
+  none (read from S3; with no bucket the post has no picture). The bridge uploads it to the site's media library (the standard `/media` endpoint, as the old publisher did) before
+  it writes the post, and remembers the media item and which picture it was, so sending a story again does not upload the
+  same picture twice. A changed picture is a new upload.
+
+**Not covered yet:** the live preview. The theme's `toxic` flag is never set, because the back office does not track it.
+
+**What WordPress needs.** Only the `story_id` text field on posts. Everything else is the site as it is: the standard
+posts, terms and media endpoints, and the newsletter plugin's subscriber list the digest reads.
+
+**Trying it locally:** `npm run db:up` also starts an S3-compatible server (Adobe S3Mock, port 9090) with a bucket called
+`media`. Start the back office with
+`S3_BUCKET=media S3_ENDPOINT=http://localhost:9090 S3_FORCE_PATH_STYLE=true AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x`.
+(MinIO would do too, but its images are no longer published.) For something lighter,
+`node apps/backoffice/tools/mock-s3.mjs` is a stand-in on port 4030 that keeps the files in memory and can be told to
+fail (see its header).
 
 **Trying it without WordPress:** `node apps/backoffice/tools/mock-wordpress.mjs` starts a stand-in for the REST API on
 port 4010 (it can also fail or drop a connection on request, see the file's header). Start the back office with
 `WORDPRESS_URL=http://localhost:4010 WORDPRESS_USERNAME=publisher WORDPRESS_APP_PASSWORD=secret PUBLISHING_POLL_SECONDS=1`.
 The Postman folder "11 Publishing" runs against it and skips itself when no site is set up.
+
+## Pictures
+
+A story has a picture, and the system has a default thumbnail for a story without one. The files are kept in **S3**
+(the verdict icons stay in the database), and the database only knows what they are (type, size, when they were set).
+They travel over plain HTTP rather than GraphQL, and the bucket stays private: the back office reads the files and sends
+them on.
+
+- **Names.** A story's picture is the file `stories/<story ID in lower case>` (for example `stories/story-2026-001`), so
+  a new picture replaces the old one and taking it off deletes the file. The default thumbnail is always the file
+  `defaults/story-thumbnail`, so its address never changes however often it is replaced. The type is kept with the file.
+  With `S3_KEY_PREFIX` (for example `cv/`) every name starts with it, so deployments can share a bucket.
+- **Settings:** `S3_BUCKET` (required to keep pictures), `S3_REGION`, `S3_KEY_PREFIX`, and for an S3-compatible server such
+  as MinIO `S3_ENDPOINT` and `S3_FORCE_PATH_STYLE=true`. Credentials come from the usual AWS places (in AWS, the task
+  role). The app needs `s3:PutObject`, `s3:GetObject` (the existence check uses it too) and `s3:DeleteObject` on the files, and `s3:ListBucket` on the bucket so that a missing file reads as "not found" instead of "access denied".
+- **The delivered default** (a flat grey 16:9 image) is put in the bucket when the app starts and the file is missing, and
+  again if it ever goes missing.
+- **Without a bucket** no picture can be set (`503`) and `storySettings.storageConfigured` says so; stories are published
+  without a featured image rather than not at all.
+- **If S3 fails** while publishing, the publication waits and tries again, with the reason, like a site that is down; if
+  S3 refuses (permissions, no such bucket) it gives up at once.
+
+- `PUT /stories/:id/image` (`story.edit`) with the image as the body and its type as `Content-Type`; `DELETE` takes it
+  off. `GET /stories/:id/image` (`story.view`) serves it. The story's `imageUrl` is that address (null while it has no
+  picture of its own). A picture can be set while the story can be edited, including after it is Published.
+- A picture must be a PNG, JPEG or WebP image of at most 5 MB and 6000 pixels a side, and it must have the **configured
+  shape** (16:9 unless changed): the crop is done where the picture is chosen and the server refuses one that was not
+  cropped to it, saying what shape it has.
+- `storySettings { aspectWidth aspectHeight thumbnailUrl }` (anyone signed in) and `setStoryAspectRatio` (`config.manage`)
+  read and change the shape. Pictures already on stories are not touched when it changes.
+- `PUT /settings/stories/thumbnail` (`config.manage`, at most 2 MB, same shape rule) replaces the default thumbnail. It
+  can be replaced but never removed: a flat grey one is delivered with the installation, so the setting is never empty.
+- Changing a picture makes the story's publication out of date (`upToDate` is false) until it is sent again.
+
+## Email
+
+Email is sent over SMTP and is switched off without `MAIL_HOST`, which then needs `MAIL_FROM` (and `MAIL_USER` with
+`MAIL_PASSWORD` if the server wants a login). The wording is in English, French and Spanish, following
+`PUBLISHING_LANGUAGE`.
+
+- **The person who sent a claim in** is told when the story has been published: the title and the address of the post.
+  This happens once per sender (the intake records that it was done), however often the story is sent again or
+  unpublished and published, and a sender who sent the claim in several times gets one email. The audit log notes
+  `story.submitters_notified` with a count, never an address. If the mail server refuses, the story is published all the
+  same and the sender is told the next time the story is published.
+- **The daily digest** lists what the site published in the last 24 hours (title, picture, date) and goes to the
+  subscribers of the site's newsletter plugin, in batches of 50 with the addresses hidden from each other. Both the list
+  and the posts come from the WordPress site, as before, so it needs the WordPress settings and `SUBSCRIBE_API_KEY` (the key
+  the plugin wants); without them it is switched off. It is sent at `DIGEST_TIME` (HH:MM, default 00:00) in
+  `DIGEST_TIMEZONE` (default `CRON_TIMEZONE`, then UTC). Each day is claimed in the `digest_runs` table before anything
+  is sent, so several instances or a restart never send it twice, and one that was missed by more than two hours is
+  skipped. A day with nothing to report sends nothing.
+
+**Trying it without a mail server:** `node apps/backoffice/tools/mock-smtp.mjs` starts a stand-in on port 4025 that keeps
+every message (read them at `http://localhost:4026/messages`). Start the back office with
+`MAIL_HOST=localhost MAIL_PORT=4025 MAIL_FROM="iVerify <no-reply@example.org>"`. The mock WordPress also serves the
+subscriber list (`SUBSCRIBE_API_KEY=testkey`) and the posts the digest reads.
 
 ## Errors
 

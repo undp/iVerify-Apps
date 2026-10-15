@@ -15,6 +15,12 @@ const story = (
   tags: ['water'],
   verdict: 'False',
   category: 'Environment and Health',
+  image: {
+    data: Buffer.from('image-bytes'),
+    mimeType: 'image/jpeg',
+    fileName: 'story-2026-001.jpg',
+    hash: 'hash-1',
+  },
   ...overrides,
 });
 
@@ -22,6 +28,7 @@ const context = {
   authorId: 3,
   verdictCategoryId: 12,
   tagIds: [5, 6],
+  mediaId: 77,
 };
 
 describe('buildPost', () => {
@@ -34,6 +41,7 @@ describe('buildPost', () => {
       title: 'Water safety',
       categories: [12],
       tags: [5, 6],
+      featured_media: 77,
       fields: {
         story_id: 'STORY-2026-001',
         factchecking_status: 'False',
@@ -92,6 +100,18 @@ describe('buildPost', () => {
     const { fields } = buildPost(story({ legacyId: null }), context);
     expect(fields.story_id).toBe('STORY-2026-001');
     expect(fields).not.toHaveProperty('check_id');
+  });
+
+  it('leaves out the featured image for a post with no picture', () => {
+    expect(
+      buildPost(story(), { ...context, mediaId: null }),
+    ).not.toHaveProperty('featured_media');
+  });
+
+  it('uses the uploaded picture as the featured image', () => {
+    expect(
+      buildPost(story(), { ...context, mediaId: 123 }).featured_media,
+    ).toBe(123);
   });
 
   it('always publishes, so sending a post again brings a trashed one back', () => {

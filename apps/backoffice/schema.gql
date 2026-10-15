@@ -356,6 +356,7 @@ type Mutation {
   restoreIntake(id: ID!): Intake!
   restoreStory(id: ID!): Story!
   retryStoryPublication(id: ID!): Story!
+  setStoryAspectRatio(input: SetAspectRatioInput!): StorySettings!
   setStoryReviewChecks(checks: [ChecklistTickInput!]!, id: ID!): Story!
   setStoryVerdict(id: ID!, verdictId: ID): Story!
   setUserActive(id: ID!, isActive: Boolean!): User!
@@ -466,6 +467,7 @@ type Query {
   story(id: ID!): Story!
   storyCounts: StoryCounts!
   storyHistory(id: ID!): [StoryStatusChange!]!
+  storySettings: StorySettings!
   user(id: ID!): User!
   users: [User!]!
   verdicts(languageCode: String): [Verdict!]!
@@ -507,12 +509,22 @@ type SecurityEventPage {
   total: Int!
 }
 
+input SetAspectRatioInput {
+  height: Int!
+  width: Int!
+}
+
 type Story {
   """Set while the story is in Archived Stories"""
   archivedAt: DateTime
   archivedByName: String
   assignee: StoryAssignee
   categoryId: ID
+
+  """
+  The ID Meedan Check gave this item, for a story imported from a Meedan workspace. Null for stories made here
+  """
+  checkId: Int
 
   """Step 2: the claim"""
   claim: String!
@@ -522,6 +534,11 @@ type Story {
   description: String!
   evidenceAndReferences: String!
   id: ID!
+
+  """
+  Where the picture of the story can be fetched (sign in is needed), or null while it has none and the default thumbnail is used
+  """
+  imageUrl: String
 
   """The intake checklist as ticked when the intake was admitted"""
   intakeChecklist: [ChecklistLine!]!
@@ -610,6 +627,23 @@ type StoryRemark {
   fromStatus: StoryStatus
   remark: String!
   toStatus: StoryStatus!
+}
+
+type StorySettings {
+  aspectHeight: Int!
+
+  """Pictures are cropped to width : height"""
+  aspectWidth: Int!
+
+  """
+  Whether there is a place to keep pictures. When there is not, no picture can be set and stories are published without one
+  """
+  storageConfigured: Boolean!
+
+  """
+  Where the default thumbnail can be fetched (sign in is needed); it is used for a story without a picture
+  """
+  thumbnailUrl: String!
 }
 
 """

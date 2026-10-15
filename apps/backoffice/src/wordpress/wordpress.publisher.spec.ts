@@ -19,6 +19,12 @@ const story = (
   tags: [],
   verdict: 'False',
   category: 'Environment and Health',
+  image: {
+    data: Buffer.from('image-bytes'),
+    mimeType: 'image/jpeg',
+    fileName: 'story-2026-001.jpg',
+    hash: 'hash-1',
+  },
   ...overrides,
 });
 
@@ -33,7 +39,7 @@ describe('WordPressPublisher', () => {
   let publisher: WordPressPublisher;
 
   const sent = () =>
-    client.createPost.mock.calls[0][0] ?? client.updatePost.mock.calls[0][1];
+    client.createPost.mock.calls[0]?.[0] ?? client.updatePost.mock.calls[0][1];
   const referenceOf = (postId: number) => JSON.stringify({ postId });
 
   beforeEach(() => {
@@ -43,6 +49,7 @@ describe('WordPressPublisher', () => {
       findPostByField: jest.fn().mockResolvedValue(null),
       createPost: jest.fn().mockResolvedValue(post(100)),
       updatePost: jest.fn(async (id: number) => post(id)),
+      uploadMedia: jest.fn().mockResolvedValue({ id: 77 }),
       trashPost: jest.fn().mockResolvedValue(undefined),
       listCategories: jest.fn().mockResolvedValue([]),
       createCategory: jest.fn().mockResolvedValue({ id: 20, name: 'False' }),
@@ -71,7 +78,11 @@ describe('WordPressPublisher', () => {
       );
       expect(client.createPost).toHaveBeenCalledTimes(1);
       expect(client.updatePost).not.toHaveBeenCalled();
-      expect(JSON.parse(item.reference)).toEqual({ postId: 100 });
+      expect(JSON.parse(item.reference)).toEqual({
+        postId: 100,
+        mediaId: 77,
+        imageHash: 'hash-1',
+      });
       expect(item.url).toBe('https://example.org/p/100');
     });
 
@@ -100,6 +111,80 @@ describe('WordPressPublisher', () => {
     });
   });
 
+  describe('the picture', () => {
+    const withMedia = (hash: string, mediaId = 77) =>
+      JSON.stringify({ postId: 100, mediaId, imageHash: hash });
+
+    it('uploads the picture to the media library and makes it the featured image', async () => {
+      await publisher.publish(story(), null);
+
+      expect(client.uploadMedia).toHaveBeenCalledWith(
+        Buffer.from('image-bytes'),
+        'story-2026-001.jpg',
+        'image/jpeg',
+      );
+      expect(sent().featured_media).toBe(77);
+    });
+
+    it('uploads before the post is written, so the post never points at nothing', async () => {
+      const order: string[] = [];
+      client.uploadMedia.mockImplementation(async () => {
+        order.push('upload');
+        return { id: 77 };
+      });
+      client.createPost.mockImplementation(async () => {
+        order.push('post');
+        return post(100);
+      });
+      await publisher.publish(story(), null);
+      expect(order).toEqual(['upload', 'post']);
+    });
+
+    it('does not send the picture again when it is the one sent last time', async () => {
+      const item = await publisher.publish(story(), withMedia('hash-1', 42));
+      expect(client.uploadMedia).not.toHaveBeenCalled();
+      expect(sent().featured_media).toBe(42);
+      expect(JSON.parse(item.reference)).toEqual({
+        postId: 100,
+        mediaId: 42,
+        imageHash: 'hash-1',
+      });
+    });
+
+    it('sends a changed picture and remembers the new media item', async () => {
+      const item = await publisher.publish(
+        story({ image: { ...story().image, hash: 'hash-2' } }),
+        withMedia('hash-1', 42),
+      );
+      expect(client.uploadMedia).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(item.reference)).toMatchObject({
+        mediaId: 77,
+        imageHash: 'hash-2',
+      });
+    });
+
+    it('sends the picture for a reference that does not know one yet', async () => {
+      await publisher.publish(story(), referenceOf(100));
+      expect(client.uploadMedia).toHaveBeenCalledTimes(1);
+    });
+
+    it('publishes without a picture, and without a featured image, when there is none to send', async () => {
+      const item = await publisher.publish(story({ image: null }), null);
+      expect(client.uploadMedia).not.toHaveBeenCalled();
+      expect(sent()).not.toHaveProperty('featured_media');
+      expect(JSON.parse(item.reference)).toEqual({ postId: 100 });
+    });
+
+    it('fails, to be tried again, without writing the post when the upload fails', async () => {
+      client.uploadMedia.mockRejectedValue(new WordPressError('Busy', 503));
+      await expect(publisher.publish(story(), null)).rejects.toMatchObject({
+        retryable: true,
+      });
+      expect(client.createPost).not.toHaveBeenCalled();
+      expect(client.updatePost).not.toHaveBeenCalled();
+    });
+  });
+
   describe('a story that was imported from Meedan Check', () => {
     const imported = () => story({ legacyId: '555123' });
     const byField = (
@@ -124,7 +209,7 @@ describe('WordPressPublisher', () => {
 
       expect(client.createPost).not.toHaveBeenCalled();
       expect(client.updatePost).toHaveBeenCalledWith(55, expect.any(Object));
-      expect(JSON.parse(item.reference)).toEqual({ postId: 55 });
+      expect(JSON.parse(item.reference)).toMatchObject({ postId: 55 });
     });
 
     it('puts the story ID on that post, so that next time it is found by it', async () => {

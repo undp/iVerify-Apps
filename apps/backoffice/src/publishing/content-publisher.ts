@@ -6,6 +6,16 @@
  * Texts are Markdown. Names (verdict, category) are in `language`, the language the site is
  * published in.
  */
+export interface PublishableImage {
+  data: Buffer;
+  /** image/png, image/jpeg or image/webp */
+  mimeType: string;
+  /** A name for the file, such as story-2026-001.jpg */
+  fileName: string;
+  /** Tells two images apart without comparing bytes: the same hash is the same image */
+  hash: string;
+}
+
 export interface PublishableStory {
   /**
    * The readable ID, such as STORY-2026-001. It is unique and never changes, so it is also what a
@@ -28,6 +38,8 @@ export interface PublishableStory {
   verdict: string | null;
   /** The category's name in `language`, if the story has one */
   category: string | null;
+  /** The story's picture, or the default thumbnail when it has none; null when no pictures can be kept */
+  image: PublishableImage | null;
 }
 
 /** What the site gave back for a published story. */
