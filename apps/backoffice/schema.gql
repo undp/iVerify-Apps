@@ -346,6 +346,7 @@ type Mutation {
   login(input: LoginInput!): AuthPayload!
   logout(refreshToken: String!): Boolean!
   moveStoryBack(id: ID!, remark: String!, toStatus: StoryStatus!): Story!
+  publishStory(id: ID!): Story!
   refreshTokens(refreshToken: String!): AuthPayload!
   rejectIntake(id: ID!, reason: String): Intake!
   reorderCategories(ids: [ID!]!): [Category!]!
@@ -354,10 +355,12 @@ type Mutation {
   resetUserPassword(id: ID!): UserWithTemporaryPassword!
   restoreIntake(id: ID!): Intake!
   restoreStory(id: ID!): Story!
+  retryStoryPublication(id: ID!): Story!
   setStoryReviewChecks(checks: [ChecklistTickInput!]!, id: ID!): Story!
   setStoryVerdict(id: ID!, verdictId: ID): Story!
   setUserActive(id: ID!, isActive: Boolean!): User!
   submitStoryForReview(id: ID!): Story!
+  unpublishStory(id: ID!, remark: String!): Story!
   updateCategory(input: UpdateCategoryInput!): Category!
   updateCriterion(input: UpdateCriterionInput!): Criterion!
   updateLanguage(input: UpdateLanguageInput!): Language!
@@ -385,6 +388,65 @@ type Permission {
   name: String!
 }
 
+type Publication {
+  action: PublicationAction!
+
+  """How many times it has been tried"""
+  attempts: Float!
+  finishedAt: DateTime
+
+  """Why the last try failed, or why it gave up"""
+  lastError: String
+
+  """When it will be tried again, while it is waiting for a retry"""
+  nextAttemptAt: DateTime
+
+  """When the story was last sent to the site successfully"""
+  publishedAt: DateTime
+
+  """Why the story was taken off, for an unpublish"""
+  remark: String
+  requestedAt: DateTime!
+  requestedByName: String
+  state: PublicationState!
+
+  """
+  Whether what the site shows is the story as it reads now. Null while the story is not on the site
+  """
+  upToDate: Boolean
+
+  """Where the story can be seen on the site"""
+  url: String
+}
+
+"""
+What was last asked for: sending the story to the site, or taking it off
+"""
+enum PublicationAction {
+  PUBLISH
+  UNPUBLISH
+}
+
+"""
+QUEUED waits for the worker (or for its next try), WORKING is being sent, DONE is on the site, FAILED gave up
+"""
+enum PublicationState {
+  DONE
+  FAILED
+  QUEUED
+  WORKING
+}
+
+type PublishingStatus {
+  """
+  False when this deployment has no site to publish to; then nothing can be published
+  """
+  configured: Boolean!
+
+  """The language names are published in"""
+  language: String!
+}
+
 type Query {
   assignableUsers: [AssignableUser!]!
   auditEvents(filter: AuditEventFilter, page: PageInput): AuditEventPage!
@@ -396,6 +458,7 @@ type Query {
   languages: [Language!]!
   me: AuthUser!
   permissions: [Permission!]!
+  publishingStatus: PublishingStatus!
   roles: [Role!]!
   securityEvents(filter: SecurityEventFilter, page: PageInput): SecurityEventPage!
   similarIntakes(id: ID!): [Intake!]!
@@ -470,6 +533,9 @@ type Story {
   The remark that came with the move into the current status, if any. Older remarks are in storyHistory
   """
   lastRemark: StoryRemark
+
+  """How the story is getting on with the site; null if it was never sent"""
+  publication: Publication
   ratingJustification: String!
 
   """Step 1"""

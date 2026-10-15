@@ -18,6 +18,8 @@ import { rateLimitProviders } from './rate-limit/rate-limit.providers';
 import { rolesProviders } from './roles/roles.providers';
 import { intakeControllers, intakeProviders } from './intake/intake.providers';
 import { storiesProviders } from './stories/stories.providers';
+import { publishingProviders } from './publishing/publishing.providers';
+import { wordpressProviders } from './wordpress/wordpress.providers';
 import { usersProviders } from './users/users.providers';
 import {
   verdictsControllers,
@@ -73,6 +75,8 @@ import {
     ...categoriesProviders,
     ...intakeProviders,
     ...storiesProviders,
+    ...publishingProviders,
+    ...wordpressProviders,
   ],
 })
 export class AppModule {}

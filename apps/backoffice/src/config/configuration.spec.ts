@@ -149,3 +149,67 @@ describe('rate limit settings', () => {
     ).not.toThrow();
   });
 });
+
+describe('publishing settings', () => {
+  const wordpress = {
+    WORDPRESS_URL: 'https://example.org',
+    WORDPRESS_USERNAME: 'publisher',
+    WORDPRESS_APP_PASSWORD: 'abcd efgh ijkl',
+  };
+
+  it('accepts WordPress being set up completely, or not at all', () => {
+    expect(() => validateEnv({ ...validEnv, ...wordpress })).not.toThrow();
+    expect(() => validateEnv(validEnv)).not.toThrow();
+  });
+
+  it('refuses a half set up WordPress bridge, naming all three settings', () => {
+    expect(() =>
+      validateEnv({ ...validEnv, WORDPRESS_URL: 'https://example.org' }),
+    ).toThrow(
+      /WORDPRESS_URL, WORDPRESS_USERNAME, WORDPRESS_APP_PASSWORD must all be set/,
+    );
+  });
+
+  it.each(['example.org', 'ftp://example.org', 'not a url'])(
+    'refuses the WordPress address %p',
+    (url) => {
+      expect(() =>
+        validateEnv({ ...validEnv, ...wordpress, WORDPRESS_URL: url }),
+      ).toThrow(/WORDPRESS_URL must be a web address/);
+    },
+  );
+
+  it('checks the numbers and the language', () => {
+    expect(() =>
+      validateEnv({ ...validEnv, PUBLISHING_MAX_ATTEMPTS: '0' }),
+    ).toThrow(/PUBLISHING_MAX_ATTEMPTS must be a whole number of at least 1/);
+    expect(() =>
+      validateEnv({ ...validEnv, PUBLISHING_LANGUAGE: 'english!' }),
+    ).toThrow(/PUBLISHING_LANGUAGE must be a language code/);
+    expect(() =>
+      validateEnv({ ...validEnv, PUBLISHING_LANGUAGE: 'pt-cv' }),
+    ).not.toThrow();
+  });
+
+  it('reads the settings with their defaults, and drops a trailing slash from the address', () => {
+    const saved = { ...process.env };
+    try {
+      for (const key of Object.keys(process.env)) {
+        if (/^(PUBLISHING_|WORDPRESS_)/.test(key)) delete process.env[key];
+      }
+      expect(configuration().publishing).toEqual({
+        language: 'en',
+        pollSeconds: 5,
+        maxAttempts: 5,
+      });
+      expect(configuration().wordpress.url).toBeUndefined();
+
+      process.env.WORDPRESS_URL = 'https://example.org///';
+      process.env.PUBLISHING_LANGUAGE = 'FR';
+      expect(configuration().wordpress.url).toBe('https://example.org');
+      expect(configuration().publishing.language).toBe('fr');
+    } finally {
+      process.env = saved;
+    }
+  });
+});

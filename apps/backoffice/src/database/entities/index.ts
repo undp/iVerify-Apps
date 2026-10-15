@@ -10,6 +10,7 @@ import { IdCounter } from './id-counter.entity';
 import { Intake } from './intake.entity';
 import { Language } from './language.entity';
 import { RefreshToken } from './refresh-token.entity';
+import { Publication } from './publication.entity';
 import { Role } from './role.entity';
 import { SecurityEvent } from './security-event.entity';
 import { Story } from './story.entity';
@@ -35,4 +36,5 @@ export const ENTITIES = [
   IntakeChecklistResult,
   StoryReviewCheck,
   Category,
+  Publication,
 ];

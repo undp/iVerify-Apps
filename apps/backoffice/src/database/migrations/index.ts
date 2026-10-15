@@ -8,6 +8,8 @@ import { SeedConfigurationDefaults1791885960000 } from './1791885960000-SeedConf
 import { AddIntake1791890041239 } from './1791890041239-AddIntake';
 import { AddStories1791968539306 } from './1791968539306-AddStories';
 import { SeedDefaultCategories1791968600000 } from './1791968600000-SeedDefaultCategories';
+import { AddPublications1791977067498 } from './1791977067498-AddPublications';
+import { AddStoryCheckId1792038718068 } from './1792038718068-AddStoryCheckId';
 
 /** Every migration, oldest first. Add new ones to this list. */
 export const MIGRATIONS: (new () => MigrationInterface)[] = [
@@ -20,4 +22,6 @@ export const MIGRATIONS: (new () => MigrationInterface)[] = [
   AddIntake1791890041239,
   AddStories1791968539306,
   SeedDefaultCategories1791968600000,
+  AddPublications1791977067498,
+  AddStoryCheckId1792038718068,
 ];

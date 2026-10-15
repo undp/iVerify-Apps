@@ -96,6 +96,14 @@ export class Story {
   @JoinColumn({ name: 'categoryId' })
   category?: Category | null;
 
+  /**
+   * The ID Meedan Check gave this item, for a story that was imported from a Meedan workspace. It lets
+   * the story be matched with a post that Meedan-era publishing made. Stories made here have none.
+   */
+  @Index({ unique: true })
+  @Column({ type: 'int', nullable: true })
+  checkId: number | null;
+
   /** Bumped by every change, so two people editing at once can be told apart */
   @Column({ type: 'int', default: 1 })
   version: number;

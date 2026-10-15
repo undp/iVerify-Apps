@@ -35,6 +35,8 @@ src/
   verdicts/    the verdict list (icon, colour, order, translated name and description)
   criteria/    the intake and review checklists
   categories/  the topics stories are filed under
+  publishing/  sending stories to the public site and taking them off: the queue, the worker, the publication state
+  wordpress/   the WordPress bridge: everything that is specific to WordPress
   intake/      intakes received from the triage service, their list, similar submissions, rejection and restore
   stories/     admitting an intake into a story, assignment, the report, review, verdict, archive
 ```
@@ -118,13 +120,13 @@ Admins (the `user.manage` permission) manage users through GraphQL: `users`, `us
 Wrong passwords and request floods are limited. Every limit is an environment setting (see `.env.example`;
 times are in seconds), and the values below are the defaults.
 
-| What is counted | Default limit | When it is passed |
-| --- | --- | --- |
-| Failed logins for one email from one IP address | 5 in 15 minutes | That email from that address is blocked for 15 minutes |
-| Failed logins for one email from any address | 20 in 1 hour | Login for that email is blocked for 15 minutes |
-| Wrong current passwords in `changePassword`, per user | 5 in 15 minutes | That user cannot change the password for 15 minutes |
-| Login requests per IP address | 30 per minute | Further logins are refused until the minute is over |
-| All requests per IP address | 300 per minute | Further requests are refused until the minute is over |
+| What is counted                                       | Default limit   | When it is passed                                      |
+| ----------------------------------------------------- | --------------- | ------------------------------------------------------ |
+| Failed logins for one email from one IP address       | 5 in 15 minutes | That email from that address is blocked for 15 minutes |
+| Failed logins for one email from any address          | 20 in 1 hour    | Login for that email is blocked for 15 minutes         |
+| Wrong current passwords in `changePassword`, per user | 5 in 15 minutes | That user cannot change the password for 15 minutes    |
+| Login requests per IP address                         | 30 per minute   | Further logins are refused until the minute is over    |
+| All requests per IP address                           | 300 per minute  | Further requests are refused until the minute is over  |
 
 - A blocked call fails with the GraphQL error code `TOO_MANY_REQUESTS`, the same generic message every time, and
   `retryAfterSeconds` in the error extensions. Unknown emails are counted and answered exactly like real ones.
@@ -143,12 +145,12 @@ times are in seconds), and the values below are the defaults.
 
 Two separate logs, because they differ in volume, privacy, how long they are kept and who reads them.
 
-| | Audit log (`audit_events`) | Security log (`security_events`) |
-| --- | --- | --- |
-| What | Changes people make: users created, edited, deactivated or reset; roles created, changed or deleted (stories and publishing will follow) | How people get in or are kept out: logins, failed logins, blocks, password changes, logouts, refresh token reuse |
-| Read with | `auditEvents` and the `audit.view` permission | `securityEvents` and the `security.view` permission |
-| Kept | For good | `SECURITY_LOG_RETENTION_DAYS` days (default 180), then deleted at start-up and every hour |
-| Holds | Who (id, name and email as they were, IP), what, which record, why where a reason is asked, and what changed | The account when there is one, the IP, and a few facts such as which limit blocked a login |
+|           | Audit log (`audit_events`)                                                                                                               | Security log (`security_events`)                                                                                 |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| What      | Changes people make: users created, edited, deactivated or reset; roles created, changed or deleted (stories and publishing will follow) | How people get in or are kept out: logins, failed logins, blocks, password changes, logouts, refresh token reuse |
+| Read with | `auditEvents` and the `audit.view` permission                                                                                            | `securityEvents` and the `security.view` permission                                                              |
+| Kept      | For good                                                                                                                                 | `SECURITY_LOG_RETENTION_DAYS` days (default 180), then deleted at start-up and every hour                        |
+| Holds     | Who (id, name and email as they were, IP), what, which record, why where a reason is asked, and what changed                             | The account when there is one, the IP, and a few facts such as which limit blocked a login                       |
 
 - **Append-only.** The database refuses to update, delete or truncate an audit event, and to update a security
   event (security events can only be deleted by the retention clean-up). This protects against mistakes in the
@@ -263,14 +265,14 @@ ID or the Story ID.
 
 **Statuses** are a fixed list, and the story moves through them in this order:
 
-| Status | Meaning |
-| --- | --- |
-| Pending | Admitted, nobody assigned |
-| In Progress | Assigned to a fact-checker (set when someone is assigned) |
-| Ready for Review | The report was submitted and waits for the editor |
-| Final Approval | The editorial review passed; a supervisor still has to publish |
-| Published | Live on WordPress (set by publishing, which comes later) |
-| Unpublished | Taken off WordPress by a supervisor |
+| Status           | Meaning                                                        |
+| ---------------- | -------------------------------------------------------------- |
+| Pending          | Admitted, nobody assigned                                      |
+| In Progress      | Assigned to a fact-checker (set when someone is assigned)      |
+| Ready for Review | The report was submitted and waits for the editor              |
+| Final Approval   | The editorial review passed; a supervisor still has to publish |
+| Published        | Live on WordPress (set by publishing, which comes later)       |
+| Unpublished      | Taken off WordPress by a supervisor                            |
 
 **Archived** is not a status but a flag on the story (`archivedAt`): the status and all progress stay as they were, a
 story that is not Published can be archived, and restoring returns it to exactly where it was.
@@ -281,7 +283,7 @@ story that is not Published can be archived, and restoring returns it to exactly
   ticks are stored with the item text as it was. The frontend only enables Admit when every item is ticked; the server
   does not insist. Two people admitting at once: one wins, and no Story ID is wasted.
 - **Reading** needs `story.view`: `stories(filter, page)` (status, assignee, verdict, category, tag, search; `archived:
-  true` for Archived Stories), `storyCounts`, `story(id)` (with `lastRemark`) and `storyHistory(id)`.
+true` for Archived Stories), `storyCounts`, `story(id)` (with `lastRemark`) and `storyHistory(id)`.
 - **Assign** (`assignStory`, `story.assign`): the user must be active and hold `story.edit` (`assignableUsers` lists them);
   a Pending story becomes In Progress.
 - **Write** (`updateStory`, `story.edit`): title, category, research notes, the report fields (claim, subtitle, rating
@@ -306,13 +308,66 @@ story that is not Published can be archived, and restoring returns it to exactly
   time, not the audit log's IP addresses or emails, so `audit.view` is not needed.
 - **Archive** (`archiveStory`, `story.archive`): not for a Published story. An archived story cannot be assigned, edited or
   moved. `restoreStory` brings it back.
-- **Publish and unpublish** (Final Approval → Published → Unpublished) exist in the service (`story.publish`,
-  `story.unpublish`, with a required remark for unpublishing) but are not in the API yet: they come with the WordPress
-  publisher, which will call them once a post is live or taken down.
+- **Publish and unpublish** (Final Approval → Published → Unpublished) are requested through the API and carried out by
+  the publishing worker; see Publishing.
 - A verdict used by a story cannot be deleted, nor can a category.
 
-Not built yet: notifications when a story is assigned, and publishing to WordPress. A user with `story.edit` can edit any
+Not built yet: notifications when a story is assigned. A user with `story.edit` can edit any
 story that is not archived, published or unpublished, not only their own.
+
+## Publishing
+
+Publishing is split in two so that nothing but the bridge knows what the public site is.
+
+- **`publishing/`** works with **publishing fields** only: the story's ID, title, subtitle, claim, rating justification,
+  evidence and references (Markdown), tags, and the names of its verdict and category in the publishing language. It
+  hands them to a `ContentPublisher` (an interface) together with the bridge's **reference** from last time, and keeps
+  the reference it gets back without looking inside it. It does not know what a post, a term or a REST route is.
+- **`wordpress/`** is the bridge, the one implementation of `ContentPublisher`. It owns the mapping and the
+  conversation: it signs in with an application password, finds or creates the verdict's category and the tags, turns the
+  Markdown into HTML (raw HTML is escaped, never published), builds the post the theme expects (the fact-check in custom
+  fields, the verdict as the post's category, the topic as a field, the story ID in the `story_id` field), creates or updates it, and
+  decides whether a failure is worth retrying. Another site type would be another bridge bound in
+  `wordpress.providers.ts`.
+
+**How it works**
+
+- `publishStory(id)` (`story.publish`) only queues the publication and answers at once; a worker (every
+  `PUBLISHING_POLL_SECONDS`) sends it. A story in **Final Approval** is published, and a **Published** story that was
+  edited is sent again to update the same item on the site. When the site has it, the story becomes Published.
+- **Progress** is the story's `publication`: action, state (`QUEUED`, `WORKING`, `DONE`, `FAILED`), the address on the
+  site, attempts, the last error, when the next try is, who asked, and `upToDate` (whether the site shows the story as
+  it reads now). `publishingStatus` says whether this deployment has a site at all.
+- **Retries.** A site that cannot be reached, is busy (429) or fails (5xx) is tried again after 30 seconds, 2, 10 and 30
+  minutes, then hourly, up to `PUBLISHING_MAX_ATTEMPTS`. A refusal (401, 400, ...) gives up at once. Giving up leaves the
+  story where it was, writes `story.publication_failed` to the audit log, and `retryStoryPublication` tries again once it
+  is fixed.
+- **No duplicates.** The story ID (`STORY-2026-001`) is the identity of the post on the site. The bridge writes it to
+  the post's `story_id` field on every publish and keeps the post ID. With no post ID it looks the post up like this:
+  first by `story_id`; then, only for a story imported from Meedan Check (it has a `checkId`), by the `check_id` field
+  that Meedan-era publishing filled. A post found either way is updated, never duplicated, and gets its `story_id`, so
+  the next lookup hits it at once. `check_id` is searched, and written (with the same Meedan number) only for a story that has one; a story made here never gets it. A retry after a lost answer finds
+  the post that was made the same way. **The WordPress site needs a `story_id` text field** (writable through the REST
+  `fields` and searchable as post meta, like `check_id`). A job a crashed worker left "working"
+  is picked up again after 10 minutes, and two instances never take the same job.
+- **Unpublishing** (`unpublishStory(id, remark)`, `story.unpublish`, remark required) moves the post to WordPress's trash;
+  it is not deleted. The story becomes Unpublished. To publish it again, move it back to Final Approval (that needs a
+  remark) and publish: the same post is restored from the trash and all its fields are updated. If someone deleted the
+  post in WordPress meanwhile, a new one is made.
+- A Published story can be edited, an Unpublished one has to be moved back first.
+
+**Settings** (all three WordPress ones, or none; without them publishing is switched off and publishing requests are
+refused): `WORDPRESS_URL`, `WORDPRESS_USERNAME` and `WORDPRESS_APP_PASSWORD`, an application password of a dedicated
+service user, never a personal account. Also `PUBLISHING_LANGUAGE`, `PUBLISHING_POLL_SECONDS`,
+`PUBLISHING_MAX_ATTEMPTS` and `WORDPRESS_TIMEOUT_SECONDS`; see `.env.example`.
+
+**Not covered yet:** the story's image (custom upload and crop, and the default thumbnail), the live preview, the email to
+the submitter and the subscriber digest. The theme's `toxic` flag is never set, because the back office does not track it.
+
+**Trying it without WordPress:** `node apps/backoffice/tools/mock-wordpress.mjs` starts a stand-in for the REST API on
+port 4010 (it can also fail or drop a connection on request, see the file's header). Start the back office with
+`WORDPRESS_URL=http://localhost:4010 WORDPRESS_USERNAME=publisher WORDPRESS_APP_PASSWORD=secret PUBLISHING_POLL_SECONDS=1`.
+The Postman folder "11 Publishing" runs against it and skips itself when no site is set up.
 
 ## Errors
 

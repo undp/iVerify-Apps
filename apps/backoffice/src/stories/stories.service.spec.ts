@@ -1040,11 +1040,15 @@ describe('StoriesService', () => {
     });
   });
 
-  describe('publish and unpublish (not in the API yet)', () => {
-    it('publishes a story in Final Approval for someone who may publish', async () => {
+  describe("markPublished and markUnpublished (the publishing worker's part)", () => {
+    it('moves a story in Final Approval to Published and records it', async () => {
       stored = story({ status: 'final_approval' });
-      await service.publish(STORY, caller('story.publish'));
+      await service.markPublished(STORY, caller());
       expect(changeData().status).toBe('published');
+      expect(updateQuery.andWhere).toHaveBeenCalledWith(
+        'status = :fromStatus',
+        { fromStatus: 'final_approval' },
+      );
       expect(history()[0]).toMatchObject({
         kind: 'advanced',
         fromStatus: 'final_approval',
@@ -1053,27 +1057,40 @@ describe('StoriesService', () => {
       expect(action()).toMatchObject({ action: 'story.published' });
     });
 
-    it('refuses to publish without permission or from another status', async () => {
-      stored = story({ status: 'final_approval' });
-      await expect(
-        service.publish(STORY, caller('story.review')),
-      ).rejects.toThrow(ForbiddenException);
-      stored = story({ status: 'ready_for_review' });
-      await expect(
-        service.publish(STORY, caller('story.publish')),
-      ).rejects.toThrow(/not final approval/);
+    it('leaves a story that is already Published alone and only records that it was sent again', async () => {
+      stored = story({ status: 'published' });
+      await service.markPublished(STORY, caller());
+      expect(updateQuery.execute).not.toHaveBeenCalled();
+      expect(action()).toMatchObject({
+        action: 'story.republished',
+        changes: { status: 'published' },
+      });
     });
 
-    it('unpublishes with a required remark, for someone who may unpublish', async () => {
+    it('refuses a story that is in another status, or archived', async () => {
+      stored = story({ status: 'ready_for_review' });
+      await expect(service.markPublished(STORY, caller())).rejects.toThrow(
+        /not final approval/,
+      );
+      stored = story({ status: 'final_approval', archivedAt: new Date() });
+      await expect(service.markPublished(STORY, caller())).rejects.toThrow(
+        /archived/,
+      );
+      expect(updateQuery.execute).not.toHaveBeenCalled();
+    });
+
+    it('works without a person to credit', async () => {
+      stored = story({ status: 'final_approval' });
+      await service.markPublished(STORY, null);
+      expect(action()).toMatchObject({ by: null, action: 'story.published' });
+    });
+
+    it('moves a Published story to Unpublished with the remark, which is required', async () => {
       stored = story({ status: 'published' });
       await expect(
-        service.unpublish(STORY, '  ', caller('story.unpublish')),
+        service.markUnpublished(STORY, '  ', caller()),
       ).rejects.toThrow(/remark is required/);
-      await service.unpublish(
-        STORY,
-        'Source retracted',
-        caller('story.unpublish'),
-      );
+      await service.markUnpublished(STORY, 'Source retracted', caller());
       expect(changeData().status).toBe('unpublished');
       expect(history()[0]).toMatchObject({
         toStatus: 'unpublished',
@@ -1083,9 +1100,42 @@ describe('StoriesService', () => {
         action: 'story.unpublished',
         reason: 'Source retracted',
       });
+    });
+
+    it('refuses to unpublish a story that is not Published', async () => {
+      stored = story({ status: 'final_approval' });
       await expect(
-        service.unpublish(STORY, 'x', caller('story.publish')),
-      ).rejects.toThrow(ForbiddenException);
+        service.markUnpublished(STORY, 'x', caller()),
+      ).rejects.toThrow(/not published/);
+    });
+  });
+
+  describe('editing a story that is on the site', () => {
+    it('lets a Published story be edited, so that it can be sent again', async () => {
+      stored = story({ status: 'published', claim: 'Old' });
+      await service.update(STORY, { claim: 'New' }, by);
+      expect(changeData().claim).toBe('New');
+    });
+
+    it('does not let an Unpublished story be edited until it is moved back', async () => {
+      stored = story({ status: 'unpublished' });
+      await expect(service.update(STORY, { claim: 'New' }, by)).rejects.toThrow(
+        /unpublished\. Move it back to an earlier status/,
+      );
+    });
+
+    it('still refuses an archived story, whatever its status', async () => {
+      stored = story({ status: 'published', archivedAt: new Date() });
+      await expect(service.update(STORY, { claim: 'New' }, by)).rejects.toThrow(
+        /archived/,
+      );
+    });
+
+    it('does not let a Published story be assigned or submitted: only edited', async () => {
+      stored = story({ status: 'published' });
+      await expect(
+        service.assign(STORY, '22222222-2222-4222-8222-222222222222', by),
+      ).rejects.toThrow(/published and cannot be changed here/);
     });
   });
 

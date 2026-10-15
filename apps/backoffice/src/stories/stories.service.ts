@@ -389,7 +389,7 @@ export class StoriesService {
     by: Caller,
   ): Promise<StoryView> {
     const story = await this.getEntity(id);
-    this.assertWorkable(story);
+    this.assertEditable(story);
 
     const data: Partial<Story> = {};
     const changed: Record<string, unknown> = {};
@@ -622,27 +622,43 @@ export class StoriesService {
   }
 
   /**
-   * Final Approval becomes Published. Not reachable from the API yet: publishing to WordPress comes
-   * with the publisher, which will call this once the post is live.
+   * Records that the story is on the public site: Final Approval becomes Published. A story that is
+   * already Published (it was edited and sent again) keeps its status and only gets an audit event.
+   * Whoever asked for the publication has been checked for permission already; this is called by
+   * the publishing worker once the site has the story.
    */
-  async publish(id: string, by: Caller): Promise<StoryView> {
-    return this.forward(id, by, {
+  async markPublished(id: string, by: Caller | null): Promise<StoryView> {
+    const story = await this.getEntity(id);
+    if (story.status === 'published') {
+      await this.audit.record({
+        by,
+        action: 'story.republished',
+        entityType: 'story',
+        entityId: story.id,
+        changes: { storyId: story.storyId, status: story.status },
+      });
+      return this.get(story.id);
+    }
+    return this.transition(story, by, {
       from: 'final_approval',
       to: 'published',
-      permission: 'story.publish',
       action: 'story.published',
     });
   }
 
   /**
-   * Published becomes Unpublished, with a remark. Not reachable from the API yet, like publish. From
-   * Unpublished the story can be moved back to any earlier status with moveBack.
+   * Records that the story is off the public site: Published becomes Unpublished, with the remark
+   * the person gave. From Unpublished the story can be moved back to any earlier status.
    */
-  async unpublish(id: string, remark: string, by: Caller): Promise<StoryView> {
-    return this.forward(id, by, {
+  async markUnpublished(
+    id: string,
+    remark: string,
+    by: Caller | null,
+  ): Promise<StoryView> {
+    const story = await this.getEntity(id);
+    return this.transition(story, by, {
       from: 'published',
       to: 'unpublished',
-      permission: 'story.unpublish',
       action: 'story.unpublished',
       remark: this.cleanRemark(remark),
     });
@@ -863,6 +879,23 @@ export class StoriesService {
     }
   }
 
+  /**
+   * A story can be edited until it is archived or taken off the site. A Published story can be
+   * edited too, and sent again to bring the public item up to date.
+   */
+  private assertEditable(story: Story): void {
+    if (story.archivedAt) {
+      throw new ConflictException(
+        `${story.storyId} is archived. Restore it first`,
+      );
+    }
+    if (story.status === 'unpublished') {
+      throw new ConflictException(
+        `${story.storyId} is unpublished. Move it back to an earlier status to edit it`,
+      );
+    }
+  }
+
   private assertNew(intake: Intake): void {
     if (intake.state !== 'new') {
       throw new ConflictException(
@@ -882,22 +915,17 @@ export class StoriesService {
     return text;
   }
 
-  /** A move forwards that has no step of its own in the API yet (publishing and unpublishing). */
-  private async forward(
-    id: string,
-    by: Caller,
+  /** A status change that is a result of publishing rather than of a person's own step. */
+  private async transition(
+    story: Story,
+    by: Caller | null,
     move: {
       from: StoryStatus;
       to: StoryStatus;
-      permission: 'story.publish' | 'story.unpublish';
       action: string;
       remark?: string;
     },
   ): Promise<StoryView> {
-    if (!by.user.permissions.includes(move.permission)) {
-      throw new ForbiddenException('You do not have permission to do this');
-    }
-    const story = await this.getEntity(id);
     if (story.archivedAt) {
       throw new ConflictException(
         `${story.storyId} is archived. Restore it first`,

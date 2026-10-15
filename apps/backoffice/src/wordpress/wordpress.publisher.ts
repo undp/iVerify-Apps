@@ -1,0 +1,180 @@
+import { Injectable, Logger } from '@nestjs/common';
+import {
+  ContentPublisher,
+  PublishableStory,
+  PublishedItem,
+  PublishingError,
+} from '../publishing/content-publisher';
+import {
+  WordPressClient,
+  WordPressError,
+  WpPost,
+  WpTerm,
+} from './wordpress.client';
+import {
+  buildPost,
+  LEGACY_ID_FIELD,
+  STORY_ID_FIELD,
+  readReference,
+  writeReference,
+} from './wordpress-post';
+
+/** WordPress returns names with HTML entities in them ("Gender &amp; Society"). */
+const decodeEntities = (text: string): string =>
+  text
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, code) =>
+      String.fromCodePoint(parseInt(code, 16)),
+    )
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+
+/** Names are matched ignoring case and surrounding spaces, as the publisher always did. */
+const sameName = (a: string, b: string): boolean =>
+  decodeEntities(a).trim().toLowerCase() ===
+  decodeEntities(b).trim().toLowerCase();
+
+/**
+ * The bridge to a WordPress site. It takes the publishing fields of a story and does everything the
+ * site needs: finds or creates the verdict category and the tags, builds the post the theme expects,
+ * creates or updates it (restoring it from the trash when a story is published again), and turns
+ * anything WordPress says into "try again later" or "someone has to fix this".
+ */
+@Injectable()
+export class WordPressPublisher extends ContentPublisher {
+  private readonly logger = new Logger(WordPressPublisher.name);
+
+  constructor(private readonly client: WordPressClient) {
+    super();
+  }
+
+  isConfigured(): boolean {
+    return this.client.isConfigured();
+  }
+
+  async publish(
+    story: PublishableStory,
+    previous: string | null,
+  ): Promise<PublishedItem> {
+    return this.guarded(async () => {
+      const known = readReference(previous);
+
+      const author = await this.client.currentUser();
+      const body = buildPost(story, {
+        authorId: author.id,
+        verdictCategoryId: story.verdict
+          ? await this.categoryId(story.verdict)
+          : null,
+        tagIds: await this.tagIds(story.tags),
+      });
+
+      const post = await this.write(known?.postId ?? null, story, body);
+      this.logger.log(`${story.storyId} is post ${post.id} on WordPress`);
+      return {
+        reference: writeReference({ postId: post.id }),
+        url: post.link ?? null,
+      };
+    });
+  }
+
+  async unpublish(reference: string, reason: string): Promise<void> {
+    const known = readReference(reference);
+    if (!known) {
+      throw new PublishingError(
+        'The story has no WordPress post to take down',
+        false,
+      );
+    }
+    await this.guarded(() => this.client.trashPost(known.postId));
+    this.logger.log(`Post ${known.postId} moved to the trash: ${reason}`);
+  }
+
+  /**
+   * Updates the post if there is one and creates it otherwise. Sending the whole post every time is
+   * what brings a trashed post back and refreshes all its fields.
+   */
+  private async write(
+    postId: number | null,
+    story: PublishableStory,
+    body: ReturnType<typeof buildPost>,
+  ): Promise<WpPost> {
+    const id = postId ?? (await this.findPostId(story));
+    if (id !== null) {
+      try {
+        return await this.client.updatePost(id, body);
+      } catch (error) {
+        // Deleted on the WordPress side: make a new one rather than fail for ever
+        if (!(error instanceof WordPressError && error.status === 404)) {
+          throw error;
+        }
+        this.logger.warn(
+          `Post ${id} is gone from WordPress, creating it again`,
+        );
+      }
+    }
+    return this.client.createPost(body);
+  }
+
+  /**
+   * Finds the post that is already there for the story, when the bridge was not told which: first by
+   * the story ID, which every post this system made carries (and which also finds a post made just
+   * before a connection dropped); and then, only for a story that was imported with an ID from
+   * Meedan Check, by that ID, which finds the post the Meedan-era publishing made.
+   */
+  private async findPostId(story: PublishableStory): Promise<number | null> {
+    const own = await this.client.findPostByField(
+      STORY_ID_FIELD,
+      story.storyId,
+    );
+    if (own) return own.id;
+    if (story.legacyId === null) return null;
+    const earlier = await this.client.findPostByField(
+      LEGACY_ID_FIELD,
+      story.legacyId,
+    );
+    if (earlier) {
+      this.logger.log(
+        `${story.storyId} matches the post ${earlier.id} that Meedan Check published (ID ${story.legacyId})`,
+      );
+    }
+    return earlier?.id ?? null;
+  }
+
+  /** The verdict is a category of the post; it is created when the site does not have it yet. */
+  private async categoryId(name: string): Promise<number> {
+    const existing = (await this.client.listCategories()).find((c) =>
+      sameName(c.name, name),
+    );
+    return (existing ?? (await this.client.createCategory(name))).id;
+  }
+
+  private async tagIds(names: string[]): Promise<number[]> {
+    const ids: number[] = [];
+    for (const name of names) {
+      const found: WpTerm | undefined = (
+        await this.client.searchTags(name)
+      ).find((tag) => sameName(tag.name, name));
+      ids.push((found ?? (await this.client.createTag(name))).id);
+    }
+    return ids;
+  }
+
+  /** Whatever WordPress does wrong becomes a publishing error that says whether to try again. */
+  private async guarded<T>(work: () => Promise<T>): Promise<T> {
+    try {
+      return await work();
+    } catch (error) {
+      if (error instanceof WordPressError) {
+        throw new PublishingError(
+          error.status === null
+            ? error.message
+            : `WordPress refused it (${error.status}): ${error.message}`,
+          error.retryable,
+        );
+      }
+      throw error;
+    }
+  }
+}

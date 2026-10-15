@@ -36,6 +36,23 @@ export interface AppConfig {
     email?: string;
     password?: string;
   };
+  /** Publishing stories to the public site, whichever bridge does it */
+  publishing: {
+    /** The language the site is published in (names of verdicts and categories come in this language) */
+    language: string;
+    /** How often the worker looks for publications to send */
+    pollSeconds: number;
+    /** A publication that keeps failing is given up on after this many attempts */
+    maxAttempts: number;
+  };
+  /** Only the WordPress bridge reads these */
+  wordpress: {
+    url?: string;
+    username?: string;
+    /** An application password of a dedicated service user, not a personal account */
+    applicationPassword?: string;
+    timeoutSeconds: number;
+  };
   rateLimit: {
     /** How many proxies sit in front of the app (a load balancer is one); 0 when it is reached directly */
     trustProxyHops: number;
@@ -72,6 +89,17 @@ const RATE_LIMIT_DEFAULTS = {
 const rateLimitSetting = (name: keyof typeof RATE_LIMIT_DEFAULTS): number =>
   process.env[name] === undefined || process.env[name] === ''
     ? RATE_LIMIT_DEFAULTS[name]
+    : Number(process.env[name]);
+
+const PUBLISHING_DEFAULTS = {
+  PUBLISHING_POLL_SECONDS: 5,
+  PUBLISHING_MAX_ATTEMPTS: 5,
+  WORDPRESS_TIMEOUT_SECONDS: 30,
+} as const;
+
+const publishingSetting = (name: keyof typeof PUBLISHING_DEFAULTS): number =>
+  process.env[name] === undefined || process.env[name] === ''
+    ? PUBLISHING_DEFAULTS[name]
     : Number(process.env[name]);
 
 const REQUIRED = [
@@ -128,6 +156,42 @@ export function validateEnv(
       problems.push(`${key} must be a whole number of at least 1`);
     }
   }
+  for (const key of Object.keys(PUBLISHING_DEFAULTS)) {
+    const value = env[key];
+    if (value === undefined || value === '') continue;
+    if (!Number.isInteger(Number(value)) || Number(value) < 1) {
+      problems.push(`${key} must be a whole number of at least 1`);
+    }
+  }
+  const language = env['PUBLISHING_LANGUAGE'];
+  if (
+    typeof language === 'string' &&
+    language !== '' &&
+    !/^[a-z]{2,3}(-[a-z0-9]{2,8}){0,2}$/i.test(language)
+  ) {
+    problems.push('PUBLISHING_LANGUAGE must be a language code such as "en"');
+  }
+  const wordpress = [
+    'WORDPRESS_URL',
+    'WORDPRESS_USERNAME',
+    'WORDPRESS_APP_PASSWORD',
+  ];
+  const given = wordpress.filter((key) => env[key]);
+  if (given.length && given.length < wordpress.length) {
+    problems.push(
+      `${wordpress.join(', ')} must all be set to publish to WordPress (or none of them)`,
+    );
+  }
+  if (env['WORDPRESS_URL']) {
+    try {
+      const { protocol } = new URL(String(env['WORDPRESS_URL']));
+      if (protocol !== 'http:' && protocol !== 'https:') throw new Error();
+    } catch {
+      problems.push(
+        'WORDPRESS_URL must be a web address such as https://example.org',
+      );
+    }
+  }
   const hops = env['TRUST_PROXY_HOPS'];
   if (
     hops !== undefined &&
@@ -172,6 +236,17 @@ export default (): AppConfig => {
     bootstrapAdmin: {
       email: process.env.BOOTSTRAP_ADMIN_EMAIL,
       password: process.env.BOOTSTRAP_ADMIN_PASSWORD,
+    },
+    publishing: {
+      language: (process.env.PUBLISHING_LANGUAGE || 'en').toLowerCase(),
+      pollSeconds: publishingSetting('PUBLISHING_POLL_SECONDS'),
+      maxAttempts: publishingSetting('PUBLISHING_MAX_ATTEMPTS'),
+    },
+    wordpress: {
+      url: process.env.WORDPRESS_URL?.replace(/\/+$/, ''),
+      username: process.env.WORDPRESS_USERNAME,
+      applicationPassword: process.env.WORDPRESS_APP_PASSWORD,
+      timeoutSeconds: publishingSetting('WORDPRESS_TIMEOUT_SECONDS'),
     },
     rateLimit: {
       trustProxyHops: Number(process.env.TRUST_PROXY_HOPS) || 0,

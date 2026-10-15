@@ -1,0 +1,104 @@
+import { PublishableStory } from '../publishing/content-publisher';
+import { renderMarkdown } from './markdown';
+
+/**
+ * The custom field that holds the story's ID. The bridge fills it on every publish and looks for it
+ * first, so a post is found again by it. This field has to exist on the WordPress side (a text field,
+ * readable and writable through the REST `fields`, and searchable as post meta like `check_id` is).
+ */
+export const STORY_ID_FIELD = 'story_id';
+
+/**
+ * The field that held the number Meedan Check gave an item, on posts made by the Meedan-era
+ * publishing. It is searched to find the post of a story that was imported, and written, with the
+ * same number, only for a story that has one.
+ */
+export const LEGACY_ID_FIELD = 'check_id';
+
+/** What the bridge needs to know besides the story to build a post. */
+export interface PostContext {
+  /** The WordPress user the post is authored by */
+  authorId: number;
+  /** The WordPress category carrying the verdict, if the story has a verdict */
+  verdictCategoryId: number | null;
+  tagIds: number[];
+}
+
+/**
+ * The post as the site's theme expects it: the fact-check lives in custom fields, the verdict is the
+ * post's category, and the topic is a field of its own. This is the one place that knows that shape.
+ */
+export interface WordPressPostBody {
+  format: 'standard';
+  status: 'publish';
+  comment_status: 'open';
+  author: number;
+  title: string;
+  categories: number[];
+  tags: number[];
+  fields: {
+    /** The story ID (see STORY_ID_FIELD) */
+    story_id: string;
+    /** The number Meedan Check gave the story: present only for a story that has one (see LEGACY_ID_FIELD) */
+    check_id?: string;
+    factchecking_status: string;
+    claim: string;
+    subtitle: string;
+    rating_justification: string;
+    evidence_and_references: string;
+    /** The theme can mark hate speech; the back office does not track it, so it is never set */
+    toxic: 0;
+    /** The topic category as text */
+    category: string;
+  };
+}
+
+/** Markdown to the HTML the theme prints; raw HTML in the text is escaped, never passed through. */
+const html = (markdown: string): string =>
+  markdown.trim() ? renderMarkdown(markdown) : '';
+
+export function buildPost(
+  story: PublishableStory,
+  context: PostContext,
+): WordPressPostBody {
+  return {
+    format: 'standard',
+    status: 'publish',
+    comment_status: 'open',
+    author: context.authorId,
+    title: story.title,
+    categories:
+      context.verdictCategoryId === null ? [] : [context.verdictCategoryId],
+    tags: context.tagIds,
+    fields: {
+      story_id: story.storyId,
+      ...(story.legacyId === null ? {} : { [LEGACY_ID_FIELD]: story.legacyId }),
+      factchecking_status: story.verdict ?? '',
+      claim: story.claim,
+      subtitle: story.subtitle,
+      rating_justification: html(story.ratingJustification),
+      evidence_and_references: html(story.evidenceAndReferences),
+      toxic: 0,
+      category: story.category ?? '',
+    },
+  };
+}
+
+/** The bridge's handle on a published story: the WordPress post. */
+export interface PostReference {
+  postId: number;
+}
+
+export const writeReference = (reference: PostReference): string =>
+  JSON.stringify(reference);
+
+/** Reads a reference back; anything that is not one gives null rather than an error. */
+export function readReference(text: string | null): PostReference | null {
+  if (!text) return null;
+  try {
+    const value = JSON.parse(text) as Partial<PostReference>;
+    return Number.isInteger(value.postId) ? (value as PostReference) : null;
+  } catch {
+    return null;
+  }
+}

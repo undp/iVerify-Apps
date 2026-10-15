@@ -219,6 +219,13 @@ export class StoryType extends StorySummaryType {
   @Field(() => Date, { nullable: true })
   submittedAt: Date | null;
 
+  @Field(() => Int, {
+    nullable: true,
+    description:
+      'The ID Meedan Check gave this item, for a story imported from a Meedan workspace. Null for stories made here',
+  })
+  checkId: number | null;
+
   @Field(() => [StoryIntakeType], {
     description: 'The intakes admitted into this story, oldest first',
   })
@@ -270,6 +277,7 @@ export const toStoryType = (view: StoryView): StoryType => ({
   ratingJustification: view.story.ratingJustification,
   evidenceAndReferences: view.story.evidenceAndReferences,
   submittedAt: view.story.submittedAt,
+  checkId: view.story.checkId,
   intakes: view.intakes.map(({ id, intakeId, channel, url, receivedAt }) => ({
     id,
     intakeId,
