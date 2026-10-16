@@ -62,6 +62,10 @@ jobs:
       - name: Lint
         run: npx nx run-many -t lint
 
+      - name: Type-check
+        # Vite builds do not type-check, so the frontend is checked here, against freshly generated GraphQL types
+        run: npx nx run-many -t typecheck
+
       - name: Test
         run: npx nx run-many -t test
 
@@ -84,6 +88,16 @@ jobs:
 
       - name: Build the backoffice image
         run: docker build -f apps/backoffice/Dockerfile -t backoffice-ci .
+
+      - name: Build the backoffice web image and check that it serves the app
+        run: |
+          docker build -f apps/backoffice-web/Dockerfile -t backoffice-web-ci .
+          docker run -d --name backoffice-web -p 8080:8080 backoffice-web-ci
+          for i in $(seq 1 15); do curl -fs http://localhost:8080/ > /dev/null && break; sleep 1; done
+          curl -fs http://localhost:8080/ | grep -q '<div id="root">'
+          # A client-side route must also answer with the app
+          curl -fs http://localhost:8080/stories/123 | grep -q '<div id="root">'
+          docker rm -f backoffice-web
 
       - name: Start the image on a new database and check that it answers
         run: |

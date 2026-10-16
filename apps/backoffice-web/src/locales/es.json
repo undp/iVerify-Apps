@@ -1,0 +1,8 @@
+{
+  "app": { "title": "iVerify Backoffice" },
+  "health": {
+    "checking": "Comprobando la API…",
+    "unreachable": "No se puede acceder a la API.",
+    "result": "API: {{status}}, base de datos: {{database}}"
+  }
+}
