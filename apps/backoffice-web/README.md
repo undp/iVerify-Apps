@@ -13,6 +13,37 @@ npm run backoffice-web    # the app on http://localhost:5173
 In development Vite forwards `/graphql` to the API, so the app and the API share an origin and no CORS set-up is
 needed. Set `VITE_API_URL` only if the API is somewhere other than `/graphql` on the same host.
 
+## Design and theme
+
+The design is the Figma file "iVerify BackOffice" (read only: nothing here ever changes it). Its Branding frame gives the
+colours and the screens give the type, sizes and status colours; they are all in `src/styles/theme.css` as Tailwind
+tokens, so a component uses `bg-primary`, `text-text-muted`, `border-line`, `bg-status-review-bg` and the like and never a
+colour value. The scales keep the names of the Branding frame (`azure-50..900`, `navy-50..900`, `slate-50..900`,
+`primary-brand`, `brand-navy`, `slate-pupil`, `surface-bright`, `success`, `warning`, `error`, `info`). Tailwind's own
+defaults already match the design for radii (4, 6, 8 and 12 px), the input shadow, heading tracking (`tracking-tight`) and
+the uppercase labels (`tracking-wider`). The type is Inter, served from the app (`@fontsource-variable/inter`), not from
+a CDN. The header is 64 px (`h-header`) and the sidebar 240 px (`w-sidebar`).
+
+Assets come from the design too (`src/assets`): they are saved into the app, because the links Figma gives expire. The
+design is also available as exported images (one per screen), which are the visual target for each screen.
+
+## Structure
+
+| Folder           | What it holds                                                                                                          |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `src/auth`       | The sign-in session, the token refresh, the `AuthProvider` (`useAuth`) and the `RequireAuth` route guard               |
+| `src/graphql`    | `execute()` for every screen's requests (sends the token, refreshes it once when it has expired); `transport.ts` below |
+| `src/layout`     | The frame of every screen: header, side navigation (what a person may not use is not shown), language picker           |
+| `src/pages`      | The screens; the ones in the design that are not built yet are `PlaceholderPage`s                                      |
+| `src/routes.tsx` | Every route, with the permission each needs                                                                            |
+| `src/locales`    | English, French and Spanish text. The French and Spanish of the navigation need a native review                        |
+
+**Signing in.** The access token lives in memory; the refresh token is kept in `localStorage` when "Keep me signed in on
+this device" is ticked and in `sessionStorage` otherwise, so a reload keeps the person signed in. Requests that find the
+access token expired share one refresh (the API treats a refresh token used twice as theft). A refused refresh ends the
+session and sends the person to `/login`; being offline does not. A person with a temporary password can only reach
+`/change-password`.
+
 ## GraphQL types
 
 Operations are written with `graphql(...)` from `src/gql` and sent with `execute()` from `src/graphql/execute.ts`,

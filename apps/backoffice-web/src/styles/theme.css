@@ -1,0 +1,148 @@
+/*
+ * The iVerify Backoffice theme, taken from the Figma design (file "iVerify BackOffice": the Branding frame for the
+ * colours, the Login and Dashboard frames for type, sizes and the status and stat colours).
+ *
+ * Tailwind's own defaults already match the design for radii (4, 6, 8 and 12 px), the input shadow (shadow-xs), the
+ * heading tracking (tracking-tight, -0.025em) and the eyebrow tracking (tracking-wider, 0.05em), so those are not
+ * redefined. Use the tokens below by name instead of writing colour values into components.
+ */
+
+/* ---- The scales and brand colours, with the token names the Branding frame gives them ---- */
+@theme {
+  --font-sans:
+    'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  /* iVerify Blue (Azure / Cerulean): 500 is the base */
+  --color-azure-50: #ebf5fb;
+  --color-azure-100: #d4ebf7;
+  --color-azure-200: #a9d7f0;
+  --color-azure-300: #72bee7;
+  --color-azure-400: #38a4dc;
+  --color-azure-500: #0080cb;
+  --color-azure-600: #006fb0;
+  --color-azure-700: #00568b;
+  --color-azure-800: #023b60;
+  --color-azure-900: #052147;
+
+  /* Deep Navy (institutional foundations): 600 is the base */
+  --color-navy-50: #eef3fa;
+  --color-navy-100: #dce5f3;
+  --color-navy-200: #b9cee8;
+  --color-navy-300: #8caedb;
+  --color-navy-400: #4c81c7;
+  --color-navy-500: #1f5baa;
+  --color-navy-600: #083a7e;
+  --color-navy-700: #062c61;
+  --color-navy-800: #051f45;
+  --color-navy-900: #041630;
+
+  /* Neutral slate (surfaces, borders and type) */
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+
+  /* The four anchors */
+  --color-primary-brand: #0080cb;
+  --color-brand-navy: #083a7e;
+  --color-slate-pupil: #a4b0be;
+  --color-surface-bright: #f8fafc;
+
+  /* Semantic colours */
+  --color-success: #10b981;
+  --color-warning: #f59e0b;
+  --color-error: #ef4444;
+  --color-info: #0284c7;
+
+  /* Colours the screens use that are not on the Branding frame */
+  --color-ui-blue: #0385ca; /* links, active navigation, the primary button */
+  --color-ui-blue-soft: #eff6ff; /* active navigation and the "In progress" badge */
+  --color-ui-avatar: #dbeafe;
+  --color-ink-soft: #615d67; /* the text colour of the Dashboard */
+  --color-showcase: #f0f5ff; /* the right-hand panel of the sign-in screen */
+
+  /* Story status badges: background, text and dot */
+  --color-status-pending-bg: #f1f5f9;
+  --color-status-pending-text: #475569;
+  --color-status-pending-dot: #64748b;
+  --color-status-progress-bg: #eff6ff;
+  --color-status-progress-text: #0385ca;
+  --color-status-progress-dot: #0385ca;
+  --color-status-review-bg: #fffbeb;
+  --color-status-review-text: #92400e;
+  --color-status-review-dot: #d97706;
+  --color-status-published-bg: #ecfdf5;
+  --color-status-published-text: #047857;
+  --color-status-published-dot: #059669;
+
+  /* The four counters of the Dashboard */
+  --color-stat-pending: #e3cfff;
+  --color-stat-progress: #cfefff;
+  --color-stat-review: #ffeecf;
+  --color-stat-published: #cfffdf;
+
+  /* Type sizes the default scale lacks */
+  --text-page-title: 2rem;
+  --text-page-title--line-height: 2.5rem;
+  --text-stat: 2.75rem;
+  --text-stat--line-height: 3rem;
+
+  /* The frame of every screen */
+  --spacing-header: 4rem; /* 64 px */
+  --spacing-sidebar: 15rem; /* 240 px */
+
+  /* The soft shadows of the floating cards on the sign-in screen, and of the primary button */
+  --shadow-float-sm:
+    0 10px 15px -3px rgb(226 232 240 / 0.6),
+    0 4px 6px -4px rgb(226 232 240 / 0.6);
+  --shadow-float-md:
+    0 20px 25px -5px rgb(226 232 240 / 0.8),
+    0 8px 10px -6px rgb(226 232 240 / 0.8);
+  --shadow-float-lg: 0 25px 50px -12px rgb(203 213 225 / 0.8);
+  --shadow-primary: 0 1px 1px 0 rgb(59 130 246 / 0.2);
+}
+
+/* ---- The names components use for what a colour means, so a change of look is made here ---- */
+@theme inline {
+  --color-primary: var(--color-ui-blue);
+  --color-primary-hover: var(--color-azure-600);
+  --color-primary-soft: var(--color-ui-blue-soft);
+  --color-canvas: #ffffff;
+  --color-surface: var(--color-surface-bright);
+  --color-text: var(--color-slate-900);
+  --color-text-muted: var(--color-slate-500);
+  --color-text-subtle: var(--color-slate-400);
+  --color-line: var(--color-slate-200);
+  --color-line-strong: var(--color-slate-300);
+  --color-danger: var(--color-error);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-text);
+    background: var(--color-canvas);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-height: 100vh;
+    margin: 0;
+  }
+
+  /* Keyboard users see where they are; the ring is the brand blue */
+  :focus-visible {
+    outline: 2px solid var(--color-azure-500);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}

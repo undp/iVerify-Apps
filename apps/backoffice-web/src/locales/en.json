@@ -1,8 +1,40 @@
 {
-  "app": { "title": "iVerify Backoffice" },
-  "health": {
-    "checking": "Checking the API…",
-    "unreachable": "The API cannot be reached.",
-    "result": "API: {{status}}, database: {{database}}"
+  "app": {
+    "title": "iVerify Backoffice"
+  },
+  "common": {
+    "skipToContent": "Skip to content",
+    "comingSoon": "This screen is on its way."
+  },
+  "language": {
+    "label": "Interface language",
+    "names": {
+      "en": "English",
+      "fr": "Français",
+      "es": "Español"
+    }
+  },
+  "nav": {
+    "label": "Main navigation",
+    "trashLabel": "Trash",
+    "dashboard": "Dashboard",
+    "intake": "Intake",
+    "stories": "Stories",
+    "settings": "Settings",
+    "users": "Users",
+    "roles": "User roles",
+    "permissions": "Role permissions",
+    "configurations": "Configurations",
+    "trash": "Trash",
+    "rejectedIntakes": "Rejected intakes",
+    "archivedStories": "Archived stories"
+  },
+  "pages": {
+    "changePassword": "Change your password",
+    "profile": "Profile",
+    "notFound": "Page not found"
+  },
+  "login": {
+    "title": "Sign in"
   }
 }

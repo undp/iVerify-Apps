@@ -1,0 +1,36 @@
+import { createContext, useContext } from 'react';
+
+/** The signed-in person, as the API describes them. */
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  roleName: string;
+  permissions: string[];
+  /** A temporary password has to be replaced before anything else can be done */
+  mustChangePassword: boolean;
+}
+
+export type AuthStatus = 'loading' | 'signedIn' | 'signedOut';
+
+export interface AuthContextValue {
+  /** `loading` while a reload is picking the sign-in up again */
+  status: AuthStatus;
+  user: AuthUser | null;
+  signIn(
+    email: string,
+    password: string,
+    keepSignedIn: boolean,
+  ): Promise<AuthUser>;
+  signOut(): Promise<void>;
+  /** Whether the signed-in person holds the permission. The API checks it again for everything it does. */
+  can(permission: string): boolean;
+}
+
+export const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function useAuth(): AuthContextValue {
+  const value = useContext(AuthContext);
+  if (!value) throw new Error('useAuth needs an AuthProvider around it');
+  return value;
+}

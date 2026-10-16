@@ -1,8 +1,40 @@
 {
-  "app": { "title": "iVerify Backoffice" },
-  "health": {
-    "checking": "Comprobando la API…",
-    "unreachable": "No se puede acceder a la API.",
-    "result": "API: {{status}}, base de datos: {{database}}"
+  "app": {
+    "title": "iVerify Backoffice"
+  },
+  "common": {
+    "skipToContent": "Ir al contenido",
+    "comingSoon": "Esta pantalla llegará pronto."
+  },
+  "language": {
+    "label": "Idioma de la interfaz",
+    "names": {
+      "en": "English",
+      "fr": "Français",
+      "es": "Español"
+    }
+  },
+  "nav": {
+    "label": "Navegación principal",
+    "trashLabel": "Papelera",
+    "dashboard": "Panel",
+    "intake": "Recepción",
+    "stories": "Verificaciones",
+    "settings": "Configuración",
+    "users": "Usuarios",
+    "roles": "Roles de usuario",
+    "permissions": "Permisos de rol",
+    "configurations": "Configuraciones",
+    "trash": "Papelera",
+    "rejectedIntakes": "Recepciones rechazadas",
+    "archivedStories": "Verificaciones archivadas"
+  },
+  "pages": {
+    "changePassword": "Cambiar su contraseña",
+    "profile": "Perfil",
+    "notFound": "Página no encontrada"
+  },
+  "login": {
+    "title": "Iniciar sesión"
   }
 }
