@@ -356,3 +356,29 @@ describe('storage settings', () => {
     }
   });
 });
+
+describe('request body limit', () => {
+  it('defaults to 2 MB and can be changed', () => {
+    const saved = { ...process.env };
+    try {
+      delete process.env.REQUEST_BODY_LIMIT_KB;
+      expect(configuration().requestBodyLimitKb).toBe(2048);
+      process.env.REQUEST_BODY_LIMIT_KB = '5000';
+      expect(configuration().requestBodyLimitKb).toBe(5000);
+    } finally {
+      process.env = saved;
+    }
+  });
+
+  it.each(['50', '60000', 'big', '1.5'])('refuses %p', (value) => {
+    expect(() =>
+      validateEnv({ ...validEnv, REQUEST_BODY_LIMIT_KB: value }),
+    ).toThrow(/REQUEST_BODY_LIMIT_KB/);
+  });
+
+  it('accepts a sensible value', () => {
+    expect(() =>
+      validateEnv({ ...validEnv, REQUEST_BODY_LIMIT_KB: '4096' }),
+    ).not.toThrow();
+  });
+});

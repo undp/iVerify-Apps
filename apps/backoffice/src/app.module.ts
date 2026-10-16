@@ -19,6 +19,7 @@ import { rolesProviders } from './roles/roles.providers';
 import { intakeControllers, intakeProviders } from './intake/intake.providers';
 import { mediaControllers, mediaProviders } from './media/media.providers';
 import { notificationsProviders } from './notifications/notifications.providers';
+import { storyImportProviders } from './story-import/story-import.providers';
 import { storageProviders } from './storage/storage.providers';
 import { storiesProviders } from './stories/stories.providers';
 import { publishingProviders } from './publishing/publishing.providers';
@@ -81,6 +82,7 @@ import {
     ...storiesProviders,
     ...storageProviders,
     ...mediaProviders,
+    ...storyImportProviders,
     ...notificationsProviders,
     ...publishingProviders,
     ...wordpressProviders,

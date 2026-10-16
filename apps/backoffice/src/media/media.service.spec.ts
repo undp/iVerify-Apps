@@ -36,6 +36,7 @@ describe('MediaService', () => {
     delete: jest.Mock;
   };
   let audit: { record: jest.Mock };
+  let remote: { fetch: jest.Mock };
   let files: Map<string, { data: Buffer; mimeType: string }>;
   let service: MediaService;
 
@@ -82,11 +83,13 @@ describe('MediaService', () => {
       delete: jest.fn(async (key: string) => void files.delete(key)),
     };
     audit = { record: jest.fn().mockResolvedValue(undefined) };
+    remote = { fetch: jest.fn() };
     service = new MediaService(
       images as never,
       settingsRepo as never,
       stories as never,
       storage as never,
+      remote as never,
       audit as never,
     );
   });
@@ -361,6 +364,89 @@ describe('MediaService', () => {
       await expect(service.imageForPublication(story as never)).rejects.toBe(
         failure,
       );
+    });
+  });
+
+  describe('bringing in the picture of a story from an address', () => {
+    const target = { id: 's1', storyId: 'STORY-2026-001' };
+    const fetched = () => ({
+      data: png(120, 80),
+      info: { mimeType: 'image/png', width: 120, height: 80 },
+    });
+
+    it('keeps it under the name made from the story ID, whatever its shape, and audits where it came from', async () => {
+      remote.fetch.mockResolvedValue(fetched());
+      await expect(
+        service.importStoryPicture(target, 'https://x.org/a.png', caller, true),
+      ).resolves.toBeNull();
+
+      expect(remote.fetch).toHaveBeenCalledWith('https://x.org/a.png');
+      expect(storage.put).toHaveBeenCalledWith(
+        'stories/story-2026-001',
+        expect.any(Buffer),
+        'image/png',
+      );
+      expect(manager.upsert).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ storyId: 's1', width: 120, height: 80 }),
+        ['storyId'],
+      );
+      expect(manager.update).toHaveBeenCalledWith(
+        expect.anything(),
+        { id: 's1' },
+        { imageUpdatedAt: expect.any(Date) },
+      );
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'story.image_changed',
+          changes: expect.objectContaining({ source: 'import' }),
+        }),
+        manager,
+      );
+    });
+
+    it('fetches and checks, and keeps nothing, in a dry run', async () => {
+      remote.fetch.mockResolvedValue(fetched());
+      await expect(
+        service.importStoryPicture(
+          target,
+          'https://x.org/a.png',
+          caller,
+          false,
+        ),
+      ).resolves.toBeNull();
+      expect(remote.fetch).toHaveBeenCalled();
+      expect(storage.put).not.toHaveBeenCalled();
+      expect(manager.upsert).not.toHaveBeenCalled();
+    });
+
+    it('gives a warning, not an error, when the picture cannot be fetched', async () => {
+      remote.fetch.mockRejectedValue(new Error('answered 404'));
+      await expect(
+        service.importStoryPicture(target, 'https://x.org/a.png', caller, true),
+      ).resolves.toBe('The picture was not imported: answered 404');
+      expect(storage.put).not.toHaveBeenCalled();
+    });
+
+    it('gives a warning when storage fails, and does not mark the story', async () => {
+      remote.fetch.mockResolvedValue(fetched());
+      storage.put.mockRejectedValue(new StorageError('S3 is down', true));
+      const warning = await service.importStoryPicture(
+        target,
+        'https://x.org/a.png',
+        caller,
+        true,
+      );
+      expect(warning).toMatch(/not imported: S3 is down/);
+      expect(manager.update).not.toHaveBeenCalled();
+    });
+
+    it('says so, without fetching, when there is nowhere to keep pictures', async () => {
+      storage.isConfigured.mockReturnValue(false);
+      await expect(
+        service.importStoryPicture(target, 'https://x.org/a.png', caller, true),
+      ).resolves.toMatch(/file storage is not set up/);
+      expect(remote.fetch).not.toHaveBeenCalled();
     });
   });
 

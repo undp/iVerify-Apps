@@ -241,6 +241,68 @@ type Health {
   status: String!
 }
 
+input ImportStoriesInput {
+  """Check everything and say what would happen, without adding anything"""
+  dryRun: Boolean! = false
+
+  """
+  Fetch the pictures from their addresses and keep them as the pictures of the stories. A picture that cannot be fetched is a warning, not a failure. In a dry run they are fetched and checked but not kept
+  """
+  importImages: Boolean! = false
+  items: [ImportStoryInput!]!
+}
+
+input ImportStoryInput {
+  """
+  The email of the user the story is assigned to. A user that is not here is a warning
+  """
+  assigneeEmail: String
+
+  """
+  The name of a category, matched like the verdict. An unknown name is a warning
+  """
+  category: String
+
+  """The ID Meedan Check gave the item: what makes it unique here"""
+  checkId: Int!
+  claim: String
+
+  """When the item was created in Meedan"""
+  createdAt: DateTime!
+
+  """The claim as it was submitted"""
+  description: String
+
+  """Markdown"""
+  evidenceAndReferences: String
+
+  """
+  Where the picture of the story can be fetched from (the image of its report). Used when importImages is true
+  """
+  imageUrl: String
+  ratingJustification: String
+
+  """
+  The status the item had in Meedan, kept in the audit log so the mapping can be checked afterwards
+  """
+  sourceStatus: String
+
+  """
+  The status to import the story in: pending, in_progress, ready_for_review, final_approval, published or unpublished
+  """
+  status: String!
+  subtitle: String
+  tags: [String!]
+
+  """The story title"""
+  title: String!
+
+  """
+  The name of a verdict, in English or in the language of the site. An unknown name is reported as a warning and the story is imported without a verdict
+  """
+  verdict: String
+}
+
 type Intake {
   """Addresses of attached files"""
   attachmentUrls: [String!]!
@@ -343,6 +405,7 @@ type Mutation {
   deleteLanguage(id: ID!): Boolean!
   deleteRole(id: ID!): Boolean!
   deleteVerdict(id: ID!): Boolean!
+  importStories(input: ImportStoriesInput!): [StoryImportResult!]!
   login(input: LoginInput!): AuthPayload!
   logout(refreshToken: String!): Boolean!
   moveStoryBack(id: ID!, remark: String!, toStatus: StoryStatus!): Story!
@@ -604,6 +667,32 @@ input StoryFilterInput {
   status: StoryStatus
   tag: String
   verdictId: ID
+}
+
+"""
+CREATED: the story was added. WOULD_CREATE: it would be (a dry run). DUPLICATE: a story with that check ID is already here, so nothing was done. FAILED: it could not be imported, see the message.
+"""
+enum StoryImportOutcome {
+  CREATED
+  DUPLICATE
+  FAILED
+  WOULD_CREATE
+}
+
+type StoryImportResult {
+  checkId: Int!
+  message: String
+  outcome: StoryImportOutcome!
+
+  """
+  The Story ID the story has here: the new one, or the one that already had this check ID
+  """
+  storyId: String
+
+  """
+  Things that were left out or could not be matched, though the story was imported
+  """
+  warnings: [String!]!
 }
 
 type StoryIntake {

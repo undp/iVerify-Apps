@@ -16,6 +16,8 @@ export interface AppConfig {
   isProduction: boolean;
   port: number;
   corsOrigins: string[];
+  /** The largest JSON request the API takes, in kilobytes (a page of stories to import is the biggest) */
+  requestBodyLimitKb: number;
   /** Security log entries older than this are deleted; the audit log is kept */
   securityLogRetentionDays: number;
   database: {
@@ -52,6 +54,11 @@ export interface AppConfig {
     /** An application password of a dedicated service user, not a personal account */
     applicationPassword?: string;
     timeoutSeconds: number;
+  };
+  /** The import of stories from another system */
+  import: {
+    /** Let the pictures be fetched from addresses inside this network (only for trying things locally) */
+    allowPrivateImageHosts: boolean;
   };
   /** Where files such as story pictures are kept (an S3 bucket); with no bucket, no pictures can be stored */
   storage: {
@@ -278,6 +285,18 @@ export function validateEnv(
   if (env['S3_KEY_PREFIX'] && /^\/|\.\./.test(String(env['S3_KEY_PREFIX']))) {
     problems.push('S3_KEY_PREFIX must not start with / or contain ..');
   }
+  const bodyLimit = env['REQUEST_BODY_LIMIT_KB'];
+  if (
+    bodyLimit !== undefined &&
+    bodyLimit !== '' &&
+    (!Number.isInteger(Number(bodyLimit)) ||
+      Number(bodyLimit) < 100 ||
+      Number(bodyLimit) > 51200)
+  ) {
+    problems.push(
+      'REQUEST_BODY_LIMIT_KB must be a whole number from 100 to 51200',
+    );
+  }
   const hops = env['TRUST_PROXY_HOPS'];
   if (
     hops !== undefined &&
@@ -303,6 +322,7 @@ export default (): AppConfig => {
       .split(',')
       .map((origin) => origin.trim())
       .filter(Boolean),
+    requestBodyLimitKb: Number(process.env.REQUEST_BODY_LIMIT_KB) || 2048,
     securityLogRetentionDays:
       Number(process.env.SECURITY_LOG_RETENTION_DAYS) || 180,
     database: {
@@ -333,6 +353,9 @@ export default (): AppConfig => {
       username: process.env.WORDPRESS_USERNAME,
       applicationPassword: process.env.WORDPRESS_APP_PASSWORD,
       timeoutSeconds: publishingSetting('WORDPRESS_TIMEOUT_SECONDS'),
+    },
+    import: {
+      allowPrivateImageHosts: process.env.IMPORT_IMAGE_ALLOW_PRIVATE === 'true',
     },
     storage: {
       bucket: process.env.S3_BUCKET || undefined,

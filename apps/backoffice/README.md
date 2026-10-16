@@ -444,6 +444,33 @@ every message (read them at `http://localhost:4026/messages`). Start the back of
 `MAIL_HOST=localhost MAIL_PORT=4025 MAIL_FROM="iVerify <no-reply@example.org>"`. The mock WordPress also serves the
 subscriber list (`SUBSCRIBE_API_KEY=testkey`) and the posts the digest reads.
 
+## Importing stories from Meedan Check
+
+A one-off move of the stories of a Meedan workspace, driven by a script (the Postman collection
+`meedan-migration`) and not by a screen. The back office end is one mutation, `importStories`, which needs the
+`story.import` permission (the Admin role has it on a fresh install; an existing database has to be given it).
+
+- Up to 100 stories per call, each with its own result: `CREATED`, `WOULD_CREATE` (a dry run), `DUPLICATE` or
+  `FAILED` with the reason, and `warnings` for what was left out.
+- **No duplicates.** A story is identified by the check ID Meedan gave it. Each call looks them all up first, a unique
+  index guards the insert, and a check ID repeated in a call counts once, so running the same import again, or two at
+  once, adds nothing (the story that is already there is named in the result).
+- A story comes in at the status it is sent with, with its original creation date, and its Story ID is numbered within
+  the year it was created, oldest first. A verdict or category is found by its name in English or in the
+  `PUBLISHING_LANGUAGE`, so for a Spanish workspace run the back office with `PUBLISHING_LANGUAGE=es`; a name that
+  matches nothing is a warning and the story comes in without it. The audit log records `story.imported` with the status
+  Meedan had.
+- `dryRun` checks everything and writes nothing.
+- **Pictures.** With `importImages`, the back office fetches the picture each story is sent with (`imageUrl`) and keeps
+  it as the story's picture in S3, as for a picture set by hand, except that it need not have the cropped shape. A
+  picture that cannot be had (not found, not a PNG, JPEG or WebP picture, over 5 MB, no storage) is a warning and the
+  story is imported all the same. In a dry run the pictures are fetched and checked but not kept. The address is
+  not ours, so it is fetched with care: http and https only, addresses inside this network refused (set
+  `IMPORT_IMAGE_ALLOW_PRIVATE=true` only to try it against a stand-in on this machine), at most three redirects, 20
+  seconds, and the bytes must really be a picture.
+- A page of stories is a big request: `REQUEST_BODY_LIMIT_KB` (2048 by default) is the largest JSON request the API
+  takes.
+
 ## Errors
 
 GraphQL errors carry a code in `extensions.code`: `BAD_REQUEST`, `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`

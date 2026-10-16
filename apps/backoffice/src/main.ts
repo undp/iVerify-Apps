@@ -1,11 +1,12 @@
 import { BadRequestException, Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { AppConfig } from './config/configuration';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const config = app.get<ConfigService<AppConfig, true>>(ConfigService);
 
   app.useGlobalPipes(
@@ -22,6 +23,10 @@ async function bootstrap() {
         ),
     }),
   );
+  // The default of 100 KB is too small for a page of stories to import
+  app.useBodyParser('json', {
+    limit: `${config.get('requestBodyLimitKb', { infer: true })}kb`,
+  });
   app.enableShutdownHooks();
 
   // Behind a load balancer the client address is in X-Forwarded-For; tell Express how many proxies to believe

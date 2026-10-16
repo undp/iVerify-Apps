@@ -20,6 +20,7 @@ import {
 } from '../database/entities/story-settings.entity';
 import { StoriesService } from '../stories/stories.service';
 import { ObjectStorage, StorageError } from '../storage/object-storage';
+import { RemoteImageFetcher } from './remote-image';
 import {
   DEFAULT_THUMBNAIL_KEY,
   deliveredThumbnail,
@@ -84,6 +85,7 @@ export class MediaService implements OnApplicationBootstrap {
     private readonly settings: Repository<StorySettings>,
     private readonly stories: StoriesService,
     private readonly storage: ObjectStorage,
+    private readonly remote: RemoteImageFetcher,
     private readonly audit: AuditService,
   ) {}
 
@@ -256,6 +258,75 @@ export class MediaService implements OnApplicationBootstrap {
       fileName: `${story.storyId.toLowerCase()}.${extensionOf(file.mimeType)}`,
       hash: createHash('sha256').update(file.data).digest('hex'),
     };
+  }
+
+  /**
+   * Brings the picture of a story over from an address, for the import from another system. It does not
+   * have to have the shape pictures are cropped to, since it was never cropped here. Nothing here stops
+   * the story from being imported: whatever goes wrong comes back as a warning to show, and the story is
+   * published with the default thumbnail. With `store` false the picture is fetched and checked but
+   * not kept (a dry run). Gives the warning, or null when all went well.
+   */
+  async importStoryPicture(
+    story: { id: string; storyId: string },
+    address: string,
+    by: Caller,
+    store: boolean,
+  ): Promise<string | null> {
+    if (!this.storage.isConfigured()) {
+      return 'The picture was not imported: file storage is not set up';
+    }
+    let fetched;
+    try {
+      fetched = await this.remote.fetch(address);
+    } catch (error) {
+      return `The picture was not imported: ${(error as Error).message}`;
+    }
+    if (!store) return null;
+
+    const { data, info } = fetched;
+    try {
+      await this.storage.put(storyImageKey(story.storyId), data, info.mimeType);
+      const updatedAt = new Date();
+      await this.images.manager.transaction(async (manager) => {
+        await manager.upsert(
+          StoryImage,
+          {
+            storyId: story.id,
+            mimeType: info.mimeType,
+            width: info.width,
+            height: info.height,
+            updatedAt,
+          },
+          ['storyId'],
+        );
+        await manager.update(
+          Story,
+          { id: story.id },
+          { imageUpdatedAt: updatedAt },
+        );
+        await this.audit.record(
+          {
+            by,
+            action: 'story.image_changed',
+            entityType: 'story',
+            entityId: story.id,
+            changes: {
+              storyId: story.storyId,
+              type: info.mimeType,
+              width: info.width,
+              height: info.height,
+              bytes: data.length,
+              source: 'import',
+            },
+          },
+          manager,
+        );
+      });
+    } catch (error) {
+      return `The picture was not imported: ${(error as Error).message}`;
+    }
+    return null;
   }
 
   // ---------------------------------------------------------------- the story settings

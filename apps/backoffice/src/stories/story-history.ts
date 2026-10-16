@@ -3,6 +3,7 @@ import { AuditEvent } from '../database/entities/audit-event.entity';
 /** The kinds of entry in a story's timeline. */
 export type HistoryKind =
   | 'admitted'
+  | 'imported'
   | 'advanced'
   | 'sent_back'
   | 'reassigned'
@@ -91,6 +92,12 @@ export function toHistoryEntry(event: AuditEvent): StoryHistoryEntry | null {
           ],
           checklist: changes['checklist'],
         },
+      });
+    case 'story.imported':
+      // The story came in from another system already at this status
+      return entry('imported', null, (status ?? [null, 'pending'])[1], {
+        remark: null,
+        details: detailsOf(changes, ['checkId', 'sourceStatus']),
       });
     case 'story.assigned':
       return (
