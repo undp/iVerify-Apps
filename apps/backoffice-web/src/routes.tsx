@@ -148,7 +148,10 @@ export const routes: RouteObject[] = [
           only('config.manage', [
             {
               path: '/settings/configurations',
-              element: <PlaceholderPage title="nav.configurations" />,
+              ...screen(
+                () => import('./features/configurations/configurations-page'),
+                'ConfigurationsPage',
+              ),
             },
           ]),
           { path: '*', element: <PlaceholderPage title="pages.notFound" /> },
