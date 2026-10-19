@@ -1,0 +1,337 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { describeError } from '../../api/errors';
+import type { StoryStatus } from '../../components/badge';
+import { useToast } from '../../components/toast-context';
+import { graphql } from '../../gql';
+import type {
+  StoryHistoryQuery,
+  StoryQuery,
+  StoryStatus as ApiStatus,
+} from '../../gql/graphql';
+import { execute } from '../../graphql/execute';
+
+export type Story = StoryQuery['story'];
+export type HistoryEntry = StoryHistoryQuery['storyHistory'][number];
+
+/** The statuses as the screens know them (lower case), from the API's (IN_PROGRESS). */
+export const lower = (status: ApiStatus): StoryStatus =>
+  status.toLowerCase() as StoryStatus;
+
+const StoryDocument = graphql(`
+  query Story($id: ID!) {
+    story(id: $id) {
+      id
+      storyId
+      status
+      title
+      description
+      claim
+      subtitle
+      researchNotes
+      ratingJustification
+      evidenceAndReferences
+      tags
+      categoryId
+      verdictId
+      version
+      imageUrl
+      createdAt
+      updatedAt
+      submittedAt
+      archivedAt
+      archivedByName
+      assignee {
+        id
+        name
+      }
+      intakes {
+        id
+        intakeId
+        channel
+        receivedAt
+        url
+      }
+      reviewChecklist {
+        text
+        checked
+      }
+      lastRemark {
+        at
+        byName
+        fromStatus
+        toStatus
+        remark
+      }
+      publication {
+        action
+        state
+        attempts
+        lastError
+        nextAttemptAt
+        publishedAt
+        requestedAt
+        requestedByName
+        upToDate
+        url
+        remark
+      }
+    }
+  }
+`);
+
+const StoryHistoryDocument = graphql(`
+  query StoryHistory($id: ID!) {
+    storyHistory(id: $id) {
+      id
+      at
+      byName
+      kind
+      fromStatus
+      toStatus
+      remark
+    }
+  }
+`);
+
+const PublishingStatusDocument = graphql(`
+  query PublishingStatus {
+    publishingStatus {
+      configured
+    }
+  }
+`);
+
+const UpdateStoryDocument = graphql(`
+  mutation UpdateStory($input: UpdateStoryInput!) {
+    updateStory(input: $input) {
+      id
+      version
+      updatedAt
+      title
+      claim
+      subtitle
+      researchNotes
+      ratingJustification
+      evidenceAndReferences
+      categoryId
+    }
+  }
+`);
+
+const SubmitDocument = graphql(`
+  mutation SubmitStoryForReview($id: ID!) {
+    submitStoryForReview(id: $id) {
+      id
+      status
+    }
+  }
+`);
+
+const ReviewChecksDocument = graphql(`
+  mutation SetStoryReviewChecks($id: ID!, $checks: [ChecklistTickInput!]!) {
+    setStoryReviewChecks(id: $id, checks: $checks) {
+      id
+      reviewChecklist {
+        text
+        checked
+      }
+    }
+  }
+`);
+
+const VerdictDocument = graphql(`
+  mutation SetStoryVerdict($id: ID!, $verdictId: ID) {
+    setStoryVerdict(id: $id, verdictId: $verdictId) {
+      id
+      verdictId
+    }
+  }
+`);
+
+const ApproveDocument = graphql(`
+  mutation ApproveStoryReview($id: ID!) {
+    approveStoryReview(id: $id) {
+      id
+      status
+    }
+  }
+`);
+
+const MoveBackDocument = graphql(`
+  mutation MoveStoryBack($id: ID!, $toStatus: StoryStatus!, $remark: String!) {
+    moveStoryBack(id: $id, toStatus: $toStatus, remark: $remark) {
+      id
+      status
+    }
+  }
+`);
+
+const PublishDocument = graphql(`
+  mutation PublishStory($id: ID!) {
+    publishStory(id: $id) {
+      id
+      status
+    }
+  }
+`);
+
+const UnpublishDocument = graphql(`
+  mutation UnpublishStory($id: ID!, $remark: String!) {
+    unpublishStory(id: $id, remark: $remark) {
+      id
+      status
+    }
+  }
+`);
+
+const RetryDocument = graphql(`
+  mutation RetryStoryPublication($id: ID!) {
+    retryStoryPublication(id: $id) {
+      id
+      status
+    }
+  }
+`);
+
+const ArchiveDocument = graphql(`
+  mutation ArchiveStory($id: ID!) {
+    archiveStory(id: $id) {
+      id
+      storyId
+    }
+  }
+`);
+
+/** A publication that is still on its way: the screen asks again every few seconds until it is done or has failed. */
+const PUBLISHING = new Set(['QUEUED', 'WORKING']);
+
+export function useStory(id: string) {
+  return useQuery({
+    queryKey: ['story', id],
+    queryFn: async () => (await execute(StoryDocument, { id })).story,
+    refetchInterval: (query) =>
+      query.state.data?.publication &&
+      PUBLISHING.has(query.state.data.publication.state)
+        ? 3000
+        : false,
+  });
+}
+
+export function useStoryHistory(id: string | undefined) {
+  return useQuery({
+    queryKey: ['story', 'history', id],
+    queryFn: async () =>
+      (await execute(StoryHistoryDocument, { id: id ?? '' })).storyHistory,
+    enabled: !!id,
+  });
+}
+
+export function usePublishingConfigured() {
+  return useQuery({
+    queryKey: ['publishing-status'],
+    queryFn: async () =>
+      (await execute(PublishingStatusDocument)).publishingStatus.configured,
+    staleTime: 5 * 60_000,
+  });
+}
+
+export interface StoryChanges {
+  title?: string;
+  claim?: string;
+  subtitle?: string;
+  researchNotes?: string;
+  ratingJustification?: string;
+  evidenceAndReferences?: string;
+  categoryId?: string | null;
+}
+
+/**
+ * What can be done to a story, each telling the person what happened (or the API's own reason why not) and refreshing
+ * everything that shows the story: the workspace, the lists and the counters.
+ */
+export function useStoryActions(id: string) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const refresh = () =>
+    Promise.all(
+      ['story', 'stories', 'story-counts'].map((key) =>
+        queryClient.invalidateQueries({ queryKey: [key] }),
+      ),
+    );
+  const failed = (error: unknown) => toast.error(describeError(error, t));
+  const done = (message: string) => async () => {
+    toast.success(message);
+    await refresh();
+  };
+
+  return {
+    save: useMutation({
+      mutationFn: (input: StoryChanges & { baseVersion: number }) =>
+        execute(UpdateStoryDocument, { input: { id, ...input } }),
+      onSuccess: () =>
+        // The header shows when it was saved, and the lists show its title
+        Promise.all(
+          ['story', 'stories'].map((key) =>
+            queryClient.invalidateQueries({ queryKey: [key] }),
+          ),
+        ),
+      onError: failed,
+    }),
+    submit: useMutation({
+      mutationFn: () => execute(SubmitDocument, { id }),
+      onSuccess: done(t('story.writing.submitted')),
+      onError: failed,
+    }),
+    setChecks: useMutation({
+      mutationFn: (checks: { criterionId: string; checked: boolean }[]) =>
+        execute(ReviewChecksDocument, { id, checks }),
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: ['story'] }),
+      onError: failed,
+    }),
+    setVerdict: useMutation({
+      mutationFn: (verdictId: string | null) =>
+        execute(VerdictDocument, { id, verdictId }),
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: ['story'] }),
+      onError: failed,
+    }),
+    approve: useMutation({
+      mutationFn: () => execute(ApproveDocument, { id }),
+      onSuccess: done(t('story.review.approved')),
+      onError: failed,
+    }),
+    moveBack: useMutation({
+      mutationFn: (input: { toStatus: ApiStatus; remark: string }) =>
+        execute(MoveBackDocument, { id, ...input }),
+      onSuccess: done(t('story.movedBack')),
+      onError: failed,
+    }),
+    publish: useMutation({
+      mutationFn: () => execute(PublishDocument, { id }),
+      onSuccess: done(t('story.publish.queued')),
+      onError: failed,
+    }),
+    unpublish: useMutation({
+      mutationFn: (remark: string) =>
+        execute(UnpublishDocument, { id, remark }),
+      onSuccess: done(t('story.unpublish.queued')),
+      onError: failed,
+    }),
+    retry: useMutation({
+      mutationFn: () => execute(RetryDocument, { id }),
+      onSuccess: done(t('story.publish.retried')),
+      onError: failed,
+    }),
+    archive: useMutation({
+      mutationFn: () => execute(ArchiveDocument, { id }),
+      onSuccess: async (data) => {
+        toast.success(
+          t('story.archive.done', { id: data.archiveStory.storyId }),
+        );
+        await refresh();
+      },
+      onError: failed,
+    }),
+  };
+}

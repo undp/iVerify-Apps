@@ -340,7 +340,8 @@
     "notes": "Notas de verificación / detalles",
     "notesPlaceholder": "Resuma los hallazgos clave o cómo esta prueba respalda o refuta la afirmación…",
     "submit": "Añadir referencia",
-    "remove": "Quitar {{title}}"
+    "remove": "Quitar {{title}}",
+    "linkInvalid": "Use una dirección web que empiece por http:// o https://."
   },
   "story": {
     "notFound": "Historia no encontrada",
@@ -375,7 +376,8 @@
       "reason": "Motivo del archivo",
       "reasonPlaceholder": "Añada observaciones o el motivo del archivo (p. ej. investigación duplicada, ya no es relevante, sustituida)…",
       "submit": "Archivar historia",
-      "done": "{{id}} fue archivada"
+      "done": "{{id}} fue archivada",
+      "note": "La historia pasa a Historias archivadas. No se borra nada y se puede restaurar desde allí."
     },
     "research": {
       "title": "Investigación",
@@ -399,7 +401,8 @@
       "intakeId": "Identificador",
       "tipline": "Línea de denuncia",
       "received": "Recibida",
-      "admittedBy": "Admitida por"
+      "admittedBy": "Admitida por",
+      "noCategory": "Sin categoría"
     },
     "writing": {
       "title": "Redacción del informe",
@@ -411,7 +414,7 @@
       "altHint": "Describa la imagen para quienes no pueden verla.",
       "replaceImage": "Reemplazar imagen",
       "useFrame": "Usar un fotograma de la afirmación",
-      "imageHint": "JPG o PNG, de al menos 1200 × 675 px.",
+      "imageHint": "JPG, PNG o WebP, de hasta 5 MB. Se recorta a la forma definida en Configuración.",
       "claim": "Afirmación",
       "claimHint": "Traída de la investigación. Exprese la afirmación tal como circuló.",
       "summary": "Resumen",
@@ -426,7 +429,13 @@
       "back": "Volver a la investigación",
       "submit": "Enviar a revisión",
       "submitted": "El informe se envió a revisión",
-      "required": "Esto hace falta antes de enviar el informe."
+      "required": "Esto hace falta antes de enviar el informe.",
+      "assignFirst": "Asigne la historia a alguien antes de enviarla",
+      "hasImage": "Esta imagen se usa para la historia en el sitio web.",
+      "noImage": "Aún no hay imagen: se usa la miniatura predeterminada.",
+      "uploadImage": "Subir imagen",
+      "removeImage": "Quitar",
+      "chooseImage": "Elegir una imagen"
     },
     "review": {
       "title": "Revisión editorial",
@@ -456,7 +465,10 @@
       "sentBack": "La historia se devolvió al verificador",
       "checkAll": "Marque todos los criterios para aprobar",
       "approve": "Aprobar",
-      "approved": "El informe fue aprobado"
+      "approved": "El informe fue aprobado",
+      "by": "Por {{author}}",
+      "notYours": "No puede revisar esta historia",
+      "notInReview": "Esta historia no está esperando revisión"
     },
     "approval": {
       "title": "Aprobación final y publicación",
@@ -477,12 +489,19 @@
       "return": "Devolver para correcciones",
       "returned": "La historia se devolvió para correcciones",
       "completeFirst": "Complete el control de calidad para publicar",
-      "publish": "Publicar en el sitio web"
+      "publish": "Publicar en el sitio web",
+      "notConfigured": "No hay un sitio web configurado para publicar",
+      "notYours": "Solo un supervisor puede publicar",
+      "notAtThisStep": "Esta historia no está esperando la aprobación final",
+      "returnBody": "La historia vuelve a la revisión editorial. Diga qué hay que corregir."
     },
     "trail": {
       "title": "Historial de aprobación",
       "published": "Publicada",
-      "viewReview": "Ver la revisión editorial"
+      "viewReview": "Ver la revisión editorial",
+      "empty": "Aún no hay nada registrado",
+      "submitted": "Informe enviado",
+      "approved": "Revisión editorial"
     },
     "preview": {
       "title": "Vista previa de la historia",
@@ -513,8 +532,15 @@
       "sharingChecks": "Comprobaciones para compartir",
       "titleLength": "Longitud del título · {{chars}} caracteres",
       "descriptionLength": "Longitud de la descripción · {{chars}} caracteres",
-      "shareImage": "Imagen para compartir · {{size}}",
-      "altPresent": "Texto alternativo de la imagen · Presente"
+      "shareImage": "Imagen para compartir",
+      "altPresent": "Texto alternativo de la imagen · Presente",
+      "notPublished": "Aún sin publicar",
+      "defaultImage": "miniatura predeterminada",
+      "defaultShown": "Predeterminada",
+      "titleChars": "{{chars}} caracteres",
+      "long": "Largo",
+      "notSet": "Sin definir",
+      "check": "Revisar"
     },
     "publish": {
       "title": "Publicar la verificación",
@@ -522,7 +548,10 @@
       "done": "La verificación fue publicada",
       "checks": "{{done}} de {{total}} controles de calidad finales superados",
       "people": "Verificado por {{writer}} · Aprobado por {{editor}}",
-      "destination": "Destino: {{url}}"
+      "destination": "Destino: {{url}}",
+      "note": "Se envía al sitio web ahora. Puede tardar un momento.",
+      "queued": "La historia se está publicando",
+      "retried": "Intentando publicar de nuevo"
     },
     "published": {
       "banner": "Publicada en el sitio web de iVerify",
@@ -541,7 +570,39 @@
       "by": "Por",
       "folder": "Carpeta",
       "view": "Ver en el sitio web",
-      "back": "Volver a las historias"
+      "back": "Volver a las historias",
+      "publishing": "Publicando en el sitio web",
+      "unpublishing": "Retirando del sitio web",
+      "publishingBody": "Puede tardar un momento. La página se actualiza sola. Intentos hasta ahora: {{attempts}}.",
+      "failed": "No se pudo publicar en el sitio web",
+      "retry": "Reintentar",
+      "takenOff": "Esta historia se retiró del sitio web",
+      "moveBack": "Devolver a la aprobación final",
+      "moveBackBody": "La historia vuelve a la aprobación final, donde se puede corregir y publicar de nuevo. Diga por qué.",
+      "notPublished": "Esta historia no está publicada.",
+      "nothingToShare": "No hay nada que compartir hasta que la historia esté en el sitio web.",
+      "postTemplate": "VERIFICACIÓN: {{title}}. Veredicto: {{verdict}}. Vea cómo lo comprobamos:",
+      "unpublish": "Retirar del sitio web"
+    },
+    "archivedBy": "Archivada por {{name}} · {{at}}",
+    "unpublishedNote": "Retirada del sitio web",
+    "inArchive": "En Historias archivadas",
+    "inUnpublished": "En la carpeta Despublicadas",
+    "movedBack": "La historia se devolvió a un paso anterior",
+    "conflict": "Otra persona guardó esta historia mientras usted escribía. Recargue la página para ver su versión y vuelva a hacer sus cambios.",
+    "unsaved": {
+      "title": "¿Salir sin guardar?",
+      "body": "Lo que escribió en esta historia no se ha guardado. Si sale ahora, se perderá.",
+      "leave": "Salir"
+    },
+    "remark": {
+      "label": "Observación",
+      "required": "Escriba una observación: se guarda con la historia y la ve quien la retome."
+    },
+    "unpublish": {
+      "title": "Retirar del sitio web",
+      "body": "La historia se retira del sitio web y pasa a Despublicadas. Diga por qué: la observación se guarda con la historia.",
+      "queued": "La historia se está retirando del sitio web"
     }
   },
   "users": {

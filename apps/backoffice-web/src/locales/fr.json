@@ -340,7 +340,8 @@
     "notes": "Notes de vérification / détails",
     "notesPlaceholder": "Résumez les principales conclusions ou comment cette preuve appuie ou réfute l’affirmation…",
     "submit": "Ajouter la référence",
-    "remove": "Retirer {{title}}"
+    "remove": "Retirer {{title}}",
+    "linkInvalid": "Utilisez une adresse web qui commence par http:// ou https://."
   },
   "story": {
     "notFound": "Dossier introuvable",
@@ -375,7 +376,8 @@
       "reason": "Motif de l'archivage",
       "reasonPlaceholder": "Ajoutez des remarques ou le motif de l'archivage (p. ex. enquête en double, plus pertinent, remplacé)…",
       "submit": "Archiver le dossier",
-      "done": "{{id}} a été archivé"
+      "done": "{{id}} a été archivé",
+      "note": "Le dossier passe dans les dossiers archivés. Rien n'est supprimé et il peut y être rétabli."
     },
     "research": {
       "title": "Recherche",
@@ -399,7 +401,8 @@
       "intakeId": "Identifiant",
       "tipline": "Ligne d'alerte",
       "received": "Reçu",
-      "admittedBy": "Admis par"
+      "admittedBy": "Admis par",
+      "noCategory": "Aucune catégorie"
     },
     "writing": {
       "title": "Rédaction du rapport",
@@ -411,7 +414,7 @@
       "altHint": "Décrivez l'image pour les personnes qui ne la voient pas.",
       "replaceImage": "Remplacer l'image",
       "useFrame": "Utiliser une image de l'affirmation",
-      "imageHint": "JPG ou PNG, au moins 1200 × 675 px.",
+      "imageHint": "JPG, PNG ou WebP, jusqu'à 5 Mo. Elle est recadrée au format défini dans la configuration.",
       "claim": "Affirmation",
       "claimHint": "Reprise de la recherche. Énoncez l'affirmation telle qu'elle a circulé.",
       "summary": "Résumé",
@@ -426,7 +429,13 @@
       "back": "Retour à la recherche",
       "submit": "Soumettre pour relecture",
       "submitted": "Le rapport a été soumis pour relecture",
-      "required": "Ce champ est nécessaire avant de soumettre le rapport."
+      "required": "Ce champ est nécessaire avant de soumettre le rapport.",
+      "assignFirst": "Confiez le dossier à quelqu'un avant de le soumettre",
+      "hasImage": "Cette image est utilisée pour le dossier sur le site.",
+      "noImage": "Pas d'image pour le moment : la vignette par défaut est utilisée.",
+      "uploadImage": "Téléverser une image",
+      "removeImage": "Retirer",
+      "chooseImage": "Choisir une image"
     },
     "review": {
       "title": "Relecture éditoriale",
@@ -456,7 +465,10 @@
       "sentBack": "Le dossier a été renvoyé au vérificateur",
       "checkAll": "Cochez tous les critères pour approuver",
       "approve": "Approuver",
-      "approved": "Le rapport a été approuvé"
+      "approved": "Le rapport a été approuvé",
+      "by": "Par {{author}}",
+      "notYours": "Vous ne pouvez pas relire ce dossier",
+      "notInReview": "Ce dossier n'attend pas de relecture"
     },
     "approval": {
       "title": "Approbation finale et publication",
@@ -477,12 +489,19 @@
       "return": "Renvoyer pour corrections",
       "returned": "Le dossier a été renvoyé pour corrections",
       "completeFirst": "Terminez le contrôle qualité pour publier",
-      "publish": "Publier sur le site"
+      "publish": "Publier sur le site",
+      "notConfigured": "Aucun site n'est configuré pour la publication",
+      "notYours": "Seul un superviseur peut publier",
+      "notAtThisStep": "Ce dossier n'attend pas l'approbation finale",
+      "returnBody": "Le dossier retourne en relecture éditoriale. Dites ce qu'il faut corriger."
     },
     "trail": {
       "title": "Historique d'approbation",
       "published": "Publié",
-      "viewReview": "Voir la relecture éditoriale"
+      "viewReview": "Voir la relecture éditoriale",
+      "empty": "Rien d’enregistré pour le moment",
+      "submitted": "Rapport soumis",
+      "approved": "Relecture éditoriale"
     },
     "preview": {
       "title": "Aperçu du dossier",
@@ -513,8 +532,15 @@
       "sharingChecks": "Contrôles de partage",
       "titleLength": "Longueur du titre · {{chars}} caractères",
       "descriptionLength": "Longueur de la description · {{chars}} caractères",
-      "shareImage": "Image de partage · {{size}}",
-      "altPresent": "Texte alternatif de l'image · Présent"
+      "shareImage": "Image de partage",
+      "altPresent": "Texte alternatif de l'image · Présent",
+      "notPublished": "Pas encore publié",
+      "defaultImage": "vignette par défaut",
+      "defaultShown": "Par défaut",
+      "titleChars": "{{chars}} caractères",
+      "long": "Long",
+      "notSet": "Non défini",
+      "check": "À vérifier"
     },
     "publish": {
       "title": "Publier la vérification",
@@ -522,7 +548,10 @@
       "done": "La vérification a été publiée",
       "checks": "{{done}} contrôles qualité finaux sur {{total}} réussis",
       "people": "Vérifié par {{writer}} · Approuvé par {{editor}}",
-      "destination": "Destination : {{url}}"
+      "destination": "Destination : {{url}}",
+      "note": "Il est envoyé au site maintenant. Cela peut prendre un moment.",
+      "queued": "Le dossier est en cours de publication",
+      "retried": "Nouvelle tentative de publication"
     },
     "published": {
       "banner": "Publié sur le site iVerify",
@@ -541,7 +570,39 @@
       "by": "Par",
       "folder": "Dossier",
       "view": "Voir sur le site",
-      "back": "Retour aux dossiers"
+      "back": "Retour aux dossiers",
+      "publishing": "Publication sur le site",
+      "unpublishing": "Retrait du site",
+      "publishingBody": "Cela peut prendre un moment. La page se met à jour toute seule. Tentatives jusqu’ici : {{attempts}}.",
+      "failed": "Publication sur le site impossible",
+      "retry": "Réessayer",
+      "takenOff": "Ce dossier a été retiré du site",
+      "moveBack": "Renvoyer à l'approbation finale",
+      "moveBackBody": "Le dossier retourne à l'approbation finale, où il peut être corrigé puis publié de nouveau. Dites pourquoi.",
+      "notPublished": "Ce dossier n'est pas publié.",
+      "nothingToShare": "Il n'y a rien à partager tant que le dossier n'est pas sur le site.",
+      "postTemplate": "VÉRIFICATION : {{title}}. Verdict : {{verdict}}. Voyez comment nous avons vérifié :",
+      "unpublish": "Retirer du site"
+    },
+    "archivedBy": "Archivé par {{name}} · {{at}}",
+    "unpublishedNote": "Retiré du site",
+    "inArchive": "Dans les dossiers archivés",
+    "inUnpublished": "Dans le dossier Dépublié",
+    "movedBack": "Le dossier a été renvoyé à une étape précédente",
+    "conflict": "Quelqu'un d'autre a enregistré ce dossier pendant que vous écriviez. Rechargez la page pour voir sa version, puis refaites vos modifications.",
+    "unsaved": {
+      "title": "Quitter sans enregistrer ?",
+      "body": "Ce que vous avez écrit dans ce dossier n'a pas été enregistré. Si vous quittez maintenant, il sera perdu.",
+      "leave": "Quitter"
+    },
+    "remark": {
+      "label": "Remarque",
+      "required": "Écrivez une remarque : elle est conservée avec le dossier et montrée à la personne qui le reprend."
+    },
+    "unpublish": {
+      "title": "Retirer du site",
+      "body": "Le dossier est retiré du site et passe dans Dépublié. Dites pourquoi : la remarque est conservée avec le dossier.",
+      "queued": "Le dossier est en cours de retrait du site"
     }
   },
   "users": {

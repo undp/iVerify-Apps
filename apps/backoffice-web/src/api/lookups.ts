@@ -76,10 +76,25 @@ export function useVerdicts() {
   });
 }
 
-export function useAssignableUsers() {
+export function useAssignableUsers({
+  enabled = true,
+}: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: ['assignable-users'],
     queryFn: async () => (await execute(AssignableUsersQuery)).assignableUsers,
+    staleTime: STALE,
+    enabled,
+  });
+}
+
+/**
+ * The criteria in the project's own language, whatever the interface language is: a story records the text of each
+ * ticked item as it read then, so the ticks are matched to the items by this text.
+ */
+export function useDefaultCriteria(kind: 'INTAKE' | 'REVIEW') {
+  return useQuery({
+    queryKey: ['criteria', kind, 'default'],
+    queryFn: async () => (await execute(CriteriaQuery, { kind })).criteria,
     staleTime: STALE,
   });
 }

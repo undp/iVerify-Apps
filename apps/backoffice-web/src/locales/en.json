@@ -340,7 +340,8 @@
     "notes": "Verification notes / details",
     "notesPlaceholder": "Summarize key findings or how this evidence supports or refutes the claim…",
     "submit": "Add reference",
-    "remove": "Remove {{title}}"
+    "remove": "Remove {{title}}",
+    "linkInvalid": "Use a web address that starts with http:// or https://."
   },
   "story": {
     "notFound": "Story not found",
@@ -375,7 +376,8 @@
       "reason": "Reason for archiving",
       "reasonPlaceholder": "Add remarks or reason for archiving (e.g. duplicate investigation, no longer relevant, superseded)…",
       "submit": "Archive story",
-      "done": "{{id}} was archived"
+      "done": "{{id}} was archived",
+      "note": "The story moves to Archived stories. Nothing is deleted, and it can be restored from there."
     },
     "research": {
       "title": "Research",
@@ -399,7 +401,8 @@
       "intakeId": "Intake ID",
       "tipline": "Tipline",
       "received": "Received",
-      "admittedBy": "Admitted by"
+      "admittedBy": "Admitted by",
+      "noCategory": "No category"
     },
     "writing": {
       "title": "Writing the report",
@@ -411,7 +414,7 @@
       "altHint": "Describe the image for people who cannot see it.",
       "replaceImage": "Replace image",
       "useFrame": "Use frame from claim",
-      "imageHint": "JPG or PNG, at least 1200 × 675 px.",
+      "imageHint": "JPG, PNG or WebP, up to 5 MB. It is cut to the shape set in Configurations.",
       "claim": "Claim",
       "claimHint": "Carried over from Research. State the claim exactly as it circulated.",
       "summary": "Summary",
@@ -426,7 +429,13 @@
       "back": "Back to research",
       "submit": "Submit for review",
       "submitted": "The report was submitted for review",
-      "required": "This is needed before the report can be submitted."
+      "required": "This is needed before the report can be submitted.",
+      "assignFirst": "Give the story to someone before it is submitted",
+      "hasImage": "This picture is used for the story on the website.",
+      "noImage": "No picture yet: the default thumbnail is used.",
+      "uploadImage": "Upload image",
+      "removeImage": "Remove",
+      "chooseImage": "Choose a picture"
     },
     "review": {
       "title": "Editorial review",
@@ -456,7 +465,10 @@
       "sentBack": "The story was sent back to the fact-checker",
       "checkAll": "Check all criteria to approve",
       "approve": "Approve",
-      "approved": "The report was approved"
+      "approved": "The report was approved",
+      "by": "By {{author}}",
+      "notYours": "You cannot review this story",
+      "notInReview": "This story is not waiting for review"
     },
     "approval": {
       "title": "Final approval and publishing",
@@ -477,12 +489,19 @@
       "return": "Return for corrections",
       "returned": "The story was returned for corrections",
       "completeFirst": "Complete the quality check to publish",
-      "publish": "Publish to website"
+      "publish": "Publish to website",
+      "notConfigured": "No website is set up to publish to",
+      "notYours": "Only a supervisor can publish",
+      "notAtThisStep": "This story is not waiting for final approval",
+      "returnBody": "The story goes back to editorial review. Say what needs correcting."
     },
     "trail": {
       "title": "Approval trail",
       "published": "Published",
-      "viewReview": "View editorial review"
+      "viewReview": "View editorial review",
+      "empty": "Nothing recorded yet",
+      "submitted": "Report submitted",
+      "approved": "Editorial review"
     },
     "preview": {
       "title": "Story preview",
@@ -512,9 +531,16 @@
       "sharingChecks": "Sharing checks",
       "titleLength": "Title length · {{chars}} characters",
       "descriptionLength": "Description length · {{chars}} characters",
-      "shareImage": "Share image · {{size}}",
+      "shareImage": "Share image",
       "altPresent": "Image alt text · Present",
-      "cardTitleRow": "Title"
+      "cardTitleRow": "Title",
+      "notPublished": "Not published yet",
+      "defaultImage": "default thumbnail",
+      "defaultShown": "Default",
+      "titleChars": "{{chars}} characters",
+      "long": "Long",
+      "notSet": "Not set",
+      "check": "Check"
     },
     "publish": {
       "title": "Publish fact-check",
@@ -522,7 +548,10 @@
       "done": "The fact-check was published",
       "checks": "{{done}} of {{total}} final quality checks passed",
       "people": "Verified by {{writer}} · Approved by {{editor}}",
-      "destination": "Destination: {{url}}"
+      "destination": "Destination: {{url}}",
+      "note": "It is sent to the website now. This can take a moment.",
+      "queued": "The story is being published",
+      "retried": "Trying to publish again"
     },
     "published": {
       "banner": "Published on the iVerify website",
@@ -541,7 +570,39 @@
       "by": "By",
       "folder": "Folder",
       "view": "View on website",
-      "back": "Back to stories"
+      "back": "Back to stories",
+      "publishing": "Publishing to the website",
+      "unpublishing": "Taking off the website",
+      "publishingBody": "This can take a moment. The page updates by itself. Tries so far: {{attempts}}.",
+      "failed": "Could not publish to the website",
+      "retry": "Try again",
+      "takenOff": "This story was taken off the website",
+      "moveBack": "Move back to final approval",
+      "moveBackBody": "The story goes back to final approval, where it can be corrected and published again. Say why.",
+      "notPublished": "This story is not published.",
+      "nothingToShare": "There is nothing to share until the story is on the website.",
+      "postTemplate": "FACT-CHECK: {{title}}. Verdict: {{verdict}}. Read how we checked it:",
+      "unpublish": "Take off the website"
+    },
+    "archivedBy": "Archived by {{name}} · {{at}}",
+    "unpublishedNote": "Taken off the website",
+    "inArchive": "In Archived stories",
+    "inUnpublished": "In the Unpublished folder",
+    "movedBack": "The story was moved back",
+    "conflict": "Someone else saved this story while you were writing. Reload the page to see their version, then make your changes again.",
+    "unsaved": {
+      "title": "Leave without saving?",
+      "body": "What you wrote in this story has not been saved. If you leave now it will be lost.",
+      "leave": "Leave"
+    },
+    "remark": {
+      "label": "Remark",
+      "required": "Write a remark: it is kept with the story and shown to whoever picks it up."
+    },
+    "unpublish": {
+      "title": "Take off the website",
+      "body": "The story is taken off the website and moves to Unpublished. Say why: the remark is kept with the story.",
+      "queued": "The story is being taken off the website"
     }
   },
   "users": {

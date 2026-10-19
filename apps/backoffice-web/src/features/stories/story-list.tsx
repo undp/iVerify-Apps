@@ -50,7 +50,8 @@ export function StoryList({
   });
   const categories = useCategories();
   const verdicts = useVerdicts();
-  const people = useAssignableUsers();
+  // The list of people is only for those who may give a story to someone, and is what the assignee filter offers
+  const people = useAssignableUsers({ enabled: can('story.assign') });
   const { assign } = useStoryActions();
 
   const categoryName = (id: string | null | undefined) =>
@@ -175,7 +176,7 @@ export function StoryList({
             />
           )}
         </FormField>
-        {!archived && (
+        {!archived && can('story.assign') && (
           <FormField label={t('stories.filters.assignee')} className="w-60">
             {(control) => (
               <Select

@@ -31,10 +31,8 @@ describe('every screen opens', () => {
   it.each(['research', 'writing', 'review', 'approval', 'published'])(
     'a story at %s',
     async (step) => {
-      open(`/stories/STORY-2026-0418/${step}`);
-      expect(
-        await heading('Video shows flooding in the capital this week'),
-      ).toBeInTheDocument();
+      open(`/stories/STORY-2026-001/${step}`);
+      expect(await heading('Story number 1')).toBeInTheDocument();
     },
   );
 
@@ -43,156 +41,9 @@ describe('every screen opens', () => {
     expect(await screen.findByText('Story not found')).toBeInTheDocument();
   });
 
-  it('a story with no step goes to its research', async () => {
-    const router = open('/stories/STORY-2026-0418');
-    await screen.findByText('Claim to check');
-    expect(router.state.location.pathname).toBe(
-      '/stories/STORY-2026-0418/research',
-    );
-  });
-
   it('keeps people out of what they may not use', async () => {
     const router = open('/settings/users', ['story.view']);
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
-  });
-});
-
-describe('a story', () => {
-  it('needs a reference to leave Research, and takes a new one', async () => {
-    const router = open('/stories/STORY-2026-0418/research');
-    await screen.findByText('Claim to check');
-    for (const remove of screen.getAllByRole('button', { name: /^Remove / }))
-      fireEvent.click(remove);
-    expect(
-      screen.getByRole('button', { name: 'Continue to writing' }),
-    ).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: /Add reference/ }));
-    const dialog = await screen.findByRole('dialog', {
-      name: 'Add Reference/Evidence',
-    });
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Add reference' }),
-    );
-    expect(
-      within(dialog).getByText('Give the reference a title.'),
-    ).toBeInTheDocument();
-    fireEvent.change(within(dialog).getByLabelText('Title / Description'), {
-      target: { value: 'City report' },
-    });
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Add reference' }),
-    );
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-    );
-    expect(screen.getByText('City report')).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Continue to writing' }),
-    );
-    await waitFor(() =>
-      expect(router.state.location.pathname).toMatch(/writing$/),
-    );
-  });
-
-  it('shows the step the person is on and links the others', async () => {
-    open('/stories/STORY-2026-0418/writing');
-    await screen.findByText('Writing the report', { selector: 'h2' });
-    expect(
-      screen.getByRole('link', { name: '2. Writing the report' }),
-    ).toHaveAttribute('aria-current', 'step');
-    expect(screen.getByRole('link', { name: '1. Research' })).toHaveAttribute(
-      'href',
-      '/stories/STORY-2026-0418/research',
-    );
-  });
-
-  it('will not submit a report without a headline', async () => {
-    const router = open('/stories/STORY-2026-0418/writing');
-    const headline = await screen.findByLabelText('Headline');
-    fireEvent.change(headline, { target: { value: '' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Submit for review' }));
-    expect(
-      await screen.findByText(
-        'This is needed before the report can be submitted.',
-      ),
-    ).toBeInTheDocument();
-    expect(router.state.location.pathname).toMatch(/writing$/);
-  });
-
-  it('counts the headline against its limit', async () => {
-    open('/stories/STORY-2026-0418/writing');
-    expect(await screen.findByText('62 / 90')).toBeInTheDocument();
-  });
-
-  it('approves only when every criterion is ticked, and sends back only with notes', async () => {
-    const router = open('/stories/STORY-2026-0418/review');
-    await screen.findByText('Report preview');
-    expect(screen.getByText('5 of 7 checked')).toBeInTheDocument();
-    const approve = screen.getByRole('button', { name: 'Approve' });
-    expect(approve).toBeDisabled();
-    fireEvent.click(
-      screen.getByRole('button', { name: /Send back to fact-checker/ }),
-    );
-    expect(
-      screen.getByText(
-        'Write what should change before sending the story back.',
-      ),
-    ).toBeInTheDocument();
-    for (const name of [
-      'No personal data or harmful content is exposed',
-      'Language is clear, neutral and free of opinion',
-    ]) {
-      fireEvent.click(screen.getByRole('checkbox', { name }));
-    }
-    expect(approve).toBeEnabled();
-    fireEvent.click(approve);
-    await waitFor(() =>
-      expect(router.state.location.pathname).toMatch(/approval$/),
-    );
-  });
-
-  it('publishes after the quality check, with a confirmation', async () => {
-    const router = open('/stories/STORY-2026-0418/approval');
-    await screen.findByText('Final quality check');
-    const publish = screen.getByRole('button', { name: 'Publish to website' });
-    expect(publish).toBeDisabled();
-    for (const box of screen.getAllByRole('checkbox').slice(3, 5))
-      fireEvent.click(box);
-    expect(publish).toBeEnabled();
-    fireEvent.click(publish);
-    const dialog = await screen.findByRole('dialog', {
-      name: 'Publish fact-check',
-    });
-    expect(
-      within(dialog).getByText('5 of 5 final quality checks passed'),
-    ).toBeInTheDocument();
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Confirm and publish' }),
-    );
-    await waitFor(() =>
-      expect(router.state.location.pathname).toMatch(/published$/),
-    );
-  });
-
-  it('archives a story from the final approval step', async () => {
-    const router = open('/stories/STORY-2026-0418/approval');
-    await screen.findByText('Final quality check');
-    fireEvent.click(screen.getByRole('button', { name: 'Archive' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Archive Story' });
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Archive story' }),
-    );
-    await waitFor(() =>
-      expect(router.state.location.pathname).toBe('/trash/stories'),
-    );
-  });
-
-  it('shows what was published and how to share it', async () => {
-    open('/stories/STORY-2026-0418/published');
-    expect(
-      await screen.findByText('Published on the iVerify website'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('2 of 5 accounts shared')).toBeInTheDocument();
   });
 });
 

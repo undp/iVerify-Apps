@@ -68,6 +68,7 @@ export function RichTextEditor({
   label,
   placeholder,
   minHeight = 88,
+  editable = true,
   onAttach,
   id,
   ...aria
@@ -78,6 +79,8 @@ export function RichTextEditor({
   label: string;
   placeholder?: string;
   minHeight?: number;
+  /** false shows the text without the toolbar being usable and without letting it be changed */
+  editable?: boolean;
   onAttach?: () => void;
   id?: string;
   'aria-describedby'?: string;
@@ -86,6 +89,7 @@ export function RichTextEditor({
   const editor = useEditor({
     extensions: [StarterKit.configure({ heading: { levels: [1] } })],
     content: value,
+    editable,
     onUpdate: ({ editor: current }) => onChange?.(current.getHTML()),
     editorProps: {
       attributes: {
@@ -110,6 +114,11 @@ export function RichTextEditor({
     }
   }, [editor, value]);
 
+  useEffect(() => {
+    // false: changing whether it can be edited is not a change of the text, so it must not report one
+    editor?.setEditable(editable, false);
+  }, [editor, editable]);
+
   if (!editor) return null;
   const chain = () => editor.chain().focus();
   const setLink = () => {
@@ -125,7 +134,12 @@ export function RichTextEditor({
       <div
         role="toolbar"
         aria-label={t('editor.toolbar')}
-        className="flex items-center gap-0.5 border-b border-line bg-surface px-2 py-1.5"
+        // Nothing in the toolbar can be used while the text cannot be changed
+        inert={!editable}
+        className={cx(
+          'flex items-center gap-0.5 border-b border-line bg-surface px-2 py-1.5',
+          !editable && 'opacity-50',
+        )}
       >
         <Tool
           icon={Bold}

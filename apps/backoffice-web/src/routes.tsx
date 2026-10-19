@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { Navigate, type RouteObject } from 'react-router';
+import type { RouteObject } from 'react-router';
 import { RequireAuth } from './auth/require-auth';
 import { devRoutes } from './dev-routes';
 import { AppShell } from './layout/app-shell';
@@ -91,7 +91,13 @@ export const routes: RouteObject[] = [
                 'StoryLayout',
               ),
               children: [
-                { index: true, element: <Navigate to="research" replace /> },
+                {
+                  index: true,
+                  ...screen(
+                    () => import('./features/story-workspace/story-home'),
+                    'StoryHome',
+                  ),
+                },
                 step(
                   'research',
                   'ResearchStep',

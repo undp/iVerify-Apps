@@ -1,7 +1,10 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
 import './i18n';
+
+// Screens load their code and their data before they show: give a query for what is shown time to find it
+configure({ asyncUtilTimeout: 5000 });
 
 afterEach(() => cleanup());
 

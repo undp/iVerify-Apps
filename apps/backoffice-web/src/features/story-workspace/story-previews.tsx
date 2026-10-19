@@ -1,41 +1,85 @@
 import {
-  ExternalLink,
   AtSign,
+  ExternalLink,
   Lock,
   MessageCircle,
-  Share2,
   Send,
+  Share2,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CategoryChip } from '../../components/badge';
 import { Card, CardEyebrow, CardTitle } from '../../components/card';
 import { cx } from '../../components/cx';
 import { ImagePlaceholder } from '../../components/image-placeholder';
 import { RichText } from '../../components/rich-text';
-import { VerdictGauge } from '../../components/verdict-badge';
-import type { StoryDetail } from '../../mocks/data';
+import { VerdictIcon, type VerdictInfo } from '../../components/verdict-badge';
+import { formatDateTime } from '../../lib/format';
 
-const UrlBar = ({ url }: { url: string }) => {
+/** What the previews show of a story: its texts, its verdict and picture, and who wrote and reviewed it. */
+export interface PreviewData {
+  title: string;
+  claim: string;
+  summaryHtml: string;
+  justificationHtml: string;
+  evidenceHtml: string;
+  verdict?: VerdictInfo;
+  category?: string;
+  author?: string;
+  reviewer?: string;
+  date: string;
+  url?: string | null;
+  imageSrc: string | null;
+  verdictText?: string;
+}
+
+const plain = (html: string): string =>
+  html
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const UrlBar = ({ url }: { url?: string | null }) => {
   const { t } = useTranslation();
   return (
     <div className="flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-2.5 text-xs text-text-muted">
       <span className="flex items-center gap-2">
         <Lock aria-hidden="true" className="size-3" />
-        {url.replace('https://', '')}
+        {url
+          ? url.replace(/^https?:\/\//, '')
+          : t('story.preview.notPublished')}
       </span>
-      <a
-        href={url}
-        target="_blank"
-        rel="noreferrer"
-        className="inline-flex items-center gap-1 text-primary"
-      >
-        {t('story.preview.openNewTab')}
-        <ExternalLink aria-hidden="true" className="size-3" />
-      </a>
+      {url && (
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 text-primary"
+        >
+          {t('story.preview.openNewTab')}
+          <ExternalLink aria-hidden="true" className="size-3" />
+        </a>
+      )}
     </div>
   );
 };
+
+/** The picture of the story, or the grey stripes where it will be. */
+function Picture({
+  src,
+  className,
+  tone = 'grey',
+}: {
+  src: string | null;
+  className?: string;
+  tone?: 'grey' | 'tan';
+}) {
+  return src ? (
+    <img src={src} alt="" className={cx('object-cover', className)} />
+  ) : (
+    <ImagePlaceholder tone={tone} className={className} />
+  );
+}
 
 /** The heading of a section of the report, with its short underline. */
 const Underlined = ({ children }: { children: string }) => (
@@ -45,101 +89,101 @@ const Underlined = ({ children }: { children: string }) => (
 );
 
 /** Step 3: the report as readers will see it, so the editor can read it before approving. */
-export function ReportPreview({ story }: { story: StoryDetail }) {
-  const { t } = useTranslation();
+export function ReportPreview({ data }: { data: PreviewData }) {
+  const { t, i18n } = useTranslation();
   return (
     <Card className="flex flex-col gap-4">
       <CardEyebrow>{t('story.review.preview')}</CardEyebrow>
       <div className="overflow-hidden rounded-lg border border-line">
-        <UrlBar url={story.publicUrl} />
+        <UrlBar url={data.url} />
         <div className="flex flex-col gap-5 p-5">
           <p className="flex items-center gap-2 text-xs text-text-muted">
-            <CategoryChip>{story.category}</CategoryChip>
-            {t('story.review.factCheckDate', { date: '2 Oct 2026' })}
-          </p>
-          <h3 className="text-2xl leading-8 font-bold tracking-tight text-ink-soft">
-            {story.headline}
-          </h3>
-          <p className="text-[13px] text-text-muted">
-            {t('story.review.byReviewedBy', {
-              author: story.writtenBy,
-              reviewer: story.approvedBy,
+            {data.category && <CategoryChip>{data.category}</CategoryChip>}
+            {t('story.review.factCheckDate', {
+              date: formatDateTime(data.date, i18n.resolvedLanguage ?? 'en'),
             })}
           </p>
-          <ImagePlaceholder className="aspect-[16/9] rounded-lg border border-line" />
+          <h3 className="text-2xl leading-8 font-bold tracking-tight text-ink-soft">
+            {data.title}
+          </h3>
+          {data.author && (
+            <p className="text-[13px] text-text-muted">
+              {data.reviewer
+                ? t('story.review.byReviewedBy', {
+                    author: data.author,
+                    reviewer: data.reviewer,
+                  })
+                : t('story.review.by', { author: data.author })}
+            </p>
+          )}
+          <Picture
+            src={data.imageSrc}
+            className="aspect-[16/9] w-full rounded-lg border border-line"
+          />
           <div className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 text-[13px]">
             <div>
               <p className="text-[11px] font-semibold tracking-wider text-text-muted uppercase">
                 {t('story.review.claim')}
               </p>
-              <p className="text-text">{story.claim}</p>
+              <p className="text-text">{data.claim}</p>
             </div>
             <div className="border-t border-line pt-3">
               <p className="text-[11px] font-semibold tracking-wider text-text-muted uppercase">
                 {t('story.review.verdict')}
               </p>
-              <p className="flex items-center gap-2 text-text">
-                <VerdictGauge kind={story.verdict} />
-                <b>{t(`stories.verdict.${story.verdict}`)}</b>
-                <span className="text-text-muted">
-                  — {t(`story.verdictText.${story.verdict}`)}
-                </span>
-              </p>
+              {data.verdict ? (
+                <p className="flex items-center gap-2 text-text">
+                  <VerdictIcon verdict={data.verdict} />
+                  <b>{data.verdict.name}</b>
+                  {data.verdictText && (
+                    <span className="text-text-muted">
+                      — {data.verdictText}
+                    </span>
+                  )}
+                </p>
+              ) : (
+                <p className="text-text-muted">{t('stories.notRated')}</p>
+              )}
             </div>
           </div>
-          <div className="flex flex-col gap-1">
-            <h4 className="text-sm font-semibold text-text">
-              {t('story.writing.summary')}
-            </h4>
-            <RichText html={story.summary} />
-          </div>
+          {data.summaryHtml && (
+            <div className="flex flex-col gap-1">
+              <h4 className="text-sm font-semibold text-text">
+                {t('story.writing.summary')}
+              </h4>
+              <RichText html={data.summaryHtml} />
+            </div>
+          )}
           <div className="flex flex-col gap-1">
             <h4 className="text-sm font-semibold text-text">
               {t('story.review.ratingJustification')}
             </h4>
-            <RichText html={story.justification} />
+            <RichText html={data.justificationHtml} />
           </div>
-          <div className="flex flex-col gap-1">
-            <h4 className="text-sm font-semibold text-text">
-              {t('story.review.evidenceAndReference')}
-            </h4>
-            <ul className="flex flex-col gap-1 text-xs text-text">
-              {story.references.map((reference) => (
-                <li key={reference.id}>
-                  {reference.title}
-                  {reference.link && (
-                    <>
-                      {' — '}
-                      <a
-                        href={reference.link}
-                        className="text-primary underline"
-                      >
-                        {reference.link.replace('https://', '')}
-                      </a>
-                    </>
-                  )}
-                  {reference.detail && <> — {reference.detail}</>}
-                </li>
-              ))}
-            </ul>
-          </div>
+          {plain(data.evidenceHtml) && (
+            <div className="flex flex-col gap-1">
+              <h4 className="text-sm font-semibold text-text">
+                {t('story.review.evidenceAndReference')}
+              </h4>
+              <RichText html={data.evidenceHtml} className="text-xs" />
+            </div>
+          )}
         </div>
       </div>
     </Card>
   );
 }
 
-/** Step 4: the article exactly as it will appear on the website, in a desktop or a mobile frame. */
+/** Step 4: the article as it will appear on the website, in a desktop or a mobile frame. */
 export function StoryPreview({
-  story,
+  data,
   action,
 }: {
-  story: StoryDetail;
-  action?: React.ReactNode;
+  data: PreviewData;
+  action?: ReactNode;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [device, setDevice] = useState<'desktop' | 'mobile'>('desktop');
-  const title = story.headline;
   return (
     <Card className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-4">
@@ -172,81 +216,131 @@ export function StoryPreview({
           device === 'mobile' && 'mx-auto max-w-[22rem]',
         )}
       >
-        <UrlBar url={story.publicUrl} />
+        <UrlBar url={data.url} />
         <div className="flex flex-col gap-6 p-6">
           <div className="relative">
-            <ImagePlaceholder tone="tan" className="aspect-[16/9] rounded-lg" />
+            <Picture
+              src={data.imageSrc}
+              tone="tan"
+              className="aspect-[16/9] w-full rounded-lg"
+            />
             <div className="absolute -bottom-6 left-6 flex w-[22rem] max-w-[80%] flex-col gap-2 rounded-lg bg-white p-4 shadow-float-md">
               <p className="flex items-center justify-between text-[10px] font-semibold tracking-wider">
-                <span className="text-verdict-misleading uppercase">
-                  {t(`stories.verdict.${story.verdict}`)}
+                <span
+                  className="uppercase"
+                  style={{ color: data.verdict?.colour }}
+                >
+                  {data.verdict?.name}
                 </span>
-                <CategoryChip className="text-[10px]">
-                  {story.category}
-                </CategoryChip>
+                {data.category && (
+                  <CategoryChip className="text-[10px]">
+                    {data.category}
+                  </CategoryChip>
+                )}
               </p>
-              <p className="text-sm leading-5 font-bold text-text">{title}</p>
+              <p className="text-sm leading-5 font-bold text-text">
+                {data.title}
+              </p>
               <p className="text-[9px] tracking-wider text-text-muted uppercase">
                 <b>{t('story.preview.factsVerified')}</b>{' '}
-                {t('story.preview.byIverify', { date: 'October 2, 2026' })}
+                {t('story.preview.byIverify', {
+                  date: formatDateTime(
+                    data.date,
+                    i18n.resolvedLanguage ?? 'en',
+                  ),
+                })}
               </p>
             </div>
           </div>
-          <div className="mt-6 flex flex-col items-center gap-3 rounded-lg bg-surface p-5 text-center text-[13px] leading-5 text-text">
-            <RichText html={story.summary} className="text-[13px]" />
-            <span className="flex gap-2 text-primary" aria-hidden="true">
-              <AtSign className="size-4" />
-              <Send className="size-4" />
-              <MessageCircle className="size-4" />
-              <Share2 className="size-4" />
-            </span>
-          </div>
+          {data.summaryHtml && (
+            <div className="mt-6 flex flex-col items-center gap-3 rounded-lg bg-surface p-5 text-center text-[13px] leading-5 text-text">
+              <RichText html={data.summaryHtml} className="text-[13px]" />
+              <span className="flex gap-2 text-primary" aria-hidden="true">
+                <AtSign className="size-4" />
+                <Send className="size-4" />
+                <MessageCircle className="size-4" />
+                <Share2 className="size-4" />
+              </span>
+            </div>
+          )}
           <section className="flex flex-col gap-2">
             <Underlined>{t('story.preview.statement')}</Underlined>
-            <p className="text-xs leading-5 text-text">{story.claim}</p>
+            <p className="text-xs leading-5 text-text">{data.claim}</p>
           </section>
           <section className="flex flex-col gap-2">
             <Underlined>{t('story.review.ratingJustification')}</Underlined>
             <RichText
-              html={story.justification}
+              html={data.justificationHtml}
               className="text-xs leading-5"
             />
           </section>
-          <section className="flex flex-col gap-2">
-            <Underlined>{t('story.preview.evidenceAndLinks')}</Underlined>
-            <ul className="flex flex-col gap-1 text-xs text-text">
-              {story.references.map((reference) => (
-                <li key={reference.id}>
-                  {reference.title}
-                  {reference.link && (
-                    <>
-                      {' — '}
-                      <a href={reference.link} className="text-primary">
-                        {reference.link.replace('https://', '')}
-                      </a>
-                    </>
-                  )}
-                  {reference.detail && <> — {reference.detail}</>}
-                </li>
-              ))}
-            </ul>
-          </section>
+          {plain(data.evidenceHtml) && (
+            <section className="flex flex-col gap-2">
+              <Underlined>{t('story.preview.evidenceAndLinks')}</Underlined>
+              <RichText
+                html={data.evidenceHtml}
+                className="text-xs leading-5"
+              />
+            </section>
+          )}
         </div>
       </div>
     </Card>
   );
 }
 
-const Pill = ({ children }: { children: string }) => (
-  <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-status-published-text">
+const Pill = ({
+  children,
+  tone = 'ok',
+}: {
+  children: string;
+  tone?: 'ok' | 'warn';
+}) => (
+  <span
+    className={cx(
+      'rounded-full border px-2.5 py-0.5 text-[11px] font-medium',
+      tone === 'ok'
+        ? 'border-emerald-200 bg-emerald-50 text-status-published-text'
+        : 'border-amber-200 bg-amber-50 text-amber-700',
+    )}
+  >
     • {children}
   </span>
 );
 
+// What a headline and a description can be before a card or a share cuts them short
+const TITLE_FITS = 100;
+const DESCRIPTION_FITS = 160;
+
 /** How the story looks as a card in the website's fact-check listing, with what is ready. */
-export function WebsiteCardPreview({ story }: { story: StoryDetail }) {
-  const { t } = useTranslation();
-  const title = story.headline;
+export function WebsiteCardPreview({ data }: { data: PreviewData }) {
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage ?? 'en';
+  const rows = [
+    {
+      key: 'cardImage',
+      detail: data.imageSrc
+        ? t('story.preview.cropsPortrait')
+        : t('story.preview.defaultImage'),
+      ok: !!data.imageSrc,
+      ready: t('story.preview.ready'),
+      notReady: t('story.preview.defaultShown'),
+    },
+    {
+      key: 'cardTitleRow',
+      detail: t('story.preview.titleChars', { chars: data.title.length }),
+      ok: data.title.length <= TITLE_FITS,
+      ready: t('story.preview.fits'),
+      notReady: t('story.preview.long'),
+    },
+    {
+      key: 'verdictLabel',
+      detail: data.verdict?.name ?? t('stories.notRated'),
+      ok: !!data.verdict,
+      ready: t('story.preview.set'),
+      notReady: t('story.preview.notSet'),
+    },
+  ];
   return (
     <Card className="flex flex-col gap-4">
       <CardTitle hint={t('story.preview.cardHint')}>
@@ -254,48 +348,49 @@ export function WebsiteCardPreview({ story }: { story: StoryDetail }) {
       </CardTitle>
       <div className="grid grid-cols-[11rem_1fr] gap-6">
         <div className="overflow-hidden rounded-lg border border-line">
-          <ImagePlaceholder tone="tan" className="aspect-[4/5]" />
+          <Picture
+            src={data.imageSrc}
+            tone="tan"
+            className="aspect-[4/5] w-full"
+          />
           <div className="flex flex-col gap-1.5 p-3">
             <div className="flex items-center justify-between text-[9px]">
-              <span className="text-primary">{story.category}</span>
-              <span className="rounded bg-amber-700 px-1.5 py-0.5 font-bold text-white uppercase">
-                {t(`stories.verdict.${story.verdict}`)}
-              </span>
+              <span className="text-primary">{data.category}</span>
+              {data.verdict && (
+                <span
+                  className="rounded px-1.5 py-0.5 font-bold text-white uppercase"
+                  style={{ backgroundColor: data.verdict.colour }}
+                >
+                  {data.verdict.name}
+                </span>
+              )}
             </div>
-            <p className="text-[11px] leading-4 font-bold text-text">{title}</p>
-            <p className="text-[9px] text-text-subtle uppercase">OCT 2, 2026</p>
+            <p className="text-[11px] leading-4 font-bold text-text">
+              {data.title}
+            </p>
+            <p className="text-[9px] text-text-subtle uppercase">
+              {new Intl.DateTimeFormat(language, {
+                dateStyle: 'medium',
+              }).format(new Date(data.date))}
+            </p>
           </div>
         </div>
         <dl className="flex flex-col justify-center divide-y divide-line text-[13px]">
-          {[
-            [
-              'cardImage',
-              t('story.preview.cropsPortrait'),
-              t('story.preview.ready'),
-            ],
-            [
-              'cardTitleRow',
-              t('story.preview.titleFits', { chars: title.length, lines: 2 }),
-              t('story.preview.fits'),
-            ],
-            [
-              'verdictLabel',
-              t(`stories.verdict.${story.verdict}`),
-              t('story.preview.set'),
-            ],
-          ].map(([key, detail, state]) => (
+          {rows.map((row) => (
             <div
-              key={key}
+              key={row.key}
               className="flex items-center justify-between gap-3 py-3"
             >
               <dt>
                 <span className="text-text-muted">
-                  {t(`story.preview.${key}`)}
+                  {t(`story.preview.${row.key}`)}
                 </span>
-                <span className="text-text-subtle"> · {detail}</span>
+                <span className="text-text-subtle"> · {row.detail}</span>
               </dt>
               <dd>
-                <Pill>{state}</Pill>
+                <Pill tone={row.ok ? 'ok' : 'warn'}>
+                  {row.ok ? row.ready : row.notReady}
+                </Pill>
               </dd>
             </div>
           ))}
@@ -306,14 +401,30 @@ export function WebsiteCardPreview({ story }: { story: StoryDetail }) {
 }
 
 /** How the story looks when it is shared: in a social feed, a messaging app and search results, and the checks. */
-export function MetaCardPreviews({ story }: { story: StoryDetail }) {
-  const { t } = useTranslation();
-  const title = story.headline;
+export function MetaCardPreviews({ data }: { data: PreviewData }) {
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage ?? 'en';
+  const description = plain(data.summaryHtml || data.justificationHtml).slice(
+    0,
+    DESCRIPTION_FITS * 2,
+  );
+  const host = data.url ? new URL(data.url).host : '';
   const label = (text: string) => (
     <p className="text-[10px] font-semibold tracking-wider text-text-subtle uppercase">
       {text}
     </p>
   );
+  const checks: [string, boolean][] = [
+    [
+      t('story.preview.titleLength', { chars: data.title.length }),
+      data.title.length <= TITLE_FITS,
+    ],
+    [
+      t('story.preview.descriptionLength', { chars: description.length }),
+      description.length <= DESCRIPTION_FITS,
+    ],
+    [t('story.preview.shareImage'), !!data.imageSrc],
+  ];
   return (
     <Card className="flex flex-col gap-5">
       <CardTitle hint={t('story.preview.metaHint')}>
@@ -324,19 +435,26 @@ export function MetaCardPreviews({ story }: { story: StoryDetail }) {
           {label(t('story.preview.socialFeed'))}
           <div className="overflow-hidden rounded-lg border border-line">
             <div className="relative">
-              <ImagePlaceholder className="aspect-[16/9]" />
-              <span className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-text">
-                <span className="size-1.5 rounded-full bg-warning" />
-                {t(`stories.verdict.${story.verdict}`)}
-              </span>
+              <Picture src={data.imageSrc} className="aspect-[16/9] w-full" />
+              {data.verdict && (
+                <span className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-text">
+                  <span
+                    className="size-1.5 rounded-full"
+                    style={{ backgroundColor: data.verdict.colour }}
+                  />
+                  {data.verdict.name}
+                </span>
+              )}
             </div>
             <div className="flex flex-col gap-1 p-3">
               <p className="text-[9px] tracking-wider text-text-subtle uppercase">
-                iverify.example.org
+                {host}
               </p>
-              <p className="text-xs leading-4 font-bold text-text">{title}</p>
+              <p className="text-xs leading-4 font-bold text-text">
+                {data.title}
+              </p>
               <p className="truncate text-[11px] text-text-muted">
-                {t('story.preview.metaDescription')}
+                {description}
               </p>
             </div>
           </div>
@@ -345,29 +463,27 @@ export function MetaCardPreviews({ story }: { story: StoryDetail }) {
           <div className="flex flex-col gap-2">
             {label(t('story.preview.messagingApps'))}
             <div className="flex gap-3 rounded-lg border border-line p-2">
-              <ImagePlaceholder
+              <Picture
+                src={data.imageSrc}
                 className="size-16 shrink-0 rounded"
-                icon={false}
               />
               <div className="flex min-w-0 flex-col gap-0.5 text-[11px]">
-                <b className="line-clamp-2 text-text">{title}</b>
+                <b className="line-clamp-2 text-text">{data.title}</b>
                 <span className="line-clamp-2 text-text-muted">
-                  {t('story.preview.metaDescription')}
+                  {description}
                 </span>
-                <span className="text-text-subtle">iverify.example.org</span>
+                <span className="text-text-subtle">{host}</span>
               </div>
             </div>
           </div>
           <div className="flex flex-col gap-1">
             {label(t('story.preview.searchResults'))}
-            <p className="text-[11px] text-text-muted">
-              iverify.example.org › fact-checks › flooding-video
-            </p>
-            <p className="text-sm font-medium text-primary">
-              {title.split(' flooding')[0]}
-            </p>
+            <p className="text-sm font-medium text-primary">{data.title}</p>
             <p className="line-clamp-2 text-[11px] text-text-muted">
-              2 Oct 2026 — {t('story.preview.metaDescription')}
+              {new Intl.DateTimeFormat(language, {
+                dateStyle: 'medium',
+              }).format(new Date(data.date))}{' '}
+              — {description}
             </p>
           </div>
         </div>
@@ -377,25 +493,13 @@ export function MetaCardPreviews({ story }: { story: StoryDetail }) {
           {t('story.preview.sharingChecks')}
         </h4>
         <dl className="flex flex-col gap-3 text-[13px]">
-          {[
-            [
-              t('story.preview.titleLength', { chars: title.length }),
-              t('story.preview.fits'),
-            ],
-            [
-              t('story.preview.descriptionLength', { chars: 154 }),
-              t('story.preview.fits'),
-            ],
-            [
-              t('story.preview.shareImage', { size: '1200 × 675 px' }),
-              t('story.preview.ready'),
-            ],
-            [t('story.preview.altPresent'), t('story.preview.ready')],
-          ].map(([text, state]) => (
+          {checks.map(([text, ok]) => (
             <div key={text} className="flex items-center justify-between">
               <dt className="text-text-muted">{text}</dt>
               <dd>
-                <Pill>{state}</Pill>
+                <Pill tone={ok ? 'ok' : 'warn'}>
+                  {ok ? t('story.preview.fits') : t('story.preview.check')}
+                </Pill>
               </dd>
             </div>
           ))}

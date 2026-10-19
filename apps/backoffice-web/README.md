@@ -77,8 +77,8 @@ The favicon is the mark of the logo without the wordmark (`public/favicon.svg`, 
 
 ## Screens connected to the API
 
-Sign-in, Intake (with Admit, Reject and Restore), Rejected intakes, Stories, Archived stories and the Dashboard use
-the API; the other screens still show the sample data in `src/mocks` and are connected one at a time. A connected
+Sign-in, Intake (with Admit, Reject and Restore), Rejected intakes, Stories, Archived stories, the Dashboard and the
+story workspace (Research, Writing, Editorial review, Final approval and the published view) use the API; the other screens still show the sample data in `src/mocks` and are connected one at a time. A connected
 screen keeps its queries and mutations in a `*-api.ts` file next to it (typed from `schema.gql` by `codegen`), the
 lists of categories, verdicts, people and criteria in `src/api/lookups.ts`, and says what went wrong in words
 (`src/api/errors.ts`).
@@ -87,7 +87,17 @@ The tests of these screens run against a small in-memory API (`src/test/fake-api
 a screen is tried with its real operations. To try the screens against a real back office on a spare port, start it
 and run `API_URL=http://localhost:3399 npx vite --config apps/backoffice-web/vite.config.mts --port 5190`.
 
-What the API cannot give yet, and the screens leave out until it can: a time period on the Stories list and on the
+The story workspace keeps what is being written in one form shared by the steps (`story-draft.tsx`): saving sends only
+what changed with the version that was being looked at, so a save over someone else's is refused and not lost, and
+leaving with unsaved text asks first. The ticks of the review checklist are saved one after the other, each with the
+whole set. A story's picture is fetched and sent with the access token (`story-image.ts`), since an `<img>` cannot send
+it. Publishing is done in the background by the back office, so the published view asks again every few seconds until
+the website has the story or the attempt has failed.
+
+What the API cannot give yet, and the screens leave out until it can: methodology as a field of its own (the research
+notes hold it), evidence as separate items (the evidence is one text, and "Add reference" writes a numbered line into
+it, so the justification can cite it as [1]), the picture's alt text, a reason for archiving, who gave the verdict and
+how many social accounts a story was shared on, a time period on the Stories list and on the
 Dashboard counters (the period picker is not shown), the Dashboard's list ordered by last update (the newest 50
 stories are fetched and the six updated last are shown), the sender's trust score, and the size and length of an
 attachment.

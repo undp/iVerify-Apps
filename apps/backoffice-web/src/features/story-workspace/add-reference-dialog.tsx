@@ -1,4 +1,4 @@
-import { FileText, Image as ImageIcon, Upload } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/button';
@@ -6,13 +6,22 @@ import { Dialog } from '../../components/dialog';
 import { FormField } from '../../components/form-field';
 import { Select } from '../../components/select';
 import { Textarea, TextField } from '../../components/text-field';
-import type { Reference } from '../../mocks/data';
 
-const TYPES: Reference['type'][] = ['Media', 'Document', 'Source'];
+export type ReferenceType = 'Media' | 'Document' | 'Source';
+const TYPES: ReferenceType[] = ['Media', 'Document', 'Source'];
+
+export interface Reference {
+  type: ReferenceType;
+  title: string;
+  link: string;
+  notes: string;
+  observed: string;
+}
 
 /**
- * Add Reference/Evidence: what kind it is, when it was observed or published, its title and link, an image or
- * video of it, and the notes on how it supports or refutes the claim. Only the title is required here.
+ * Add Reference/Evidence: what kind it is, when it was observed or published, its title and link, and the notes on how
+ * it supports or refutes the claim. Only the title is required. The reference is written into the story's evidence
+ * text, numbered, so the justification can cite it as [1].
  */
 export function AddReferenceDialog({
   open,
@@ -24,23 +33,20 @@ export function AddReferenceDialog({
   onAdd: (reference: Reference) => void;
 }) {
   const { t } = useTranslation();
-  const [type, setType] = useState<Reference['type']>('Media');
+  const [type, setType] = useState<ReferenceType>('Media');
   const [observed, setObserved] = useState('');
   const [title, setTitle] = useState('');
   const [link, setLink] = useState('');
   const [notes, setNotes] = useState('');
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const reset = () => {
+  const close = () => {
     setType('Media');
     setObserved('');
     setTitle('');
     setLink('');
     setNotes('');
-    setError(false);
-  };
-  const close = () => {
-    reset();
+    setError(null);
     onClose();
   };
 
@@ -59,16 +65,19 @@ export function AddReferenceDialog({
           <Button
             onClick={() => {
               if (!title.trim()) {
-                setError(true);
+                setError(t('reference.titleRequired'));
+                return;
+              }
+              if (link.trim() && !/^https?:\/\//i.test(link.trim())) {
+                setError(t('reference.linkInvalid'));
                 return;
               }
               onAdd({
-                id: `ref${Date.now()}`,
                 type,
                 title: title.trim(),
-                link: link.trim() || undefined,
+                link: link.trim(),
                 notes: notes.trim(),
-                observed,
+                observed: observed.trim(),
               });
               close();
             }}
@@ -85,7 +94,7 @@ export function AddReferenceDialog({
               <Select
                 {...control}
                 value={type}
-                onValueChange={(value) => setType(value as Reference['type'])}
+                onValueChange={(value) => setType(value as ReferenceType)}
                 options={TYPES.map((value) => ({
                   value,
                   label: t(`reference.types.${value}`),
@@ -104,10 +113,7 @@ export function AddReferenceDialog({
             )}
           </FormField>
         </div>
-        <FormField
-          label={t('reference.titleLabel')}
-          error={error ? t('reference.titleRequired') : undefined}
-        >
+        <FormField label={t('reference.titleLabel')} error={error ?? undefined}>
           {(control) => (
             <TextField
               {...control}
@@ -115,7 +121,7 @@ export function AddReferenceDialog({
               value={title}
               onChange={(event) => {
                 setTitle(event.target.value);
-                setError(false);
+                setError(null);
               }}
             />
           )}
@@ -127,30 +133,13 @@ export function AddReferenceDialog({
               type="url"
               placeholder="https://video.example.org/…"
               value={link}
-              onChange={(event) => setLink(event.target.value)}
+              onChange={(event) => {
+                setLink(event.target.value);
+                setError(null);
+              }}
             />
           )}
         </FormField>
-        <div className="flex gap-4">
-          <span
-            aria-hidden="true"
-            className="flex size-24 shrink-0 items-center justify-center rounded-lg border border-dashed border-line-strong bg-surface text-slate-400"
-          >
-            <ImageIcon className="size-6" />
-          </span>
-          <div className="flex flex-col items-start gap-2">
-            <span className="text-sm font-semibold text-slate-700">
-              {t('reference.evidence')} <span className="text-danger">*</span>
-            </span>
-            <Button variant="secondary" size="sm" className="gap-2">
-              <Upload aria-hidden="true" className="size-3.5" />
-              {t('reference.upload')}
-            </Button>
-            <p className="text-xs text-text-muted">
-              {t('reference.uploadHint')}
-            </p>
-          </div>
-        </div>
         <FormField label={t('reference.notes')}>
           {(control) => (
             <Textarea

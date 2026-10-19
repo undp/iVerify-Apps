@@ -1,7 +1,10 @@
-import { ChevronLeft, Lock, Plus, Upload } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronLeft, Lock, Trash2, Upload } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
+import { describeError } from '../../api/errors';
+import { useCategories, useCriteria } from '../../api/lookups';
+import { useAuth } from '../../auth/auth-context';
 import { Button } from '../../components/button';
 import { Card, CardTitle } from '../../components/card';
 import { FormField } from '../../components/form-field';
@@ -10,44 +13,63 @@ import { RichTextEditor } from '../../components/rich-text-editor';
 import { Select } from '../../components/select';
 import { Textarea, TextField } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
+import { useDraft } from './draft-context';
+import { EvidenceEditor } from './evidence-editor';
+import { StepFooter, StepGrid, StepIntro } from './step-parts';
+import { lower, useStoryActions } from './story-api';
 import {
-  CATEGORY_NAMES,
-  REVIEW_CRITERIA,
-  type Reference,
-} from '../../mocks/data';
-import { AddReferenceDialog } from './add-reference-dialog';
-import { ReferenceList, StepFooter, StepGrid, StepIntro } from './step-parts';
-import { useStoryContext } from './story-context';
+  removeStoryPicture,
+  uploadStoryPicture,
+  useStoryPicture,
+} from './story-image';
+import { useQueryClient } from '@tanstack/react-query';
 
-const HEADLINE_MAX = 90;
+const HEADLINE_GUIDE = 90;
+const plain = (html: string) => html.replace(/<[^>]*>/g, '').trim();
 
-/** Step 2, Writing the report: headline, thumbnail, claim, summary and justification, and the references to cite. */
+/** Step 2, Writing the report: headline, picture, claim, summary and justification, and the evidence to cite. */
 export function WritingStep() {
   const { t } = useTranslation();
-  const { story } = useStoryContext();
+  const { story, draft, setField, editable, save, saving, dirty } = useDraft();
+  const { can } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
-  const [headline, setHeadline] = useState(story.headline);
-  const [altText, setAltText] = useState(story.altText);
-  const [claim, setClaim] = useState(story.claim);
-  const [summary, setSummary] = useState(story.summary);
-  const [justification, setJustification] = useState(story.justification);
-  const [category, setCategory] = useState(story.category);
-  const [references, setReferences] = useState<Reference[]>(story.references);
-  const [adding, setAdding] = useState(false);
+  const queryClient = useQueryClient();
+  const categories = useCategories();
+  const criteria = useCriteria('REVIEW');
+  const { submit } = useStoryActions(story.id);
+  const picture = useStoryPicture(story.imageUrl);
+  const file = useRef<HTMLInputElement>(null);
   const [errors, setErrors] = useState<Record<string, boolean>>({});
-  const base = `/stories/${story.id}`;
+  const [uploading, setUploading] = useState(false);
+  const base = `/stories/${story.storyId}`;
+  const status = lower(story.status);
+  const canSubmit = editable && status === 'in_progress';
 
-  const submit = () => {
+  const changePicture = async (action: () => Promise<unknown>) => {
+    setUploading(true);
+    try {
+      await action();
+      await queryClient.invalidateQueries({ queryKey: ['story'] });
+    } catch (error) {
+      toast.error(describeError(error, t));
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const submitForReview = async () => {
     const missing = {
-      headline: !headline.trim(),
-      summary: !summary.replace(/<[^>]*>/g, '').trim(),
-      justification: !justification.replace(/<[^>]*>/g, '').trim(),
+      title: !draft.title.trim(),
+      claim: !draft.claim.trim(),
+      ratingJustification: !plain(draft.ratingJustification),
     };
     setErrors(missing);
     if (Object.values(missing).some(Boolean)) return;
-    toast.success(t('story.writing.submitted'));
-    navigate(`${base}/review`);
+    if (!(await save(true))) return;
+    submit.mutate(undefined, {
+      onSuccess: () => navigate(`${base}/review`),
+    });
   };
 
   return (
@@ -61,17 +83,17 @@ export function WritingStep() {
             <Card className="flex flex-col gap-6">
               <FormField
                 label={t('story.writing.headline')}
+                required
                 hint={t('story.writing.headlineHint')}
-                counter={{ count: headline.length, max: HEADLINE_MAX }}
-                error={
-                  errors.headline ? t('story.writing.required') : undefined
-                }
+                counter={{ count: draft.title.length, max: HEADLINE_GUIDE }}
+                error={errors.title ? t('story.writing.required') : undefined}
               >
                 {(control) => (
                   <TextField
                     {...control}
-                    value={headline}
-                    onChange={(event) => setHeadline(event.target.value)}
+                    disabled={!editable}
+                    value={draft.title}
+                    onChange={(event) => setField('title', event.target.value)}
                   />
                 )}
               </FormField>
@@ -80,33 +102,71 @@ export function WritingStep() {
                 <span className="text-sm font-semibold text-slate-700">
                   {t('story.writing.thumbnail')}
                 </span>
-                <div className="grid grid-cols-[13.5rem_1fr] gap-4">
-                  <div className="flex aspect-[16/11] flex-col items-center justify-center gap-2 rounded-lg border border-line bg-surface text-xs text-text-muted">
-                    <ImagePlaceholder className="bg-transparent" tone="grey" />
-                    {story.thumbnailName}
+                <div className="grid grid-cols-[13.5rem_1fr] items-start gap-4">
+                  <div className="overflow-hidden rounded-lg border border-line bg-surface">
+                    {picture ? (
+                      <img
+                        src={picture}
+                        alt=""
+                        className="aspect-[16/9] w-full object-cover"
+                      />
+                    ) : (
+                      <ImagePlaceholder className="aspect-[16/9] w-full" />
+                    )}
                   </div>
                   <div className="flex flex-col gap-3">
-                    <FormField
-                      label={t('story.writing.altText')}
-                      hint={t('story.writing.altHint')}
-                    >
-                      {(control) => (
-                        <TextField
-                          {...control}
-                          value={altText}
-                          onChange={(event) => setAltText(event.target.value)}
+                    <p className="text-[13px] text-text-muted">
+                      {story.imageUrl
+                        ? t('story.writing.hasImage')
+                        : t('story.writing.noImage')}
+                    </p>
+                    {can('story.edit') && (
+                      <div className="flex items-center gap-3">
+                        <input
+                          ref={file}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="sr-only"
+                          aria-label={t('story.writing.chooseImage')}
+                          onChange={(event) => {
+                            const chosen = event.target.files?.[0];
+                            event.target.value = '';
+                            if (chosen)
+                              void changePicture(() =>
+                                uploadStoryPicture(story.id, chosen),
+                              );
+                          }}
                         />
-                      )}
-                    </FormField>
-                    <div className="flex items-center gap-4">
-                      <Button variant="secondary" size="sm" className="gap-2">
-                        <Upload aria-hidden="true" className="size-3.5" />
-                        {t('story.writing.replaceImage')}
-                      </Button>
-                      <Button variant="link" className="text-sm">
-                        {t('story.writing.useFrame')}
-                      </Button>
-                    </div>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="gap-2"
+                          disabled={!editable}
+                          loading={uploading}
+                          onClick={() => file.current?.click()}
+                        >
+                          <Upload aria-hidden="true" className="size-3.5" />
+                          {story.imageUrl
+                            ? t('story.writing.replaceImage')
+                            : t('story.writing.uploadImage')}
+                        </Button>
+                        {story.imageUrl && (
+                          <Button
+                            variant="link"
+                            className="gap-1 text-sm text-danger"
+                            disabled={!editable || uploading}
+                            onClick={() =>
+                              void changePicture(() =>
+                                removeStoryPicture(story.id),
+                              )
+                            }
+                          >
+                            <Trash2 aria-hidden="true" className="size-3.5" />
+                            {t('story.writing.removeImage')}
+                          </Button>
+                        )}
+                      </div>
+                    )}
                     <p className="text-xs text-text-subtle">
                       {t('story.writing.imageHint')}
                     </p>
@@ -116,31 +176,33 @@ export function WritingStep() {
 
               <FormField
                 label={t('story.writing.claim')}
+                required
                 hint={t('story.writing.claimHint')}
+                error={errors.claim ? t('story.writing.required') : undefined}
               >
                 {(control) => (
                   <Textarea
                     {...control}
                     rows={2}
-                    value={claim}
-                    onChange={(event) => setClaim(event.target.value)}
+                    disabled={!editable}
+                    value={draft.claim}
+                    onChange={(event) => setField('claim', event.target.value)}
                   />
                 )}
               </FormField>
 
               <FormField
                 label={t('story.writing.summary')}
-                required
                 hint={t('story.writing.summaryHint')}
-                error={errors.summary ? t('story.writing.required') : undefined}
               >
                 {(control) => (
                   <RichTextEditor
                     id={control.id}
                     aria-describedby={control['aria-describedby']}
                     label={t('story.writing.summary')}
-                    value={summary}
-                    onChange={setSummary}
+                    value={draft.subtitle}
+                    onChange={(html) => setField('subtitle', html)}
+                    editable={editable}
                   />
                 )}
               </FormField>
@@ -150,7 +212,9 @@ export function WritingStep() {
                 required
                 hint={t('story.writing.justificationHint')}
                 error={
-                  errors.justification ? t('story.writing.required') : undefined
+                  errors.ratingJustification
+                    ? t('story.writing.required')
+                    : undefined
                 }
               >
                 {(control) => (
@@ -158,8 +222,9 @@ export function WritingStep() {
                     id={control.id}
                     aria-describedby={control['aria-describedby']}
                     label={t('story.writing.justification')}
-                    value={justification}
-                    onChange={setJustification}
+                    value={draft.ratingJustification}
+                    onChange={(html) => setField('ratingJustification', html)}
+                    editable={editable}
                     minHeight={180}
                   />
                 )}
@@ -167,32 +232,15 @@ export function WritingStep() {
             </Card>
 
             <Card className="flex flex-col gap-2">
-              <CardTitle
-                hint={t('story.writing.evidenceHint')}
-                action={
-                  <Button
-                    variant="link"
-                    className="gap-1 text-sm"
-                    onClick={() => setAdding(true)}
-                  >
-                    <Plus aria-hidden="true" className="size-3.5" />
-                    {t('story.research.addReference')}
-                  </Button>
-                }
-              >
+              <CardTitle hint={t('story.writing.evidenceHint')}>
                 {t('story.writing.evidence')}
               </CardTitle>
-              <div className="pt-3">
-                <ReferenceList
-                  numbered
-                  references={references}
-                  onRemove={(reference) =>
-                    setReferences((all) =>
-                      all.filter((item) => item.id !== reference.id),
-                    )
-                  }
-                />
-              </div>
+              <EvidenceEditor
+                label={t('story.writing.evidence')}
+                value={draft.evidenceAndReferences}
+                onChange={(html) => setField('evidenceAndReferences', html)}
+                editable={editable}
+              />
             </Card>
           </>
         }
@@ -204,11 +252,14 @@ export function WritingStep() {
                 {(control) => (
                   <Select
                     {...control}
-                    value={category}
-                    onValueChange={setCategory}
-                    options={CATEGORY_NAMES.map((name) => ({
-                      value: name,
-                      label: name,
+                    value={draft.categoryId}
+                    disabled={!editable}
+                    onValueChange={(value) => setField('categoryId', value)}
+                    placeholder={t('story.research.noCategory')}
+                    emptyLabel={t('story.research.noCategory')}
+                    options={(categories.data ?? []).map((item) => ({
+                      value: item.id,
+                      label: item.name,
                     }))}
                   />
                 )}
@@ -227,7 +278,7 @@ export function WritingStep() {
                 {t('story.writing.criteria')}
               </CardTitle>
               <ul className="flex flex-col gap-3 text-[13px] text-text">
-                {REVIEW_CRITERIA.map((criterion) => (
+                {(criteria.data ?? []).map((criterion) => (
                   <li key={criterion.id} className="flex items-start gap-3">
                     <span
                       aria-hidden="true"
@@ -254,20 +305,28 @@ export function WritingStep() {
         }
         right={
           <>
+            {editable && status === 'pending' && (
+              <span className="text-sm text-text-muted">
+                {t('story.writing.assignFirst')}
+              </span>
+            )}
             <Button
               variant="secondary"
-              onClick={() => toast.success(t('story.draftSavedToast'))}
+              disabled={!editable || !dirty}
+              loading={saving}
+              onClick={() => void save()}
             >
               {t('story.saveDraft')}
             </Button>
-            <Button onClick={submit}>{t('story.writing.submit')}</Button>
+            <Button
+              disabled={!canSubmit}
+              loading={submit.isPending}
+              onClick={() => void submitForReview()}
+            >
+              {t('story.writing.submit')}
+            </Button>
           </>
         }
-      />
-      <AddReferenceDialog
-        open={adding}
-        onClose={() => setAdding(false)}
-        onAdd={(reference) => setReferences((all) => [...all, reference])}
       />
     </>
   );

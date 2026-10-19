@@ -1,141 +1,180 @@
 import { Archive } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Outlet, useLocation } from 'react-router';
+import { Link, Outlet, useLocation, useParams } from 'react-router';
+import { useCategories } from '../../api/lookups';
 import { useAuth } from '../../auth/auth-context';
-import {
-  CategoryChip,
-  StatusBadge,
-  type StoryStatus,
-} from '../../components/badge';
+import { CategoryChip, StatusBadge } from '../../components/badge';
 import { Button } from '../../components/button';
 import { EmptyState } from '../../components/empty-state';
+import { QueryError } from '../../components/query-error';
+import { Spinner } from '../../components/spinner';
 import { Stepper } from '../../components/stepper';
+import { GraphqlError } from '../../graphql/transport';
+import { formatDateTime, formatRelative } from '../../lib/format';
 import { ArchiveStoryDialog } from './archive-story-dialog';
-import { useStoryFromRoute } from './story-context';
+import { lower, useStory, useStoryHistory } from './story-api';
+import { DraftProvider } from './story-draft';
+import { factsOf } from './story-facts';
 
 const STEPS = ['research', 'writing', 'review', 'approval'] as const;
 
 /**
- * The frame of a story: where it is (Stories / ID), its title, a line about its state, the four steps, and the
- * step itself below. The line and what is at the right depend on the step for now, so that each design frame can be
- * seen; once the screens are connected they follow the story's own status.
+ * The frame of a story: where it is (Stories / ID), its title, a line about its state, the four steps, and the step
+ * itself below. The story comes from the API; the texts being written are held by the draft the steps share.
  */
 export function StoryLayout() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { can } = useAuth();
-  const story = useStoryFromRoute();
+  const { storyId = '' } = useParams();
   const { pathname } = useLocation();
+  const query = useStory(storyId);
+  const history = useStoryHistory(query.data?.id);
+  const categories = useCategories();
   const [archiving, setArchiving] = useState(false);
+  const language = i18n.resolvedLanguage ?? 'en';
 
-  if (!story) {
+  if (query.isPending) {
     return (
-      <EmptyState
-        title={t('story.notFound')}
-        description={t('story.notFoundHint')}
-      />
+      <div className="flex justify-center py-24">
+        <Spinner className="size-8" />
+      </div>
+    );
+  }
+  if (query.isError) {
+    if (
+      query.error instanceof GraphqlError &&
+      query.error.code === 'NOT_FOUND'
+    ) {
+      return (
+        <EmptyState
+          title={t('story.notFound')}
+          description={t('story.notFoundHint')}
+          action={
+            <Link
+              to="/stories"
+              className="text-sm text-primary hover:underline"
+            >
+              {t('story.published.back')}
+            </Link>
+          }
+        />
+      );
+    }
+    return (
+      <QueryError error={query.error} onRetry={() => void query.refetch()} />
     );
   }
 
-  const segment = pathname.split('/').pop() ?? 'research';
-  const published = segment === 'published';
-  const step = published
-    ? 3
-    : Math.max(0, STEPS.indexOf(segment as (typeof STEPS)[number]));
-  const base = `/stories/${story.id}`;
+  const story = query.data;
+  const facts = factsOf(story, history.data ?? []);
+  const status = lower(story.status);
+  const category = categories.data?.find(
+    (item) => item.id === story.categoryId,
+  );
 
-  const status: StoryStatus = published
-    ? 'published'
-    : (
-        [
-          'in_progress',
-          'in_progress',
-          'ready_for_review',
-          'final_approval',
-        ] as const
-      )[step];
-  const meta: ReactNode =
-    status === 'in_progress' ? (
-      <span className="text-sm text-text-muted">
-        {t('story.assignee')} : {story.assignee}
-      </span>
-    ) : status === 'ready_for_review' ? (
-      <span className="text-sm text-text-muted">
-        {t('story.writtenBy', { name: story.writtenBy, at: story.submitted })}
-      </span>
-    ) : status === 'final_approval' ? (
-      <span className="text-sm text-text-muted">
-        {t('story.approvedBy', {
-          name: story.approvedBy,
-          at: story.approvedAt,
-        })}
-      </span>
-    ) : (
-      <span className="text-sm text-text-muted">
-        {t('story.publishedBy', {
-          name: 'Amina Diallo',
-          at: story.publishedAt,
-        })}
-      </span>
-    );
-  const side =
-    status === 'in_progress' || status === 'ready_for_review'
-      ? t('story.draftSaved', { ago: '2 min' })
-      : t(status === 'published' ? 'story.inPublished' : 'story.inFinalQueue');
+  const segment = pathname.split('/').pop() ?? 'research';
+  const step =
+    segment === 'published'
+      ? 3
+      : Math.max(0, STEPS.indexOf(segment as (typeof STEPS)[number]));
+  const base = `/stories/${story.storyId}`;
+
+  const when = (value: string | null) =>
+    value ? formatDateTime(value, language) : '';
+  let meta: ReactNode;
+  if (story.archivedAt) {
+    meta = t('story.archivedBy', {
+      name: story.archivedByName ?? '–',
+      at: when(story.archivedAt),
+    });
+  } else if (status === 'pending' || status === 'in_progress') {
+    meta = `${t('story.assignee')} : ${story.assignee?.name ?? t('stories.unassigned')}`;
+  } else if (status === 'ready_for_review') {
+    meta = t('story.writtenBy', {
+      name: facts.submittedBy ?? '–',
+      at: when(facts.submittedAt),
+    });
+  } else if (status === 'final_approval') {
+    meta = t('story.approvedBy', {
+      name: facts.approvedBy ?? '–',
+      at: when(facts.approvedAt),
+    });
+  } else if (status === 'published') {
+    meta = t('story.publishedBy', {
+      name: facts.publishedBy ?? '–',
+      at: when(facts.publishedAt),
+    });
+  } else {
+    meta = t('story.unpublishedNote');
+  }
+  const side = story.archivedAt
+    ? t('story.inArchive')
+    : status === 'published'
+      ? t('story.inPublished')
+      : status === 'unpublished'
+        ? t('story.inUnpublished')
+        : status === 'final_approval'
+          ? t('story.inFinalQueue')
+          : t('story.draftSaved', {
+              ago: formatRelative(story.updatedAt, language),
+            });
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-3">
-        <div className="flex items-center justify-between text-xs text-text-muted">
-          <nav aria-label={t('common.breadcrumb')} className="flex gap-1.5">
-            <Link to="/stories" className="hover:text-text">
-              {t('nav.stories')}
-            </Link>
-            <span aria-hidden="true">/</span>
-            <span className="text-text">{story.id}</span>
-          </nav>
-          <span>{side}</span>
-        </div>
-        <h1 className="text-[28px] leading-9 font-bold tracking-tight text-ink-soft">
-          {story.title}
-        </h1>
-        <div className="flex items-center justify-between">
-          <div className="flex flex-wrap items-center gap-3">
-            <StatusBadge status={status}>
-              {t(`stories.status.${status}`)}
-            </StatusBadge>
-            {status !== 'in_progress' && (
-              <CategoryChip>{story.category}</CategoryChip>
-            )}
-            {meta}
+    <DraftProvider key={story.id} story={story}>
+      <div className="flex flex-col gap-6">
+        <header className="flex flex-col gap-3">
+          <div className="flex items-center justify-between text-xs text-text-muted">
+            <nav aria-label={t('common.breadcrumb')} className="flex gap-1.5">
+              <Link to="/stories" className="hover:text-text">
+                {t('nav.stories')}
+              </Link>
+              <span aria-hidden="true">/</span>
+              <span className="text-text">{story.storyId}</span>
+            </nav>
+            <span>{side}</span>
           </div>
-          {status === 'final_approval' && can('story.archive') && (
-            <Button
-              variant="link"
-              className="gap-2 text-sm text-text"
-              onClick={() => setArchiving(true)}
-            >
-              <Archive aria-hidden="true" className="size-4" />
-              {t('story.archive.action')}
-            </Button>
-          )}
-        </div>
-      </header>
+          <h1 className="text-[28px] leading-9 font-bold tracking-tight text-ink-soft">
+            {story.title}
+          </h1>
+          <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center gap-3">
+              <StatusBadge status={status}>
+                {t(`stories.status.${status}`)}
+              </StatusBadge>
+              {category && <CategoryChip>{category.name}</CategoryChip>}
+              <span className="text-sm text-text-muted">{meta}</span>
+            </div>
+            {status === 'final_approval' &&
+              !story.archivedAt &&
+              can('story.archive') && (
+                <Button
+                  variant="link"
+                  className="gap-2 text-sm text-text"
+                  onClick={() => setArchiving(true)}
+                >
+                  <Archive aria-hidden="true" className="size-4" />
+                  {t('story.archive.action')}
+                </Button>
+              )}
+          </div>
+        </header>
 
-      <Stepper
-        current={step}
-        steps={STEPS.map((key) => ({
-          label: t(`story.steps.${key}`),
-          to: `${base}/${key}`,
-        }))}
-      />
+        <Stepper
+          current={step}
+          steps={STEPS.map((key) => ({
+            label: t(`story.steps.${key}`),
+            to: `${base}/${key}`,
+          }))}
+        />
 
-      <Outlet context={{ story }} />
+        <Outlet context={{ story, facts }} />
 
-      <ArchiveStoryDialog
-        story={archiving ? story : null}
-        onClose={() => setArchiving(false)}
-      />
-    </div>
+        <ArchiveStoryDialog
+          story={archiving ? story : null}
+          onClose={() => setArchiving(false)}
+        />
+      </div>
+    </DraftProvider>
   );
 }
