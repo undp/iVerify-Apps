@@ -36,7 +36,13 @@ export const routes: RouteObject[] = [
       {
         element: <AppShell />,
         children: [
-          { path: '/', element: <PlaceholderPage title="nav.dashboard" /> },
+          {
+            path: '/',
+            ...screen(
+              () => import('./features/dashboard/dashboard-page'),
+              'DashboardPage',
+            ),
+          },
           { path: '/profile', element: <ProfilePage /> },
           only('intake.view', [
             {
@@ -57,11 +63,17 @@ export const routes: RouteObject[] = [
           only('story.view', [
             {
               path: '/stories',
-              element: <PlaceholderPage title="nav.stories" />,
+              ...screen(
+                () => import('./features/stories/stories-page'),
+                'StoriesPage',
+              ),
             },
             {
               path: '/trash/stories',
-              element: <PlaceholderPage title="nav.archivedStories" />,
+              ...screen(
+                () => import('./features/stories/archived-stories-page'),
+                'ArchivedStoriesPage',
+              ),
             },
           ]),
           only('user.manage', [

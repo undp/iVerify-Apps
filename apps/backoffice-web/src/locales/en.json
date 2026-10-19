@@ -175,6 +175,43 @@
     "undo": "Undo",
     "redo": "Redo"
   },
+  "dashboard": {
+    "title": {
+      "today": "Fact-checks today",
+      "week": "Fact-checks this week",
+      "month": "Fact-checks this month"
+    },
+    "greeting": "Good morning, {{name}}. Here is where every story stands.",
+    "period": "Period",
+    "periods": {
+      "today": "Today",
+      "week": "This week",
+      "month": "This month"
+    },
+    "stats": {
+      "pending": "Pending",
+      "pendingCaption": "Claims waiting in Intake",
+      "progress": "In progress",
+      "progressCaption": "Being researched or written",
+      "review": "Ready for review",
+      "reviewCaption": "Waiting for an editor",
+      "published": "Published",
+      "publishedCaption": {
+        "today": "Live on the website today",
+        "week": "Live on the website this week",
+        "month": "Live on the website this month"
+      }
+    },
+    "recent": "Recently updated stories",
+    "viewAll": "View all stories",
+    "columns": {
+      "story": "Story",
+      "status": "Status",
+      "verdict": "Verdict",
+      "assignee": "Assignee",
+      "updated": "Updated"
+    }
+  },
   "intake": {
     "title": "Intake",
     "description": "Claims sent in from the website and tiplines. Review each one, then assign it to a fact-checker.",
@@ -233,5 +270,58 @@
     "title": "Rejected Intakes",
     "description": "Requests that were not taken into the fact-check process, with the reason.",
     "restore": "Restore"
+  },
+  "stories": {
+    "title": "Stories",
+    "description": "Admitted claims in the fact-check process. Assign each story to a fact-checker and follow it through to a verdict.",
+    "empty": "No stories match",
+    "emptyHint": "Try another search, or clear a filter.",
+    "filters": {
+      "search": "Search",
+      "searchPlaceholder": "Search by title or story ID",
+      "category": "Category",
+      "allCategories": "All categories",
+      "assignee": "Assignee",
+      "allAssignees": "All assignees",
+      "period": "Time Period"
+    },
+    "columns": {
+      "id": "Story ID",
+      "title": "Title",
+      "category": "Category",
+      "status": "Status",
+      "assignee": "Assignee",
+      "verdict": "Verdict",
+      "action": "Action"
+    },
+    "status": {
+      "pending": "Pending",
+      "in_progress": "In progress",
+      "ready_for_review": "Ready for review",
+      "final_approval": "Final approval",
+      "published": "Published",
+      "unpublished": "Unpublished"
+    },
+    "verdict": {
+      "false": "False",
+      "misleading": "Misleading",
+      "unverified": "Unverified",
+      "partial": "Partially true",
+      "correct": "Correct",
+      "baseless": "Baseless"
+    },
+    "notRated": "Not rated yet",
+    "unassigned": "Unassigned",
+    "assignTo": "Assign {{id}} to",
+    "assigned": "{{id}} was given to {{name}}"
+  },
+  "archived": {
+    "title": "Archived Stories",
+    "description": "Older fact-checks moved out of the active list.",
+    "restore": "Restore",
+    "restoreTitle": "Restore Archived Stories",
+    "restored": "{{id}} was restored",
+    "archivedBy": "Archived by",
+    "remarks": "Remarks"
   }
 }

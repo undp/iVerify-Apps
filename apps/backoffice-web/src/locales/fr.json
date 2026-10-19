@@ -175,6 +175,43 @@
     "undo": "Annuler",
     "redo": "Rétablir"
   },
+  "dashboard": {
+    "title": {
+      "today": "Vérifications d'aujourd'hui",
+      "week": "Vérifications de la semaine",
+      "month": "Vérifications du mois"
+    },
+    "greeting": "Bonjour {{name}}. Voici où en est chaque dossier.",
+    "period": "Période",
+    "periods": {
+      "today": "Aujourd'hui",
+      "week": "Cette semaine",
+      "month": "Ce mois-ci"
+    },
+    "stats": {
+      "pending": "En attente",
+      "pendingCaption": "Demandes en attente dans l'accueil",
+      "progress": "En cours",
+      "progressCaption": "En cours de recherche ou de rédaction",
+      "review": "Prêt pour relecture",
+      "reviewCaption": "En attente d’un éditeur",
+      "published": "Publié",
+      "publishedCaption": {
+        "today": "En ligne sur le site aujourd'hui",
+        "week": "En ligne sur le site cette semaine",
+        "month": "En ligne sur le site ce mois-ci"
+      }
+    },
+    "recent": "Dossiers mis à jour récemment",
+    "viewAll": "Voir tous les dossiers",
+    "columns": {
+      "story": "Dossier",
+      "status": "Statut",
+      "verdict": "Verdict",
+      "assignee": "Responsable",
+      "updated": "Mis à jour"
+    }
+  },
   "intake": {
     "title": "Demandes reçues",
     "description": "Affirmations envoyées depuis le site et les lignes d'alerte. Examinez chacune, puis confiez-la à un vérificateur.",
@@ -233,5 +270,58 @@
     "title": "Demandes rejetées",
     "description": "Demandes qui n'ont pas été prises en charge par la vérification, avec le motif.",
     "restore": "Rétablir"
+  },
+  "stories": {
+    "title": "Dossiers",
+    "description": "Affirmations admises dans le processus de vérification. Confiez chaque dossier à un vérificateur et suivez-le jusqu’au verdict.",
+    "empty": "Aucun dossier ne correspond",
+    "emptyHint": "Essayez une autre recherche ou retirez un filtre.",
+    "filters": {
+      "search": "Recherche",
+      "searchPlaceholder": "Rechercher par titre ou identifiant",
+      "category": "Catégorie",
+      "allCategories": "Toutes les catégories",
+      "assignee": "Responsable",
+      "allAssignees": "Tous les responsables",
+      "period": "Période"
+    },
+    "columns": {
+      "id": "Identifiant",
+      "title": "Titre",
+      "category": "Catégorie",
+      "status": "Statut",
+      "assignee": "Responsable",
+      "verdict": "Verdict",
+      "action": "Action"
+    },
+    "status": {
+      "pending": "En attente",
+      "in_progress": "En cours",
+      "ready_for_review": "Prêt pour relecture",
+      "final_approval": "Approbation finale",
+      "published": "Publié",
+      "unpublished": "Dépublié"
+    },
+    "verdict": {
+      "false": "Faux",
+      "misleading": "Trompeur",
+      "unverified": "Non vérifié",
+      "partial": "Partiellement vrai",
+      "correct": "Correct",
+      "baseless": "Sans fondement"
+    },
+    "notRated": "Pas encore évalué",
+    "unassigned": "Non attribué",
+    "assignTo": "Confier {{id}} à",
+    "assigned": "{{id}} a été confié à {{name}}"
+  },
+  "archived": {
+    "title": "Dossiers archivés",
+    "description": "Anciennes vérifications sorties de la liste active.",
+    "restore": "Rétablir",
+    "restoreTitle": "Rétablir le dossier archivé",
+    "restored": "{{id}} a été rétabli",
+    "archivedBy": "Archivé par",
+    "remarks": "Remarques"
   }
 }

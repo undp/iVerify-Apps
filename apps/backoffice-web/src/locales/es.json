@@ -175,6 +175,43 @@
     "undo": "Deshacer",
     "redo": "Rehacer"
   },
+  "dashboard": {
+    "title": {
+      "today": "Verificaciones de hoy",
+      "week": "Verificaciones de esta semana",
+      "month": "Verificaciones de este mes"
+    },
+    "greeting": "Buenos días, {{name}}. Así está cada historia.",
+    "period": "Período",
+    "periods": {
+      "today": "Hoy",
+      "week": "Esta semana",
+      "month": "Este mes"
+    },
+    "stats": {
+      "pending": "Pendientes",
+      "pendingCaption": "Afirmaciones esperando en Recepción",
+      "progress": "En curso",
+      "progressCaption": "En investigación o redacción",
+      "review": "Listas para revisión",
+      "reviewCaption": "Esperando a un editor",
+      "published": "Publicadas",
+      "publishedCaption": {
+        "today": "En el sitio web hoy",
+        "week": "En el sitio web esta semana",
+        "month": "En el sitio web este mes"
+      }
+    },
+    "recent": "Historias actualizadas recientemente",
+    "viewAll": "Ver todas las historias",
+    "columns": {
+      "story": "Historia",
+      "status": "Estado",
+      "verdict": "Veredicto",
+      "assignee": "Responsable",
+      "updated": "Actualizada"
+    }
+  },
   "intake": {
     "title": "Recepción",
     "description": "Afirmaciones enviadas desde el sitio web y las líneas de denuncia. Revise cada una y asígnela a un verificador.",
@@ -233,5 +270,58 @@
     "title": "Solicitudes rechazadas",
     "description": "Solicitudes que no se incorporaron al proceso de verificación, con el motivo.",
     "restore": "Restaurar"
+  },
+  "stories": {
+    "title": "Historias",
+    "description": "Afirmaciones admitidas en el proceso de verificación. Asigne cada historia a un verificador y sígala hasta el veredicto.",
+    "empty": "Ninguna historia coincide",
+    "emptyHint": "Pruebe otra búsqueda o quite un filtro.",
+    "filters": {
+      "search": "Buscar",
+      "searchPlaceholder": "Buscar por título o identificador",
+      "category": "Categoría",
+      "allCategories": "Todas las categorías",
+      "assignee": "Responsable",
+      "allAssignees": "Todos los responsables",
+      "period": "Período"
+    },
+    "columns": {
+      "id": "Identificador",
+      "title": "Título",
+      "category": "Categoría",
+      "status": "Estado",
+      "assignee": "Responsable",
+      "verdict": "Veredicto",
+      "action": "Acción"
+    },
+    "status": {
+      "pending": "Pendiente",
+      "in_progress": "En curso",
+      "ready_for_review": "Lista para revisión",
+      "final_approval": "Aprobación final",
+      "published": "Publicada",
+      "unpublished": "Despublicada"
+    },
+    "verdict": {
+      "false": "Falso",
+      "misleading": "Engañoso",
+      "unverified": "No verificado",
+      "partial": "Parcialmente cierto",
+      "correct": "Correcto",
+      "baseless": "Sin fundamento"
+    },
+    "notRated": "Aún sin valorar",
+    "unassigned": "Sin asignar",
+    "assignTo": "Asignar {{id}} a",
+    "assigned": "{{id}} se asignó a {{name}}"
+  },
+  "archived": {
+    "title": "Historias archivadas",
+    "description": "Verificaciones anteriores retiradas de la lista activa.",
+    "restore": "Restaurar",
+    "restoreTitle": "Restaurar historia archivada",
+    "restored": "{{id}} fue restaurada",
+    "archivedBy": "Archivada por",
+    "remarks": "Observaciones"
   }
 }
