@@ -174,5 +174,64 @@
     "clear": "Effacer la mise en forme",
     "undo": "Annuler",
     "redo": "Rétablir"
+  },
+  "intake": {
+    "title": "Demandes reçues",
+    "description": "Affirmations envoyées depuis le site et les lignes d'alerte. Examinez chacune, puis confiez-la à un vérificateur.",
+    "empty": "Aucune demande ne correspond",
+    "emptyHint": "Essayez une autre recherche ou retirez un filtre.",
+    "filters": {
+      "search": "Recherche",
+      "searchPlaceholder": "Rechercher par identifiant",
+      "tipline": "Ligne d'alerte",
+      "allTiplines": "Toutes les lignes d'alerte",
+      "period": "Période"
+    },
+    "columns": {
+      "id": "Identifiant",
+      "description": "Description",
+      "tipline": "Ligne d'alerte",
+      "time": "Heure",
+      "action": "Action"
+    },
+    "menu": {
+      "admit": "Admettre",
+      "reject": "Rejeter"
+    },
+    "received": "Reçu {{ago}}",
+    "dialog": {
+      "description": "Description de la demande",
+      "media": "Médias et contenu joints",
+      "sender": "Expéditeur / Contact",
+      "anonymous": "Anonyme",
+      "trust": "Indice de confiance"
+    },
+    "admit": {
+      "title": "Admettre la demande",
+      "storyTitle": "Titre",
+      "checklist": "Liste de contrôle d'accueil",
+      "similar": "Envois similaires regroupés sous cette affirmation : {{count}}",
+      "viewAll": "Tout voir",
+      "submit": "Admettre pour vérification",
+      "done": "{{id}} a été admise pour vérification"
+    },
+    "reject": {
+      "title": "Rejeter la demande",
+      "remarks": "Remarques",
+      "remarksPlaceholder": "Ajoutez des remarques ou le motif du rejet…",
+      "submit": "Rejeter",
+      "done": "{{id}} a été rejetée"
+    },
+    "restore": {
+      "title": "Rétablir la demande",
+      "reason": "Motif du rejet",
+      "submit": "Rétablir",
+      "done": "{{id}} a été rétablie"
+    }
+  },
+  "rejected": {
+    "title": "Demandes rejetées",
+    "description": "Demandes qui n'ont pas été prises en charge par la vérification, avec le motif.",
+    "restore": "Rétablir"
   }
 }

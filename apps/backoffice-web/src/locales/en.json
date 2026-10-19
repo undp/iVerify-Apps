@@ -174,5 +174,64 @@
     "clear": "Clear formatting",
     "undo": "Undo",
     "redo": "Redo"
+  },
+  "intake": {
+    "title": "Intake",
+    "description": "Claims sent in from the website and tiplines. Review each one, then assign it to a fact-checker.",
+    "empty": "No intakes match",
+    "emptyHint": "Try another search, or clear a filter.",
+    "filters": {
+      "search": "Search",
+      "searchPlaceholder": "Search by Intake ID",
+      "tipline": "Tipline",
+      "allTiplines": "All tiplines",
+      "period": "Time Period"
+    },
+    "columns": {
+      "id": "Intake ID",
+      "description": "Description",
+      "tipline": "Tipline",
+      "time": "Time",
+      "action": "Action"
+    },
+    "menu": {
+      "admit": "Admit",
+      "reject": "Reject"
+    },
+    "received": "Received {{ago}}",
+    "dialog": {
+      "description": "Intake description",
+      "media": "Attached media & content",
+      "sender": "Sender / Contact",
+      "anonymous": "Anonymous",
+      "trust": "Trust Score"
+    },
+    "admit": {
+      "title": "Admit Intake",
+      "storyTitle": "Title",
+      "checklist": "Intake checklist",
+      "similar": "Similar submissions grouped under this claim: {{count}}",
+      "viewAll": "View all",
+      "submit": "Admit for Fact-Checking",
+      "done": "{{id}} was admitted for fact-checking"
+    },
+    "reject": {
+      "title": "Reject Intake",
+      "remarks": "Remarks",
+      "remarksPlaceholder": "Add remarks or reason for rejection…",
+      "submit": "Reject",
+      "done": "{{id}} was rejected"
+    },
+    "restore": {
+      "title": "Restore Intake",
+      "reason": "Rejection reason",
+      "submit": "Restore",
+      "done": "{{id}} was restored"
+    }
+  },
+  "rejected": {
+    "title": "Rejected Intakes",
+    "description": "Requests that were not taken into the fact-check process, with the reason.",
+    "restore": "Restore"
   }
 }

@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
 import { RequireAuth } from './auth/require-auth';
 import { devRoutes } from './dev-routes';
@@ -6,6 +7,17 @@ import { ChangePasswordPage } from './pages/change-password-page';
 import { LoginPage } from './pages/login-page';
 import { PlaceholderPage } from './pages/placeholder-page';
 import { ProfilePage } from './pages/profile-page';
+
+/**
+ * A screen loaded only when it is first visited, so the first load stays small. `load` imports the module and `name`
+ * is the screen it exports.
+ */
+const screen = (
+  load: () => Promise<Record<string, unknown>>,
+  name: string,
+): Pick<RouteObject, 'lazy'> => ({
+  lazy: async () => ({ Component: (await load())[name] as ComponentType }),
+});
 
 /** Screens only for people who hold a permission; anyone else is sent to the start page. */
 const only = (permission: string, children: RouteObject[]): RouteObject => ({
@@ -29,11 +41,17 @@ export const routes: RouteObject[] = [
           only('intake.view', [
             {
               path: '/intake',
-              element: <PlaceholderPage title="nav.intake" />,
+              ...screen(
+                () => import('./features/intake/intake-page'),
+                'IntakePage',
+              ),
             },
             {
               path: '/trash/intakes',
-              element: <PlaceholderPage title="nav.rejectedIntakes" />,
+              ...screen(
+                () => import('./features/intake/rejected-intakes-page'),
+                'RejectedIntakesPage',
+              ),
             },
           ]),
           only('story.view', [

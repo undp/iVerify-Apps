@@ -174,5 +174,64 @@
     "clear": "Borrar formato",
     "undo": "Deshacer",
     "redo": "Rehacer"
+  },
+  "intake": {
+    "title": "Recepción",
+    "description": "Afirmaciones enviadas desde el sitio web y las líneas de denuncia. Revise cada una y asígnela a un verificador.",
+    "empty": "Ninguna solicitud coincide",
+    "emptyHint": "Pruebe otra búsqueda o quite un filtro.",
+    "filters": {
+      "search": "Buscar",
+      "searchPlaceholder": "Buscar por identificador",
+      "tipline": "Línea de denuncia",
+      "allTiplines": "Todas las líneas",
+      "period": "Período"
+    },
+    "columns": {
+      "id": "Identificador",
+      "description": "Descripción",
+      "tipline": "Línea de denuncia",
+      "time": "Hora",
+      "action": "Acción"
+    },
+    "menu": {
+      "admit": "Admitir",
+      "reject": "Rechazar"
+    },
+    "received": "Recibida {{ago}}",
+    "dialog": {
+      "description": "Descripción de la solicitud",
+      "media": "Medios y contenido adjuntos",
+      "sender": "Remitente / Contacto",
+      "anonymous": "Anónimo",
+      "trust": "Índice de confianza"
+    },
+    "admit": {
+      "title": "Admitir solicitud",
+      "storyTitle": "Título",
+      "checklist": "Lista de control de recepción",
+      "similar": "Envíos similares agrupados bajo esta afirmación: {{count}}",
+      "viewAll": "Ver todos",
+      "submit": "Admitir para verificación",
+      "done": "{{id}} fue admitida para verificación"
+    },
+    "reject": {
+      "title": "Rechazar solicitud",
+      "remarks": "Observaciones",
+      "remarksPlaceholder": "Añada observaciones o el motivo del rechazo…",
+      "submit": "Rechazar",
+      "done": "{{id}} fue rechazada"
+    },
+    "restore": {
+      "title": "Restaurar solicitud",
+      "reason": "Motivo del rechazo",
+      "submit": "Restaurar",
+      "done": "{{id}} fue restaurada"
+    }
+  },
+  "rejected": {
+    "title": "Solicitudes rechazadas",
+    "description": "Solicitudes que no se incorporaron al proceso de verificación, con el motivo.",
+    "restore": "Restaurar"
   }
 }
