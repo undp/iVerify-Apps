@@ -548,5 +548,138 @@
       "view": "Ver en el sitio web",
       "back": "Volver a las historias"
     }
+  },
+  "users": {
+    "title": "Usuarios",
+    "description": "Todas las personas que pueden iniciar sesión en el portal. Invite a nuevas personas, cambie su rol o desactive las cuentas que ya no se necesiten.",
+    "add": "Añadir usuario",
+    "empty": "Ningún usuario coincide",
+    "emptyHint": "Pruebe otra búsqueda o quite un filtro.",
+    "never": "Nunca ha iniciado sesión",
+    "filters": {
+      "search": "Buscar",
+      "searchPlaceholder": "Buscar por nombre o correo electrónico",
+      "role": "Rol",
+      "allRoles": "Todos los roles",
+      "status": "Estado",
+      "allStatuses": "Todos los estados"
+    },
+    "columns": {
+      "name": "Nombre",
+      "role": "Rol",
+      "status": "Estado",
+      "open": "Historias abiertas",
+      "login": "Último acceso",
+      "action": "Acción"
+    },
+    "state": {
+      "active": "Activo",
+      "invited": "Invitado",
+      "deactivated": "Desactivado"
+    },
+    "menu": {
+      "edit": "Editar",
+      "reset": "Restablecer contraseña",
+      "deactivate": "Desactivar",
+      "activate": "Activar"
+    },
+    "dialog": {
+      "title": "Añadir usuario",
+      "editTitle": "Editar usuario",
+      "name": "Nombre completo",
+      "namePlaceholder": "p. ej. Juana Pérez",
+      "nameRequired": "Escriba el nombre completo.",
+      "email": "Correo electrónico",
+      "emailInvalid": "Escriba un correo electrónico válido.",
+      "role": "Asignar rol",
+      "noDescription": "No hay descripción para este rol.",
+      "password": "Contraseña temporal",
+      "generate": "Generar contraseña",
+      "passwordHint": "Comparta esta contraseña temporal y el correo electrónico con la persona. Se le pedirá que elija una contraseña nueva en su primer acceso.",
+      "submit": "Añadir usuario",
+      "added": "{{name}} fue añadido(a)",
+      "saved": "{{name}} fue actualizado(a)"
+    },
+    "resetDone": "Se creó una nueva contraseña temporal para {{name}}",
+    "toggled": "{{name}} fue actualizado(a)",
+    "deactivate": {
+      "title": "Desactivar usuario",
+      "body": "{{name}} ya no podrá iniciar sesión. Sus historias se quedan como están."
+    },
+    "activate": {
+      "title": "Activar usuario",
+      "body": "{{name}} podrá iniciar sesión de nuevo."
+    }
+  },
+  "roles": {
+    "title": "Roles de usuario",
+    "description": "Los roles que las personas pueden tener en el portal. Defina lo que puede hacer cada rol en Permisos de los roles.",
+    "add": "Añadir rol",
+    "columns": {
+      "role": "Rol",
+      "key": "Clave del rol",
+      "users": "Número de usuarios",
+      "action": "Acción"
+    },
+    "users_one": "{{count}} usuario",
+    "users_many": "{{count}} usuarios",
+    "users_other": "{{count}} usuarios",
+    "delete": "Eliminar",
+    "deleteRole": "Eliminar el rol {{name}}",
+    "deleteTitle": "Eliminar rol de usuario",
+    "deleteConfirm": "Eliminar rol",
+    "deleteBody": "Ningún usuario tiene este rol. Al eliminarlo también se quitan sus permisos. Esta acción no se puede deshacer.",
+    "deleted": "El rol {{name}} fue eliminado",
+    "added": "El rol {{name}} fue añadido",
+    "note": "Un rol solo se puede eliminar cuando ningún usuario lo tiene. Antes, pase a sus usuarios a otro rol en la página Usuarios.",
+    "dialog": {
+      "title": "Añadir rol",
+      "key": "Clave del rol",
+      "keyHint": "Solo mayúsculas y guiones bajos. No se puede cambiar después.",
+      "keyInvalid": "Use mayúsculas, dígitos y guiones bajos, empezando por una letra.",
+      "keyTaken": "Ya existe un rol con esta clave.",
+      "name": "Nombre del rol",
+      "english": "Inglés",
+      "french": "Francés · idioma del proyecto",
+      "nameRequired": "Escriba el nombre en inglés."
+    }
+  },
+  "permissions": {
+    "title": "Permisos de los roles",
+    "description": "Elija lo que puede hacer cada rol. Un rol puede tener varios permisos. Los cambios se aplican a todas las personas con ese rol cuando guarde.",
+    "role": "Rol",
+    "save": "Guardar cambios",
+    "saved": "Permisos guardados",
+    "cell": "{{role}}: {{permission}}",
+    "columns": {
+      "unowned": {
+        "title": "Visibilidad de registros sin responsable",
+        "hint": "Acceso a historias sin asignar"
+      },
+      "users": {
+        "title": "Gestión de usuarios",
+        "hint": "Usuarios, roles y permisos"
+      },
+      "intake": {
+        "title": "Gestión de recepción",
+        "hint": "Admitir o rechazar solicitudes"
+      },
+      "factcheck": {
+        "title": "Verificación",
+        "hint": "Investigar y redactar informes"
+      },
+      "review": {
+        "title": "Revisar informes",
+        "hint": "Revisión editorial"
+      },
+      "reports": {
+        "title": "Gestión de informes",
+        "hint": "Archivar, restaurar y publicar"
+      },
+      "unpublish": {
+        "title": "Despublicar informes",
+        "hint": "Retirar un informe del sitio web"
+      }
+    }
   }
 }

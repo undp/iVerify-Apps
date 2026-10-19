@@ -548,5 +548,137 @@
       "view": "View on website",
       "back": "Back to stories"
     }
+  },
+  "users": {
+    "title": "Users",
+    "description": "Everyone who can sign in to the portal. Invite new people, change their role, or deactivate accounts that are no longer needed.",
+    "add": "Add User",
+    "empty": "No users match",
+    "emptyHint": "Try another search, or clear a filter.",
+    "never": "Never logged in",
+    "filters": {
+      "search": "Search",
+      "searchPlaceholder": "Search by name or email",
+      "role": "Role",
+      "allRoles": "All roles",
+      "status": "Status",
+      "allStatuses": "All statuses"
+    },
+    "columns": {
+      "name": "Name",
+      "role": "Role",
+      "status": "Status",
+      "open": "Open stories",
+      "login": "Last login",
+      "action": "Action"
+    },
+    "state": {
+      "active": "Active",
+      "invited": "Invited",
+      "deactivated": "Deactivated"
+    },
+    "menu": {
+      "edit": "Edit",
+      "reset": "Reset password",
+      "deactivate": "Deactivate",
+      "activate": "Activate"
+    },
+    "dialog": {
+      "title": "Add New User",
+      "editTitle": "Edit user",
+      "name": "Full Name",
+      "namePlaceholder": "e.g. Jane Doe",
+      "nameRequired": "Enter the full name.",
+      "email": "Email",
+      "emailInvalid": "Enter a valid email address.",
+      "role": "Assign Role",
+      "noDescription": "No description for this role.",
+      "password": "Temporary Password",
+      "generate": "Generate password",
+      "passwordHint": "Share this temporary password and email address with the user. They will be prompted to set a new password on first login.",
+      "submit": "Add User",
+      "added": "{{name}} was added",
+      "saved": "{{name}} was updated"
+    },
+    "resetDone": "A new temporary password was made for {{name}}",
+    "toggled": "{{name}} was updated",
+    "deactivate": {
+      "title": "Deactivate user",
+      "body": "{{name}} will no longer be able to sign in. Their stories stay as they are."
+    },
+    "activate": {
+      "title": "Activate user",
+      "body": "{{name}} will be able to sign in again."
+    }
+  },
+  "roles": {
+    "title": "User roles",
+    "description": "The roles people can hold in the portal. Set what each role can do in Role permissions.",
+    "add": "Add Role",
+    "columns": {
+      "role": "Role",
+      "key": "Role key",
+      "users": "User count",
+      "action": "Action"
+    },
+    "users_one": "{{count}} user",
+    "users_other": "{{count}} users",
+    "delete": "Delete",
+    "deleteRole": "Delete the role {{name}}",
+    "deleteTitle": "Delete User Role",
+    "deleteConfirm": "Delete role",
+    "deleteBody": "No users hold this role. Deleting it also removes its permissions. This cannot be undone.",
+    "deleted": "The role {{name}} was deleted",
+    "added": "The role {{name}} was added",
+    "note": "A role can only be deleted when no users hold it. Move its users to another role on the Users page first.",
+    "dialog": {
+      "title": "Add New Role",
+      "key": "Role key",
+      "keyHint": "Capital letters and underscores only. It cannot be changed later.",
+      "keyInvalid": "Use capital letters, digits and underscores, starting with a letter.",
+      "keyTaken": "A role with this key exists.",
+      "name": "Role name",
+      "english": "English",
+      "french": "French · project language",
+      "nameRequired": "Enter the English name."
+    }
+  },
+  "permissions": {
+    "title": "Role permissions",
+    "description": "Choose what each role can do. A role can have several permissions. Changes apply to everyone with that role once you save.",
+    "role": "Role",
+    "save": "Save changes",
+    "saved": "Permissions saved",
+    "cell": "{{role}}: {{permission}}",
+    "columns": {
+      "unowned": {
+        "title": "Unowned Records Visibility",
+        "hint": "Access to not-assigned stories"
+      },
+      "users": {
+        "title": "User management",
+        "hint": "Users, Roles and Permissions"
+      },
+      "intake": {
+        "title": "Intake Management",
+        "hint": "Admit or Reject Intake Forms"
+      },
+      "factcheck": {
+        "title": "Fact-check",
+        "hint": "Research and Write Reports"
+      },
+      "review": {
+        "title": "Review reports",
+        "hint": "Editorial Review"
+      },
+      "reports": {
+        "title": "Report Management",
+        "hint": "Archive, Restore and Publish"
+      },
+      "unpublish": {
+        "title": "Unpublish reports",
+        "hint": "Take a Report off the Website"
+      }
+    }
   }
 }

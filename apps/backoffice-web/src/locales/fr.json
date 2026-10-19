@@ -548,5 +548,138 @@
       "view": "Voir sur le site",
       "back": "Retour aux dossiers"
     }
+  },
+  "users": {
+    "title": "Utilisateurs",
+    "description": "Toutes les personnes qui peuvent se connecter au portail. Invitez de nouvelles personnes, changez leur rôle ou désactivez les comptes devenus inutiles.",
+    "add": "Ajouter un utilisateur",
+    "empty": "Aucun utilisateur ne correspond",
+    "emptyHint": "Essayez une autre recherche ou retirez un filtre.",
+    "never": "Jamais connecté",
+    "filters": {
+      "search": "Recherche",
+      "searchPlaceholder": "Rechercher par nom ou adresse e-mail",
+      "role": "Rôle",
+      "allRoles": "Tous les rôles",
+      "status": "Statut",
+      "allStatuses": "Tous les statuts"
+    },
+    "columns": {
+      "name": "Nom",
+      "role": "Rôle",
+      "status": "Statut",
+      "open": "Dossiers ouverts",
+      "login": "Dernière connexion",
+      "action": "Action"
+    },
+    "state": {
+      "active": "Actif",
+      "invited": "Invité",
+      "deactivated": "Désactivé"
+    },
+    "menu": {
+      "edit": "Modifier",
+      "reset": "Réinitialiser le mot de passe",
+      "deactivate": "Désactiver",
+      "activate": "Activer"
+    },
+    "dialog": {
+      "title": "Ajouter un utilisateur",
+      "editTitle": "Modifier l'utilisateur",
+      "name": "Nom complet",
+      "namePlaceholder": "p. ex. Jeanne Martin",
+      "nameRequired": "Saisissez le nom complet.",
+      "email": "Adresse e-mail",
+      "emailInvalid": "Saisissez une adresse e-mail valide.",
+      "role": "Attribuer un rôle",
+      "noDescription": "Aucune description pour ce rôle.",
+      "password": "Mot de passe temporaire",
+      "generate": "Générer un mot de passe",
+      "passwordHint": "Communiquez ce mot de passe temporaire et cette adresse e-mail à la personne. Elle devra choisir un nouveau mot de passe à sa première connexion.",
+      "submit": "Ajouter",
+      "added": "{{name}} a été ajouté(e)",
+      "saved": "{{name}} a été mis(e) à jour"
+    },
+    "resetDone": "Un nouveau mot de passe temporaire a été créé pour {{name}}",
+    "toggled": "{{name}} a été mis(e) à jour",
+    "deactivate": {
+      "title": "Désactiver l'utilisateur",
+      "body": "{{name}} ne pourra plus se connecter. Ses dossiers restent inchangés."
+    },
+    "activate": {
+      "title": "Activer l'utilisateur",
+      "body": "{{name}} pourra de nouveau se connecter."
+    }
+  },
+  "roles": {
+    "title": "Rôles",
+    "description": "Les rôles que les personnes peuvent avoir dans le portail. Définissez ce que chaque rôle peut faire dans Permissions des rôles.",
+    "add": "Ajouter un rôle",
+    "columns": {
+      "role": "Rôle",
+      "key": "Clé du rôle",
+      "users": "Nombre d'utilisateurs",
+      "action": "Action"
+    },
+    "users_one": "{{count}} utilisateur",
+    "users_many": "{{count}} utilisateurs",
+    "users_other": "{{count}} utilisateurs",
+    "delete": "Supprimer",
+    "deleteRole": "Supprimer le rôle {{name}}",
+    "deleteTitle": "Supprimer le rôle",
+    "deleteConfirm": "Supprimer le rôle",
+    "deleteBody": "Aucun utilisateur n'a ce rôle. Le supprimer retire aussi ses permissions. Cette action est irréversible.",
+    "deleted": "Le rôle {{name}} a été supprimé",
+    "added": "Le rôle {{name}} a été ajouté",
+    "note": "Un rôle ne peut être supprimé que si aucun utilisateur ne l'a. Déplacez d'abord ses utilisateurs vers un autre rôle dans la page Utilisateurs.",
+    "dialog": {
+      "title": "Ajouter un rôle",
+      "key": "Clé du rôle",
+      "keyHint": "Majuscules et tirets bas uniquement. Elle ne peut plus être changée ensuite.",
+      "keyInvalid": "Utilisez des majuscules, des chiffres et des tirets bas, en commençant par une lettre.",
+      "keyTaken": "Un rôle avec cette clé existe déjà.",
+      "name": "Nom du rôle",
+      "english": "Anglais",
+      "french": "Français · langue du projet",
+      "nameRequired": "Saisissez le nom en anglais."
+    }
+  },
+  "permissions": {
+    "title": "Permissions des rôles",
+    "description": "Choisissez ce que chaque rôle peut faire. Un rôle peut avoir plusieurs permissions. Les changements s'appliquent à toutes les personnes ayant ce rôle une fois enregistrés.",
+    "role": "Rôle",
+    "save": "Enregistrer",
+    "saved": "Permissions enregistrées",
+    "cell": "{{role}} : {{permission}}",
+    "columns": {
+      "unowned": {
+        "title": "Visibilité des dossiers non attribués",
+        "hint": "Accès aux dossiers non attribués"
+      },
+      "users": {
+        "title": "Gestion des utilisateurs",
+        "hint": "Utilisateurs, rôles et permissions"
+      },
+      "intake": {
+        "title": "Gestion des demandes",
+        "hint": "Admettre ou rejeter les demandes"
+      },
+      "factcheck": {
+        "title": "Vérification",
+        "hint": "Rechercher et rédiger les rapports"
+      },
+      "review": {
+        "title": "Relecture des rapports",
+        "hint": "Relecture éditoriale"
+      },
+      "reports": {
+        "title": "Gestion des rapports",
+        "hint": "Archiver, rétablir et publier"
+      },
+      "unpublish": {
+        "title": "Dépublier des rapports",
+        "hint": "Retirer un rapport du site"
+      }
+    }
   }
 }

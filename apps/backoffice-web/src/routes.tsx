@@ -123,17 +123,26 @@ export const routes: RouteObject[] = [
           only('user.manage', [
             {
               path: '/settings/users',
-              element: <PlaceholderPage title="nav.users" />,
+              ...screen(
+                () => import('./features/users/users-page'),
+                'UsersPage',
+              ),
             },
           ]),
           only('role.manage', [
             {
               path: '/settings/roles',
-              element: <PlaceholderPage title="nav.roles" />,
+              ...screen(
+                () => import('./features/users/roles-page'),
+                'RolesPage',
+              ),
             },
             {
               path: '/settings/permissions',
-              element: <PlaceholderPage title="nav.permissions" />,
+              ...screen(
+                () => import('./features/users/permissions-page'),
+                'PermissionsPage',
+              ),
             },
           ]),
           only('config.manage', [
