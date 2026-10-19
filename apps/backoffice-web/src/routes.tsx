@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import type { RouteObject } from 'react-router';
+import { Navigate, type RouteObject } from 'react-router';
 import { RequireAuth } from './auth/require-auth';
 import { devRoutes } from './dev-routes';
 import { AppShell } from './layout/app-shell';
@@ -23,6 +23,15 @@ const screen = (
 const only = (permission: string, children: RouteObject[]): RouteObject => ({
   element: <RequireAuth permission={permission} />,
   children,
+});
+
+const step = (
+  path: string,
+  name: string,
+  load: () => Promise<Record<string, unknown>>,
+) => ({
+  path,
+  ...screen(load, name),
 });
 
 export const routes: RouteObject[] = [
@@ -74,6 +83,41 @@ export const routes: RouteObject[] = [
                 () => import('./features/stories/archived-stories-page'),
                 'ArchivedStoriesPage',
               ),
+            },
+            {
+              path: '/stories/:storyId',
+              ...screen(
+                () => import('./features/story-workspace/story-layout'),
+                'StoryLayout',
+              ),
+              children: [
+                { index: true, element: <Navigate to="research" replace /> },
+                step(
+                  'research',
+                  'ResearchStep',
+                  () => import('./features/story-workspace/research-step'),
+                ),
+                step(
+                  'writing',
+                  'WritingStep',
+                  () => import('./features/story-workspace/writing-step'),
+                ),
+                step(
+                  'review',
+                  'ReviewStep',
+                  () => import('./features/story-workspace/review-step'),
+                ),
+                step(
+                  'approval',
+                  'ApprovalStep',
+                  () => import('./features/story-workspace/approval-step'),
+                ),
+                step(
+                  'published',
+                  'PublishedView',
+                  () => import('./features/story-workspace/published-view'),
+                ),
+              ],
             },
           ]),
           only('user.manage', [
