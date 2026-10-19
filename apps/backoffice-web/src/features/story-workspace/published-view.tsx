@@ -10,7 +10,6 @@ import { ImagePlaceholder } from '../../components/image-placeholder';
 import { Spinner } from '../../components/spinner';
 import { Textarea, TextField } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
-import { VerdictLabel } from '../../components/verdict-badge';
 import { formatDateTime } from '../../lib/format';
 import { ApprovalTrail } from './approval-trail';
 import { RemarkDialog } from './remark-dialog';
@@ -172,7 +171,7 @@ export function PublishedView() {
                       </label>
                       <Textarea
                         id="post-text"
-                        rows={6}
+                        rows={5}
                         value={postText}
                         onChange={(event) => {
                           setTyped(true);
@@ -287,11 +286,17 @@ export function PublishedView() {
                     : []),
                   {
                     label: t('story.review.verdict'),
-                    value: (
-                      <VerdictLabel
-                        verdict={verdict}
-                        fallback={t('stories.notRated')}
-                      />
+                    value: verdict ? (
+                      <span className="inline-flex items-center gap-1.5 font-medium">
+                        <span
+                          aria-hidden="true"
+                          className="size-2 rounded-full"
+                          style={{ backgroundColor: verdict.colour }}
+                        />
+                        {verdict.name}
+                      </span>
+                    ) : (
+                      t('stories.notRated')
                     ),
                   },
                   {

@@ -74,10 +74,7 @@ export function StoryLayout() {
   );
 
   const segment = pathname.split('/').pop() ?? 'research';
-  const step =
-    segment === 'published'
-      ? 3
-      : Math.max(0, STEPS.indexOf(segment as (typeof STEPS)[number]));
+  const step = Math.max(0, STEPS.indexOf(segment as (typeof STEPS)[number]));
   const base = `/stories/${story.storyId}`;
 
   const when = (value: string | null) =>

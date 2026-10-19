@@ -10,11 +10,13 @@ import { Checkbox } from '../../components/checkbox';
 import { ProgressBar } from '../../components/progress-bar';
 import { VerdictIcon } from '../../components/verdict-badge';
 import { ApprovalTrail } from './approval-trail';
+import { PublishedView } from './published-view';
 import { PublishDialog } from './publish-dialog';
 import { RemarkDialog } from './remark-dialog';
 import { StepFooter, StepGrid, StepIntro } from './step-parts';
 import { lower, usePublishingConfigured, useStoryActions } from './story-api';
 import { useStoryContext } from './story-context';
+import { showsPublication } from './story-facts';
 import {
   MetaCardPreviews,
   StoryPreview,
@@ -25,7 +27,7 @@ import { usePreviewData } from './use-preview-data';
 const CHECKS = 5;
 
 /** Step 4, Final approval and publishing: the last quality check, the previews, and the publish button. */
-export function ApprovalStep() {
+function FinalApproval() {
   const { t } = useTranslation();
   const { story, facts } = useStoryContext();
   const { can } = useAuth();
@@ -203,7 +205,6 @@ export function ApprovalStep() {
           actions.publish.mutate(undefined, {
             onSuccess: () => {
               setConfirming(false);
-              navigate(`${base}/published`);
             },
           })
         }
@@ -230,4 +231,13 @@ export function ApprovalStep() {
       />
     </>
   );
+}
+
+/**
+ * Step 4. Before publishing it is the final approval: the last quality check, the previews and the publish button.
+ * After publishing it is what happens next: the live article and what is needed to share it.
+ */
+export function ApprovalStep() {
+  const { story } = useStoryContext();
+  return showsPublication(story) ? <PublishedView /> : <FinalApproval />;
 }

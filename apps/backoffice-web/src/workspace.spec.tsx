@@ -63,11 +63,11 @@ describe('opening a story', () => {
     );
   });
 
-  it('a published story opens at its published view', async () => {
+  it('a published story opens at the step 4 that follows publishing', async () => {
     given({ status: 'PUBLISHED', publication: published });
     const router = open(`/stories/${ID}`);
     await waitFor(() =>
-      expect(router.state.location.pathname).toBe(`/stories/${ID}/published`),
+      expect(router.state.location.pathname).toBe(`/stories/${ID}/approval`),
     );
   });
 
@@ -481,7 +481,7 @@ describe('Final approval and publishing', () => {
 
   it('publishes only after the quality check, with a confirmation, and shows the progress', async () => {
     ready();
-    const router = open(`/stories/${ID}/approval`);
+    open(`/stories/${ID}/approval`);
     const publish = await screen.findByRole('button', {
       name: 'Publish to website',
     });
@@ -499,9 +499,11 @@ describe('Final approval and publishing', () => {
     fireEvent.click(
       within(dialog).getByRole('button', { name: 'Confirm and publish' }),
     );
-    await waitFor(() =>
-      expect(router.state.location.pathname).toBe(`/stories/${ID}/published`),
-    );
+    // step 4 now shows what follows publishing, in the same place
+    expect(
+      await screen.findByText('Published on the iVerify website'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Final quality check')).not.toBeInTheDocument();
     expect(called('PublishStory')[0].variables).toEqual({ id: 's9' });
   });
 
@@ -579,7 +581,7 @@ describe('after publishing', () => {
     given({ status: 'PUBLISHED', verdictId: 'v1', publication: published });
     const written = vi.fn();
     Object.assign(navigator, { clipboard: { writeText: written } });
-    open(`/stories/${ID}/published`);
+    open(`/stories/${ID}/approval`);
     expect(
       await screen.findByText('Published on the iVerify website'),
     ).toBeInTheDocument();
@@ -602,7 +604,7 @@ describe('after publishing', () => {
       status: 'FINAL_APPROVAL',
       publication: { ...published, state: 'WORKING', url: null, attempts: 2 },
     });
-    open(`/stories/${ID}/published`);
+    open(`/stories/${ID}/approval`);
     expect(
       await screen.findByText('Publishing to the website'),
     ).toBeInTheDocument();
@@ -618,7 +620,7 @@ describe('after publishing', () => {
         lastError: 'The site refused the picture',
       },
     });
-    open(`/stories/${ID}/published`);
+    open(`/stories/${ID}/approval`);
     expect(
       await screen.findByText('The site refused the picture'),
     ).toBeInTheDocument();
@@ -630,7 +632,7 @@ describe('after publishing', () => {
 
   it('takes it off the website only with a remark', async () => {
     given({ status: 'PUBLISHED', verdictId: 'v1', publication: published });
-    open(`/stories/${ID}/published`);
+    open(`/stories/${ID}/approval`);
     fireEvent.click(
       await screen.findByRole('button', { name: 'Take off the website' }),
     );
@@ -657,7 +659,7 @@ describe('after publishing', () => {
 
   it('offers no way to take it off to someone who may not', async () => {
     given({ status: 'PUBLISHED', publication: published });
-    open(`/stories/${ID}/published`, ['story.view']);
+    open(`/stories/${ID}/approval`, ['story.view']);
     await screen.findByText('Published on the iVerify website');
     expect(
       screen.queryByRole('button', { name: 'Take off the website' }),
@@ -674,7 +676,7 @@ describe('after publishing', () => {
         url: null,
       },
     });
-    const router = open(`/stories/${ID}/published`);
+    const router = open(`/stories/${ID}/approval`);
     expect(
       await screen.findByText('This story was taken off the website'),
     ).toBeInTheDocument();

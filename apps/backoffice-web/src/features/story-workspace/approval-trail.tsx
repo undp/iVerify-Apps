@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Card, CardTitle } from '../../components/card';
-import { formatDateTime } from '../../lib/format';
+import { formatShort } from '../../lib/format';
 import type { Story } from './story-api';
 import type { StoryFacts } from './story-facts';
 
@@ -42,8 +42,8 @@ export function ApprovalTrail({
                     <span className="text-xs text-text-muted">{row.by}</span>
                   )}
                 </div>
-                <span className="shrink-0 text-xs text-text-subtle">
-                  {formatDateTime(row.at, language)}
+                <span className="shrink-0 text-xs whitespace-nowrap text-text-subtle">
+                  {formatShort(row.at, language)}
                 </span>
               </div>
             </li>

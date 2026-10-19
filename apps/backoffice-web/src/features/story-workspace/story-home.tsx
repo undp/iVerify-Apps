@@ -12,7 +12,7 @@ export function StoryHome() {
       : status === 'final_approval'
         ? 'approval'
         : status === 'published' || status === 'unpublished'
-          ? 'published'
+          ? 'approval'
           : 'research';
   return <Navigate to={step} replace />;
 }

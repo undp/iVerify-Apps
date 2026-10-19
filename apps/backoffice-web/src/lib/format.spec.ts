@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { endOfDay, formatRelative, startOfDay } from './format';
+import { endOfDay, formatRelative, formatShort, startOfDay } from './format';
 
 const now = new Date('2026-10-01T12:00:00Z');
 
@@ -28,5 +28,13 @@ describe('day limits', () => {
     expect(endOfDay('2026-06-25')).toBe('2026-06-25T23:59:59.999Z');
     expect(startOfDay('')).toBeUndefined();
     expect(endOfDay('')).toBeUndefined();
+  });
+});
+
+describe('formatShort', () => {
+  it('writes the day, the month and the time on 24 hours', () => {
+    const text = formatShort('2026-10-19T14:19:00', 'en');
+    expect(text).toContain('Oct');
+    expect(text).toContain('14:19');
   });
 });

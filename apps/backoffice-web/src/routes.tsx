@@ -118,11 +118,6 @@ export const routes: RouteObject[] = [
                   'ApprovalStep',
                   () => import('./features/story-workspace/approval-step'),
                 ),
-                step(
-                  'published',
-                  'PublishedView',
-                  () => import('./features/story-workspace/published-view'),
-                ),
               ],
             },
           ]),

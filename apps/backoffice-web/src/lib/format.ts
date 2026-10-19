@@ -9,6 +9,17 @@ export function formatDateTime(value: string | Date, language: string): string {
   }).format(new Date(value));
 }
 
+/** A short date and time for a narrow place, 24 hours: "19 Oct, 14:19". */
+export function formatShort(value: string | Date, language: string): string {
+  return new Intl.DateTimeFormat(language, {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date(value));
+}
+
 const STEPS: [Intl.RelativeTimeFormatUnit, number][] = [
   ['year', 365 * 24 * 3600],
   ['month', 30 * 24 * 3600],

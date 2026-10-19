@@ -28,7 +28,7 @@ describe('every screen opens', () => {
     expect(await heading(title)).toBeInTheDocument();
   });
 
-  it.each(['research', 'writing', 'review', 'approval', 'published'])(
+  it.each(['research', 'writing', 'review', 'approval'])(
     'a story at %s',
     async (step) => {
       open(`/stories/STORY-2026-001/${step}`);
