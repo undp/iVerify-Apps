@@ -503,8 +503,9 @@
       "published": "Published",
       "viewReview": "View editorial review",
       "empty": "Nothing recorded yet",
-      "submitted": "Report submitted",
-      "approved": "Editorial review"
+      "submitted": "Report written",
+      "approved": "Editorial review",
+      "research": "Research"
     },
     "preview": {
       "title": "Story preview",
@@ -585,7 +586,7 @@
       "notPublished": "This story is not published.",
       "nothingToShare": "There is nothing to share until the story is on the website.",
       "postTemplate": "FACT-CHECK: {{title}}. Verdict: {{verdict}}. Read how we checked it:",
-      "unpublish": "Take off the website"
+      "unpublish": "Unpublish"
     },
     "archivedBy": "Archived by {{name}} · {{at}}",
     "unpublishedNote": "Taken off the website",
@@ -603,7 +604,7 @@
       "required": "Write a remark: it is kept with the story and shown to whoever picks it up."
     },
     "unpublish": {
-      "title": "Take off the website",
+      "title": "Unpublish story",
       "body": "The story is taken off the website and moves to Unpublished. Say why: the remark is kept with the story.",
       "queued": "The story is being taken off the website"
     }

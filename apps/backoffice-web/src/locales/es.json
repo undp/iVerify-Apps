@@ -503,8 +503,9 @@
       "published": "Publicada",
       "viewReview": "Ver la revisión editorial",
       "empty": "Aún no hay nada registrado",
-      "submitted": "Informe enviado",
-      "approved": "Revisión editorial"
+      "submitted": "Informe redactado",
+      "approved": "Revisión editorial",
+      "research": "Investigación"
     },
     "preview": {
       "title": "Vista previa de la historia",
@@ -585,7 +586,7 @@
       "notPublished": "Esta historia no está publicada.",
       "nothingToShare": "No hay nada que compartir hasta que la historia esté en el sitio web.",
       "postTemplate": "VERIFICACIÓN: {{title}}. Veredicto: {{verdict}}. Vea cómo lo comprobamos:",
-      "unpublish": "Retirar del sitio web"
+      "unpublish": "Despublicar"
     },
     "archivedBy": "Archivada por {{name}} · {{at}}",
     "unpublishedNote": "Retirada del sitio web",
@@ -603,7 +604,7 @@
       "required": "Escriba una observación: se guarda con la historia y la ve quien la retome."
     },
     "unpublish": {
-      "title": "Retirar del sitio web",
+      "title": "Despublicar la historia",
       "body": "La historia se retira del sitio web y pasa a Despublicadas. Diga por qué: la observación se guarda con la historia.",
       "queued": "La historia se está retirando del sitio web"
     }

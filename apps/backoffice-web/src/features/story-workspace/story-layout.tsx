@@ -136,7 +136,15 @@ export function StoryLayout() {
           </h1>
           <div className="flex items-center justify-between">
             <div className="flex flex-wrap items-center gap-3">
-              <StatusBadge status={status}>
+              <StatusBadge
+                status={status}
+                dot={false}
+                className={
+                  status === 'published'
+                    ? 'rounded-full border border-emerald-200 px-2.5'
+                    : 'px-2.5'
+                }
+              >
                 {t(`stories.status.${status}`)}
               </StatusBadge>
               {category && <CategoryChip>{category.name}</CategoryChip>}

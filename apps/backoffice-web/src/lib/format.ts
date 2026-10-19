@@ -1,6 +1,10 @@
+/** English is written the way the design has it, day first and on 24 hours ("1 Oct 2026, 11:48"), not as in the US. */
+const localeOf = (language: string): string =>
+  language === 'en' ? 'en-GB' : language;
+
 /** A date and time as people of the language write it: "1 Oct 2026, 11:48". */
 export function formatDateTime(value: string | Date, language: string): string {
-  return new Intl.DateTimeFormat(language, {
+  return new Intl.DateTimeFormat(localeOf(language), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -11,7 +15,7 @@ export function formatDateTime(value: string | Date, language: string): string {
 
 /** A short date and time for a narrow place, 24 hours: "19 Oct, 14:19". */
 export function formatShort(value: string | Date, language: string): string {
-  return new Intl.DateTimeFormat(language, {
+  return new Intl.DateTimeFormat(localeOf(language), {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',

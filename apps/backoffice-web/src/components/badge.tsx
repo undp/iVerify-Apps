@@ -77,11 +77,19 @@ const statusTone: Record<StoryStatus, BadgeTone> = {
 export function StatusBadge({
   status,
   children,
+  dot = true,
+  className,
 }: {
   status: StoryStatus;
   children: ReactNode;
+  dot?: boolean;
+  className?: string;
 }) {
-  return <Badge tone={statusTone[status]}>{children}</Badge>;
+  return (
+    <Badge tone={statusTone[status]} dot={dot} className={className}>
+      {children}
+    </Badge>
+  );
 }
 
 /** The grey tag beside a name: a role ("Supervisor") in a table. */

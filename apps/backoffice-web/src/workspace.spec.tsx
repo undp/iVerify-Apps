@@ -633,23 +633,17 @@ describe('after publishing', () => {
   it('takes it off the website only with a remark', async () => {
     given({ status: 'PUBLISHED', verdictId: 'v1', publication: published });
     open(`/stories/${ID}/approval`);
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Take off the website' }),
-    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Unpublish' }));
     const dialog = await screen.findByRole('dialog', {
-      name: 'Take off the website',
+      name: 'Unpublish story',
     });
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Take off the website' }),
-    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Unpublish' }));
     expect(within(dialog).getByText(/Write a remark/)).toBeInTheDocument();
     expect(called('UnpublishStory')).toHaveLength(0);
     fireEvent.change(within(dialog).getByLabelText(/Remark/), {
       target: { value: 'Wrong verdict' },
     });
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Take off the website' }),
-    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Unpublish' }));
     await waitFor(() => expect(called('UnpublishStory')).toHaveLength(1));
     expect(called('UnpublishStory')[0].variables).toEqual({
       id: 's9',
@@ -662,7 +656,7 @@ describe('after publishing', () => {
     open(`/stories/${ID}/approval`, ['story.view']);
     await screen.findByText('Published on the iVerify website');
     expect(
-      screen.queryByRole('button', { name: 'Take off the website' }),
+      screen.queryByRole('button', { name: 'Unpublish' }),
     ).not.toBeInTheDocument();
   });
 
@@ -708,18 +702,14 @@ describe('after publishing', () => {
   it('is a final approval again as soon as the story is taken off the website', async () => {
     given({ status: 'PUBLISHED', verdictId: 'v1', publication: published });
     open(`/stories/${ID}/approval`);
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Take off the website' }),
-    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Unpublish' }));
     const dialog = await screen.findByRole('dialog', {
-      name: 'Take off the website',
+      name: 'Unpublish story',
     });
     fireEvent.change(within(dialog).getByLabelText(/Remark/), {
       target: { value: 'Wrong verdict' },
     });
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Take off the website' }),
-    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Unpublish' }));
     expect(await screen.findByText('Final quality check')).toBeInTheDocument();
     expect(screen.getAllByText('Final approval').length).toBeGreaterThan(0);
     expect(screen.queryByText('Unpublished')).not.toBeInTheDocument();

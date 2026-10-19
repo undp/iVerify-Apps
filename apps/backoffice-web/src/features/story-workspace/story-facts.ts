@@ -10,7 +10,7 @@ export interface StoryFacts {
   publishedBy: string | null;
   publishedAt: string | null;
   trail: {
-    key: 'submitted' | 'approved' | 'published';
+    key: 'research' | 'submitted' | 'approved' | 'published';
     by: string | null;
     at: string;
   }[];
@@ -23,6 +23,7 @@ const last = (
 
 export function factsOf(story: Story, history: HistoryEntry[]): StoryFacts {
   const admitted = history.find((entry) => entry.kind === 'admitted');
+  const started = history.find((e) => e.toStatus === 'IN_PROGRESS');
   const submitted = last(
     history,
     (e) => e.toStatus === 'READY_FOR_REVIEW' && e.kind === 'advanced',
@@ -46,6 +47,13 @@ export function factsOf(story: Story, history: HistoryEntry[]): StoryFacts {
     publishedAt,
     trail: [],
   };
+  if (started) {
+    facts.trail.push({
+      key: 'research',
+      by: story.assignee?.name ?? null,
+      at: started.at,
+    });
+  }
   if (facts.submittedAt) {
     facts.trail.push({
       key: 'submitted',

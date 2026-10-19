@@ -503,8 +503,9 @@
       "published": "Publié",
       "viewReview": "Voir la relecture éditoriale",
       "empty": "Rien d’enregistré pour le moment",
-      "submitted": "Rapport soumis",
-      "approved": "Relecture éditoriale"
+      "submitted": "Rapport rédigé",
+      "approved": "Relecture éditoriale",
+      "research": "Recherche"
     },
     "preview": {
       "title": "Aperçu du dossier",
@@ -585,7 +586,7 @@
       "notPublished": "Ce dossier n'est pas publié.",
       "nothingToShare": "Il n'y a rien à partager tant que le dossier n'est pas sur le site.",
       "postTemplate": "VÉRIFICATION : {{title}}. Verdict : {{verdict}}. Voyez comment nous avons vérifié :",
-      "unpublish": "Retirer du site"
+      "unpublish": "Dépublier"
     },
     "archivedBy": "Archivé par {{name}} · {{at}}",
     "unpublishedNote": "Retiré du site",
@@ -603,7 +604,7 @@
       "required": "Écrivez une remarque : elle est conservée avec le dossier et montrée à la personne qui le reprend."
     },
     "unpublish": {
-      "title": "Retirer du site",
+      "title": "Dépublier le dossier",
       "body": "Le dossier est retiré du site et passe dans Dépublié. Dites pourquoi : la remarque est conservée avec le dossier.",
       "queued": "Le dossier est en cours de retrait du site"
     }
