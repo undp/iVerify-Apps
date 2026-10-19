@@ -1,0 +1,363 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { GraphqlError } from './graphql/transport';
+import { resetFakeApi, state } from './test/fake-api';
+import { heading, openApp as open } from './test/render-app';
+
+vi.mock('./graphql/execute', async () => {
+  const { fakeExecute } = await import('./test/fake-api');
+  const { GraphqlError } = await import('./graphql/transport');
+  return { execute: fakeExecute, GraphqlError };
+});
+
+beforeEach(resetFakeApi);
+
+const called = (name: string) =>
+  state.calls.filter((call) => call.name === name);
+// The rows of data: the row that holds a "nothing matches" message is not one
+const rows = () =>
+  within(screen.getByRole('table'))
+    .getAllByRole('row')
+    .slice(1)
+    .filter((row) => !row.querySelector('td[colspan]'));
+const rowOf = (text: string) =>
+  rows().find((row) => row.textContent?.includes(text)) as HTMLElement;
+const openMenu = (name: string) =>
+  fireEvent.keyDown(screen.getByRole('button', { name }), { key: 'Enter' });
+const choose = async (combobox: HTMLElement, option: string) => {
+  fireEvent.keyDown(combobox, { key: 'Enter' });
+  fireEvent.click(await screen.findByRole('option', { name: option }));
+};
+
+describe('Intake', () => {
+  it('lists the new intakes as the API gives them, and not the rejected ones', async () => {
+    open('/intake');
+    await heading('Intake');
+    await waitFor(() => expect(rows()).toHaveLength(5));
+    expect(screen.queryByText('INTAKE-2026-0006')).not.toBeInTheDocument();
+    const radio = rowOf('INTAKE-2026-0004');
+    expect(within(radio).getByText('Radio')).toBeInTheDocument();
+    expect(within(radio).getByText('Radio claim.')).toBeInTheDocument();
+    expect(
+      within(rowOf('INTAKE-2026-0001')).getByText('WhatsApp'),
+    ).toBeInTheDocument();
+    expect(
+      within(rowOf('INTAKE-2026-0001')).getByText('10 minutes ago'),
+    ).toBeInTheDocument();
+    expect(called('Intakes')[0].variables).toMatchObject({
+      filter: { state: 'NEW' },
+      page: { limit: 10, offset: 0 },
+    });
+  });
+
+  it('shows how many are new beside Intake in the navigation', async () => {
+    open('/intake');
+    const link = await screen.findByRole('link', { name: /^Intake/ });
+    await waitFor(() => expect(link).toHaveTextContent('5'));
+  });
+
+  it('asks the API for what is typed and chosen, and keeps it in the address', async () => {
+    const router = open('/intake');
+    await heading('Intake');
+    await waitFor(() => expect(rows()).toHaveLength(5));
+    fireEvent.change(screen.getByLabelText('Search'), {
+      target: { value: 'voucher' },
+    });
+    await waitFor(() => expect(rows()).toHaveLength(0));
+    expect(router.state.location.search).toContain('q=voucher');
+    fireEvent.change(screen.getByLabelText('Search'), {
+      target: { value: 'ID numbers' },
+    });
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(called('Intakes').at(-1)?.variables).toMatchObject({
+      filter: { search: 'ID numbers' },
+    });
+    fireEvent.change(screen.getByLabelText('Search'), {
+      target: { value: '' },
+    });
+    await choose(screen.getByRole('combobox', { name: 'Tipline' }), 'Telegram');
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(called('Intakes').at(-1)?.variables).toMatchObject({
+      filter: { channel: 'telegram' },
+    });
+  });
+
+  it('says when nothing matches', async () => {
+    open('/intake?q=nothing-like-this');
+    expect(await screen.findByText('No intakes match')).toBeInTheDocument();
+  });
+
+  it('says it could not load, and loads when tried again', async () => {
+    state.failNext = {
+      name: 'Intakes',
+      error: new GraphqlError('down', 'NETWORK'),
+    };
+    open('/intake');
+    expect(
+      await screen.findByText('This could not be loaded'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'The server cannot be reached',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(rows()).toHaveLength(5));
+  });
+
+  it('admits with the ticked checklist and the similar intakes picked, then refreshes', async () => {
+    open('/intake');
+    await heading('Intake');
+    await waitFor(() => expect(rows()).toHaveLength(5));
+    openMenu('Actions for INTAKE-2026-0001');
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Admit' }));
+    const dialog = await screen.findByRole('dialog', { name: /Admit Intake/ });
+    expect(within(dialog).getByLabelText('Title')).toHaveValue(
+      '[TEMP] Claim number 1',
+    );
+    expect(within(dialog).getByText('clip.mp4')).toBeInTheDocument();
+    const admit = within(dialog).getByRole('button', {
+      name: 'Admit for Fact-Checking',
+    });
+    await within(dialog).findByText('Is the claim of public interest?');
+    expect(admit).toBeDisabled();
+    fireEvent.click(
+      within(dialog).getByLabelText('Is the claim of public interest?'),
+    );
+    expect(admit).toBeDisabled();
+    fireEvent.click(within(dialog).getByLabelText('Can it be verified?'));
+    expect(admit).toBeEnabled();
+
+    expect(
+      await within(dialog).findByText(
+        /Similar submissions grouped under this claim: 1/,
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'View all' }));
+    fireEvent.click(
+      within(dialog).getByRole('checkbox', { name: /INTAKE-2026-0002/ }),
+    );
+
+    fireEvent.click(admit);
+    expect(
+      await screen.findByText('The story STORY-2026-005 was created'),
+    ).toBeInTheDocument();
+    expect(called('AdmitIntake')[0].variables).toEqual({
+      input: {
+        intakeId: 'i1',
+        title: '[TEMP] Claim number 1',
+        checklist: [
+          { criterionId: 'k1', checked: true },
+          { criterionId: 'k2', checked: true },
+        ],
+        additionalIntakeIds: ['i2'],
+      },
+    });
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+  });
+
+  it('keeps the dialog open and says why when the API refuses', async () => {
+    open('/intake');
+    await heading('Intake');
+    await waitFor(() => expect(rows()).toHaveLength(5));
+    openMenu('Actions for INTAKE-2026-0003');
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Admit' }));
+    const dialog = await screen.findByRole('dialog', { name: /Admit Intake/ });
+    await within(dialog).findByText('Can it be verified?');
+    for (const box of within(dialog).getAllByRole('checkbox'))
+      fireEvent.click(box);
+    state.failNext = {
+      name: 'AdmitIntake',
+      error: new GraphqlError('The intake was already admitted', 'CONFLICT'),
+    };
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Admit for Fact-Checking' }),
+    );
+    expect(
+      await screen.findByText('The intake was already admitted'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('dialog', { name: /Admit Intake/ }),
+    ).toBeInTheDocument();
+  });
+
+  it('rejects with the reason that was written, or without one', async () => {
+    open('/intake');
+    await heading('Intake');
+    await waitFor(() => expect(rows()).toHaveLength(5));
+    openMenu('Actions for INTAKE-2026-0002');
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Reject' }));
+    let dialog = await screen.findByRole('dialog', { name: 'Reject Intake' });
+    fireEvent.change(within(dialog).getByLabelText('Remarks'), {
+      target: { value: ' No source ' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reject' }));
+    expect(
+      await screen.findByText('INTAKE-2026-0002 was rejected'),
+    ).toBeInTheDocument();
+    expect(called('RejectIntake')[0].variables).toEqual({
+      id: 'i2',
+      reason: 'No source',
+    });
+    await waitFor(() => expect(rows()).toHaveLength(4));
+
+    openMenu('Actions for INTAKE-2026-0003');
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Reject' }));
+    dialog = await screen.findByRole('dialog', { name: 'Reject Intake' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reject' }));
+    await waitFor(() => expect(called('RejectIntake')).toHaveLength(2));
+    expect(called('RejectIntake')[1].variables).toEqual({
+      id: 'i3',
+      reason: undefined,
+    });
+  });
+
+  it('offers no menu to someone who may only look', async () => {
+    open('/intake', ['intake.view']);
+    await heading('Intake');
+    await waitFor(() => expect(rows()).toHaveLength(5));
+    expect(
+      screen.queryByRole('button', { name: /^Actions for/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('lists the rejected ones, shows why in Restore, and puts one back', async () => {
+    open('/trash/intakes');
+    await heading('Rejected Intakes');
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(called('Intakes')[0].variables).toMatchObject({
+      filter: { state: 'REJECTED' },
+    });
+    openMenu('Actions for INTAKE-2026-0006');
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Restore' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: /Restore Intake/,
+    });
+    expect(
+      within(dialog).getByText('Not a claim that can be checked'),
+    ).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Restore' }));
+    expect(
+      await screen.findByText('INTAKE-2026-0006 was restored'),
+    ).toBeInTheDocument();
+    expect(called('RestoreIntake')[0].variables).toEqual({ id: 'i6' });
+    expect(await screen.findByText('No intakes match')).toBeInTheDocument();
+  });
+});
+
+describe('Stories', () => {
+  it('lists the live stories with their category, status, assignee and verdict', async () => {
+    open('/stories');
+    await heading('Stories');
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(screen.queryByText('STORY-2026-004')).not.toBeInTheDocument();
+    const second = rowOf('STORY-2026-002');
+    expect(
+      within(second).getByRole('link', { name: 'STORY-2026-002' }),
+    ).toHaveAttribute('href', '/stories/STORY-2026-002');
+    expect(within(second).getByText('Economy')).toBeInTheDocument();
+    expect(within(second).getByText('Final approval')).toBeInTheDocument();
+    expect(within(second).getByText('Misleading')).toHaveStyle({
+      color: '#ea580c',
+    });
+    expect(
+      within(rowOf('STORY-2026-001')).getByText('Pending'),
+    ).toBeInTheDocument();
+    expect(
+      within(rowOf('STORY-2026-001')).getByText('Not rated yet'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the picture a verdict was given, in the API address', async () => {
+    open('/stories');
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    const image = within(rowOf('STORY-2026-003'))
+      .getByText('Correct')
+      .querySelector('img');
+    expect(image).toHaveAttribute(
+      'src',
+      expect.stringContaining('/verdicts/v2/icon'),
+    );
+  });
+
+  it('filters by category through the API', async () => {
+    open('/stories');
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    await choose(screen.getByRole('combobox', { name: 'Category' }), 'Economy');
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(called('Stories').at(-1)?.variables).toMatchObject({
+      filter: { archived: false, categoryId: 'c2' },
+    });
+  });
+
+  it('gives a story to someone who may be given it', async () => {
+    open('/stories');
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    await choose(
+      screen.getByRole('combobox', { name: 'Assign STORY-2026-001 to' }),
+      'Priya Nair',
+    );
+    expect(
+      await screen.findByText('STORY-2026-001 was given to Priya Nair'),
+    ).toBeInTheDocument();
+    expect(called('AssignStory')[0].variables).toEqual({
+      id: 's1',
+      userId: 'u3',
+    });
+    await waitFor(() =>
+      expect(
+        within(rowOf('STORY-2026-001')).getByRole('combobox'),
+      ).toHaveTextContent('Priya Nair'),
+    );
+  });
+
+  it('shows who has a story as plain text to someone who cannot assign', async () => {
+    open('/stories', ['story.view']);
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(
+      screen.queryByRole('combobox', { name: /^Assign STORY/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(rowOf('STORY-2026-002')).getByText('Kwame Mensah'),
+    ).toBeInTheDocument();
+  });
+
+  it('lists the archived ones, and restores one after showing who archived it', async () => {
+    open('/trash/stories');
+    await heading('Archived Stories');
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(called('Stories')[0].variables).toMatchObject({
+      filter: { archived: true },
+    });
+    openMenu('Actions for STORY-2026-004');
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Restore' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Restore Archived Stories',
+    });
+    expect(within(dialog).getByText('Amina Diallo')).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Restore' }));
+    expect(
+      await screen.findByText('STORY-2026-004 was restored'),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('No stories match')).toBeInTheDocument();
+  });
+});
+
+describe('the dashboard', () => {
+  it('counts from the API, and lists the stories updated last', async () => {
+    open('/');
+    await heading('Fact-checks');
+    const card = (label: string) =>
+      screen.getByText(label, { selector: 'p' }).closest('div') as HTMLElement;
+    await waitFor(() =>
+      expect(within(card('Pending')).getByText('5')).toBeInTheDocument(),
+    );
+    // admitted but not started, and being researched
+    expect(within(card('In progress')).getByText('1')).toBeInTheDocument();
+    expect(within(card('Ready for review')).getByText('0')).toBeInTheDocument();
+    expect(within(card('Published')).getByText('1')).toBeInTheDocument();
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(rows()[0]).toHaveTextContent('Story number 1');
+  });
+});

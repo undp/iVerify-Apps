@@ -6,19 +6,20 @@ import { SummaryBox } from '../../components/card';
 import { Dialog } from '../../components/dialog';
 import { FormField } from '../../components/form-field';
 import { Textarea } from '../../components/text-field';
-import { useToast } from '../../components/toast-context';
-import type { Intake } from '../../mocks/data';
+import { useIntakeActions, type IntakeItem } from './intake-api';
+import { useChannelLabel } from './use-channel-label';
 
 /** Reject Intake: a summary of the request and, optionally, the reason; the intake moves to Rejected intakes. */
 export function RejectDialog({
   intake,
   onClose,
 }: {
-  intake: Intake | null;
+  intake: IntakeItem | null;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const toast = useToast();
+  const channelLabel = useChannelLabel();
+  const { reject } = useIntakeActions();
   const [remarks, setRemarks] = useState('');
   const [seen, setSeen] = useState<string | null>(null);
   if (intake && seen !== intake.id) {
@@ -29,21 +30,30 @@ export function RejectDialog({
   return (
     <Dialog
       open={!!intake}
-      onOpenChange={(open) => !open && onClose()}
+      onOpenChange={(open) => !open && !reject.isPending && onClose()}
+      locked={reject.isPending}
       title={t('intake.reject.title')}
       icon={<AlertTriangle />}
       iconTone="danger"
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>
+          <Button
+            variant="secondary"
+            onClick={onClose}
+            disabled={reject.isPending}
+          >
             {t('common.cancel')}
           </Button>
           <Button
             variant="danger"
-            onClick={() => {
-              toast.success(t('intake.reject.done', { id: intake?.id }));
-              onClose();
-            }}
+            loading={reject.isPending}
+            onClick={() =>
+              intake &&
+              reject.mutate(
+                { id: intake.id, reason: remarks.trim() || undefined },
+                { onSuccess: onClose },
+              )
+            }
           >
             {t('intake.reject.submit')}
           </Button>
@@ -55,10 +65,10 @@ export function RejectDialog({
           <SummaryBox className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <b className="font-mono text-xs tracking-wide text-text">
-                {intake.id}
+                {intake.intakeId}
               </b>
               <span className="rounded-full border border-line-strong bg-white px-2.5 py-0.5 text-xs text-text-muted">
-                {intake.tipline}
+                {channelLabel(intake.channel)}
               </span>
             </div>
             <p className="text-sm leading-6 text-text">

@@ -49,7 +49,7 @@ export function Select({
       <RadixSelect.Trigger
         className={cx(
           fieldBox,
-          'flex h-10 items-center justify-between gap-2 px-3 text-left data-[placeholder]:text-text-subtle',
+          'flex h-10 items-center justify-between gap-2 px-3 text-left whitespace-nowrap data-[placeholder]:text-text-subtle',
           className,
         )}
         {...aria}

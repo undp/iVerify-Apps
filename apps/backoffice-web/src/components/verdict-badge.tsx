@@ -1,3 +1,4 @@
+import { apiAddress } from '../graphql/transport';
 import { cx } from './cx';
 
 /** The gauges the design draws for the delivered verdicts. A verdict made later brings its own icon. */
@@ -78,6 +79,77 @@ export function VerdictBadge({
     >
       <VerdictGauge kind={kind} />
       {children}
+    </span>
+  );
+}
+
+/** A verdict as the API describes it: the name, the colour an admin chose and the icon they uploaded, if any. */
+export interface VerdictInfo {
+  name: string;
+  colour: string;
+  iconUrl?: string | null;
+}
+
+/** A half-circle gauge in any colour, for a verdict that has no icon of its own. */
+function ColourGauge({ colour }: { colour: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="2 -0.33 12 12"
+      fill="none"
+      className="size-5 shrink-0"
+    >
+      <path
+        d="M8 2.66667C4.68851 2.66667 2 5.35518 2 8.66667H14C14 5.35518 11.3115 2.66667 8 2.66667"
+        fill={colour}
+      />
+      <path
+        d="M8 8.66667V5.33333"
+        stroke="white"
+        strokeWidth="1.33333"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+/** The icon of a verdict: the picture uploaded for it, or a gauge in its colour. */
+export function VerdictIcon({
+  verdict,
+  className = 'size-5',
+}: {
+  verdict: VerdictInfo;
+  className?: string;
+}) {
+  return verdict.iconUrl ? (
+    <img
+      src={apiAddress(verdict.iconUrl)}
+      alt=""
+      className={cx('shrink-0', className)}
+    />
+  ) : (
+    <ColourGauge colour={verdict.colour} />
+  );
+}
+
+/** A verdict from the API: its icon and name in the colour it was given. `null` is a story that has none yet. */
+export function VerdictLabel({
+  verdict,
+  fallback,
+}: {
+  verdict: VerdictInfo | null | undefined;
+  /** What to say for a story with no verdict ("Not rated yet") */
+  fallback: string;
+}) {
+  if (!verdict)
+    return <span className="text-sm text-text-muted">{fallback}</span>;
+  return (
+    <span
+      className="inline-flex items-center gap-1.5 text-sm leading-5 font-medium"
+      style={{ color: verdict.colour }}
+    >
+      <VerdictIcon verdict={verdict} />
+      {verdict.name}
     </span>
   );
 }

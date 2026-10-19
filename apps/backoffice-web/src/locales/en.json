@@ -176,18 +176,8 @@
     "redo": "Redo"
   },
   "dashboard": {
-    "title": {
-      "today": "Fact-checks today",
-      "week": "Fact-checks this week",
-      "month": "Fact-checks this month"
-    },
+    "title": "Fact-checks",
     "greeting": "Good morning, {{name}}. Here is where every story stands.",
-    "period": "Period",
-    "periods": {
-      "today": "Today",
-      "week": "This week",
-      "month": "This month"
-    },
     "stats": {
       "pending": "Pending",
       "pendingCaption": "Claims waiting in Intake",
@@ -196,11 +186,7 @@
       "review": "Ready for review",
       "reviewCaption": "Waiting for an editor",
       "published": "Published",
-      "publishedCaption": {
-        "today": "Live on the website today",
-        "week": "Live on the website this week",
-        "month": "Live on the website this month"
-      }
+      "publishedCaption": "Live on the website"
     },
     "recent": "Recently updated stories",
     "viewAll": "View all stories",
@@ -241,7 +227,7 @@
       "media": "Attached media & content",
       "sender": "Sender / Contact",
       "anonymous": "Anonymous",
-      "trust": "Trust Score"
+      "noMedia": "Nothing was attached."
     },
     "admit": {
       "title": "Admit Intake",
@@ -250,7 +236,8 @@
       "similar": "Similar submissions grouped under this claim: {{count}}",
       "viewAll": "View all",
       "submit": "Admit for Fact-Checking",
-      "done": "{{id}} was admitted for fact-checking"
+      "done": "The story {{id}} was created",
+      "hide": "Hide"
     },
     "reject": {
       "title": "Reject Intake",
@@ -263,7 +250,15 @@
       "title": "Restore Intake",
       "reason": "Rejection reason",
       "submit": "Restore",
-      "done": "{{id}} was restored"
+      "done": "{{id}} was restored",
+      "noReason": "No reason was given."
+    },
+    "channels": {
+      "website": "Website form",
+      "whatsapp": "WhatsApp",
+      "messenger": "Messenger",
+      "telegram": "Telegram",
+      "radio": "Radio"
     }
   },
   "rejected": {
@@ -828,5 +823,14 @@
       "reset": "Reset to defaults",
       "saved": "Story settings saved"
     }
+  },
+  "errors": {
+    "network": "The server cannot be reached. Check your connection and try again.",
+    "forbidden": "You do not have permission to do this.",
+    "tooMany": "Too many attempts. Wait a few minutes and try again.",
+    "expired": "Your session has ended. Sign in again.",
+    "server": "The server could not do this. Try again, and tell an administrator if it keeps happening.",
+    "other": "Something went wrong. Try again.",
+    "loadFailed": "This could not be loaded"
   }
 }

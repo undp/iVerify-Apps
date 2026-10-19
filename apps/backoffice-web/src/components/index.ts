@@ -38,6 +38,11 @@ export type { TabItem } from './tabs';
 export { TextField, Textarea } from './text-field';
 export { ToastProvider } from './toast';
 export { useToast } from './toast-context';
-export { VerdictBadge, VerdictGauge } from './verdict-badge';
-export type { VerdictKind } from './verdict-badge';
+export {
+  VerdictBadge,
+  VerdictGauge,
+  VerdictIcon,
+  VerdictLabel,
+} from './verdict-badge';
+export type { VerdictInfo, VerdictKind } from './verdict-badge';
 export { ConfirmDialog } from './confirm-dialog';

@@ -1,91 +1,19 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
-import i18n from 'i18next';
-import { createMemoryRouter, RouterProvider } from 'react-router';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import {
-  AuthContext,
-  type AuthContextValue,
-  type AuthUser,
-} from './auth/auth-context';
-import { ToastProvider } from './components/toast';
-import { routes } from './routes';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { heading, openApp as open } from './test/render-app';
+import { resetFakeApi } from './test/fake-api';
 
-const ALL = [
-  'intake.view',
-  'intake.admit',
-  'intake.reject',
-  'story.view',
-  'story.assign',
-  'story.edit',
-  'story.review',
-  'story.set_verdict',
-  'story.publish',
-  'story.archive',
-  'story.unpublish',
-  'user.manage',
-  'role.manage',
-  'config.manage',
-];
-
-const user = (permissions: string[]): AuthUser => ({
-  id: '1',
-  email: 'lucas@example.org',
-  name: 'Lucas Martin',
-  roleName: 'Supervisor',
-  permissions,
-  mustChangePassword: false,
+vi.mock('./graphql/execute', async () => {
+  const { fakeExecute } = await import('./test/fake-api');
+  const { GraphqlError } = await import('./graphql/transport');
+  return { execute: fakeExecute, GraphqlError };
 });
 
-const open = (path: string, permissions = ALL) => {
-  const value: AuthContextValue = {
-    status: 'signedIn',
-    user: user(permissions),
-    signIn: vi.fn(),
-    signOut: vi.fn(),
-    changePassword: vi.fn(),
-    can: (permission) => permissions.includes(permission),
-  };
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
-      <AuthContext.Provider value={value}>
-        <ToastProvider>
-          <RouterProvider router={router} />
-        </ToastProvider>
-      </AuthContext.Provider>
-    </QueryClientProvider>,
-  );
-  return router;
-};
-
-const heading = (name: string | RegExp) =>
-  screen.findByRole('heading', { level: 1, name });
-
-// A text that has no translation shows its key; collect them so a screen cannot ship with one
-const missing = new Set<string>();
-beforeAll(() => {
-  i18n.options.saveMissing = true;
-  i18n.on('missingKey', (_languages, _namespace, key) => missing.add(key));
-});
-afterEach(() => {
-  expect([...missing]).toEqual([]);
-  missing.clear();
-});
+beforeEach(resetFakeApi);
 
 describe('every screen opens', () => {
   it.each([
-    ['/', 'Fact-checks this week'],
+    ['/', 'Fact-checks'],
     ['/intake', 'Intake'],
     ['/trash/intakes', 'Rejected Intakes'],
     ['/stories', 'Stories'],
@@ -126,141 +54,6 @@ describe('every screen opens', () => {
   it('keeps people out of what they may not use', async () => {
     const router = open('/settings/users', ['story.view']);
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
-  });
-});
-
-describe('Intake', () => {
-  it('filters by what is typed and by tipline, and keeps that in the address', async () => {
-    const router = open('/intake');
-    await heading('Intake');
-    fireEvent.change(screen.getByLabelText('Search'), {
-      target: { value: 'voucher' },
-    });
-    expect(screen.getByText('INT-2026-0411')).toBeInTheDocument();
-    expect(screen.queryByText('INT-2026-0412')).not.toBeInTheDocument();
-    expect(router.state.location.search).toContain('q=voucher');
-  });
-
-  it('admits only when every checklist item is ticked', async () => {
-    open('/intake');
-    await heading('Intake');
-    fireEvent.keyDown(
-      screen.getByRole('button', { name: 'Actions for INT-2026-0412' }),
-      { key: 'Enter' },
-    );
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Admit' }));
-    const dialog = await screen.findByRole('dialog', { name: /Admit Intake/ });
-    const admit = within(dialog).getByRole('button', {
-      name: 'Admit for Fact-Checking',
-    });
-    expect(admit).toBeDisabled();
-    for (const box of within(dialog).getAllByRole('checkbox'))
-      fireEvent.click(box);
-    expect(admit).toBeEnabled();
-    fireEvent.click(admit);
-    expect(
-      await screen.findByText('INT-2026-0412 was admitted for fact-checking'),
-    ).toBeInTheDocument();
-  });
-
-  it('rejects with a reason', async () => {
-    open('/intake');
-    await heading('Intake');
-    fireEvent.keyDown(
-      screen.getByRole('button', { name: 'Actions for INT-2026-0411' }),
-      { key: 'Enter' },
-    );
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Reject' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Reject Intake' });
-    fireEvent.change(within(dialog).getByLabelText('Remarks'), {
-      target: { value: 'No source' },
-    });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Reject' }));
-    expect(
-      await screen.findByText('INT-2026-0411 was rejected'),
-    ).toBeInTheDocument();
-  });
-
-  it('offers only what the person may do', async () => {
-    open('/intake', ['intake.view', 'intake.reject']);
-    await heading('Intake');
-    fireEvent.keyDown(
-      screen.getByRole('button', { name: 'Actions for INT-2026-0412' }),
-      { key: 'Enter' },
-    );
-    expect(
-      await screen.findByRole('menuitem', { name: 'Reject' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('menuitem', { name: 'Admit' }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('restores a rejected intake after showing why it was rejected', async () => {
-    open('/trash/intakes');
-    await heading('Rejected Intakes');
-    fireEvent.keyDown(
-      screen.getByRole('button', { name: 'Actions for INT-2026-0412' }),
-      { key: 'Enter' },
-    );
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Restore' }));
-    const dialog = await screen.findByRole('dialog', {
-      name: /Restore Intake/,
-    });
-    expect(
-      within(dialog).getByText(/dubious, sensationalist/),
-    ).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Restore' }));
-    expect(
-      await screen.findByText('INT-2026-0412 was restored'),
-    ).toBeInTheDocument();
-  });
-});
-
-describe('Stories', () => {
-  it('lists the stories and filters by category', async () => {
-    open('/stories');
-    await heading('Stories');
-    expect(
-      screen.getByRole('link', { name: 'STORY-2026-0418' }),
-    ).toHaveAttribute('href', '/stories/STORY-2026-0418');
-    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Category' }), {
-      key: 'Enter',
-    });
-    fireEvent.click(await screen.findByRole('option', { name: 'Security' }));
-    expect(screen.getByText('STORY-2026-0411')).toBeInTheDocument();
-    expect(screen.queryByText('STORY-2026-0418')).not.toBeInTheDocument();
-  });
-
-  it('gives a story to someone', async () => {
-    open('/stories');
-    await heading('Stories');
-    fireEvent.keyDown(
-      screen.getByRole('combobox', { name: 'Assign STORY-2026-0415 to' }),
-      { key: 'Enter' },
-    );
-    fireEvent.click(await screen.findByRole('option', { name: 'Priya Nair' }));
-    expect(
-      await screen.findByText('STORY-2026-0415 was given to Priya Nair'),
-    ).toBeInTheDocument();
-  });
-
-  it('restores an archived story', async () => {
-    open('/trash/stories');
-    await heading('Archived Stories');
-    fireEvent.keyDown(
-      screen.getByRole('button', { name: 'Actions for STORY-2026-0418' }),
-      { key: 'Enter' },
-    );
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Restore' }));
-    const dialog = await screen.findByRole('dialog', {
-      name: 'Restore Archived Stories',
-    });
-    expect(within(dialog).getByText('Amina Diallo')).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Restore' }));
-    expect(
-      await screen.findByText('STORY-2026-0418 was restored'),
-    ).toBeInTheDocument();
   });
 });
 
@@ -625,19 +418,5 @@ describe('Configurations', () => {
     expect(screen.getByText('Preview · 4:3')).toBeInTheDocument();
     fireEvent.click(save);
     expect(await screen.findByText('Story settings saved')).toBeInTheDocument();
-  });
-});
-
-describe('the dashboard', () => {
-  it('changes its numbers with the period', async () => {
-    open('/');
-    await heading('Fact-checks this week');
-    expect(screen.getByText('46')).toBeInTheDocument();
-    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Period' }), {
-      key: 'Enter',
-    });
-    fireEvent.click(await screen.findByRole('option', { name: 'Today' }));
-    expect(await heading('Fact-checks today')).toBeInTheDocument();
-    expect(screen.getByText('12', { selector: 'p' })).toBeInTheDocument();
   });
 });

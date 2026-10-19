@@ -1,0 +1,95 @@
+import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { graphql } from '../gql';
+import { execute } from '../graphql/execute';
+
+/** The lists every screen needs to turn an ID into a name. They change rarely, so they are kept a while. */
+const STALE = 5 * 60_000;
+
+export const CategoriesQuery = graphql(`
+  query Categories($languageCode: String) {
+    categories(languageCode: $languageCode) {
+      id
+      name
+      description
+      position
+    }
+  }
+`);
+
+export const VerdictsQuery = graphql(`
+  query Verdicts($languageCode: String) {
+    verdicts(languageCode: $languageCode) {
+      id
+      name
+      description
+      colour
+      iconUrl
+      position
+    }
+  }
+`);
+
+export const AssignableUsersQuery = graphql(`
+  query AssignableUsers {
+    assignableUsers {
+      id
+      name
+      roleName
+    }
+  }
+`);
+
+export const CriteriaQuery = graphql(`
+  query Criteria($kind: CriterionKind!, $languageCode: String) {
+    criteria(kind: $kind, languageCode: $languageCode) {
+      id
+      text
+      position
+    }
+  }
+`);
+
+/** The interface language, which is the language the API is asked to answer in. */
+export const useLanguageCode = (): string => {
+  const { i18n } = useTranslation();
+  return i18n.resolvedLanguage ?? 'en';
+};
+
+export function useCategories() {
+  const languageCode = useLanguageCode();
+  return useQuery({
+    queryKey: ['categories', languageCode],
+    queryFn: async () =>
+      (await execute(CategoriesQuery, { languageCode })).categories,
+    staleTime: STALE,
+  });
+}
+
+export function useVerdicts() {
+  const languageCode = useLanguageCode();
+  return useQuery({
+    queryKey: ['verdicts', languageCode],
+    queryFn: async () =>
+      (await execute(VerdictsQuery, { languageCode })).verdicts,
+    staleTime: STALE,
+  });
+}
+
+export function useAssignableUsers() {
+  return useQuery({
+    queryKey: ['assignable-users'],
+    queryFn: async () => (await execute(AssignableUsersQuery)).assignableUsers,
+    staleTime: STALE,
+  });
+}
+
+export function useCriteria(kind: 'INTAKE' | 'REVIEW') {
+  const languageCode = useLanguageCode();
+  return useQuery({
+    queryKey: ['criteria', kind, languageCode],
+    queryFn: async () =>
+      (await execute(CriteriaQuery, { kind, languageCode })).criteria,
+    staleTime: STALE,
+  });
+}

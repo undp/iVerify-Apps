@@ -1,0 +1,158 @@
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { describeError } from '../../api/errors';
+import type { StoryStatus } from '../../components/badge';
+import { useToast } from '../../components/toast-context';
+import { graphql } from '../../gql';
+import type { StoriesQuery } from '../../gql/graphql';
+import { execute } from '../../graphql/execute';
+
+export type StoryItem = StoriesQuery['stories']['items'][number];
+
+/** The API names a status in capitals (IN_PROGRESS); the screens know it in lower case (in_progress). */
+export const statusOf = (story: Pick<StoryItem, 'status'>): StoryStatus =>
+  story.status.toLowerCase() as StoryStatus;
+
+const StoriesDocument = graphql(`
+  query Stories($filter: StoryFilterInput, $page: PageInput) {
+    stories(filter: $filter, page: $page) {
+      total
+      items {
+        id
+        storyId
+        title
+        status
+        categoryId
+        verdictId
+        assignee {
+          id
+          name
+        }
+        updatedAt
+        archivedAt
+        archivedByName
+        version
+      }
+    }
+  }
+`);
+
+const StoryCountsDocument = graphql(`
+  query StoryCounts {
+    storyCounts {
+      pending
+      inProgress
+      readyForReview
+      finalApproval
+      published
+      unpublished
+      archived
+    }
+  }
+`);
+
+const AssignStoryDocument = graphql(`
+  mutation AssignStory($id: ID!, $userId: ID!) {
+    assignStory(id: $id, userId: $userId) {
+      id
+      storyId
+      assignee {
+        id
+        name
+      }
+    }
+  }
+`);
+
+const RestoreStoryDocument = graphql(`
+  mutation RestoreStory($id: ID!) {
+    restoreStory(id: $id) {
+      id
+      storyId
+    }
+  }
+`);
+
+export interface StoryFilters {
+  archived: boolean;
+  search: string;
+  categoryId: string;
+  assigneeId: string;
+  page: number;
+  pageSize: number;
+}
+
+export function useStories(filters: StoryFilters) {
+  return useQuery({
+    queryKey: ['stories', filters],
+    queryFn: async () =>
+      (
+        await execute(StoriesDocument, {
+          filter: {
+            archived: filters.archived,
+            search: filters.search || undefined,
+            categoryId: filters.categoryId || undefined,
+            assigneeId: filters.assigneeId || undefined,
+          },
+          page: {
+            limit: filters.pageSize,
+            offset: (filters.page - 1) * filters.pageSize,
+          },
+        })
+      ).stories,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useStoryCounts({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: ['story-counts'],
+    queryFn: async () => (await execute(StoryCountsDocument)).storyCounts,
+    refetchInterval: 60_000,
+    enabled,
+  });
+}
+
+/** Give a story to someone, or put an archived one back; each tells the person what happened (or why not). */
+export function useStoryActions() {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const refresh = () =>
+    Promise.all(
+      ['stories', 'story-counts', 'story'].map((key) =>
+        queryClient.invalidateQueries({ queryKey: [key] }),
+      ),
+    );
+  const failed = (error: unknown) => toast.error(describeError(error, t));
+
+  const assign = useMutation({
+    mutationFn: (input: { id: string; userId: string }) =>
+      execute(AssignStoryDocument, input),
+    onSuccess: async (data) => {
+      const story = data.assignStory;
+      toast.success(
+        t('stories.assigned', {
+          id: story.storyId,
+          name: story.assignee?.name,
+        }),
+      );
+      await refresh();
+    },
+    onError: failed,
+  });
+  const restore = useMutation({
+    mutationFn: (id: string) => execute(RestoreStoryDocument, { id }),
+    onSuccess: async (data) => {
+      toast.success(t('archived.restored', { id: data.restoreStory.storyId }));
+      await refresh();
+    },
+    onError: failed,
+  });
+  return { assign, restore };
+}

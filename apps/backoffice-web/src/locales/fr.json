@@ -176,18 +176,8 @@
     "redo": "Rétablir"
   },
   "dashboard": {
-    "title": {
-      "today": "Vérifications d'aujourd'hui",
-      "week": "Vérifications de la semaine",
-      "month": "Vérifications du mois"
-    },
+    "title": "Vérifications",
     "greeting": "Bonjour {{name}}. Voici où en est chaque dossier.",
-    "period": "Période",
-    "periods": {
-      "today": "Aujourd'hui",
-      "week": "Cette semaine",
-      "month": "Ce mois-ci"
-    },
     "stats": {
       "pending": "En attente",
       "pendingCaption": "Demandes en attente dans l'accueil",
@@ -196,11 +186,7 @@
       "review": "Prêt pour relecture",
       "reviewCaption": "En attente d’un éditeur",
       "published": "Publié",
-      "publishedCaption": {
-        "today": "En ligne sur le site aujourd'hui",
-        "week": "En ligne sur le site cette semaine",
-        "month": "En ligne sur le site ce mois-ci"
-      }
+      "publishedCaption": "En ligne sur le site"
     },
     "recent": "Dossiers mis à jour récemment",
     "viewAll": "Voir tous les dossiers",
@@ -241,7 +227,7 @@
       "media": "Médias et contenu joints",
       "sender": "Expéditeur / Contact",
       "anonymous": "Anonyme",
-      "trust": "Indice de confiance"
+      "noMedia": "Rien n'était joint."
     },
     "admit": {
       "title": "Admettre la demande",
@@ -250,7 +236,8 @@
       "similar": "Envois similaires regroupés sous cette affirmation : {{count}}",
       "viewAll": "Tout voir",
       "submit": "Admettre pour vérification",
-      "done": "{{id}} a été admise pour vérification"
+      "done": "Le dossier {{id}} a été créé",
+      "hide": "Masquer"
     },
     "reject": {
       "title": "Rejeter la demande",
@@ -263,7 +250,15 @@
       "title": "Rétablir la demande",
       "reason": "Motif du rejet",
       "submit": "Rétablir",
-      "done": "{{id}} a été rétablie"
+      "done": "{{id}} a été rétablie",
+      "noReason": "Aucun motif n'a été donné."
+    },
+    "channels": {
+      "website": "Formulaire du site",
+      "whatsapp": "WhatsApp",
+      "messenger": "Messenger",
+      "telegram": "Telegram",
+      "radio": "Radio"
     }
   },
   "rejected": {
@@ -830,5 +825,14 @@
       "reset": "Rétablir les valeurs par défaut",
       "saved": "Paramètres des dossiers enregistrés"
     }
+  },
+  "errors": {
+    "network": "Le serveur est injoignable. Vérifiez votre connexion et réessayez.",
+    "forbidden": "Vous n'avez pas l'autorisation de faire cela.",
+    "tooMany": "Trop de tentatives. Attendez quelques minutes et réessayez.",
+    "expired": "Votre session est terminée. Reconnectez-vous.",
+    "server": "Le serveur n'a pas pu le faire. Réessayez et prévenez un administrateur si le problème persiste.",
+    "other": "Une erreur s'est produite. Réessayez.",
+    "loadFailed": "Le chargement a échoué"
   }
 }

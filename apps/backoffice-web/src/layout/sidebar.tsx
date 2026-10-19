@@ -6,6 +6,7 @@ import chevron from '../assets/chevron-up.svg';
 import { useAuth } from '../auth/auth-context';
 import { graphql } from '../gql';
 import { execute } from '../graphql/execute';
+import { useStoryCounts } from '../features/stories/stories-api';
 import {
   MAIN_LINKS,
   SETTINGS,
@@ -28,21 +29,31 @@ const row =
 const idle = 'text-ink-soft hover:bg-surface';
 const active = 'bg-primary-soft text-primary';
 
-function Count({ show }: { show: boolean }) {
+/** The number beside Intake (the new ones) or Stories (the live ones), kept roughly current. */
+function Count({ item }: { item: NavLinkItem }) {
   const { can } = useAuth();
-  const { data } = useQuery({
+  const intakes = useQuery({
     queryKey: ['intake-count'],
     queryFn: () => execute(IntakeCountQuery),
-    enabled: show && can('intake.view'),
+    enabled: !!item.intakeCount && can('intake.view'),
     // A supervisor leaves the app open all day: keep the number roughly current
     refetchInterval: 60_000,
   });
-  if (!show || data === undefined) return null;
-  return (
-    <span className="text-xs font-semibold text-gray-500">
-      {data.intakes.total}
-    </span>
-  );
+  const stories = useStoryCounts({
+    enabled: !!item.storyCount && can('story.view'),
+  });
+  const total = item.intakeCount
+    ? intakes.data?.intakes.total
+    : item.storyCount && stories.data
+      ? stories.data.pending +
+        stories.data.inProgress +
+        stories.data.readyForReview +
+        stories.data.finalApproval +
+        stories.data.published +
+        stories.data.unpublished
+      : undefined;
+  if (total === undefined) return null;
+  return <span className="text-xs font-semibold text-gray-500">{total}</span>;
 }
 
 function Link({
@@ -62,7 +73,7 @@ function Link({
       }
     >
       {t(item.label)}
-      <Count show={!!item.intakeCount} />
+      <Count item={item} />
     </NavLink>
   );
 }

@@ -1,62 +1,75 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import {
+  useAssignableUsers,
+  useCategories,
+  useVerdicts,
+} from '../../api/lookups';
+import { useAuth } from '../../auth/auth-context';
 import { CategoryChip, StatusBadge } from '../../components/badge';
 import { DataTable, type Column } from '../../components/data-table';
-import { DateRangeField } from '../../components/date-range-field';
 import { RowMenu, type MenuItem } from '../../components/dropdown-menu';
 import { EmptyState } from '../../components/empty-state';
 import { FilterBar, SearchFilter } from '../../components/filter-bar';
 import { FormField } from '../../components/form-field';
 import { Pagination } from '../../components/pagination';
+import { QueryError } from '../../components/query-error';
 import { Select } from '../../components/select';
-import { VerdictBadge } from '../../components/verdict-badge';
-import { pageOf, useListState } from '../../hooks/use-list-state';
-import { ASSIGNEES, CATEGORY_NAMES, type StorySummary } from '../../mocks/data';
+import { VerdictLabel } from '../../components/verdict-badge';
+import { useListState } from '../../hooks/use-list-state';
+import {
+  statusOf,
+  useStories,
+  useStoryActions,
+  type StoryItem,
+} from './stories-api';
 
 /**
- * The list the Stories and the Archived stories screens share. Stories has an assignee filter, a time period and a
- * drop-down in each row to give the story to someone; the archive has neither and a row menu with Restore instead.
+ * The list the Stories and the Archived stories screens share. Stories has an assignee filter and a drop-down in
+ * each row to give the story to someone (for those who may); the archive has neither and a row menu with Restore
+ * instead. The time period of the design needs the API to filter by date, which it does not do yet.
  */
 export function StoryList({
-  rows,
-  mode,
+  archived,
   menu,
-  onAssign,
 }: {
-  rows: StorySummary[];
-  mode: 'active' | 'archive';
-  menu?: (story: StorySummary) => MenuItem[];
-  onAssign?: (story: StorySummary, assignee: string) => void;
+  archived: boolean;
+  menu?: (story: StoryItem) => MenuItem[];
 }) {
   const { t } = useTranslation();
-  const list = useListState({
-    q: '',
-    category: '',
-    assignee: '',
-    from: '2026-06-25',
-    to: '2026-09-25',
+  const { can } = useAuth();
+  const list = useListState({ q: '', category: '', assignee: '' });
+  const { q, category, assignee } = list.filters;
+  const stories = useStories({
+    archived,
+    search: q,
+    categoryId: category,
+    assigneeId: assignee,
+    page: list.page,
+    pageSize: list.pageSize,
   });
-  const { q, category, assignee, from, to } = list.filters;
+  const categories = useCategories();
+  const verdicts = useVerdicts();
+  const people = useAssignableUsers();
+  const { assign } = useStoryActions();
 
-  const matching = rows.filter(
-    (story) =>
-      (!category || story.category === category) &&
-      (!assignee || story.assignee === assignee) &&
-      (!q ||
-        `${story.id} ${story.title}`.toLowerCase().includes(q.toLowerCase())),
-  );
+  const categoryName = (id: string | null | undefined) =>
+    categories.data?.find((item) => item.id === id)?.name;
+  const verdictOf = (id: string | null | undefined) =>
+    verdicts.data?.find((item) => item.id === id);
+  const canAssign = !archived && can('story.assign');
 
-  const columns: Column<StorySummary>[] = [
+  const columns: Column<StoryItem>[] = [
     {
       key: 'id',
       header: t('stories.columns.id'),
       className: 'w-44',
       cell: (story) => (
         <Link
-          to={`/stories/${story.id}`}
+          to={`/stories/${story.storyId}`}
           className="text-primary hover:underline"
         >
-          {story.id}
+          {story.storyId}
         </Link>
       ),
     },
@@ -71,15 +84,22 @@ export function StoryList({
     {
       key: 'category',
       header: t('stories.columns.category'),
-      cell: (story) => <CategoryChip>{story.category}</CategoryChip>,
+      cell: (story) => {
+        const name = categoryName(story.categoryId);
+        return name ? (
+          <CategoryChip>{name}</CategoryChip>
+        ) : (
+          <span className="text-text-subtle">–</span>
+        );
+      },
     },
     {
       key: 'status',
       header: t('stories.columns.status'),
       className: 'text-center',
       cell: (story) => (
-        <StatusBadge status={story.status}>
-          {t(`stories.status.${story.status}`)}
+        <StatusBadge status={statusOf(story)}>
+          {t(`stories.status.${statusOf(story)}`)}
         </StatusBadge>
       ),
     },
@@ -87,28 +107,33 @@ export function StoryList({
       key: 'assignee',
       header: t('stories.columns.assignee'),
       cell: (story) =>
-        mode === 'active' ? (
+        canAssign ? (
           <Select
-            aria-label={t('stories.assignTo', { id: story.id })}
-            className="h-8 w-44 text-[13px]"
-            value={story.assignee ?? ''}
+            aria-label={t('stories.assignTo', { id: story.storyId })}
+            className="h-8 w-48 text-[13px]"
+            value={story.assignee?.id ?? ''}
             placeholder={t('stories.unassigned')}
-            onValueChange={(value) => onAssign?.(story, value)}
-            options={ASSIGNEES.map((name) => ({ value: name, label: name }))}
+            disabled={assign.isPending}
+            onValueChange={(userId) =>
+              userId && assign.mutate({ id: story.id, userId })
+            }
+            options={(people.data ?? []).map((person) => ({
+              value: person.id,
+              label: person.name,
+            }))}
           />
         ) : (
-          (story.assignee ?? t('stories.unassigned'))
+          (story.assignee?.name ?? t('stories.unassigned'))
         ),
     },
     {
       key: 'verdict',
       header: t('stories.columns.verdict'),
       cell: (story) => (
-        <VerdictBadge kind={story.verdict}>
-          {story.verdict
-            ? t(`stories.verdict.${story.verdict}`)
-            : t('stories.notRated')}
-        </VerdictBadge>
+        <VerdictLabel
+          verdict={verdictOf(story.verdictId)}
+          fallback={t('stories.notRated')}
+        />
       ),
     },
   ];
@@ -117,7 +142,12 @@ export function StoryList({
       key: 'action',
       header: t('stories.columns.action'),
       className: 'w-20 text-right',
-      cell: (story) => <RowMenu name={story.id} items={menu(story)} />,
+      cell: (story) => {
+        const items = menu(story);
+        return items.length ? (
+          <RowMenu name={story.storyId} items={items} />
+        ) : null;
+      },
     });
   }
 
@@ -138,63 +168,59 @@ export function StoryList({
               value={category}
               onValueChange={(value) => list.setFilter('category', value)}
               emptyLabel={t('stories.filters.allCategories')}
-              options={CATEGORY_NAMES.map((name) => ({
-                value: name,
-                label: name,
+              options={(categories.data ?? []).map((item) => ({
+                value: item.id,
+                label: item.name,
               }))}
             />
           )}
         </FormField>
-        {mode === 'active' && (
-          <>
-            <FormField label={t('stories.filters.assignee')} className="w-60">
-              {(control) => (
-                <Select
-                  {...control}
-                  value={assignee}
-                  onValueChange={(value) => list.setFilter('assignee', value)}
-                  emptyLabel={t('stories.filters.allAssignees')}
-                  options={ASSIGNEES.map((name) => ({
-                    value: name,
-                    label: name,
-                  }))}
-                />
-              )}
-            </FormField>
-            <FormField label={t('stories.filters.period')}>
-              {(control) => (
-                <DateRangeField
-                  id={control.id}
-                  value={{ from, to }}
-                  onChange={(range) => {
-                    list.setFilter('from', range.from);
-                    list.setFilter('to', range.to);
-                  }}
-                />
-              )}
-            </FormField>
-          </>
+        {!archived && (
+          <FormField label={t('stories.filters.assignee')} className="w-60">
+            {(control) => (
+              <Select
+                {...control}
+                value={assignee}
+                onValueChange={(value) => list.setFilter('assignee', value)}
+                emptyLabel={t('stories.filters.allAssignees')}
+                options={(people.data ?? []).map((person) => ({
+                  value: person.id,
+                  label: person.name,
+                }))}
+              />
+            )}
+          </FormField>
         )}
       </FilterBar>
-      <DataTable
-        label={t(mode === 'active' ? 'stories.title' : 'archived.title')}
-        rows={pageOf(matching, list.page, list.pageSize)}
-        rowId={(story) => story.id}
-        columns={columns}
-        empty={
-          <EmptyState
-            title={t('stories.empty')}
-            description={t('stories.emptyHint')}
+      {stories.isError && !stories.data ? (
+        <QueryError
+          error={stories.error}
+          onRetry={() => void stories.refetch()}
+        />
+      ) : (
+        <>
+          <DataTable
+            label={t(archived ? 'archived.title' : 'stories.title')}
+            rows={stories.data?.items ?? []}
+            rowId={(story) => story.id}
+            columns={columns}
+            loading={stories.isPending}
+            empty={
+              <EmptyState
+                title={t('stories.empty')}
+                description={t('stories.emptyHint')}
+              />
+            }
           />
-        }
-      />
-      <Pagination
-        page={list.page}
-        pageSize={list.pageSize}
-        total={matching.length}
-        onPageChange={list.setPage}
-        onPageSizeChange={list.setPageSize}
-      />
+          <Pagination
+            page={list.page}
+            pageSize={list.pageSize}
+            total={stories.data?.total ?? 0}
+            onPageChange={list.setPage}
+            onPageSizeChange={list.setPageSize}
+          />
+        </>
+      )}
     </div>
   );
 }

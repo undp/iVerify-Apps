@@ -1,21 +1,26 @@
 import { MessageCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { MediaTile } from '../../components/media-tile';
-import { TRUST_SCORE, type Intake } from '../../mocks/data';
+import { formatRelative } from '../../lib/format';
+import type { IntakeItem } from './intake-api';
+import { useChannelLabel } from './use-channel-label';
 
 /** The two chips beside the title of the intake dialogs: its ID, and where it came from and how long ago. */
-export function IntakeChips({ intake }: { intake: Intake }) {
-  const { t } = useTranslation();
+export function IntakeChips({ intake }: { intake: IntakeItem }) {
+  const { t, i18n } = useTranslation();
+  const channelLabel = useChannelLabel();
   return (
     <>
       <span className="rounded-md border border-azure-200 bg-primary-soft px-2 py-0.5 text-xs font-medium tracking-wide text-primary">
-        {intake.id}
+        {intake.intakeId}
       </span>
       <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs text-status-published-text">
         <MessageCircle aria-hidden="true" className="size-3" />
-        {intake.tipline}
+        {channelLabel(intake.channel)}
         <span aria-hidden="true">•</span>
-        {t('intake.received', { ago: intake.ago })}
+        {t('intake.received', {
+          ago: formatRelative(intake.receivedAt, i18n.resolvedLanguage ?? 'en'),
+        })}
       </span>
     </>
   );
@@ -39,27 +44,47 @@ export function Block({
   );
 }
 
-/** The attached video next to who sent it and how far to trust it (the right-hand box of the dialogs). */
-export function MediaAndSender({ children }: { children?: React.ReactNode }) {
+/**
+ * What came with an intake: its attachments and the link it was about, next to who sent it (the address is only
+ * given to people who may see it). Anything else belonging in the right-hand column is passed as children.
+ */
+export function MediaAndSender({
+  intake,
+  children,
+}: {
+  intake: IntakeItem;
+  children?: React.ReactNode;
+}) {
   const { t } = useTranslation();
+  const attachments = intake.attachmentUrls;
   return (
     <div className="grid grid-cols-2 items-start gap-4">
-      <MediaTile
-        fileName="storm_water_clip_monday.mp4"
-        duration="0:42"
-        kind="MP4"
-        size="4.2 MB"
-      />
+      <div className="flex flex-col gap-3">
+        {attachments.map((address) => (
+          <MediaTile key={address} address={address} />
+        ))}
+        {intake.url && (
+          <a
+            href={intake.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="truncate rounded-lg border border-line px-3 py-2 text-xs text-primary hover:underline"
+          >
+            {intake.url}
+          </a>
+        )}
+        {attachments.length === 0 && !intake.url && (
+          <p className="rounded-lg border border-dashed border-line px-3 py-6 text-center text-xs text-text-muted">
+            {t('intake.dialog.noMedia')}
+          </p>
+        )}
+      </div>
       <div className="flex flex-col gap-4">
         <dl className="flex flex-col gap-3 rounded-lg border border-line p-4 text-[13px]">
-          <div className="flex justify-between border-b border-line pb-3">
+          <div className="flex justify-between gap-3">
             <dt className="text-text-muted">{t('intake.dialog.sender')}</dt>
-            <dd className="text-text">{t('intake.dialog.anonymous')}</dd>
-          </div>
-          <div className="flex items-center justify-between">
-            <dt className="text-text-muted">{t('intake.dialog.trust')}</dt>
-            <dd className="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs text-status-published-text">
-              {TRUST_SCORE}
+            <dd className="truncate text-text">
+              {intake.senderEmail ?? t('intake.dialog.anonymous')}
             </dd>
           </div>
         </dl>

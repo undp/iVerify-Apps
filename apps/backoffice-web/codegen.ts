@@ -19,6 +19,8 @@ const config: CodegenConfig = {
         documentMode: 'string',
         enumsAsTypes: true,
         useTypeImports: true,
+        // The API sends dates as ISO 8601 text
+        scalars: { DateTime: 'string' },
       },
       presetConfig: { fragmentMasking: false },
     },

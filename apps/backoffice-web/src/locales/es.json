@@ -176,18 +176,8 @@
     "redo": "Rehacer"
   },
   "dashboard": {
-    "title": {
-      "today": "Verificaciones de hoy",
-      "week": "Verificaciones de esta semana",
-      "month": "Verificaciones de este mes"
-    },
+    "title": "Verificaciones",
     "greeting": "Buenos días, {{name}}. Así está cada historia.",
-    "period": "Período",
-    "periods": {
-      "today": "Hoy",
-      "week": "Esta semana",
-      "month": "Este mes"
-    },
     "stats": {
       "pending": "Pendientes",
       "pendingCaption": "Afirmaciones esperando en Recepción",
@@ -196,11 +186,7 @@
       "review": "Listas para revisión",
       "reviewCaption": "Esperando a un editor",
       "published": "Publicadas",
-      "publishedCaption": {
-        "today": "En el sitio web hoy",
-        "week": "En el sitio web esta semana",
-        "month": "En el sitio web este mes"
-      }
+      "publishedCaption": "En el sitio web"
     },
     "recent": "Historias actualizadas recientemente",
     "viewAll": "Ver todas las historias",
@@ -241,7 +227,7 @@
       "media": "Medios y contenido adjuntos",
       "sender": "Remitente / Contacto",
       "anonymous": "Anónimo",
-      "trust": "Índice de confianza"
+      "noMedia": "No se adjuntó nada."
     },
     "admit": {
       "title": "Admitir solicitud",
@@ -250,7 +236,8 @@
       "similar": "Envíos similares agrupados bajo esta afirmación: {{count}}",
       "viewAll": "Ver todos",
       "submit": "Admitir para verificación",
-      "done": "{{id}} fue admitida para verificación"
+      "done": "La historia {{id}} se creó",
+      "hide": "Ocultar"
     },
     "reject": {
       "title": "Rechazar solicitud",
@@ -263,7 +250,15 @@
       "title": "Restaurar solicitud",
       "reason": "Motivo del rechazo",
       "submit": "Restaurar",
-      "done": "{{id}} fue restaurada"
+      "done": "{{id}} fue restaurada",
+      "noReason": "No se dio ningún motivo."
+    },
+    "channels": {
+      "website": "Formulario del sitio",
+      "whatsapp": "WhatsApp",
+      "messenger": "Messenger",
+      "telegram": "Telegram",
+      "radio": "Radio"
     }
   },
   "rejected": {
@@ -830,5 +825,14 @@
       "reset": "Restablecer valores",
       "saved": "Ajustes de las historias guardados"
     }
+  },
+  "errors": {
+    "network": "No se puede acceder al servidor. Revise su conexión e inténtelo de nuevo.",
+    "forbidden": "No tiene permiso para hacer esto.",
+    "tooMany": "Demasiados intentos. Espere unos minutos e inténtelo de nuevo.",
+    "expired": "Su sesión terminó. Inicie sesión de nuevo.",
+    "server": "El servidor no pudo hacerlo. Inténtelo de nuevo y avise a un administrador si sigue ocurriendo.",
+    "other": "Algo salió mal. Inténtelo de nuevo.",
+    "loadFailed": "No se pudo cargar"
   }
 }

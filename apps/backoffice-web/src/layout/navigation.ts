@@ -10,6 +10,8 @@ export interface NavLinkItem {
   permission?: string;
   /** Shows the number of new intakes beside it */
   intakeCount?: boolean;
+  /** Shows the number of stories beside it */
+  storyCount?: boolean;
 }
 
 export interface NavGroup {
@@ -28,7 +30,12 @@ export const MAIN_LINKS: NavLinkItem[] = [
     permission: 'intake.view',
     intakeCount: true,
   },
-  { to: '/stories', label: 'nav.stories', permission: 'story.view' },
+  {
+    to: '/stories',
+    label: 'nav.stories',
+    permission: 'story.view',
+    storyCount: true,
+  },
 ];
 
 export const SETTINGS: NavGroup = {

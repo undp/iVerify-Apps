@@ -1,61 +1,96 @@
 import { FileText } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useCriteria } from '../../api/lookups';
 import { Button } from '../../components/button';
 import { SummaryBox } from '../../components/card';
 import { Checkbox } from '../../components/checkbox';
 import { Dialog } from '../../components/dialog';
 import { FormField } from '../../components/form-field';
+import { Spinner } from '../../components/spinner';
 import { TextField } from '../../components/text-field';
-import { useToast } from '../../components/toast-context';
-import { INTAKE_CRITERIA, type Intake } from '../../mocks/data';
+import {
+  useIntakeActions,
+  useSimilarIntakes,
+  type IntakeItem,
+} from './intake-api';
 import { Block, IntakeChips, MediaAndSender } from './intake-parts';
+import { useChannelLabel } from './use-channel-label';
 
 /**
  * Admit Intake: the title the story will have, the request as it came in, who sent it, the similar submissions
- * grouped under it, and the intake checklist. The button waits until every item is ticked.
+ * that can be admitted with it, and the intake checklist. The button waits until every item is ticked.
  */
 export function AdmitDialog({
   intake,
   onClose,
 }: {
-  intake: Intake | null;
+  intake: IntakeItem | null;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const toast = useToast();
+  const channelLabel = useChannelLabel();
+  const { admit } = useIntakeActions();
+  const criteria = useCriteria('INTAKE');
+  const similar = useSimilarIntakes(intake?.id);
   const [title, setTitle] = useState('');
   const [checked, setChecked] = useState<Record<string, boolean>>({});
+  const [attach, setAttach] = useState<Record<string, boolean>>({});
+  const [showSimilar, setShowSimilar] = useState(false);
   const [seen, setSeen] = useState<string | null>(null);
 
-  // A new intake starts from its own title and an empty checklist
+  // A new intake starts from its own suggested title and an empty checklist
   if (intake && seen !== intake.id) {
     setSeen(intake.id);
-    setTitle(`[TEMP] ${intake.description.split('. ')[0]}`);
+    setTitle(intake.suggestedTitle);
     setChecked({});
+    setAttach({});
+    setShowSimilar(false);
   }
 
-  const done = INTAKE_CRITERIA.every((criterion) => checked[criterion.id]);
+  const items = criteria.data ?? [];
+  const done =
+    items.length > 0 && items.every((criterion) => checked[criterion.id]);
+  const others = similar.data ?? [];
 
   return (
     <Dialog
       open={!!intake}
-      onOpenChange={(open) => !open && onClose()}
+      onOpenChange={(open) => !open && !admit.isPending && onClose()}
+      locked={admit.isPending}
       size="xl"
       title={t('intake.admit.title')}
       icon={<FileText />}
       meta={intake && <IntakeChips intake={intake} />}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>
+          <Button
+            variant="secondary"
+            onClick={onClose}
+            disabled={admit.isPending}
+          >
             {t('common.cancel')}
           </Button>
           <Button
             disabled={!done || !title.trim()}
-            onClick={() => {
-              toast.success(t('intake.admit.done', { id: intake?.id }));
-              onClose();
-            }}
+            loading={admit.isPending}
+            onClick={() =>
+              intake &&
+              admit.mutate(
+                {
+                  intakeId: intake.id,
+                  title: title.trim(),
+                  checklist: items.map((criterion) => ({
+                    criterionId: criterion.id,
+                    checked: !!checked[criterion.id],
+                  })),
+                  additionalIntakeIds: others
+                    .filter((other) => attach[other.id])
+                    .map((other) => other.id),
+                },
+                { onSuccess: onClose },
+              )
+            }
           >
             {t('intake.admit.submit')}
           </Button>
@@ -81,32 +116,72 @@ export function AdmitDialog({
           </Block>
 
           <Block title={t('intake.dialog.media')}>
-            <MediaAndSender>
-              <SummaryBox
-                tone="notice"
-                className="flex items-start justify-between gap-4 text-[13px] text-amber-900"
-              >
-                <span>{t('intake.admit.similar', { count: 3 })}</span>
-                <button type="button" className="shrink-0 underline">
-                  {t('intake.admit.viewAll')}
-                </button>
-              </SummaryBox>
+            <MediaAndSender intake={intake}>
+              {others.length > 0 && (
+                <SummaryBox
+                  tone="notice"
+                  className="flex flex-col gap-3 text-[13px] text-amber-900"
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <span>
+                      {t('intake.admit.similar', { count: others.length })}
+                    </span>
+                    <button
+                      type="button"
+                      className="shrink-0 underline"
+                      aria-expanded={showSimilar}
+                      onClick={() => setShowSimilar((value) => !value)}
+                    >
+                      {t(
+                        showSimilar
+                          ? 'intake.admit.hide'
+                          : 'intake.admit.viewAll',
+                      )}
+                    </button>
+                  </div>
+                  {showSimilar && (
+                    <ul className="flex flex-col gap-2">
+                      {others.map((other) => (
+                        <li key={other.id}>
+                          <Checkbox
+                            checked={!!attach[other.id]}
+                            onCheckedChange={(next) =>
+                              setAttach((all) => ({ ...all, [other.id]: next }))
+                            }
+                            label={
+                              <span>
+                                <b>{other.intakeId}</b> ·{' '}
+                                {channelLabel(other.channel)} ·{' '}
+                                {other.description}
+                              </span>
+                            }
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </SummaryBox>
+              )}
             </MediaAndSender>
           </Block>
 
           <Block title={t('intake.admit.checklist')}>
-            <div className="grid grid-cols-2 gap-x-8 gap-y-4">
-              {INTAKE_CRITERIA.map((criterion) => (
-                <Checkbox
-                  key={criterion.id}
-                  label={criterion.text}
-                  checked={!!checked[criterion.id]}
-                  onCheckedChange={(next) =>
-                    setChecked((all) => ({ ...all, [criterion.id]: next }))
-                  }
-                />
-              ))}
-            </div>
+            {criteria.isPending ? (
+              <Spinner />
+            ) : (
+              <div className="grid grid-cols-2 gap-x-8 gap-y-4">
+                {items.map((criterion) => (
+                  <Checkbox
+                    key={criterion.id}
+                    label={criterion.text}
+                    checked={!!checked[criterion.id]}
+                    onCheckedChange={(next) =>
+                      setChecked((all) => ({ ...all, [criterion.id]: next }))
+                    }
+                  />
+                ))}
+              </div>
+            )}
           </Block>
         </div>
       )}

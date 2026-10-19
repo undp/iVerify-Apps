@@ -3,6 +3,19 @@ import type { TypedDocumentString } from '../gql/graphql';
 /** The API's GraphQL endpoint. Same origin by default: the Vite proxy in development, the load balancer when deployed. */
 const API_URL = import.meta.env.VITE_API_URL || '/graphql';
 
+/**
+ * Where files the API serves are fetched from (a verdict's icon, a story's picture). The API answers its address plus
+ * a path such as /verdicts/1/icon; the same origin as /graphql unless VITE_API_URL says otherwise.
+ */
+export const apiAddress = (path: string): string => {
+  if (/^https?:/i.test(path)) return path;
+  try {
+    return new URL(path, new URL(API_URL, window.location.origin)).toString();
+  } catch {
+    return path;
+  }
+};
+
 export class GraphqlError extends Error {
   constructor(
     message: string,

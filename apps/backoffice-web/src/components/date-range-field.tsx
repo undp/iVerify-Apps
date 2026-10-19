@@ -50,7 +50,7 @@ function DateInput({
         if (next === '') onValid('');
         else if (isDate(next)) onValid(next);
       }}
-      className="w-[5.5rem] bg-transparent text-sm text-text placeholder:text-text-subtle focus:outline-none aria-[invalid=true]:text-danger"
+      className="w-[6.5rem] bg-transparent text-sm text-text placeholder:text-text-subtle focus:outline-none aria-[invalid=true]:text-danger"
     />
   );
 }

@@ -75,6 +75,23 @@ tells the person to ask an administrator, since the API has no reset by email.
 
 The favicon is the mark of the logo without the wordmark (`public/favicon.svg`, with a 32 px and a 180 px PNG).
 
+## Screens connected to the API
+
+Sign-in, Intake (with Admit, Reject and Restore), Rejected intakes, Stories, Archived stories and the Dashboard use
+the API; the other screens still show the sample data in `src/mocks` and are connected one at a time. A connected
+screen keeps its queries and mutations in a `*-api.ts` file next to it (typed from `schema.gql` by `codegen`), the
+lists of categories, verdicts, people and criteria in `src/api/lookups.ts`, and says what went wrong in words
+(`src/api/errors.ts`).
+
+The tests of these screens run against a small in-memory API (`src/test/fake-api.ts`) that replaces `execute`, so
+a screen is tried with its real operations. To try the screens against a real back office on a spare port, start it
+and run `API_URL=http://localhost:3399 npx vite --config apps/backoffice-web/vite.config.mts --port 5190`.
+
+What the API cannot give yet, and the screens leave out until it can: a time period on the Stories list and on the
+Dashboard counters (the period picker is not shown), the Dashboard's list ordered by last update (the newest 50
+stories are fetched and the six updated last are shown), the sender's trust score, and the size and length of an
+attachment.
+
 ## GraphQL types
 
 Operations are written with `graphql(...)` from `src/gql` and sent with `execute()` from `src/graphql/execute.ts`,

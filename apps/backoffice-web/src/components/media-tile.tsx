@@ -1,49 +1,55 @@
 import { Play } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { fileNameOf, isWebAddress, kindOf, VIDEO } from '../lib/attachments';
 
 /**
- * A preview of an attached video or picture: a dark frame with a play button, the length at the lower left and the
- * type and size at the lower right, and under it the file name with a Preview link. The picture itself is not
- * drawn yet; the API gives a link, and the tile will show a thumbnail when it does.
+ * An attachment of an intake: a dark frame, a play button when it is a video, its type at the lower right and,
+ * under it, its file name with a Preview link that opens it in a new tab. The picture itself is not drawn: the
+ * addresses come from outside, and opening one from the back office is a choice the person makes.
  */
 export function MediaTile({
-  fileName,
+  address,
   duration,
-  kind,
   size,
-  onPreview,
 }: {
-  fileName: string;
+  address: string;
   duration?: string;
-  kind: string;
-  size: string;
-  onPreview?: () => void;
+  size?: string;
 }) {
   const { t } = useTranslation();
+  const video = VIDEO.test(fileNameOf(address));
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-line bg-white p-3">
       <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-md bg-gradient-to-b from-slate-800 to-slate-900">
-        <span className="flex size-10 items-center justify-center rounded-full bg-white/25 text-white">
-          <Play aria-hidden="true" className="size-4 fill-current" />
-        </span>
+        {video && (
+          <span className="flex size-10 items-center justify-center rounded-full bg-white/25 text-white">
+            <Play aria-hidden="true" className="size-4 fill-current" />
+          </span>
+        )}
         {duration && (
           <span className="absolute bottom-2 left-2 rounded bg-black/70 px-1.5 py-0.5 text-[11px] text-white">
             {duration}
           </span>
         )}
         <span className="absolute right-2 bottom-2 rounded bg-primary px-1.5 py-0.5 text-[11px] font-medium text-white">
-          {kind} • {size}
+          {kindOf(address)}
+          {size && ` • ${size}`}
         </span>
       </div>
       <div className="flex items-center justify-between gap-3 text-xs">
-        <span className="truncate text-text-muted">{fileName}</span>
-        <button
-          type="button"
-          onClick={onPreview}
-          className="shrink-0 text-primary hover:underline"
-        >
-          {t('common.preview')}
-        </button>
+        <span className="truncate text-text-muted" title={address}>
+          {fileNameOf(address)}
+        </span>
+        {isWebAddress(address) && (
+          <a
+            href={address}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="shrink-0 text-primary hover:underline"
+          >
+            {t('common.preview')}
+          </a>
+        )}
       </div>
     </div>
   );

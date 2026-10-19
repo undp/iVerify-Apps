@@ -3,6 +3,9 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
+// The API of the developer's machine; API_URL points the dev server at another one (a test instance on a spare port)
+const target = process.env.API_URL ?? 'http://localhost:3336';
+
 export default defineConfig({
   root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/apps/backoffice-web',
@@ -12,7 +15,11 @@ export default defineConfig({
     host: 'localhost',
     // Same origin as the app in development, so the browser needs no CORS. The API runs with `npm run backoffice`.
     proxy: {
-      '/graphql': 'http://localhost:3336',
+      '/graphql': target,
+      // The few files the API serves itself; the paths of the screens (/stories, /settings) are not proxied
+      '^/stories/[^/]+/image': target,
+      '^/verdicts/[^/]+/icon': target,
+      '^/settings/stories/thumbnail': target,
     },
   },
   preview: {
