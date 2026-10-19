@@ -25,7 +25,12 @@
     "dateTo": "To (YYYY-MM-DD)",
     "datePlaceholder": "YYYY-MM-DD",
     "breadcrumb": "Breadcrumb",
-    "steps": "Steps"
+    "steps": "Steps",
+    "cancel": "Cancel",
+    "save": "Save",
+    "optional": "optional",
+    "preview": "Preview",
+    "reorder": "Reorder"
   },
   "language": {
     "label": "Interface language",
@@ -56,6 +61,101 @@
     "notFound": "Page not found"
   },
   "login": {
-    "title": "Sign in"
+    "title": "Sign in",
+    "subtitle": "Welcome back. Sign in to continue.",
+    "email": "Email",
+    "emailPlaceholder": "name@organisation.org",
+    "password": "Password",
+    "forgot": "Forgot password?",
+    "keep": "Keep me signed in on this device",
+    "submit": "Sign in",
+    "copyright": "© {{year}} iVerify",
+    "forgotTitle": "Forgot your password?",
+    "forgotBody": "Ask an administrator to reset it. They will give you a temporary password, which you replace with your own when you sign in.",
+    "forgotClose": "Got it",
+    "errors": {
+      "invalid": "Invalid email or password.",
+      "tooMany": "Too many attempts. Wait a few minutes and try again.",
+      "network": "The server cannot be reached. Check your connection and try again.",
+      "other": "Could not sign in. Try again.",
+      "missing": "Enter your email and your password."
+    },
+    "showcase": {
+      "eyebrow": "From request to verdict",
+      "heading": "Every request, checked in four clear steps.",
+      "body": "Research, write, review and publish together, so accurate information reaches people where false claims spread.",
+      "intake": "INT-2026-0412 · WhatsApp",
+      "ago": "12 min ago",
+      "claim": "“This video shows the capital under water this week.”",
+      "inProgress": "In progress",
+      "category": "Environment and Health",
+      "progress": "Fact-check progress",
+      "steps": {
+        "research": "Research",
+        "writing": "Writing the report",
+        "review": "Review"
+      },
+      "verdict": "Verdict",
+      "misleading": "Misleading",
+      "misleadingWhy": "Old footage shared out of context",
+      "values": {
+        "impartial": "Impartial",
+        "professional": "Professional",
+        "transparent": "Transparent"
+      }
+    }
+  },
+  "password": {
+    "current": "Current password",
+    "new": "New password",
+    "confirm": "Confirm new password",
+    "show": "Show",
+    "hide": "Hide",
+    "strength": "Strength:",
+    "levels": {
+      "notSet": "Not set",
+      "weak": "Weak",
+      "fair": "Fair",
+      "good": "Good",
+      "strong": "Strong"
+    },
+    "rules": {
+      "length": "At least 10 characters",
+      "case": "An uppercase and a lowercase letter",
+      "number": "A number",
+      "symbol": "A symbol, like ! or #"
+    },
+    "met": "(done)",
+    "notMet": "(not yet)",
+    "update": "Update password",
+    "updated": "Password updated",
+    "forgot": "Forgot your current password?",
+    "errors": {
+      "wrong": "The current password is not correct.",
+      "same": "The new password must be different from the current one.",
+      "mismatch": "The passwords do not match.",
+      "tooMany": "Too many attempts. Wait a few minutes and try again.",
+      "other": "Could not change the password. Try again."
+    }
+  },
+  "changePassword": {
+    "title": "Choose a new password",
+    "description": "You signed in with a temporary password. Choose your own to continue.",
+    "current": "Temporary password",
+    "submit": "Save and continue",
+    "signOut": "Sign out"
+  },
+  "profile": {
+    "title": "My profile",
+    "subtitle": "Your details, language and password.",
+    "details": "Profile Details",
+    "fullName": "Full name",
+    "email": "Email",
+    "role": "Role",
+    "language": "Language",
+    "defaultLanguage": "Default language",
+    "languageHint": "You can still switch language for a session from the top bar.",
+    "languageSaved": "Language saved",
+    "password": "Password"
   }
 }

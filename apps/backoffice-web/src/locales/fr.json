@@ -25,7 +25,12 @@
     "dateTo": "Au (AAAA-MM-JJ)",
     "datePlaceholder": "AAAA-MM-JJ",
     "breadcrumb": "Fil d'Ariane",
-    "steps": "Étapes"
+    "steps": "Étapes",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "optional": "facultatif",
+    "preview": "Aperçu",
+    "reorder": "Réorganiser"
   },
   "language": {
     "label": "Langue de l'interface",
@@ -56,6 +61,101 @@
     "notFound": "Page introuvable"
   },
   "login": {
-    "title": "Se connecter"
+    "title": "Connexion",
+    "subtitle": "Bon retour. Connectez-vous pour continuer.",
+    "email": "Adresse e-mail",
+    "emailPlaceholder": "nom@organisation.org",
+    "password": "Mot de passe",
+    "forgot": "Mot de passe oublié ?",
+    "keep": "Rester connecté sur cet appareil",
+    "submit": "Se connecter",
+    "copyright": "© {{year}} iVerify",
+    "forgotTitle": "Mot de passe oublié ?",
+    "forgotBody": "Demandez à un administrateur de le réinitialiser. Il vous donnera un mot de passe temporaire, que vous remplacerez par le vôtre à la connexion.",
+    "forgotClose": "Compris",
+    "errors": {
+      "invalid": "Adresse e-mail ou mot de passe incorrect.",
+      "tooMany": "Trop de tentatives. Attendez quelques minutes et réessayez.",
+      "network": "Le serveur est injoignable. Vérifiez votre connexion et réessayez.",
+      "other": "Connexion impossible. Réessayez.",
+      "missing": "Saisissez votre adresse e-mail et votre mot de passe."
+    },
+    "showcase": {
+      "eyebrow": "De la demande au verdict",
+      "heading": "Chaque demande, vérifiée en quatre étapes claires.",
+      "body": "Rechercher, rédiger, relire et publier ensemble, pour que des informations exactes parviennent aux personnes là où les fausses affirmations se répandent.",
+      "intake": "INT-2026-0412 · WhatsApp",
+      "ago": "il y a 12 min",
+      "claim": "« Cette vidéo montre la capitale sous les eaux cette semaine. »",
+      "inProgress": "En cours",
+      "category": "Environnement et santé",
+      "progress": "Avancement de la vérification",
+      "steps": {
+        "research": "Recherche",
+        "writing": "Rédaction du rapport",
+        "review": "Relecture"
+      },
+      "verdict": "Verdict",
+      "misleading": "Trompeur",
+      "misleadingWhy": "Anciennes images sorties de leur contexte",
+      "values": {
+        "impartial": "Impartial",
+        "professional": "Professionnel",
+        "transparent": "Transparent"
+      }
+    }
+  },
+  "password": {
+    "current": "Mot de passe actuel",
+    "new": "Nouveau mot de passe",
+    "confirm": "Confirmer le nouveau mot de passe",
+    "show": "Afficher",
+    "hide": "Masquer",
+    "strength": "Robustesse :",
+    "levels": {
+      "notSet": "Non défini",
+      "weak": "Faible",
+      "fair": "Moyenne",
+      "good": "Bonne",
+      "strong": "Forte"
+    },
+    "rules": {
+      "length": "Au moins 10 caractères",
+      "case": "Une majuscule et une minuscule",
+      "number": "Un chiffre",
+      "symbol": "Un symbole, comme ! ou #"
+    },
+    "met": "(fait)",
+    "notMet": "(pas encore)",
+    "update": "Mettre à jour le mot de passe",
+    "updated": "Mot de passe mis à jour",
+    "forgot": "Mot de passe actuel oublié ?",
+    "errors": {
+      "wrong": "Le mot de passe actuel est incorrect.",
+      "same": "Le nouveau mot de passe doit être différent de l'actuel.",
+      "mismatch": "Les mots de passe ne correspondent pas.",
+      "tooMany": "Trop de tentatives. Attendez quelques minutes et réessayez.",
+      "other": "Impossible de changer le mot de passe. Réessayez."
+    }
+  },
+  "changePassword": {
+    "title": "Choisissez un nouveau mot de passe",
+    "description": "Vous vous êtes connecté avec un mot de passe temporaire. Choisissez le vôtre pour continuer.",
+    "current": "Mot de passe temporaire",
+    "submit": "Enregistrer et continuer",
+    "signOut": "Se déconnecter"
+  },
+  "profile": {
+    "title": "Mon profil",
+    "subtitle": "Vos informations, votre langue et votre mot de passe.",
+    "details": "Détails du profil",
+    "fullName": "Nom complet",
+    "email": "Adresse e-mail",
+    "role": "Rôle",
+    "language": "Langue",
+    "defaultLanguage": "Langue par défaut",
+    "languageHint": "Vous pouvez toujours changer de langue pour une session depuis la barre supérieure.",
+    "languageSaved": "Langue enregistrée",
+    "password": "Mot de passe"
   }
 }

@@ -1,0 +1,278 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  AuthContext,
+  type AuthContextValue,
+  type AuthUser,
+} from '../auth/auth-context';
+import { authFailure } from '../auth/errors';
+import { ToastProvider } from '../components/toast';
+import { GraphqlError } from '../graphql/transport';
+import { ChangePasswordPage } from './change-password-page';
+import { LoginPage } from './login-page';
+import { ProfilePage } from './profile-page';
+
+const PERSON: AuthUser = {
+  id: '1',
+  email: 'kwame@example.org',
+  name: 'Kwame Mensah',
+  roleName: 'Fact-checker',
+  permissions: [],
+  mustChangePassword: false,
+};
+
+const context = (
+  overrides: Partial<AuthContextValue> = {},
+): AuthContextValue => ({
+  status: 'signedOut',
+  user: null,
+  signIn: vi.fn(async () => PERSON),
+  signOut: vi.fn(async () => undefined),
+  changePassword: vi.fn(async () => undefined),
+  can: () => false,
+  ...overrides,
+});
+
+const renderPage = (
+  element: React.ReactNode,
+  value: AuthContextValue,
+  path = '/',
+) =>
+  render(
+    <AuthContext.Provider value={value}>
+      <ToastProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route path="/" element={element} />
+            <Route path="/profile" element={<p>profile page</p>} />
+          </Routes>
+        </MemoryRouter>
+      </ToastProvider>
+    </AuthContext.Provider>,
+  );
+
+const type = (label: string | RegExp, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+describe('authFailure', () => {
+  it('sorts the answers of the API', () => {
+    expect(authFailure(new GraphqlError('x', 'NETWORK'))).toBe('network');
+    expect(authFailure(new GraphqlError('x', 'TOO_MANY_REQUESTS'))).toBe(
+      'tooMany',
+    );
+    expect(authFailure(new GraphqlError('x', 'RATE_LIMITED'))).toBe('tooMany');
+    expect(
+      authFailure(
+        new GraphqlError(
+          'The current password is not correct',
+          'UNAUTHENTICATED',
+        ),
+      ),
+    ).toBe('wrongPassword');
+    expect(
+      authFailure(
+        new GraphqlError(
+          'The new password must be different from the current one',
+          'BAD_REQUEST',
+        ),
+      ),
+    ).toBe('samePassword');
+    expect(
+      authFailure(
+        new GraphqlError('Invalid email or password', 'UNAUTHENTICATED'),
+      ),
+    ).toBe('invalid');
+    expect(authFailure(new Error('boom'))).toBe('other');
+  });
+});
+
+describe('LoginPage', () => {
+  it('asks for both fields, then signs in with what was typed and the keep-signed-in choice', async () => {
+    const value = context();
+    renderPage(<LoginPage />, value);
+    const submit = screen.getByRole('button', { name: 'Sign in' });
+    fireEvent.click(submit);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Enter your email and your password.',
+    );
+    expect(value.signIn).not.toHaveBeenCalled();
+    type('Email', ' kwame@example.org ');
+    type('Password', 'secret-password');
+    expect(submit).toBeEnabled();
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(submit);
+    await waitFor(() =>
+      expect(value.signIn).toHaveBeenCalledWith(
+        'kwame@example.org',
+        'secret-password',
+        false,
+      ),
+    );
+  });
+
+  it.each([
+    ['UNAUTHENTICATED', 'Invalid email or password.'],
+    [
+      'TOO_MANY_REQUESTS',
+      'Too many attempts. Wait a few minutes and try again.',
+    ],
+    [
+      'NETWORK',
+      'The server cannot be reached. Check your connection and try again.',
+    ],
+  ])('says in words what a %s answer means', async (code, words) => {
+    const value = context({
+      signIn: vi.fn(async () => {
+        throw new GraphqlError('refused', code);
+      }),
+    });
+    renderPage(<LoginPage />, value);
+    type('Email', 'a@b.org');
+    type('Password', 'wrong');
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(words);
+    // The person can try again
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled();
+  });
+
+  it('shows the password only when asked', () => {
+    renderPage(<LoginPage />, context());
+    const box = screen.getByLabelText('Password');
+    expect(box).toHaveAttribute('type', 'password');
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+    expect(box).toHaveAttribute('type', 'text');
+  });
+
+  it('explains what to do about a forgotten password', () => {
+    renderPage(<LoginPage />, context());
+    fireEvent.click(screen.getByRole('button', { name: 'Forgot password?' }));
+    expect(
+      screen.getByRole('dialog', { name: 'Forgot your password?' }),
+    ).toHaveTextContent('Ask an administrator');
+  });
+
+  it('sends someone who is already signed in on', () => {
+    renderPage(
+      <LoginPage />,
+      context({ status: 'signedIn', user: PERSON }),
+      '/',
+    );
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+  });
+});
+
+describe('the password form (on the change-password screen)', () => {
+  const temporary: AuthUser = { ...PERSON, mustChangePassword: true };
+  const fill = (next = 'Abcdefghij1!', confirm = next) => {
+    type('Temporary password', 'temp-password');
+    type('New password', next);
+    type('Confirm new password', confirm);
+  };
+
+  it('keeps the button off until the four rules are met and the two match', () => {
+    renderPage(
+      <ChangePasswordPage />,
+      context({ status: 'signedIn', user: temporary }),
+    );
+    const submit = screen.getByRole('button', { name: 'Save and continue' });
+    fill('Abcdefghij1', 'Abcdefghij1');
+    expect(submit).toBeDisabled();
+    fill('Abcdefghij1!', 'Abcdefghij1?');
+    expect(submit).toBeDisabled();
+    expect(screen.getByText('The passwords do not match.')).toBeInTheDocument();
+    fill();
+    expect(submit).toBeEnabled();
+  });
+
+  it('shows which rules are met and how strong the password is', () => {
+    renderPage(
+      <ChangePasswordPage />,
+      context({ status: 'signedIn', user: temporary }),
+    );
+    expect(screen.getByText('Not set')).toBeInTheDocument();
+    type('New password', 'Abcdefghij1!');
+    expect(screen.getByText('Strong')).toBeInTheDocument();
+    expect(screen.getAllByText('(done)')).toHaveLength(4);
+  });
+
+  it('changes the password, and says so', async () => {
+    const value = context({ status: 'signedIn', user: temporary });
+    renderPage(<ChangePasswordPage />, value);
+    fill();
+    fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
+    await waitFor(() =>
+      expect(value.changePassword).toHaveBeenCalledWith(
+        'temp-password',
+        'Abcdefghij1!',
+      ),
+    );
+    expect(await screen.findByText('Password updated')).toBeInTheDocument();
+  });
+
+  it('puts a wrong current password under that field', async () => {
+    const value = context({
+      status: 'signedIn',
+      user: temporary,
+      changePassword: vi.fn(async () => {
+        throw new GraphqlError(
+          'The current password is not correct',
+          'UNAUTHENTICATED',
+        );
+      }),
+    });
+    renderPage(<ChangePasswordPage />, value);
+    fill();
+    fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
+    expect(
+      await screen.findByText('The current password is not correct.'),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Temporary password')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+  });
+
+  it('lets the person sign out instead', () => {
+    const value = context({ status: 'signedIn', user: temporary });
+    renderPage(<ChangePasswordPage />, value);
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    expect(value.signOut).toHaveBeenCalled();
+  });
+
+  it('sends someone who has no temporary password to the profile', () => {
+    renderPage(
+      <ChangePasswordPage />,
+      context({ status: 'signedIn', user: PERSON }),
+    );
+    expect(screen.getByText('profile page')).toBeInTheDocument();
+  });
+});
+
+describe('ProfilePage', () => {
+  it('shows who the person is', () => {
+    renderPage(<ProfilePage />, context({ status: 'signedIn', user: PERSON }));
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'My profile' }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('Kwame Mensah').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('kwame@example.org').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Fact-checker').length).toBeGreaterThan(0);
+  });
+
+  it('keeps Save for the language off until the language is changed', () => {
+    renderPage(<ProfilePage />, context({ status: 'signedIn', user: PERSON }));
+    const [save] = screen.getAllByRole('button', { name: 'Save' });
+    expect(save).toBeDisabled();
+  });
+
+  it('has the password section with its own button', () => {
+    renderPage(<ProfilePage />, context({ status: 'signedIn', user: PERSON }));
+    expect(
+      screen.getByRole('button', { name: 'Update password' }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Forgot your current password?' }),
+    ).toBeInTheDocument();
+  });
+});

@@ -18,6 +18,7 @@ export { FormField } from './form-field';
 export type { FieldControlProps } from './form-field';
 export { Logo } from './logo';
 export { PageHeader } from './page-header';
+export { PasswordField } from './password-field';
 export type { Crumb } from './page-header';
 export { Pagination } from './pagination';
 export { ProgressBar } from './progress-bar';

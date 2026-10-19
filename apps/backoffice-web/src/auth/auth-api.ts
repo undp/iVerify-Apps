@@ -34,6 +34,23 @@ export const RefreshMutation = graphql(`
   }
 `);
 
+export const ChangePasswordMutation = graphql(`
+  mutation ChangePassword($input: ChangePasswordInput!) {
+    changePassword(input: $input) {
+      accessToken
+      refreshToken
+      user {
+        id
+        email
+        name
+        roleName
+        permissions
+        mustChangePassword
+      }
+    }
+  }
+`);
+
 export const LogoutMutation = graphql(`
   mutation Logout($refreshToken: String!) {
     logout(refreshToken: $refreshToken)

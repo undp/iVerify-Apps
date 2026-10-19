@@ -23,6 +23,11 @@ export interface AuthContextValue {
     keepSignedIn: boolean,
   ): Promise<AuthUser>;
   signOut(): Promise<void>;
+  /**
+   * Replaces the person's own password. The API ends every other session and answers with new tokens, which
+   * replace the ones in use, so the person stays signed in here.
+   */
+  changePassword(currentPassword: string, newPassword: string): Promise<void>;
   /** Whether the signed-in person holds the permission. The API checks it again for everything it does. */
   can(permission: string): boolean;
 }

@@ -60,6 +60,21 @@ The amber "Unverified" and grey "Baseless" verdict gauges are drawn to match the
 when the design's own SVGs arrive. The date range field takes typed dates (2026-06-25) as the design shows them; a
 calendar pop-up is not built yet.
 
+## Sign-in and account screens
+
+`/login` (the form and the product panel), `/change-password` (where a temporary password is replaced; no navigation)
+and `/profile` (details, language, password). The password form is shared (`src/auth/password-form.tsx`): the button
+waits for the four rules of the design and a matching confirmation, but the API only insists on the length (10 to 128
+characters), so the other three rules are advice. The change goes through `post`, not `execute`: a wrong current
+password is also an `UNAUTHENTICATED` answer and `execute` would send it twice, spending one more of the few attempts
+the API allows.
+
+Not built because the API cannot do it yet: the "Edit" link for the name, keeping the default language with the
+account (it is kept on this device), "Last changed" and "Member since", and the role's description. "Forgot password"
+tells the person to ask an administrator, since the API has no reset by email.
+
+The favicon is the mark of the logo without the wordmark (`public/favicon.svg`, with a 32 px and a 180 px PNG).
+
 ## GraphQL types
 
 Operations are written with `graphql(...)` from `src/gql` and sent with `execute()` from `src/graphql/execute.ts`,

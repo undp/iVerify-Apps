@@ -7,14 +7,20 @@ import {
   type ReactNode,
 } from 'react';
 import { execute } from '../graphql/execute';
-import { post } from '../graphql/transport';
-import { LoginMutation, LogoutMutation, MeQuery } from './auth-api';
+import { GraphqlError, post } from '../graphql/transport';
+import {
+  ChangePasswordMutation,
+  LoginMutation,
+  LogoutMutation,
+  MeQuery,
+} from './auth-api';
 import {
   AuthContext,
   type AuthContextValue,
   type AuthStatus,
   type AuthUser,
 } from './auth-context';
+import { WRONG_PASSWORD } from './errors';
 import { refreshSession } from './refresh';
 import { session } from './session';
 
@@ -90,15 +96,50 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     session.clear();
   }, []);
 
+  const changePassword = useCallback<AuthContextValue['changePassword']>(
+    async (currentPassword, newPassword) => {
+      const input = { input: { currentPassword, newPassword } };
+      let result;
+      try {
+        result = await post(
+          ChangePasswordMutation,
+          input,
+          session.accessToken(),
+        );
+      } catch (error) {
+        // Not `execute`: a wrong current password is also an UNAUTHENTICATED answer, and `execute` would send
+        // the request again, spending one more of the few attempts the API allows. Only an expired access token
+        // (which is not that answer) is refreshed and tried once more.
+        if (
+          !(error instanceof GraphqlError) ||
+          error.code !== 'UNAUTHENTICATED' ||
+          error.message === WRONG_PASSWORD
+        ) {
+          throw error;
+        }
+        await refreshSession();
+        result = await post(
+          ChangePasswordMutation,
+          input,
+          session.accessToken(),
+        );
+      }
+      session.renew(result.changePassword);
+      setUser(result.changePassword.user);
+    },
+    [],
+  );
+
   const value = useMemo<AuthContextValue>(
     () => ({
       status,
       user,
       signIn,
       signOut,
+      changePassword,
       can: (permission) => !!user?.permissions.includes(permission),
     }),
-    [status, user, signIn, signOut],
+    [status, user, signIn, signOut, changePassword],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

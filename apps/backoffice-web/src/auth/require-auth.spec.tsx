@@ -26,6 +26,7 @@ const context = (
   user: person,
   signIn: async () => person as AuthUser,
   signOut: async () => undefined,
+  changePassword: async () => undefined,
   can: (permission) => !!person?.permissions.includes(permission),
 });
 

@@ -2,14 +2,10 @@ import type { RouteObject } from 'react-router';
 import { RequireAuth } from './auth/require-auth';
 import { devRoutes } from './dev-routes';
 import { AppShell } from './layout/app-shell';
+import { ChangePasswordPage } from './pages/change-password-page';
 import { LoginPage } from './pages/login-page';
 import { PlaceholderPage } from './pages/placeholder-page';
-
-/** A screen that is designed and not built yet. */
-const soon = (path: string, title: string): RouteObject => ({
-  path,
-  element: <PlaceholderPage title={title} />,
-});
+import { ProfilePage } from './pages/profile-page';
 
 /** Screens only for people who hold a permission; anyone else is sent to the start page. */
 const only = (permission: string, children: RouteObject[]): RouteObject => ({
@@ -24,29 +20,55 @@ export const routes: RouteObject[] = [
     element: <RequireAuth />,
     children: [
       // A temporary password has to be replaced before anything else; no navigation is shown meanwhile
-      soon('/change-password', 'pages.changePassword'),
+      { path: '/change-password', element: <ChangePasswordPage /> },
       {
         element: <AppShell />,
         children: [
-          soon('/', 'nav.dashboard'),
-          soon('/profile', 'pages.profile'),
+          { path: '/', element: <PlaceholderPage title="nav.dashboard" /> },
+          { path: '/profile', element: <ProfilePage /> },
           only('intake.view', [
-            soon('/intake', 'nav.intake'),
-            soon('/trash/intakes', 'nav.rejectedIntakes'),
+            {
+              path: '/intake',
+              element: <PlaceholderPage title="nav.intake" />,
+            },
+            {
+              path: '/trash/intakes',
+              element: <PlaceholderPage title="nav.rejectedIntakes" />,
+            },
           ]),
           only('story.view', [
-            soon('/stories', 'nav.stories'),
-            soon('/trash/stories', 'nav.archivedStories'),
+            {
+              path: '/stories',
+              element: <PlaceholderPage title="nav.stories" />,
+            },
+            {
+              path: '/trash/stories',
+              element: <PlaceholderPage title="nav.archivedStories" />,
+            },
           ]),
-          only('user.manage', [soon('/settings/users', 'nav.users')]),
+          only('user.manage', [
+            {
+              path: '/settings/users',
+              element: <PlaceholderPage title="nav.users" />,
+            },
+          ]),
           only('role.manage', [
-            soon('/settings/roles', 'nav.roles'),
-            soon('/settings/permissions', 'nav.permissions'),
+            {
+              path: '/settings/roles',
+              element: <PlaceholderPage title="nav.roles" />,
+            },
+            {
+              path: '/settings/permissions',
+              element: <PlaceholderPage title="nav.permissions" />,
+            },
           ]),
           only('config.manage', [
-            soon('/settings/configurations', 'nav.configurations'),
+            {
+              path: '/settings/configurations',
+              element: <PlaceholderPage title="nav.configurations" />,
+            },
           ]),
-          soon('*', 'pages.notFound'),
+          { path: '*', element: <PlaceholderPage title="pages.notFound" /> },
         ],
       },
     ],

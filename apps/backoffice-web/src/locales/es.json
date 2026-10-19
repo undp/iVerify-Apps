@@ -25,7 +25,12 @@
     "dateTo": "Hasta (AAAA-MM-DD)",
     "datePlaceholder": "AAAA-MM-DD",
     "breadcrumb": "Ruta de navegación",
-    "steps": "Pasos"
+    "steps": "Pasos",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "optional": "opcional",
+    "preview": "Vista previa",
+    "reorder": "Reordenar"
   },
   "language": {
     "label": "Idioma de la interfaz",
@@ -56,6 +61,101 @@
     "notFound": "Página no encontrada"
   },
   "login": {
-    "title": "Iniciar sesión"
+    "title": "Iniciar sesión",
+    "subtitle": "Bienvenido de nuevo. Inicie sesión para continuar.",
+    "email": "Correo electrónico",
+    "emailPlaceholder": "nombre@organizacion.org",
+    "password": "Contraseña",
+    "forgot": "¿Olvidó su contraseña?",
+    "keep": "Mantener la sesión iniciada en este dispositivo",
+    "submit": "Iniciar sesión",
+    "copyright": "© {{year}} iVerify",
+    "forgotTitle": "¿Olvidó su contraseña?",
+    "forgotBody": "Pida a un administrador que la restablezca. Le dará una contraseña temporal, que usted sustituirá por la suya al iniciar sesión.",
+    "forgotClose": "Entendido",
+    "errors": {
+      "invalid": "Correo electrónico o contraseña incorrectos.",
+      "tooMany": "Demasiados intentos. Espere unos minutos e inténtelo de nuevo.",
+      "network": "No se puede acceder al servidor. Revise su conexión e inténtelo de nuevo.",
+      "other": "No se pudo iniciar sesión. Inténtelo de nuevo.",
+      "missing": "Escriba su correo electrónico y su contraseña."
+    },
+    "showcase": {
+      "eyebrow": "De la solicitud al veredicto",
+      "heading": "Cada solicitud, verificada en cuatro pasos claros.",
+      "body": "Investigar, redactar, revisar y publicar en equipo, para que la información exacta llegue a las personas allí donde se propagan las afirmaciones falsas.",
+      "intake": "INT-2026-0412 · WhatsApp",
+      "ago": "hace 12 min",
+      "claim": "«Este video muestra la capital bajo el agua esta semana.»",
+      "inProgress": "En curso",
+      "category": "Medio ambiente y salud",
+      "progress": "Avance de la verificación",
+      "steps": {
+        "research": "Investigación",
+        "writing": "Redacción del informe",
+        "review": "Revisión"
+      },
+      "verdict": "Veredicto",
+      "misleading": "Engañoso",
+      "misleadingWhy": "Imágenes antiguas sacadas de contexto",
+      "values": {
+        "impartial": "Imparcial",
+        "professional": "Profesional",
+        "transparent": "Transparente"
+      }
+    }
+  },
+  "password": {
+    "current": "Contraseña actual",
+    "new": "Nueva contraseña",
+    "confirm": "Confirmar la nueva contraseña",
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "strength": "Seguridad:",
+    "levels": {
+      "notSet": "Sin definir",
+      "weak": "Débil",
+      "fair": "Regular",
+      "good": "Buena",
+      "strong": "Fuerte"
+    },
+    "rules": {
+      "length": "Al menos 10 caracteres",
+      "case": "Una mayúscula y una minúscula",
+      "number": "Un número",
+      "symbol": "Un símbolo, como ! o #"
+    },
+    "met": "(cumplida)",
+    "notMet": "(pendiente)",
+    "update": "Actualizar contraseña",
+    "updated": "Contraseña actualizada",
+    "forgot": "¿Olvidó su contraseña actual?",
+    "errors": {
+      "wrong": "La contraseña actual no es correcta.",
+      "same": "La nueva contraseña debe ser distinta de la actual.",
+      "mismatch": "Las contraseñas no coinciden.",
+      "tooMany": "Demasiados intentos. Espere unos minutos e inténtelo de nuevo.",
+      "other": "No se pudo cambiar la contraseña. Inténtelo de nuevo."
+    }
+  },
+  "changePassword": {
+    "title": "Elija una nueva contraseña",
+    "description": "Inició sesión con una contraseña temporal. Elija la suya para continuar.",
+    "current": "Contraseña temporal",
+    "submit": "Guardar y continuar",
+    "signOut": "Cerrar sesión"
+  },
+  "profile": {
+    "title": "Mi perfil",
+    "subtitle": "Sus datos, su idioma y su contraseña.",
+    "details": "Detalles del perfil",
+    "fullName": "Nombre completo",
+    "email": "Correo electrónico",
+    "role": "Rol",
+    "language": "Idioma",
+    "defaultLanguage": "Idioma predeterminado",
+    "languageHint": "Aún puede cambiar el idioma durante una sesión desde la barra superior.",
+    "languageSaved": "Idioma guardado",
+    "password": "Contraseña"
   }
 }
