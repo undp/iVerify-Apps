@@ -4,6 +4,12 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cx } from './cx';
 
+const iconTones = {
+  info: 'bg-ui-avatar text-primary',
+  danger: 'bg-red-100 text-danger',
+  warning: 'bg-amber-100 text-amber-600',
+};
+
 const widths = {
   md: 'max-w-[512px]',
   lg: 'max-w-[672px]',
@@ -19,6 +25,7 @@ export function Dialog({
   onOpenChange,
   title,
   icon,
+  iconTone = 'info',
   meta,
   description,
   size = 'md',
@@ -29,8 +36,10 @@ export function Dialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
-  /** A line icon drawn in the light-blue circle before the title */
+  /** A line icon drawn in a round, tinted badge before the title */
   icon?: ReactNode;
+  /** The badge is light blue, or red for a removal, or amber for an archive */
+  iconTone?: 'info' | 'danger' | 'warning';
   /** Chips beside the title, such as the intake ID */
   meta?: ReactNode;
   /** Read by screen readers only; the visible help belongs in the body */
@@ -62,7 +71,10 @@ export function Dialog({
             {icon && (
               <span
                 aria-hidden="true"
-                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-ui-avatar text-primary [&>svg]:size-4"
+                className={cx(
+                  'flex size-8 shrink-0 items-center justify-center rounded-full [&>svg]:size-4',
+                  iconTones[iconTone],
+                )}
               >
                 {icon}
               </span>

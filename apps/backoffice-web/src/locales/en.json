@@ -157,5 +157,22 @@
     "languageHint": "You can still switch language for a session from the top bar.",
     "languageSaved": "Language saved",
     "password": "Password"
+  },
+  "editor": {
+    "toolbar": "Formatting",
+    "bold": "Bold",
+    "italic": "Italic",
+    "underline": "Underline",
+    "strike": "Strikethrough",
+    "heading": "Heading",
+    "bulletList": "Bulleted list",
+    "orderedList": "Numbered list",
+    "quote": "Quote",
+    "link": "Link",
+    "linkPrompt": "Web address (leave it empty to remove the link)",
+    "attach": "Attach a file",
+    "clear": "Clear formatting",
+    "undo": "Undo",
+    "redo": "Redo"
   }
 }

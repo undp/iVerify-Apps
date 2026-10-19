@@ -2,7 +2,8 @@ import type { ButtonHTMLAttributes } from 'react';
 import { cx } from './cx';
 import { Spinner } from './spinner';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'link';
+export type ButtonVariant =
+  'primary' | 'secondary' | 'danger' | 'dangerOutline' | 'link';
 export type ButtonSize = 'md' | 'sm';
 
 const base =
@@ -13,6 +14,8 @@ const variants: Record<ButtonVariant, string> = {
   secondary:
     'border border-line-strong bg-white text-text shadow-xs hover:bg-surface',
   danger: 'bg-danger text-white shadow-xs hover:bg-red-600',
+  dangerOutline:
+    'border border-red-300 bg-white text-danger hover:bg-red-50 disabled:border-line disabled:text-text-subtle',
   link: 'h-auto px-0 text-primary hover:underline',
 };
 

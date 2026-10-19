@@ -157,5 +157,22 @@
     "languageHint": "Vous pouvez toujours changer de langue pour une session depuis la barre supérieure.",
     "languageSaved": "Langue enregistrée",
     "password": "Mot de passe"
+  },
+  "editor": {
+    "toolbar": "Mise en forme",
+    "bold": "Gras",
+    "italic": "Italique",
+    "underline": "Souligné",
+    "strike": "Barré",
+    "heading": "Titre",
+    "bulletList": "Liste à puces",
+    "orderedList": "Liste numérotée",
+    "quote": "Citation",
+    "link": "Lien",
+    "linkPrompt": "Adresse web (laissez vide pour retirer le lien)",
+    "attach": "Joindre un fichier",
+    "clear": "Effacer la mise en forme",
+    "undo": "Annuler",
+    "redo": "Rétablir"
   }
 }
