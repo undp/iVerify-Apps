@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
+import { ErrorBoundary } from '../components/error-boundary';
 import { Header } from './header';
 import { Sidebar } from './sidebar';
 
@@ -18,7 +19,9 @@ export function AppShell() {
       <div className="flex flex-1">
         <Sidebar />
         <main id="content" className="min-w-0 flex-1 p-10">
-          <Outlet />
+          <ErrorBoundary>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
     </div>

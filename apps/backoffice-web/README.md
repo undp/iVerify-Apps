@@ -44,6 +44,22 @@ access token expired share one refresh (the API treats a refresh token used twic
 session and sends the person to `/login`; being offline does not. A person with a temporary password can only reach
 `/change-password`.
 
+## Component kit
+
+The shared pieces every screen uses are in `src/components` (import from `../components`): Button, TextField, Textarea,
+Select, Checkbox, FormField, StatusBadge and Badge, VerdictBadge, Chip, CategoryChip, Avatar, DataTable, Pagination,
+FilterBar, DateRangeField, StatCard, Dialog, RowMenu, Tabs, Stepper, ProgressBar, Toast (`useToast`), EmptyState,
+Skeleton, Spinner, PageHeader and ErrorBoundary. They hold no text of their own beyond `common.*` in the locale files;
+the caller passes translated words. Dialogs, menus, selects, checkboxes and tabs are Radix primitives styled with the
+theme tokens.
+
+**Playground.** Run `npx nx dev backoffice-web` and open `/dev/components` to see every component in every state. It
+needs no sign-in, exists in development only and is not part of a production build. `?dialog` opens the dialog on load.
+
+The amber "Unverified" and grey "Baseless" verdict gauges are drawn to match the four the design exports; replace them
+when the design's own SVGs arrive. The date range field takes typed dates (2026-06-25) as the design shows them; a
+calendar pop-up is not built yet.
+
 ## GraphQL types
 
 Operations are written with `graphql(...)` from `src/gql` and sent with `execute()` from `src/graphql/execute.ts`,

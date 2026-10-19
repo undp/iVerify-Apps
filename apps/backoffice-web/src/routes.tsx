@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router';
 import { RequireAuth } from './auth/require-auth';
+import { devRoutes } from './dev-routes';
 import { AppShell } from './layout/app-shell';
 import { LoginPage } from './pages/login-page';
 import { PlaceholderPage } from './pages/placeholder-page';
@@ -18,6 +19,7 @@ const only = (permission: string, children: RouteObject[]): RouteObject => ({
 
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
+  ...devRoutes,
   {
     element: <RequireAuth />,
     children: [

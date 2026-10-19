@@ -70,17 +70,25 @@
 
   /* Story status badges: background, text and dot */
   --color-status-pending-bg: #f1f5f9;
-  --color-status-pending-text: #475569;
+  --color-status-pending-text: #615d67;
   --color-status-pending-dot: #64748b;
   --color-status-progress-bg: #eff6ff;
   --color-status-progress-text: #0385ca;
   --color-status-progress-dot: #0385ca;
   --color-status-review-bg: #fffbeb;
-  --color-status-review-text: #92400e;
+  --color-status-review-text: #b45309;
   --color-status-review-dot: #d97706;
   --color-status-published-bg: #ecfdf5;
   --color-status-published-text: #047857;
   --color-status-published-dot: #059669;
+
+  /* Verdict label colours (the gauge itself carries its own fill) */
+  --color-verdict-false: #dc2626;
+  --color-verdict-misleading: #ea580c;
+  --color-verdict-unverified: #d97706;
+  --color-verdict-partial: #65a30d;
+  --color-verdict-correct: #059669;
+  --color-verdict-baseless: #64748b;
 
   /* The four counters of the Dashboard */
   --color-stat-pending: #e3cfff;
@@ -98,6 +106,30 @@
   --spacing-header: 4rem; /* 64 px */
   --spacing-sidebar: 15rem; /* 240 px */
 
+  /* Toasts slide in from the right and leave upwards */
+  --animate-toast-in: toast-in 0.25s ease-out;
+  --animate-toast-out: toast-out 0.2s ease-in forwards;
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateX(2rem);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+  @keyframes toast-out {
+    from {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-1.5rem);
+    }
+  }
+
   /* The soft shadows of the floating cards on the sign-in screen, and of the primary button */
   --shadow-float-sm:
     0 10px 15px -3px rgb(226 232 240 / 0.6),
@@ -107,6 +139,9 @@
     0 8px 10px -6px rgb(226 232 240 / 0.8);
   --shadow-float-lg: 0 25px 50px -12px rgb(203 213 225 / 0.8);
   --shadow-primary: 0 1px 1px 0 rgb(59 130 246 / 0.2);
+  --shadow-dialog: 0 25px 50px -12px rgb(15 23 42 / 0.25);
+  --shadow-menu:
+    0 10px 15px -3px rgb(15 23 42 / 0.1), 0 4px 6px -4px rgb(15 23 42 / 0.1);
 }
 
 /* ---- The names components use for what a colour means, so a change of look is made here ---- */
@@ -116,12 +151,15 @@
   --color-primary-soft: var(--color-ui-blue-soft);
   --color-canvas: #ffffff;
   --color-surface: var(--color-surface-bright);
-  --color-text: var(--color-slate-900);
+  --color-text: var(
+    --color-ink-soft
+  ); /* nothing is darker than the page titles */
   --color-text-muted: var(--color-slate-500);
   --color-text-subtle: var(--color-slate-400);
   --color-line: var(--color-slate-200);
   --color-line-strong: var(--color-slate-300);
   --color-danger: var(--color-error);
+  --color-overlay: rgb(15 23 42 / 0.45);
 }
 
 @layer base {

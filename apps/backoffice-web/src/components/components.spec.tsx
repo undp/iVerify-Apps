@@ -1,0 +1,484 @@
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { useState } from 'react';
+import { MemoryRouter } from 'react-router';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  Button,
+  Checkbox,
+  DataTable,
+  DateRangeField,
+  Dialog,
+  ErrorBoundary,
+  FormField,
+  PageHeader,
+  Pagination,
+  ProgressBar,
+  RowMenu,
+  Select,
+  Stepper,
+  Tabs,
+  TextField,
+  ToastProvider,
+  VerdictBadge,
+} from '.';
+import { useToast } from './toast-context';
+
+describe('Button', () => {
+  it('refuses clicks while loading and says it is busy', () => {
+    const onClick = vi.fn();
+    render(
+      <Button loading onClick={onClick}>
+        Save
+      </Button>,
+    );
+    const button = screen.getByRole('button', { name: /Save/ });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    fireEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+});
+
+describe('FormField', () => {
+  it('ties the label, hint and error to the control', () => {
+    render(
+      <FormField label="Email" required hint="Work address" error="Invalid">
+        {(control) => <TextField {...control} />}
+      </FormField>,
+    );
+    const input = screen.getByLabelText(/Email/);
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    const described = input.getAttribute('aria-describedby') ?? '';
+    expect(document.getElementById(described.split(' ')[0])).toHaveTextContent(
+      'Invalid',
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('Invalid');
+  });
+
+  it('shows a character counter', () => {
+    render(
+      <FormField label="Name" counter={{ count: 4, max: 10 }}>
+        {(control) => <TextField {...control} />}
+      </FormField>,
+    );
+    expect(screen.getByText('4 / 10')).toBeInTheDocument();
+  });
+});
+
+describe('Select', () => {
+  const options = [
+    { value: 'a', label: 'Admin' },
+    { value: 'e', label: 'Editor' },
+  ];
+
+  it('shows the placeholder and reports the choice', () => {
+    const onValueChange = vi.fn();
+    render(
+      <Select
+        aria-label="Role"
+        value=""
+        onValueChange={onValueChange}
+        options={options}
+        placeholder="Choose"
+      />,
+    );
+    const trigger = screen.getByRole('combobox', { name: 'Role' });
+    expect(trigger).toHaveTextContent('Choose');
+    fireEvent.keyDown(trigger, { key: 'Enter' });
+    fireEvent.click(screen.getByRole('option', { name: 'Editor' }));
+    expect(onValueChange).toHaveBeenCalledWith('e');
+  });
+
+  it('can clear the choice back to empty', () => {
+    const onValueChange = vi.fn();
+    render(
+      <Select
+        aria-label="Role"
+        value="a"
+        onValueChange={onValueChange}
+        options={options}
+        emptyLabel="All roles"
+      />,
+    );
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+    fireEvent.click(screen.getByRole('option', { name: 'All roles' }));
+    expect(onValueChange).toHaveBeenCalledWith('');
+  });
+});
+
+describe('Checkbox', () => {
+  it('toggles from its label', () => {
+    const onCheckedChange = vi.fn();
+    render(
+      <Checkbox
+        checked={false}
+        onCheckedChange={onCheckedChange}
+        label="Is it verifiable?"
+      />,
+    );
+    fireEvent.click(screen.getByLabelText('Is it verifiable?'));
+    expect(onCheckedChange).toHaveBeenCalledWith(true);
+  });
+});
+
+describe('DataTable', () => {
+  const columns = [{ key: 'n', header: 'Name', cell: (r: string) => r }];
+
+  it('draws a row for each item', () => {
+    render(
+      <DataTable
+        label="People"
+        columns={columns}
+        rows={['Ana', 'Bo']}
+        rowId={(r) => r}
+      />,
+    );
+    const table = screen.getByRole('table', { name: 'People' });
+    expect(within(table).getAllByRole('row')).toHaveLength(3);
+  });
+
+  it('shows the empty state only when there is nothing and it is not loading', () => {
+    const { rerender } = render(
+      <DataTable
+        label="P"
+        columns={columns}
+        rows={[]}
+        rowId={(r) => r}
+        empty="Nobody"
+      />,
+    );
+    expect(screen.getByText('Nobody')).toBeInTheDocument();
+    rerender(
+      <DataTable
+        label="P"
+        columns={columns}
+        rows={[]}
+        rowId={(r) => r}
+        empty="Nobody"
+        loading
+      />,
+    );
+    expect(screen.queryByText('Nobody')).not.toBeInTheDocument();
+    expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true');
+  });
+});
+
+describe('Pagination', () => {
+  it('says which rows are shown and moves between pages', () => {
+    const onPageChange = vi.fn();
+    render(
+      <Pagination
+        page={2}
+        pageSize={10}
+        total={43}
+        onPageChange={onPageChange}
+        onPageSizeChange={() => undefined}
+      />,
+    );
+    expect(screen.getByText('Showing 11-20 of 43')).toBeInTheDocument();
+    expect(screen.getByText('Page 2 of 5')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(onPageChange).toHaveBeenCalledWith(3);
+    fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
+    expect(onPageChange).toHaveBeenCalledWith(1);
+  });
+
+  it('cannot go before the first page or past the last', () => {
+    render(
+      <Pagination
+        page={1}
+        pageSize={10}
+        total={5}
+        onPageChange={() => undefined}
+        onPageSizeChange={() => undefined}
+      />,
+    );
+    expect(screen.getByText('Showing 1-5 of 5')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+  });
+
+  it('reports a new page size', () => {
+    const onPageSizeChange = vi.fn();
+    render(
+      <Pagination
+        page={1}
+        pageSize={10}
+        total={50}
+        onPageChange={() => undefined}
+        onPageSizeChange={onPageSizeChange}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText('Rows per page'), {
+      target: { value: '25' },
+    });
+    expect(onPageSizeChange).toHaveBeenCalledWith(25);
+  });
+});
+
+describe('DateRangeField', () => {
+  function Harness({ onChange }: { onChange: (v: unknown) => void }) {
+    const [value, setValue] = useState({ from: '', to: '' });
+    return (
+      <DateRangeField
+        value={value}
+        onChange={(next) => {
+          setValue(next);
+          onChange(next);
+        }}
+      />
+    );
+  }
+
+  it('reports a date only once it is a whole valid date', () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    const from = screen.getByLabelText('From (YYYY-MM-DD)');
+    fireEvent.change(from, { target: { value: '2026-06' } });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.change(from, { target: { value: '2026-06-25' } });
+    expect(onChange).toHaveBeenLastCalledWith({ from: '2026-06-25', to: '' });
+    fireEvent.change(from, { target: { value: '' } });
+    expect(onChange).toHaveBeenLastCalledWith({ from: '', to: '' });
+  });
+
+  it('marks text that is not a date', () => {
+    render(<Harness onChange={() => undefined} />);
+    const to = screen.getByLabelText('To (YYYY-MM-DD)');
+    fireEvent.change(to, { target: { value: '2026-13-45' } });
+    expect(to).toHaveAttribute('aria-invalid', 'true');
+  });
+});
+
+describe('Dialog', () => {
+  it('shows the title, body and footer, and closes from its button', () => {
+    const onOpenChange = vi.fn();
+    render(
+      <Dialog
+        open
+        onOpenChange={onOpenChange}
+        title="Add New User"
+        footer={<button>Save</button>}
+      >
+        body
+      </Dialog>,
+    );
+    expect(
+      screen.getByRole('dialog', { name: 'Add New User' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('body')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('stays open on Escape while locked', () => {
+    const onOpenChange = vi.fn();
+    render(
+      <Dialog open locked onOpenChange={onOpenChange} title="T">
+        x
+      </Dialog>,
+    );
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('RowMenu', () => {
+  it('opens a list and runs the chosen action', () => {
+    const onSelect = vi.fn();
+    render(
+      <RowMenu
+        name="INT-1"
+        items={[
+          { label: 'Admit', onSelect },
+          { label: 'Reject', danger: true, onSelect: () => undefined },
+        ]}
+      />,
+    );
+    fireEvent.keyDown(
+      screen.getByRole('button', { name: 'Actions for INT-1' }),
+      { key: 'Enter' },
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Admit' }));
+    expect(onSelect).toHaveBeenCalled();
+  });
+});
+
+describe('Tabs', () => {
+  it('draws only the open tab and switches', () => {
+    const onValueChange = vi.fn();
+    render(
+      <Tabs
+        label="Config"
+        value="a"
+        onValueChange={onValueChange}
+        tabs={[
+          { value: 'a', label: 'Verdicts', content: 'first' },
+          { value: 'b', label: 'Categories', content: 'second' },
+        ]}
+      />,
+    );
+    expect(screen.getByText('first')).toBeInTheDocument();
+    expect(screen.queryByText('second')).not.toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Categories' }));
+    expect(onValueChange).toHaveBeenCalledWith('b');
+  });
+});
+
+describe('Stepper', () => {
+  it('numbers the steps and marks the current one', () => {
+    render(
+      <MemoryRouter>
+        <Stepper
+          current={1}
+          steps={[
+            { label: 'Research', to: '/r' },
+            { label: 'Writing the report', to: '/w' },
+            { label: 'Editorial review' },
+          ]}
+        />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.getByRole('link', { name: '2. Writing the report' }),
+    ).toHaveAttribute('aria-current', 'step');
+    expect(
+      screen.getByRole('link', { name: '1. Research' }),
+    ).not.toHaveAttribute('aria-current');
+    expect(screen.getByText('3. Editorial review')).toBeInTheDocument();
+  });
+});
+
+describe('Toast', () => {
+  function Trigger() {
+    const toast = useToast();
+    return (
+      <>
+        <button onClick={() => toast.success('Saved')}>ok</button>
+        <button onClick={() => toast.error('Failed')}>bad</button>
+        <button onClick={() => toast.info('FYI')}>info</button>
+        <button onClick={() => toast.warning('Careful')}>warn</button>
+      </>
+    );
+  }
+
+  it('shows a message and lets it be dismissed; an error is an alert', async () => {
+    render(
+      <ToastProvider>
+        <Trigger />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByText('ok'));
+    expect(screen.getByRole('status')).toHaveTextContent('Saved');
+    fireEvent.click(screen.getByText('bad'));
+    expect(screen.getByRole('alert')).toHaveTextContent('Failed');
+    fireEvent.click(
+      within(screen.getByRole('status')).getByRole('button', {
+        name: 'Dismiss',
+      }),
+    );
+    // It plays its exit animation first, then is taken out
+    expect(screen.getByText('Saved').closest('div')).toHaveClass(
+      'motion-safe:animate-toast-out',
+    );
+    await waitFor(() =>
+      expect(screen.queryByText('Saved')).not.toBeInTheDocument(),
+    );
+  });
+
+  it('shows info and warning messages too, as polite status messages', () => {
+    render(
+      <ToastProvider>
+        <Trigger />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByText('info'));
+    fireEvent.click(screen.getByText('warn'));
+    expect(screen.getAllByRole('status').map((n) => n.textContent)).toEqual([
+      'FYI',
+      'Careful',
+    ]);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('needs its provider', () => {
+    const quiet = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    expect(() => render(<Trigger />)).toThrow(/ToastProvider/);
+    quiet.mockRestore();
+  });
+});
+
+describe('ErrorBoundary', () => {
+  it('shows a message when a screen fails, and draws it again on retry', () => {
+    const quiet = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    let fail = true;
+    const Broken = () => {
+      if (fail) throw new Error('boom');
+      return <p>fine</p>;
+    };
+    render(
+      <ErrorBoundary>
+        <Broken />
+      </ErrorBoundary>,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong');
+    fail = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(screen.getByText('fine')).toBeInTheDocument();
+    quiet.mockRestore();
+  });
+});
+
+describe('PageHeader, ProgressBar and VerdictBadge', () => {
+  it('shows crumbs, the title and the action', () => {
+    render(
+      <MemoryRouter>
+        <PageHeader
+          crumbs={[{ label: 'Settings', to: '/s' }, { label: 'Users' }]}
+          title="Users"
+          description="Everyone who can sign in."
+          action={<button>Add User</button>}
+        />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Users' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute(
+      'href',
+      '/s',
+    );
+    expect(
+      screen.getByText('Users', { selector: '[aria-current="page"]' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Add User' }),
+    ).toBeInTheDocument();
+  });
+
+  it('reports progress', () => {
+    render(<ProgressBar value={3} max={5} label="Quality check" />);
+    const bar = screen.getByRole('progressbar', { name: 'Quality check' });
+    expect(bar).toHaveAttribute('aria-valuenow', '3');
+    expect(bar.firstElementChild).toHaveStyle({ width: '60%' });
+  });
+
+  it('names the verdict, or says it has none', () => {
+    const { rerender } = render(
+      <VerdictBadge kind="false">False</VerdictBadge>,
+    );
+    expect(screen.getByText('False')).toBeInTheDocument();
+    rerender(<VerdictBadge kind={null}>Not rated yet</VerdictBadge>);
+    expect(screen.getByText('Not rated yet')).toBeInTheDocument();
+  });
+});
