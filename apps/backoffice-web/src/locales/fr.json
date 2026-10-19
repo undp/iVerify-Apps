@@ -493,7 +493,10 @@
       "notConfigured": "Aucun site n'est configuré pour la publication",
       "notYours": "Seul un superviseur peut publier",
       "notAtThisStep": "Ce dossier n'attend pas l'approbation finale",
-      "returnBody": "Le dossier retourne en relecture éditoriale. Dites ce qu'il faut corriger."
+      "returnBody": "Le dossier retourne en relecture éditoriale. Dites ce qu'il faut corriger.",
+      "takenOff": "Ce dossier a été retiré du site : {{remark}}",
+      "republishRemark": "Publié de nouveau après avoir été retiré du site",
+      "takenOffNote": "Publiez-le de nouveau, ou renvoyez-le pour corrections afin de le modifier."
     },
     "trail": {
       "title": "Historique d'approbation",

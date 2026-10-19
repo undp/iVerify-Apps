@@ -493,7 +493,10 @@
       "notConfigured": "No hay un sitio web configurado para publicar",
       "notYours": "Solo un supervisor puede publicar",
       "notAtThisStep": "Esta historia no está esperando la aprobación final",
-      "returnBody": "La historia vuelve a la revisión editorial. Diga qué hay que corregir."
+      "returnBody": "La historia vuelve a la revisión editorial. Diga qué hay que corregir.",
+      "takenOff": "Esta historia se retiró del sitio web: {{remark}}",
+      "republishRemark": "Publicada de nuevo tras haberse retirado del sitio web",
+      "takenOffNote": "Publíquela de nuevo, o devuélvala para correcciones para cambiarla."
     },
     "trail": {
       "title": "Historial de aprobación",

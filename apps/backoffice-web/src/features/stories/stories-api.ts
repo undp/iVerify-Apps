@@ -16,7 +16,10 @@ export type StoryItem = StoriesQuery['stories']['items'][number];
 
 /** The API names a status in capitals (IN_PROGRESS); the screens know it in lower case (in_progress). */
 export const statusOf = (story: Pick<StoryItem, 'status'>): StoryStatus =>
-  story.status.toLowerCase() as StoryStatus;
+  // A story ends as published or archived: one taken off the website waits for its final approval again
+  story.status === 'UNPUBLISHED'
+    ? 'final_approval'
+    : (story.status.toLowerCase() as StoryStatus);
 
 const StoriesDocument = graphql(`
   query Stories($filter: StoryFilterInput, $page: PageInput) {

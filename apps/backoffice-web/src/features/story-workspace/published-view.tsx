@@ -1,4 +1,4 @@
-import { CircleAlert, ExternalLink, Undo2 } from 'lucide-react';
+import { CircleAlert, ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -46,7 +46,6 @@ export function PublishedView() {
   const [text, setText] = useState('');
   const [typed, setTyped] = useState(false);
   const [taking, setTaking] = useState(false);
-  const [restoring, setRestoring] = useState(false);
 
   const suggested = t('story.published.postTemplate', {
     title: story.title,
@@ -117,35 +116,11 @@ export function PublishedView() {
           {t('story.published.bannerBody')}
         </div>
       )}
-      {status === 'unpublished' && (
-        <div className="flex items-start justify-between gap-4 rounded-xl border border-line bg-surface p-5 text-sm leading-6 text-text">
-          <span>
-            <b className="block font-semibold">
-              {t('story.published.takenOff')}
-            </b>
-            {publication?.remark}
-          </span>
-          {can('story.publish') && (
-            <Button
-              variant="secondary"
-              size="sm"
-              className="gap-2"
-              onClick={() => setRestoring(true)}
-            >
-              <Undo2 aria-hidden="true" className="size-3.5" />
-              {t('story.published.moveBack')}
-            </Button>
-          )}
-        </div>
+      {status !== 'published' && !onItsWay && !failed && (
+        <p className="text-sm text-text-muted">
+          {t('story.published.notPublished')}
+        </p>
       )}
-      {status !== 'published' &&
-        status !== 'unpublished' &&
-        !onItsWay &&
-        !failed && (
-          <p className="text-sm text-text-muted">
-            {t('story.published.notPublished')}
-          </p>
-        )}
 
       <StepGrid
         main={
@@ -346,25 +321,6 @@ export function PublishedView() {
           actions.unpublish.mutate(remark, {
             onSuccess: () => setTaking(false),
           })
-        }
-      />
-      <RemarkDialog
-        open={restoring}
-        title={t('story.published.moveBack')}
-        description={t('story.published.moveBackBody')}
-        confirmLabel={t('story.published.moveBack')}
-        busy={actions.moveBack.isPending}
-        onClose={() => setRestoring(false)}
-        onConfirm={(remark) =>
-          actions.moveBack.mutate(
-            { toStatus: 'FINAL_APPROVAL', remark },
-            {
-              onSuccess: () => {
-                setRestoring(false);
-                navigate(`/stories/${story.storyId}/approval`);
-              },
-            },
-          )
         }
       />
     </>

@@ -493,7 +493,10 @@
       "notConfigured": "No website is set up to publish to",
       "notYours": "Only a supervisor can publish",
       "notAtThisStep": "This story is not waiting for final approval",
-      "returnBody": "The story goes back to editorial review. Say what needs correcting."
+      "returnBody": "The story goes back to editorial review. Say what needs correcting.",
+      "takenOff": "This story was taken off the website: {{remark}}",
+      "republishRemark": "Published again after being taken off the website",
+      "takenOffNote": "Publish it again, or return it for corrections to change it."
     },
     "trail": {
       "title": "Approval trail",

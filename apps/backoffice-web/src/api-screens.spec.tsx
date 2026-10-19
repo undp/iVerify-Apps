@@ -269,6 +269,16 @@ describe('Stories', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows a story that was taken off the website as waiting for final approval', async () => {
+    state.stories[2].status = 'UNPUBLISHED';
+    open('/stories');
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(
+      within(rowOf('STORY-2026-003')).getByText('Final approval'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Unpublished')).not.toBeInTheDocument();
+  });
+
   it('shows the picture a verdict was given, in the API address', async () => {
     open('/stories');
     await waitFor(() => expect(rows()).toHaveLength(3));

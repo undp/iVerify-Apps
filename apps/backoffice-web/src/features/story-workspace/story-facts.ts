@@ -68,15 +68,14 @@ export function factsOf(story: Story, history: HistoryEntry[]): StoryFacts {
 
 /**
  * Whether the fourth step shows what happens after publishing (the live article and the sharing) and not the final
- * approval: for a story that is on the website or was taken off it, and while a publication is on its way or has failed.
- * A story moved back to final approval after being taken off is a final approval again.
+ * approval: for a story that is on the website, and while a publication is on its way or has failed. A story that was
+ * taken off the website is waiting for its final approval again.
  */
 export function showsPublication(story: Story): boolean {
-  if (story.status === 'PUBLISHED' || story.status === 'UNPUBLISHED')
-    return true;
+  if (story.status === 'PUBLISHED') return true;
   const publication = story.publication;
   return (
-    story.status === 'FINAL_APPROVAL' &&
+    (story.status === 'FINAL_APPROVAL' || story.status === 'UNPUBLISHED') &&
     publication?.action === 'PUBLISH' &&
     ['QUEUED', 'WORKING', 'FAILED'].includes(publication.state)
   );

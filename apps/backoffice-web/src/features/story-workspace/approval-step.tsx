@@ -45,6 +45,8 @@ function FinalApproval() {
   const verdict = verdicts.data?.find((item) => item.id === story.verdictId);
   const atThisStep =
     lower(story.status) === 'final_approval' && !story.archivedAt;
+  // Taken off the website: its text cannot be changed until it is returned, and publishing it again returns it first
+  const takenOff = story.status === 'UNPUBLISHED';
   const mayPublish = atThisStep && can('story.publish');
 
   return (
@@ -52,6 +54,16 @@ function FinalApproval() {
       <StepIntro title={t('story.approval.title')}>
         {t('story.approval.intro')}
       </StepIntro>
+      {takenOff && (
+        <div className="rounded-xl border border-line bg-surface p-5 text-sm leading-6 text-text">
+          <b className="block font-semibold">
+            {t('story.approval.takenOff', {
+              remark: story.publication?.remark ?? '',
+            })}
+          </b>
+          {t('story.approval.takenOffNote')}
+        </div>
+      )}
       <StepGrid
         main={
           <>
@@ -94,7 +106,8 @@ function FinalApproval() {
             <StoryPreview
               data={data}
               action={
-                can('story.edit') && (
+                can('story.edit') &&
+                !takenOff && (
                   <Button
                     variant="secondary"
                     size="sm"
@@ -199,15 +212,23 @@ function FinalApproval() {
         category={data.category}
         verdict={verdict}
         checks={{ done, total: CHECKS }}
-        busy={actions.publish.isPending}
+        busy={actions.publish.isPending || actions.moveBack.isPending}
         onClose={() => setConfirming(false)}
-        onConfirm={() =>
+        onConfirm={async () => {
+          if (takenOff) {
+            try {
+              await actions.moveBack.mutateAsync({
+                toStatus: 'FINAL_APPROVAL',
+                remark: t('story.approval.republishRemark'),
+              });
+            } catch {
+              return;
+            }
+          }
           actions.publish.mutate(undefined, {
-            onSuccess: () => {
-              setConfirming(false);
-            },
-          })
-        }
+            onSuccess: () => setConfirming(false),
+          });
+        }}
       />
       <RemarkDialog
         open={returning}

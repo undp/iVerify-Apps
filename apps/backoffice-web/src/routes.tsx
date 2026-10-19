@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import type { RouteObject } from 'react-router';
+import { Navigate, type RouteObject } from 'react-router';
 import { RequireAuth } from './auth/require-auth';
 import { devRoutes } from './dev-routes';
 import { AppShell } from './layout/app-shell';
@@ -113,6 +113,11 @@ export const routes: RouteObject[] = [
                   'ReviewStep',
                   () => import('./features/story-workspace/review-step'),
                 ),
+                // The page after publishing used to have an address of its own
+                {
+                  path: 'published',
+                  element: <Navigate to="../approval" replace />,
+                },
                 step(
                   'approval',
                   'ApprovalStep',

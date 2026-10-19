@@ -14,9 +14,14 @@ import { execute } from '../../graphql/execute';
 export type Story = StoryQuery['story'];
 export type HistoryEntry = StoryHistoryQuery['storyHistory'][number];
 
-/** The statuses as the screens know them (lower case), from the API's (IN_PROGRESS). */
+/**
+ * The statuses as the screens know them (lower case), from the API's (IN_PROGRESS). A story ends as published or
+ * archived, so one that was taken off the website (UNPUBLISHED) is a story waiting for its final approval again.
+ */
 export const lower = (status: ApiStatus): StoryStatus =>
-  status.toLowerCase() as StoryStatus;
+  status === 'UNPUBLISHED'
+    ? 'final_approval'
+    : (status.toLowerCase() as StoryStatus);
 
 const StoryDocument = graphql(`
   query Story($id: ID!) {

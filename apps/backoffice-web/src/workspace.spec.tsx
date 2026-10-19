@@ -666,9 +666,10 @@ describe('after publishing', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('shows a story that was taken off, and can send it back to final approval', async () => {
+  it('shows a story that was taken off as a final approval again, and publishes it again', async () => {
     given({
       status: 'UNPUBLISHED',
+      verdictId: 'v1',
       publication: {
         ...published,
         action: 'UNPUBLISH',
@@ -676,27 +677,62 @@ describe('after publishing', () => {
         url: null,
       },
     });
-    const router = open(`/stories/${ID}/approval`);
+    open(`/stories/${ID}/approval`);
+    expect(await screen.findByText('Final quality check')).toBeInTheDocument();
     expect(
-      await screen.findByText('This story was taken off the website'),
+      screen.getByText('This story was taken off the website: Wrong verdict'),
     ).toBeInTheDocument();
-    expect(screen.getByText('Wrong verdict')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Edit content' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Archive' })).toBeInTheDocument();
+    for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box);
+    fireEvent.click(screen.getByRole('button', { name: 'Publish to website' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Publish fact-check',
+    });
     fireEvent.click(
-      screen.getByRole('button', { name: 'Move back to final approval' }),
+      within(dialog).getByRole('button', { name: 'Confirm and publish' }),
+    );
+    expect(
+      await screen.findByText('Published on the iVerify website'),
+    ).toBeInTheDocument();
+    // it was returned to final approval first, then published
+    expect(called('MoveStoryBack')[0].variables).toMatchObject({
+      id: 's9',
+      toStatus: 'FINAL_APPROVAL',
+    });
+    expect(called('PublishStory')).toHaveLength(1);
+  });
+
+  it('is a final approval again as soon as the story is taken off the website', async () => {
+    given({ status: 'PUBLISHED', verdictId: 'v1', publication: published });
+    open(`/stories/${ID}/approval`);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Take off the website' }),
     );
     const dialog = await screen.findByRole('dialog', {
-      name: 'Move back to final approval',
+      name: 'Take off the website',
     });
     fireEvent.change(within(dialog).getByLabelText(/Remark/), {
-      target: { value: 'Corrected' },
+      target: { value: 'Wrong verdict' },
     });
     fireEvent.click(
-      within(dialog).getByRole('button', {
-        name: 'Move back to final approval',
-      }),
+      within(dialog).getByRole('button', { name: 'Take off the website' }),
     );
+    expect(await screen.findByText('Final quality check')).toBeInTheDocument();
+    expect(screen.getAllByText('Final approval').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Unpublished')).not.toBeInTheDocument();
+  });
+
+  it('the old address of the page after publishing leads to step 4', async () => {
+    given({ status: 'PUBLISHED', publication: published });
+    const router = open(`/stories/${ID}/published`);
     await waitFor(() =>
       expect(router.state.location.pathname).toBe(`/stories/${ID}/approval`),
     );
+    expect(
+      await screen.findByText('Published on the iVerify website'),
+    ).toBeInTheDocument();
   });
 });

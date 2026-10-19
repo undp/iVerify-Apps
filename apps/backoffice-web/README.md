@@ -94,6 +94,10 @@ whole set. A story's picture is fetched and sent with the access token (`story-i
 it. Publishing is done in the background by the back office, so the published view asks again every few seconds until
 the website has the story or the attempt has failed.
 
+A story ends as published or archived, so the screens treat the API's UNPUBLISHED status as final approval: a story taken
+off the website shows the final approval step again (with why it was taken off), is listed as "Final approval", and
+publishing it again first returns it to final approval, which the API requires, and then publishes it.
+
 What the API cannot give yet, and the screens leave out until it can: methodology as a field of its own (the research
 notes hold it), evidence as separate items (the evidence is one text, and "Add reference" writes a numbered line into
 it, so the justification can cite it as [1]), the picture's alt text, a reason for archiving, who gave the verdict and

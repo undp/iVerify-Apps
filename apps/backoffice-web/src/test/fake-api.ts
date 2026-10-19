@@ -505,6 +505,12 @@ export async function fakeExecute(
     }
     case 'PublishStory': {
       const found = find(v.id);
+      if (found.status !== 'FINAL_APPROVAL') {
+        throw new GraphqlError(
+          'The story is not in final approval, so it cannot be published',
+          'CONFLICT',
+        );
+      }
       advance(found, 'PUBLISHED', 'advanced', null);
       found.publication = {
         action: 'PUBLISH',
