@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import { Spinner } from './components/spinner';
 import { Navigate, type RouteObject } from 'react-router';
 import { RequireAuth } from './auth/require-auth';
 import { devRoutes } from './dev-routes';
@@ -38,6 +39,8 @@ export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
   ...devRoutes,
   {
+    // Shown while the first screen of a page load is being fetched, instead of the router's console warning
+    HydrateFallback: () => <Spinner className="m-8 size-8" />,
     element: <RequireAuth />,
     children: [
       // A temporary password has to be replaced before anything else; no navigation is shown meanwhile

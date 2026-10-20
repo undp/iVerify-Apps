@@ -88,7 +88,30 @@ export const makeStory = (
   ...over,
 });
 
+export interface FakeUser {
+  id: string;
+  email: string;
+  name: string;
+  roleId: string;
+  isActive: boolean;
+  mustChangePassword: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
+  passwordChangedAt: string | null;
+  openStories: number;
+}
+
+export interface FakeRole {
+  id: string;
+  key: string;
+  name: string;
+  description: string | null;
+  permissions: string[];
+}
+
 export const state = {
+  users: [] as FakeUser[],
+  roles: [] as FakeRole[],
   intakes: [] as FakeIntake[],
   stories: [] as FakeStory[],
   calls: [] as { name: string; variables: unknown }[],
@@ -110,6 +133,88 @@ export const state = {
 };
 
 export function resetFakeApi() {
+  state.roles = [
+    {
+      id: 'r1',
+      key: 'ADMIN',
+      name: 'Admin',
+      description: 'Full control',
+      permissions: [
+        'story.view_all',
+        'user.manage',
+        'role.manage',
+        'intake.view',
+        'intake.manage',
+        'intake.view_contact',
+        'story.view',
+        'story.edit',
+        'story.review',
+        'story.set_verdict',
+        'story.assign',
+        'story.publish',
+        'story.archive',
+        'story.unpublish',
+      ],
+    },
+    {
+      id: 'r2',
+      key: 'EDITOR',
+      name: 'Editor',
+      description: 'Reviews stories and sets the verdict',
+      permissions: [
+        'story.view',
+        'story.view_all',
+        'story.review',
+        'story.set_verdict',
+      ],
+    },
+    {
+      id: 'r3',
+      key: 'FACT_CHECKER',
+      name: 'Fact-Checker',
+      description: 'Researches claims and writes the report',
+      permissions: ['story.view', 'story.edit'],
+    },
+  ];
+  const person = (n: number, over: Partial<FakeUser> = {}): FakeUser => ({
+    id: `p${n}`,
+    email: `person${n}@example.org`,
+    name: `Person ${n}`,
+    roleId: 'r3',
+    isActive: true,
+    mustChangePassword: false,
+    lastLoginAt: ago(60 * n),
+    createdAt: '2026-03-12T09:00:00.000Z',
+    passwordChangedAt: '2026-08-14T09:00:00.000Z',
+    openStories: n,
+    ...over,
+  });
+  state.users = [
+    person(1, {
+      name: 'Amina Diallo',
+      email: 'amina@example.org',
+      roleId: 'r1',
+    }),
+    person(2, {
+      name: 'Kwame Mensah',
+      email: 'kwame@example.org',
+      openStories: 5,
+    }),
+    person(3, {
+      name: 'Tomás Silva',
+      email: 'tomas@example.org',
+      mustChangePassword: true,
+      lastLoginAt: null,
+      passwordChangedAt: '2026-10-01T09:00:00.000Z',
+      openStories: 0,
+    }),
+    person(4, {
+      name: 'Marc Dubois',
+      email: 'marc@example.org',
+      isActive: false,
+      openStories: 0,
+    }),
+  ];
   state.calls = [];
   state.failNext = null;
   state.ticks = {};
@@ -558,6 +663,144 @@ export async function fakeExecute(
       found.archivedAt = new Date().toISOString();
       found.archivedByName = 'Lucas Martin';
       return { archiveStory: { id: found.id, storyId: found.storyId } };
+    }
+    case 'Users':
+      return {
+        users: state.users.map((user) => ({
+          ...user,
+          roleName:
+            state.roles.find((role) => role.id === user.roleId)?.name ?? '',
+        })),
+      };
+    case 'Roles':
+      return {
+        roles: state.roles.map((role) => ({
+          ...role,
+          userCount: state.users.filter((user) => user.roleId === role.id)
+            .length,
+        })),
+      };
+    case 'Permissions':
+      return { permissions: [] };
+    case 'CreateUser': {
+      const { name, email, roleId, temporaryPassword } = v.input;
+      if (state.users.some((user) => user.email === email)) {
+        throw new GraphqlError(
+          'A user with this email already exists',
+          'CONFLICT',
+        );
+      }
+      const created: FakeUser = {
+        id: `p${state.users.length + 1}`,
+        name,
+        email,
+        roleId,
+        isActive: true,
+        mustChangePassword: true,
+        lastLoginAt: null,
+        createdAt: new Date().toISOString(),
+        passwordChangedAt: new Date().toISOString(),
+        openStories: 0,
+      };
+      state.users.push(created);
+      return {
+        createUser: {
+          temporaryPassword: temporaryPassword ?? 'generated-1',
+          user: { id: created.id, name },
+        },
+      };
+    }
+    case 'UpdateUser': {
+      const found = must(
+        state.users.find((user) => user.id === v.input.id),
+        'User not found',
+      );
+      if (v.input.name) found.name = v.input.name;
+      if (v.input.roleId) found.roleId = v.input.roleId;
+      return { updateUser: { id: found.id, name: found.name } };
+    }
+    case 'SetUserActive': {
+      const found = must(
+        state.users.find((user) => user.id === v.id),
+        'User not found',
+      );
+      if (
+        !v.isActive &&
+        state.roles
+          .find((role) => role.id === found.roleId)
+          ?.permissions.includes('user.manage') &&
+        state.users.filter(
+          (user) =>
+            user.isActive &&
+            state.roles
+              .find((role) => role.id === user.roleId)
+              ?.permissions.includes('user.manage'),
+        ).length < 2
+      ) {
+        throw new GraphqlError(
+          'There must always be at least one active user who can manage users',
+          'CONFLICT',
+        );
+      }
+      found.isActive = v.isActive;
+      return {
+        setUserActive: {
+          id: found.id,
+          name: found.name,
+          isActive: found.isActive,
+        },
+      };
+    }
+    case 'ResetUserPassword': {
+      const found = must(
+        state.users.find((user) => user.id === v.id),
+        'User not found',
+      );
+      found.mustChangePassword = true;
+      return {
+        resetUserPassword: {
+          temporaryPassword: 'Reset-Pass-123',
+          user: { id: found.id, name: found.name },
+        },
+      };
+    }
+    case 'CreateRole': {
+      const { key, name, permissions } = v.input;
+      if (state.roles.some((role) => role.key === key)) {
+        throw new GraphqlError(
+          'A role with this key already exists',
+          'CONFLICT',
+        );
+      }
+      const created: FakeRole = {
+        id: `r${state.roles.length + 1}`,
+        key,
+        name,
+        description: null,
+        permissions,
+      };
+      state.roles.push(created);
+      return { createRole: { id: created.id, key, name } };
+    }
+    case 'UpdateRole': {
+      const found = must(
+        state.roles.find((role) => role.id === v.input.id),
+        'Role not found',
+      );
+      found.permissions = v.input.permissions;
+      return {
+        updateRole: {
+          id: found.id,
+          name: found.name,
+          permissions: found.permissions,
+        },
+      };
+    }
+    case 'DeleteRole': {
+      const held = state.users.some((user) => user.roleId === v.id);
+      if (held) throw new GraphqlError('The role still has users', 'CONFLICT');
+      state.roles = state.roles.filter((role) => role.id !== v.id);
+      return { deleteRole: true };
     }
     default:
       throw new Error(`The fake API has no answer for ${name}`);

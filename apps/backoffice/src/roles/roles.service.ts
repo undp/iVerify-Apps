@@ -39,8 +39,18 @@ export class RolesService {
       .getOne();
   }
 
+  /** Role keys are unique. */
+  findByKey(key: string): Promise<Role | null> {
+    return this.roles.findOne({ where: { key } });
+  }
+
   create(
-    data: { name: string; description: string | null; permissions: string[] },
+    data: {
+      key: string;
+      name: string;
+      description: string | null;
+      permissions: string[];
+    },
     manager?: EntityManager,
   ): Promise<Role> {
     const repository = manager ? manager.getRepository(Role) : this.roles;
@@ -99,7 +109,13 @@ export class RolesService {
       const roles = manager.getRepository(Role);
       if ((await roles.count()) > 0) return;
 
-      await roles.save(DEFAULT_ROLES.map((defaults) => roles.create(defaults)));
+      // Made together they would all get the time the transaction started; a millisecond apart they list in this order
+      const first = Date.now();
+      await roles.save(
+        DEFAULT_ROLES.map((defaults, index) =>
+          roles.create({ ...defaults, createdAt: new Date(first + index) }),
+        ),
+      );
       this.logger.log(
         `Created the default roles: ${DEFAULT_ROLES.map((role) => role.name).join(', ')}`,
       );

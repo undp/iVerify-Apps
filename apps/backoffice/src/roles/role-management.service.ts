@@ -22,6 +22,7 @@ export interface RoleWithUserCount {
 }
 
 export interface NewRole {
+  key: string;
   name: string;
   description?: string | null;
   permissions: string[];
@@ -55,9 +56,14 @@ export class RoleManagementService {
 
   async create(input: NewRole, by: Caller): Promise<RoleWithUserCount> {
     const name = input.name.trim();
+    const key = input.key.trim();
     await this.assertNameIsFree(name);
+    if (await this.roles.findByKey(key)) {
+      throw new ConflictException('A role with this key already exists');
+    }
 
     const data = {
+      key,
       name,
       description: input.description?.trim() || null,
       permissions: this.cleanPermissions(input.permissions),

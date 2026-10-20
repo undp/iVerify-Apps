@@ -30,6 +30,7 @@ const context = (
   signIn: vi.fn(async () => PERSON),
   signOut: vi.fn(async () => undefined),
   changePassword: vi.fn(async () => undefined),
+  updateProfile: vi.fn(async () => undefined),
   can: () => false,
   ...overrides,
 });
@@ -264,6 +265,67 @@ describe('ProfilePage', () => {
     renderPage(<ProfilePage />, context({ status: 'signedIn', user: PERSON }));
     const [save] = screen.getAllByRole('button', { name: 'Save' });
     expect(save).toBeDisabled();
+  });
+
+  it('shows member since, the role with what it allows, and when the password last changed', () => {
+    renderPage(
+      <ProfilePage />,
+      context({
+        status: 'signedIn',
+        user: {
+          ...PERSON,
+          roleDescription: 'Research claims and write reports',
+          createdAt: '2026-03-12T09:00:00Z',
+          passwordChangedAt: '2026-08-14T09:00:00Z',
+        },
+      }),
+    );
+    expect(screen.getByText('12 Mar 2026')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Research claims and write reports/),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Last changed 14 Aug 2026.')).toBeInTheDocument();
+  });
+
+  it('edits the name with the Edit link, and says when it is saved', async () => {
+    const value = context({ status: 'signedIn', user: PERSON });
+    renderPage(<ProfilePage />, value);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    const field = screen.getByRole('textbox', { name: 'Full name' });
+    expect(field).toHaveValue('Kwame Mensah');
+    fireEvent.change(field, { target: { value: '  Kwame A. Mensah ' } });
+    fireEvent.submit(screen.getByRole('textbox', { name: 'Full name' }));
+    await waitFor(() =>
+      expect(value.updateProfile).toHaveBeenCalledWith({
+        name: 'Kwame A. Mensah',
+      }),
+    );
+    expect(await screen.findByText('Name saved')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('textbox', { name: 'Full name' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('keeps the name form open and says why when the name could not be saved', async () => {
+    const value = context({
+      status: 'signedIn',
+      user: PERSON,
+      updateProfile: vi.fn(async () => {
+        throw new GraphqlError('x', 'NETWORK');
+      }),
+    });
+    renderPage(<ProfilePage />, value);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Full name' }), {
+      target: { value: 'Someone Else' },
+    });
+    fireEvent.submit(screen.getByRole('textbox', { name: 'Full name' }));
+    expect(
+      await screen.findByText(/cannot be reached|connection/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('textbox', { name: 'Full name' }),
+    ).toBeInTheDocument();
   });
 
   it('has the password section with its own button', () => {

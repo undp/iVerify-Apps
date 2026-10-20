@@ -15,6 +15,7 @@ import {
   Permission,
   PROTECTED_PERMISSIONS,
 } from '../common/permissions';
+import { Story } from '../database/entities/story.entity';
 import { User } from '../database/entities/user.entity';
 import { LoginAttemptsService } from '../rate-limit/login-attempts.service';
 import { RolesService } from '../roles/roles.service';
@@ -30,6 +31,13 @@ export interface CreateUserData {
 export interface UserChanges {
   name?: string;
   roleId?: string;
+}
+
+/** What people change about themselves */
+export interface ProfileChanges {
+  name?: string;
+  /** A language code, or null to follow the default */
+  language?: string | null;
 }
 
 /** A user together with the password an admin has to hand over. The password is not kept anywhere. */
@@ -97,6 +105,7 @@ export class UsersService {
           ...data,
           email,
           passwordHash: data.passwordHash ?? null,
+          passwordChangedAt: data.passwordHash ? new Date() : null,
           mustChangePassword: data.mustChangePassword ?? false,
         }),
       );
@@ -120,15 +129,21 @@ export class UsersService {
    * and the user has to replace it at their first sign-in.
    */
   async createWithTemporaryPassword(
-    data: { email: string; name: string; roleId: string },
+    data: {
+      email: string;
+      name: string;
+      roleId: string;
+      temporaryPassword?: string;
+    },
     by: Caller,
   ): Promise<UserWithTemporaryPassword> {
     await this.roles.getById(data.roleId);
 
-    const temporaryPassword = generateTemporaryPassword();
+    const { temporaryPassword: given, ...rest } = data;
+    const temporaryPassword = given ?? generateTemporaryPassword();
     const user = await this.create(
       {
-        ...data,
+        ...rest,
         passwordHash: await this.passwords.hash(temporaryPassword),
         mustChangePassword: true,
       },
@@ -153,7 +168,11 @@ export class UsersService {
       await manager.update(
         User,
         { id },
-        { passwordHash, mustChangePassword: true },
+        {
+          passwordHash,
+          passwordChangedAt: new Date(),
+          mustChangePassword: true,
+        },
       );
       await this.audit.record(
         {
@@ -179,8 +198,50 @@ export class UsersService {
   ): Promise<void> {
     await this.users.update(
       { id },
-      { passwordHash, mustChangePassword: options.mustChangePassword },
+      {
+        passwordHash,
+        passwordChangedAt: new Date(),
+        mustChangePassword: options.mustChangePassword,
+      },
     );
+  }
+
+  /** People changing their own name and language; their role and email are for an admin. */
+  async updateProfile(
+    id: string,
+    changes: ProfileChanges,
+    by: Caller,
+  ): Promise<User> {
+    const user = await this.getById(id);
+    const data: ProfileChanges = {};
+    const changed: Record<string, [string | null, string | null]> = {};
+    if (changes.name !== undefined && changes.name !== user.name) {
+      data.name = changes.name;
+      changed.name = [user.name, changes.name];
+    }
+    if (
+      changes.language !== undefined &&
+      changes.language !== (user.language ?? null)
+    ) {
+      data.language = changes.language;
+      changed.language = [user.language ?? null, changes.language];
+    }
+    if (!Object.keys(data).length) return user;
+
+    await this.users.manager.transaction(async (manager) => {
+      await manager.update(User, { id }, data);
+      await this.audit.record(
+        {
+          by,
+          action: 'user.profile_updated',
+          entityType: 'user',
+          entityId: id,
+          changes: changed,
+        },
+        manager,
+      );
+    });
+    return this.getById(id);
   }
 
   async update(id: string, changes: UserChanges, by: Caller): Promise<User> {
@@ -247,6 +308,16 @@ export class UsersService {
   }
 
   /** How many users each role has, keyed by role id. Roles nobody has are left out. */
+  /** Stories assigned to the user that are neither archived nor published. */
+  async countOpenStories(userId: string): Promise<number> {
+    return this.users.manager
+      .createQueryBuilder(Story, 'story')
+      .where('story.assigneeId = :userId', { userId })
+      .andWhere('story.archivedAt IS NULL')
+      .andWhere("story.status <> 'published'")
+      .getCount();
+  }
+
   async countUsersPerRole(): Promise<Record<string, number>> {
     const rows: { roleId: string; total: string }[] = await this.users
       .createQueryBuilder('user')

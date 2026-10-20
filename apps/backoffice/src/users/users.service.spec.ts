@@ -128,6 +128,15 @@ describe('UsersService', () => {
       });
     });
 
+    it('uses the password the admin was shown when one is given', async () => {
+      const result = await service.createWithTemporaryPassword(
+        { ...input, temporaryPassword: 'kP8#mQ2$vL9!' },
+        by,
+      );
+      expect(result.temporaryPassword).toBe('kP8#mQ2$vL9!');
+      expect(passwords.hash).toHaveBeenCalledWith('kP8#mQ2$vL9!');
+    });
+
     it('keeps the email in lower case without spaces', async () => {
       await service.createWithTemporaryPassword(input, by);
 
@@ -209,7 +218,11 @@ describe('UsersService', () => {
       expect(manager.update).toHaveBeenCalledWith(
         User,
         { id: 'user-1' },
-        { passwordHash: 'hashed', mustChangePassword: true },
+        {
+          passwordHash: 'hashed',
+          passwordChangedAt: expect.any(Date),
+          mustChangePassword: true,
+        },
       );
       expect(refreshTokens.revokeAllForUser).toHaveBeenCalledWith('user-1');
     });
@@ -350,6 +363,42 @@ describe('UsersService', () => {
 
         expect(repository.createQueryBuilder).not.toHaveBeenCalled();
       });
+    });
+  });
+
+  describe('updateProfile', () => {
+    it('changes the name and the language, and records both under the person', async () => {
+      await service.updateProfile(
+        'user-1',
+        { name: 'New Name', language: 'fr' },
+        by,
+      );
+      expect(manager.update).toHaveBeenCalledWith(
+        User,
+        { id: 'user-1' },
+        { name: 'New Name', language: 'fr' },
+      );
+      expect(recorded().event).toMatchObject({
+        by,
+        action: 'user.profile_updated',
+        entityId: 'user-1',
+        changes: { name: ['Someone', 'New Name'], language: [null, 'fr'] },
+      });
+    });
+
+    it('clears the language when null is sent, and does nothing when nothing changed', async () => {
+      repository.findOne.mockResolvedValue(buildUser({ language: 'fr' }));
+      await service.updateProfile('user-1', { language: null }, by);
+      expect(manager.update).toHaveBeenCalledWith(
+        User,
+        { id: 'user-1' },
+        { language: null },
+      );
+      manager.update.mockClear();
+      audit.record.mockClear();
+      await service.updateProfile('user-1', { language: 'fr' }, by);
+      expect(manager.update).not.toHaveBeenCalled();
+      expect(audit.record).not.toHaveBeenCalled();
     });
   });
 

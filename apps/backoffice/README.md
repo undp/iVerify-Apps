@@ -288,6 +288,7 @@ story that is not Published can be archived, and restoring returns it to exactly
   does not insist. Two people admitting at once: one wins, and no Story ID is wasted.
 - **Reading** needs `story.view`: `stories(filter, page)` (status, assignee, verdict, category, tag, search; `archived:
 true` for Archived Stories), `storyCounts`, `story(id)` (with `lastRemark`) and `storyHistory(id)`.
+  Without `story.view_all` a person sees, counts and may edit only the stories assigned to them (others are "not found"); `from`/`to` filter by when the story was created, and a `FINAL_APPROVAL` status filter also lists stories taken off the website.
 - **Assign** (`assignStory`, `story.assign`): the user must be active and hold `story.edit` (`assignableUsers` lists them);
   a Pending story becomes In Progress.
 - **Write** (`updateStory`, `story.edit`): title, category, research notes, the report fields (claim, subtitle, rating

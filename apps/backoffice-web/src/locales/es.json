@@ -156,7 +156,11 @@
     "defaultLanguage": "Idioma predeterminado",
     "languageHint": "Aún puede cambiar el idioma durante una sesión desde la barra superior.",
     "languageSaved": "Idioma guardado",
-    "password": "Contraseña"
+    "password": "Contraseña",
+    "edit": "Editar",
+    "nameSaved": "Nombre guardado",
+    "memberSince": "Miembro desde",
+    "lastChanged": "Último cambio el {{date}}."
   },
   "editor": {
     "toolbar": "Formato",
@@ -670,6 +674,15 @@
     "activate": {
       "title": "Activar usuario",
       "body": "{{name}} podrá iniciar sesión de nuevo."
+    },
+    "inviteSent": "Invitación enviada el {{date}}",
+    "reset": {
+      "title": "Nueva contraseña temporal",
+      "body": "{{name}} tiene una nueva contraseña temporal y se cerró su sesión en todas partes. Entréguesela; se le pedirá elegir la suya en el próximo inicio de sesión.",
+      "copy": "Copiar",
+      "copied": "Contraseña copiada",
+      "done": "Listo",
+      "hint": "Esta es la única vez que se muestra la contraseña. No se guarda y no se puede volver a leer."
     }
   },
   "roles": {
@@ -701,7 +714,6 @@
       "keyTaken": "Ya existe un rol con esta clave.",
       "name": "Nombre del rol",
       "english": "Inglés",
-      "french": "Francés · idioma del proyecto",
       "nameRequired": "Escriba el nombre en inglés."
     }
   },

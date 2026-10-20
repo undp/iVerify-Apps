@@ -156,7 +156,11 @@
     "defaultLanguage": "Langue par défaut",
     "languageHint": "Vous pouvez toujours changer de langue pour une session depuis la barre supérieure.",
     "languageSaved": "Langue enregistrée",
-    "password": "Mot de passe"
+    "password": "Mot de passe",
+    "edit": "Modifier",
+    "nameSaved": "Nom enregistré",
+    "memberSince": "Membre depuis",
+    "lastChanged": "Dernière modification le {{date}}."
   },
   "editor": {
     "toolbar": "Mise en forme",
@@ -670,6 +674,15 @@
     "activate": {
       "title": "Activer l'utilisateur",
       "body": "{{name}} pourra de nouveau se connecter."
+    },
+    "inviteSent": "Invitation envoyée le {{date}}",
+    "reset": {
+      "title": "Nouveau mot de passe temporaire",
+      "body": "{{name}} a un nouveau mot de passe temporaire et a été déconnecté partout. Transmettez-le ; la personne devra choisir le sien à la prochaine connexion.",
+      "copy": "Copier",
+      "copied": "Mot de passe copié",
+      "done": "Terminé",
+      "hint": "C’est la seule fois que le mot de passe est affiché. Il n’est pas conservé et ne peut plus être lu."
     }
   },
   "roles": {
@@ -701,7 +714,6 @@
       "keyTaken": "Un rôle avec cette clé existe déjà.",
       "name": "Nom du rôle",
       "english": "Anglais",
-      "french": "Français · langue du projet",
       "nameRequired": "Saisissez le nom en anglais."
     }
   },

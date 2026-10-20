@@ -192,6 +192,17 @@ export class AuthService {
     return this.issueTokens(await this.users.findById(userId));
   }
 
+  /** The signed-in user changes their own name or language. */
+  async updateProfile(
+    user: AuthUser,
+    ip: string,
+    changes: { name?: string; language?: string | null },
+  ): Promise<AuthUser> {
+    return toAuthUser(
+      await this.users.updateProfile(user.id, changes, { user, ip }),
+    );
+  }
+
   /** Resolves an access token to the signed-in user, using their current role and permissions. */
   async authenticate(accessToken: string): Promise<AuthUser> {
     const payload = await this.tokens.verifyAccessToken(accessToken);

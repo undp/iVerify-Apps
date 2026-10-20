@@ -6,9 +6,16 @@ export interface AuthUser {
   email: string;
   name: string;
   roleName: string;
+  roleDescription?: string | null;
   permissions: string[];
   /** A temporary password has to be replaced before anything else can be done */
   mustChangePassword: boolean;
+  /** Member since */
+  createdAt?: string;
+  /** When the password was last set */
+  passwordChangedAt?: string | null;
+  /** The language code the person chose for the interface; null follows the default */
+  language?: string | null;
 }
 
 export type AuthStatus = 'loading' | 'signedIn' | 'signedOut';
@@ -28,6 +35,11 @@ export interface AuthContextValue {
    * replace the ones in use, so the person stays signed in here.
    */
   changePassword(currentPassword: string, newPassword: string): Promise<void>;
+  /** Changes the person's own name or language; `language: null` goes back to the default. */
+  updateProfile(changes: {
+    name?: string;
+    language?: string | null;
+  }): Promise<void>;
   /** Whether the signed-in person holds the permission. The API checks it again for everything it does. */
   can(permission: string): boolean;
 }

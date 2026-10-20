@@ -34,6 +34,7 @@ describe('RoleManagementService', () => {
     findAll: jest.Mock;
     getById: jest.Mock;
     findByName: jest.Mock;
+    findByKey: jest.Mock;
     create: jest.Mock;
     update: jest.Mock;
     remove: jest.Mock;
@@ -59,6 +60,7 @@ describe('RoleManagementService', () => {
       findAll: jest.fn(),
       getById: jest.fn().mockResolvedValue(buildRole()),
       findByName: jest.fn().mockResolvedValue(null),
+      findByKey: jest.fn().mockResolvedValue(null),
       create: jest.fn((data: object) =>
         Promise.resolve({ id: 'new-role', ...data }),
       ),
@@ -103,6 +105,7 @@ describe('RoleManagementService', () => {
     it('stores the role with its permissions in the order of the permission list, without repeats', async () => {
       await service.create(
         {
+          key: 'FACT_REVIEWER',
           name: '  Fact Reviewer ',
           permissions: ['story.edit', 'intake.view', 'story.edit'],
         },
@@ -111,6 +114,7 @@ describe('RoleManagementService', () => {
 
       expect(roles.create).toHaveBeenCalledWith(
         {
+          key: 'FACT_REVIEWER',
           name: 'Fact Reviewer',
           description: null,
           permissions: ['intake.view', 'story.edit'],
@@ -123,15 +127,32 @@ describe('RoleManagementService', () => {
       roles.findByName.mockResolvedValue(buildRole({ name: 'Editor' }));
 
       await expect(
-        service.create({ name: 'editor', permissions: [] }, by),
+        service.create(
+          { key: 'EDITOR_2', name: 'editor', permissions: [] },
+          by,
+        ),
       ).rejects.toBeInstanceOf(ConflictException);
       expect(roles.create).not.toHaveBeenCalled();
       expect(audit.record).not.toHaveBeenCalled();
     });
 
+    it('refuses a key that another role already has, and creates nothing', async () => {
+      roles.findByKey.mockResolvedValue(buildRole({ key: 'EDITOR' }));
+      await expect(
+        service.create(
+          { key: 'EDITOR', name: 'Second editor', permissions: [] },
+          by,
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(roles.create).not.toHaveBeenCalled();
+    });
+
     it('refuses a permission that does not exist and says which one', async () => {
       const error = await service
-        .create({ name: 'Odd', permissions: ['story.edit', 'story.fly'] }, by)
+        .create(
+          { key: 'ODD', name: 'Odd', permissions: ['story.edit', 'story.fly'] },
+          by,
+        )
         .catch((e: unknown) => e);
 
       expect(error).toBeInstanceOf(BadRequestException);
@@ -140,7 +161,10 @@ describe('RoleManagementService', () => {
     });
 
     it('can create a role with no permissions at all', async () => {
-      await service.create({ name: 'Observer', permissions: [] }, by);
+      await service.create(
+        { key: 'OBSERVER', name: 'Observer', permissions: [] },
+        by,
+      );
       expect(roles.create).toHaveBeenCalledWith(
         expect.objectContaining({ permissions: [] }),
         manager,
@@ -150,6 +174,7 @@ describe('RoleManagementService', () => {
     it('records who created the role and what it holds, in the same transaction', async () => {
       await service.create(
         {
+          key: 'REVIEWER',
           name: 'Reviewer',
           description: ' Reads ',
           permissions: ['story.view'],

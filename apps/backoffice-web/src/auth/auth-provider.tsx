@@ -7,12 +7,14 @@ import {
   type ReactNode,
 } from 'react';
 import { execute } from '../graphql/execute';
+import { applyAccountLanguage } from '../i18n';
 import { GraphqlError, post } from '../graphql/transport';
 import {
   ChangePasswordMutation,
   LoginMutation,
   LogoutMutation,
   MeQuery,
+  UpdateMyProfileMutation,
 } from './auth-api';
 import {
   AuthContext,
@@ -54,6 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { me } = await execute(MeQuery);
         if (current) {
           setUser(me);
+          applyAccountLanguage(me.language);
           setStatus('signedIn');
         }
       } catch {
@@ -79,6 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session.start(login, keepSignedIn);
       queryClient.clear();
       setUser(login.user);
+      applyAccountLanguage(login.user.language);
       setStatus('signedIn');
       return login.user;
     },
@@ -130,6 +134,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const updateProfile = useCallback<AuthContextValue['updateProfile']>(
+    async (changes) => {
+      const { updateMyProfile } = await execute(UpdateMyProfileMutation, {
+        input: changes,
+      });
+      setUser(updateMyProfile);
+    },
+    [],
+  );
+
   const value = useMemo<AuthContextValue>(
     () => ({
       status,
@@ -137,9 +151,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn,
       signOut,
       changePassword,
+      updateProfile,
       can: (permission) => !!user?.permissions.includes(permission),
     }),
-    [status, user, signIn, signOut, changePassword],
+    [status, user, signIn, signOut, changePassword, updateProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

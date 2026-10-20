@@ -12,6 +12,9 @@ import { AddPublications1791977067498 } from './1791977067498-AddPublications';
 import { AddStoryCheckId1792038718068 } from './1792038718068-AddStoryCheckId';
 import { AddStoryImages1792044755349 } from './1792044755349-AddStoryImages';
 import { AddNotifications1792046705953 } from './1792046705953-AddNotifications';
+import { AddProfileFields1792133000000 } from './1792133000000-AddProfileFields';
+import { AddRoleKey1792134000000 } from './1792134000000-AddRoleKey';
+import { AddStoryViewAll1792135000000 } from './1792135000000-AddStoryViewAll';
 
 /** Every migration, oldest first. Add new ones to this list. */
 export const MIGRATIONS: (new () => MigrationInterface)[] = [
@@ -28,4 +31,7 @@ export const MIGRATIONS: (new () => MigrationInterface)[] = [
   AddStoryCheckId1792038718068,
   AddStoryImages1792044755349,
   AddNotifications1792046705953,
+  AddProfileFields1792133000000,
+  AddRoleKey1792134000000,
+  AddStoryViewAll1792135000000,
 ];

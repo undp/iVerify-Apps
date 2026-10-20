@@ -1,4 +1,4 @@
-import { Field, ID, InputType, ObjectType } from '@nestjs/graphql';
+import { Field, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
 import { Transform } from 'class-transformer';
 import {
   IsEmail,
@@ -6,7 +6,12 @@ import {
   IsOptional,
   IsUUID,
   MaxLength,
+  MinLength,
 } from 'class-validator';
+import {
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+} from '../../auth/dto/auth.types';
 import { User } from '../../database/entities/user.entity';
 
 const trim = ({ value }: { value: unknown }) =>
@@ -43,6 +48,19 @@ export class UserType {
 
   @Field()
   createdAt: Date;
+
+  @Field(() => Date, {
+    nullable: true,
+    description:
+      'When the password was last set, which for an invited user is when the invitation was made',
+  })
+  passwordChangedAt: Date | null;
+
+  @Field(() => Int, {
+    description:
+      'Stories assigned to this user that are not archived or published yet',
+  })
+  openStories?: number;
 }
 
 export const toUserType = (user: User): UserType => ({
@@ -55,6 +73,7 @@ export const toUserType = (user: User): UserType => ({
   mustChangePassword: user.mustChangePassword,
   lastLoginAt: user.lastLoginAt,
   createdAt: user.createdAt,
+  passwordChangedAt: user.passwordChangedAt ?? null,
 });
 
 @ObjectType('UserWithTemporaryPassword')
@@ -86,6 +105,16 @@ export class CreateUserInput {
   @Field(() => ID)
   @IsUUID()
   roleId: string;
+
+  @Field(() => String, {
+    nullable: true,
+    description:
+      'The temporary password to hand over; one is made when it is left out',
+  })
+  @IsOptional()
+  @MinLength(MIN_PASSWORD_LENGTH)
+  @MaxLength(MAX_PASSWORD_LENGTH)
+  temporaryPassword?: string;
 }
 
 @InputType()

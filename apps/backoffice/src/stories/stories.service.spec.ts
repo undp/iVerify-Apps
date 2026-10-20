@@ -49,7 +49,7 @@ const by: Caller = {
     name: 'Supervisor',
     roleId: 'r1',
     roleName: 'Supervisor',
-    permissions: [],
+    permissions: ['story.view_all'],
     mustChangePassword: false,
   },
   ip: '203.0.113.7',
@@ -456,6 +456,47 @@ describe('StoriesService', () => {
         'story.status IN (:...statuses)',
         { statuses: ['final_approval', 'unpublished'] },
       );
+    });
+  });
+
+  describe('stories that are not yours', () => {
+    const own = caller('story.view', 'story.edit');
+
+    it('lists only the stories assigned to a person without story.view_all', async () => {
+      await service.list({ status: 'pending' }, undefined, own.user);
+      expect(listQuery.andWhere).toHaveBeenCalledWith(
+        'story.assigneeId = :assigneeId',
+        { assigneeId: own.user.id },
+      );
+    });
+
+    it('lists all of them for someone with story.view_all', async () => {
+      await service.list({}, undefined, caller('story.view_all').user);
+      expect(listQuery.andWhere).not.toHaveBeenCalledWith(
+        'story.assigneeId = :assigneeId',
+        expect.anything(),
+      );
+    });
+
+    it('says a story assigned to someone else is not found, to read it or to edit it', async () => {
+      stored = story({ assigneeId: 'someone-else' });
+      await expect(service.get(STORY, own.user)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      await expect(service.history(STORY, own.user)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      await expect(
+        service.update(STORY, { title: 'Changed' }, own),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.submitForReview(STORY, own)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+    });
+
+    it('shows a story assigned to the person', async () => {
+      stored = story({ assigneeId: own.user.id });
+      await expect(service.get(STORY, own.user)).resolves.toBeDefined();
     });
   });
 

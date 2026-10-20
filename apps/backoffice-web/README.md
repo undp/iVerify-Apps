@@ -69,16 +69,19 @@ characters), so the other three rules are advice. The change goes through `post`
 password is also an `UNAUTHENTICATED` answer and `execute` would send it twice, spending one more of the few attempts
 the API allows.
 
-Not built because the API cannot do it yet: the "Edit" link for the name, keeping the default language with the
-account (it is kept on this device), "Last changed" and "Member since", and the role's description. "Forgot password"
-tells the person to ask an administrator, since the API has no reset by email.
+The Edit link changes the name, the default language is kept with the account (and opens the interface in it at the
+next sign-in), and the profile shows "Member since", the role with what it allows, and when the password was last
+changed (`updateMyProfile`, and the extra fields of `me`). "Forgot password" tells the person to ask an administrator,
+since the API has no reset by email.
 
 The favicon is the mark of the logo without the wordmark (`public/favicon.svg`, with a 32 px and a 180 px PNG).
 
 ## Screens connected to the API
 
-Sign-in, Intake (with Admit, Reject and Restore), Rejected intakes, Stories, Archived stories, the Dashboard and the
-story workspace (Research, Writing, Editorial review, Final approval and the published view) use the API; the other screens still show the sample data in `src/mocks` and are connected one at a time. A connected
+Sign-in, the profile, Users, User roles, Role permissions, Intake (with Admit, Reject and Restore), Rejected intakes,
+Stories, Archived stories, the Dashboard and the story workspace (Research, Writing, Editorial review, Final approval and
+the published view) use the API; the Configurations screens still show the sample data in `src/mocks` and are connected
+one at a time. A connected
 screen keeps its queries and mutations in a `*-api.ts` file next to it (typed from `schema.gql` by `codegen`), the
 lists of categories, verdicts, people and criteria in `src/api/lookups.ts`, and says what went wrong in words
 (`src/api/errors.ts`).
@@ -141,3 +144,17 @@ screen fails the pull request.
 `Dockerfile` serves the build with unprivileged nginx on port 8080 (`nginx.conf`): every unknown path returns
 `index.html` for client-side routing, hashed assets are cached for a year and `index.html` is never cached. Build the
 image from the repository root after `npx nx build backoffice-web`.
+
+## Users, roles and permissions
+
+Users shows what the API knows (state is worked out from it: deactivated, invited while the temporary password has not
+been used, otherwise active; open stories; last login, or "Invite sent"). Add user makes the temporary password in the
+box, so the admin sees it before adding the person, and sends it; Reset password shows the new one once. User roles lists
+the roles with their fixed key; a role is added with a key and an English name (translated role names are not in the
+API), and its permissions are set in Role permissions.
+
+The permission grid has one column per capability of the design and each stands for permissions of the API
+(`features/users/permission-columns.ts`): a column is ticked when the role holds all of them, and changing it adds or
+removes all of them, leaving the rest alone. Permissions with no column (API keys, the logs, importing stories,
+configuration) are not changed from the grid. "Unowned records visibility" is `story.view_all`: without it a person
+sees, and can edit, only the stories assigned to them.

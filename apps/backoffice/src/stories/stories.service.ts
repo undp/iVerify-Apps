@@ -8,6 +8,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, In, Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
+import { AuthUser } from '../common/auth-user';
 import { Caller } from '../common/caller';
 import { IdCountersService } from '../common/id-counters.service';
 import { isUuid } from '../common/uuid';
@@ -92,6 +93,17 @@ export interface StoryChanges {
   categoryId?: string | null;
   /** The version the user was looking at; the change is refused if someone has saved since */
   baseVersion?: number;
+}
+
+/** Whether the person may see stories that are not assigned to them. */
+const canSeeAll = (user: AuthUser): boolean =>
+  user.permissions.includes('story.view_all');
+
+/** A story that is not assigned to the person is not there for them, unless they may see them all. */
+function assertReach(story: Story, user: AuthUser): void {
+  if (!canSeeAll(user) && story.assigneeId !== user.id) {
+    throw new NotFoundException('Story not found');
+  }
 }
 
 export interface StoryFilter {
@@ -261,7 +273,10 @@ export class StoriesService {
   async list(
     filter: StoryFilter = {},
     page?: PageInput,
+    user?: AuthUser,
   ): Promise<Page<StoryView>> {
+    // Without story.view_all only the stories assigned to the person are theirs to see
+    if (user && !canSeeAll(user)) filter = { ...filter, assigneeId: user.id };
     const query = this.stories.createQueryBuilder('story');
     query.where(
       filter.archived
@@ -324,10 +339,13 @@ export class StoriesService {
   }
 
   /** How many live stories have each status, and how many are archived. */
-  async counts(): Promise<StoryCounts> {
+  async counts(user?: AuthUser): Promise<StoryCounts> {
+    const query = this.stories.createQueryBuilder('story');
+    if (user && !canSeeAll(user)) {
+      query.where('story.assigneeId = :userId', { userId: user.id });
+    }
     const rows: { status: string; archived: boolean; count: string }[] =
-      await this.stories
-        .createQueryBuilder('story')
+      await query
         .select('story.status', 'status')
         .addSelect('story.archivedAt IS NOT NULL', 'archived')
         .addSelect('COUNT(*)', 'count')
@@ -347,8 +365,9 @@ export class StoriesService {
   }
 
   /** By its database ID or its Story ID (STORY-2026-031). */
-  async get(idOrStoryId: string): Promise<StoryView> {
+  async get(idOrStoryId: string, user?: AuthUser): Promise<StoryView> {
     const story = await this.getEntity(idOrStoryId);
+    if (user) assertReach(story, user);
     return (await this.views([story], true))[0];
   }
 
@@ -410,6 +429,7 @@ export class StoriesService {
     by: Caller,
   ): Promise<StoryView> {
     const story = await this.getEntity(id);
+    assertReach(story, by.user);
     this.assertEditable(story);
 
     const data: Partial<Story> = {};
@@ -480,6 +500,7 @@ export class StoriesService {
   /** Step 2 done: the report goes to Ready for Review. It needs a claim text. */
   async submitForReview(id: string, by: Caller): Promise<StoryView> {
     const story = await this.getEntity(id);
+    assertReach(story, by.user);
     this.assertWorkable(story);
     if (story.status !== 'in_progress') {
       throw new ConflictException(
@@ -690,8 +711,9 @@ export class StoriesService {
    * and restoring. Read from the audit log, which records each of them in the same transaction as
    * the change, so there is no second record to keep in step.
    */
-  async history(id: string): Promise<StoryHistoryEntry[]> {
+  async history(id: string, user?: AuthUser): Promise<StoryHistoryEntry[]> {
     const story = await this.getEntity(id);
+    if (user) assertReach(story, user);
     return this.timeline(story.id);
   }
 

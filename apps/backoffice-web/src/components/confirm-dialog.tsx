@@ -14,6 +14,7 @@ export function ConfirmDialog({
   confirmLabel,
   children,
   icon = <Trash2 />,
+  busy = false,
   onClose,
   onConfirm,
 }: {
@@ -22,6 +23,8 @@ export function ConfirmDialog({
   confirmLabel: string;
   children: ReactNode;
   icon?: ReactNode;
+  /** A request is running: the buttons wait and the box stays open */
+  busy?: boolean;
   onClose: () => void;
   onConfirm: () => void;
 }) {
@@ -29,16 +32,27 @@ export function ConfirmDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => !next && onClose()}
+      onOpenChange={(next) => !next && !busy && onClose()}
+      locked={busy}
       title={title}
       icon={icon}
       iconTone="danger"
       footer={
         <>
-          <Button variant="secondary" size="sm" onClick={onClose}>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={busy}
+            onClick={onClose}
+          >
             {t('common.cancel')}
           </Button>
-          <Button variant="dangerOutline" size="sm" onClick={onConfirm}>
+          <Button
+            variant="dangerOutline"
+            size="sm"
+            loading={busy}
+            onClick={onConfirm}
+          >
             {confirmLabel}
           </Button>
         </>

@@ -29,6 +29,14 @@ export class User {
   @Column({ type: 'boolean', default: false })
   mustChangePassword: boolean;
 
+  /** When the password was last set, by the user or by an admin; null if it never was */
+  @Column({ type: 'timestamptz', nullable: true })
+  passwordChangedAt: Date | null;
+
+  /** The language the interface opens in for this user (a language code such as fr); null follows the default */
+  @Column({ type: 'varchar', length: 10, nullable: true })
+  language: string | null;
+
   @Column({ type: 'uuid' })
   roleId: string;
 

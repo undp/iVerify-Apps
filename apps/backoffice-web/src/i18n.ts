@@ -49,4 +49,13 @@ export function setLanguage(language: Language): void {
   }
 }
 
+/** Opens the interface in the language an account has chosen, if it is one this app has; otherwise leaves it as it is. */
+export function applyAccountLanguage(
+  language: string | null | undefined,
+): void {
+  if (language && (LANGUAGES as readonly string[]).includes(language)) {
+    setLanguage(language as Language);
+  }
+}
+
 export default i18n;

@@ -1,3 +1,4 @@
+import { Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/auth-context';
@@ -10,9 +11,18 @@ import { FormField } from '../components/form-field';
 import { PageHeader } from '../components/page-header';
 import { Select } from '../components/select';
 import { useToast } from '../components/toast-context';
+import { TextField } from '../components/text-field';
+import { describeError } from '../api/errors';
+import { formatDate } from '../lib/format';
 import { LANGUAGES, setLanguage, type Language } from '../i18n';
 
-function Row({ label, children }: { label: string; children: string }) {
+function Row({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="grid grid-cols-[8.75rem_1fr] gap-4 text-[15px]">
       <dt className="text-text-muted">{label}</dt>
@@ -22,16 +32,32 @@ function Row({ label, children }: { label: string; children: string }) {
 }
 
 /**
- * "My profile": the person's details, the language the interface opens in, and a password change (design frame
- * "Profile page"). The language is kept on this device for now; keeping it with the account, the "Edit" link for the
- * name and "Last changed" under Password need the API to offer them (plan, section 6, item 22).
+ * "My profile": the person's details (the name can be edited), the language the interface opens in, kept with the
+ * account, and a password change (design frame "Profile page").
  */
 export function ProfilePage() {
   const { t, i18n } = useTranslation();
-  const { user } = useAuth();
+  const { user, updateProfile } = useAuth();
   const toast = useToast();
   const current = (i18n.resolvedLanguage ?? 'en') as Language;
   const [language, setChosen] = useState<Language>(current);
+  const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState('');
+  const when = i18n.resolvedLanguage ?? 'en';
+
+  const save = async (changes: { name?: string; language?: string | null }) => {
+    setSaving(true);
+    try {
+      await updateProfile(changes);
+      return true;
+    } catch (error) {
+      toast.error(describeError(error, t));
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
   const [forgot, setForgot] = useState(false);
 
   if (!user) return null;
@@ -47,12 +73,27 @@ export function ProfilePage() {
         aria-labelledby="profile-details"
         className="flex flex-col gap-6"
       >
-        <h2
-          id="profile-details"
-          className="text-lg font-semibold text-ink-soft"
-        >
-          {t('profile.details')}
-        </h2>
+        <div className="flex items-center gap-3">
+          <h2
+            id="profile-details"
+            className="text-lg font-semibold text-ink-soft"
+          >
+            {t('profile.details')}
+          </h2>
+          {!editing && (
+            <Button
+              variant="link"
+              className="gap-1.5 text-sm"
+              onClick={() => {
+                setName(user.name);
+                setEditing(true);
+              }}
+            >
+              <Pencil aria-hidden="true" className="size-3.5" />
+              {t('profile.edit')}
+            </Button>
+          )}
+        </div>
         <div className="flex items-center gap-6">
           <Avatar name={user.name} size="lg" />
           <div className="flex flex-col gap-1">
@@ -66,9 +107,61 @@ export function ProfilePage() {
           </div>
         </div>
         <dl className="flex flex-col gap-4">
-          <Row label={t('profile.fullName')}>{user.name}</Row>
+          <Row label={t('profile.fullName')}>
+            {editing ? (
+              <form
+                className="flex max-w-md flex-col gap-3"
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  if (!name.trim()) return;
+                  if (await save({ name: name.trim() })) {
+                    setEditing(false);
+                    toast.success(t('profile.nameSaved'));
+                  }
+                }}
+              >
+                <TextField
+                  aria-label={t('profile.fullName')}
+                  value={name}
+                  maxLength={200}
+                  autoFocus
+                  onChange={(event) => setName(event.target.value)}
+                />
+                <div className="flex gap-3">
+                  <Button
+                    type="submit"
+                    size="sm"
+                    loading={saving}
+                    disabled={!name.trim() || name.trim() === user.name}
+                  >
+                    {t('common.save')}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={saving}
+                    onClick={() => setEditing(false)}
+                  >
+                    {t('common.cancel')}
+                  </Button>
+                </div>
+              </form>
+            ) : (
+              user.name
+            )}
+          </Row>
           <Row label={t('profile.email')}>{user.email}</Row>
-          <Row label={t('profile.role')}>{user.roleName}</Row>
+          <Row label={t('profile.role')}>
+            <b className="font-semibold">{user.roleName}</b>
+            {user.roleDescription && (
+              <span className="text-text-muted"> · {user.roleDescription}</span>
+            )}
+          </Row>
+          {user.createdAt && (
+            <Row label={t('profile.memberSince')}>
+              {formatDate(user.createdAt, when)}
+            </Row>
+          )}
         </dl>
       </section>
 
@@ -107,10 +200,13 @@ export function ProfilePage() {
             {t('common.cancel')}
           </Button>
           <Button
+            loading={saving}
             disabled={language === current}
-            onClick={() => {
-              setLanguage(language);
-              toast.success(t('profile.languageSaved'));
+            onClick={async () => {
+              if (await save({ language })) {
+                setLanguage(language);
+                toast.success(t('profile.languageSaved'));
+              }
             }}
           >
             {t('common.save')}
@@ -128,6 +224,13 @@ export function ProfilePage() {
         >
           {t('profile.password')}
         </h2>
+        {user.passwordChangedAt && (
+          <p className="-mt-3 text-[15px] text-text">
+            {t('profile.lastChanged', {
+              date: formatDate(user.passwordChangedAt, when),
+            })}
+          </p>
+        )}
         <PasswordForm
           currentLabel={t('password.current')}
           submitLabel={t('password.update')}

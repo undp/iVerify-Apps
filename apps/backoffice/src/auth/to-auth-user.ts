@@ -7,6 +7,10 @@ export const toAuthUser = (user: User): AuthUser => ({
   name: user.name,
   roleId: user.roleId,
   roleName: user.role.name,
+  roleDescription: user.role.description,
   permissions: [...user.role.permissions],
+  createdAt: user.createdAt,
+  passwordChangedAt: user.passwordChangedAt,
+  language: user.language,
   mustChangePassword: user.mustChangePassword,
 });

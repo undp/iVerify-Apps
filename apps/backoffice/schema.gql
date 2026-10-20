@@ -80,11 +80,20 @@ type AuthPayload {
 }
 
 type AuthUser {
+  """Member since: when the account was made"""
+  createdAt: DateTime!
   email: String!
   id: String!
+
+  """The language code the interface opens in; null follows the default"""
+  language: String
   mustChangePassword: Boolean!
   name: String!
+
+  """When the password was last set; null if it never was"""
+  passwordChangedAt: DateTime
   permissions: [String!]!
+  roleDescription: String
   roleId: String!
   roleName: String!
 }
@@ -170,6 +179,11 @@ input CreateLanguageInput {
 
 input CreateRoleInput {
   description: String
+
+  """
+  Capital letters, digits and underscores, starting with a letter; it cannot be changed later
+  """
+  key: String!
   name: String!
   permissions: [String!]!
 }
@@ -178,6 +192,9 @@ input CreateUserInput {
   email: String!
   name: String!
   roleId: ID!
+
+  """The temporary password to hand over; one is made when it is left out"""
+  temporaryPassword: String
 }
 
 input CreateVerdictInput {
@@ -428,6 +445,7 @@ type Mutation {
   updateCategory(input: UpdateCategoryInput!): Category!
   updateCriterion(input: UpdateCriterionInput!): Criterion!
   updateLanguage(input: UpdateLanguageInput!): Language!
+  updateMyProfile(input: UpdateMyProfileInput!): AuthUser!
   updateRole(input: UpdateRoleInput!): Role!
   updateStory(input: UpdateStoryInput!): Story!
   updateUser(input: UpdateUserInput!): User!
@@ -539,6 +557,11 @@ type Query {
 type Role {
   description: String
   id: ID!
+
+  """
+  A fixed identifier in capitals, such as FACT_CHECKER; it cannot be changed
+  """
+  key: String!
   name: String!
   permissions: [String!]!
 
@@ -818,6 +841,12 @@ input UpdateLanguageInput {
   name: String
 }
 
+input UpdateMyProfileInput {
+  """A language code such as fr; send null to follow the default"""
+  language: String
+  name: String
+}
+
 input UpdateRoleInput {
   """Send null to clear the description"""
   description: String
@@ -873,6 +902,14 @@ type User {
   """True while the user still has a temporary password to replace"""
   mustChangePassword: Boolean!
   name: String!
+
+  """Stories assigned to this user that are not archived or published yet"""
+  openStories: Int!
+
+  """
+  When the password was last set, which for an invited user is when the invitation was made
+  """
+  passwordChangedAt: DateTime
   roleId: ID!
   roleName: String!
 }

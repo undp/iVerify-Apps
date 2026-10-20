@@ -13,6 +13,7 @@ import {
   AuthUserType,
   ChangePasswordInput,
   LoginInput,
+  UpdateMyProfileInput,
 } from './dto/auth.types';
 
 @Resolver()
@@ -59,6 +60,16 @@ export class AuthResolver {
   }
 
   @AllowPendingPasswordChange()
+  /** The signed-in user changes their own name or the language the interface opens in. */
+  @Mutation(() => AuthUserType)
+  updateMyProfile(
+    @CurrentUser() user: AuthUser,
+    @Args('input') input: UpdateMyProfileInput,
+    @ClientIp() ip: string,
+  ) {
+    return this.auth.updateProfile(user, ip, input);
+  }
+
   @Query(() => AuthUserType)
   me(@CurrentUser() user: AuthUser) {
     return user;

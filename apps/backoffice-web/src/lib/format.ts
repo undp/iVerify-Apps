@@ -3,6 +3,15 @@ const localeOf = (language: string): string =>
   language === 'en' ? 'en-GB' : language;
 
 /** A date and time as people of the language write it: "1 Oct 2026, 11:48". */
+/** A date without the time, such as 12 Mar 2026. */
+export function formatDate(value: string | Date, language: string): string {
+  return new Intl.DateTimeFormat(localeOf(language), {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(new Date(value));
+}
+
 export function formatDateTime(value: string | Date, language: string): string {
   return new Intl.DateTimeFormat(localeOf(language), {
     day: 'numeric',

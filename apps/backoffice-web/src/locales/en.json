@@ -156,7 +156,11 @@
     "defaultLanguage": "Default language",
     "languageHint": "You can still switch language for a session from the top bar.",
     "languageSaved": "Language saved",
-    "password": "Password"
+    "password": "Password",
+    "edit": "Edit",
+    "nameSaved": "Name saved",
+    "memberSince": "Member since",
+    "lastChanged": "Last changed {{date}}."
   },
   "editor": {
     "toolbar": "Formatting",
@@ -670,6 +674,15 @@
     "activate": {
       "title": "Activate user",
       "body": "{{name}} will be able to sign in again."
+    },
+    "inviteSent": "Invite sent {{date}}",
+    "reset": {
+      "title": "New temporary password",
+      "body": "{{name}} has a new temporary password and was signed out everywhere. Pass it on; they will be asked to choose their own at the next sign-in.",
+      "copy": "Copy",
+      "copied": "Password copied",
+      "done": "Done",
+      "hint": "This is the only time the password is shown. It is not stored and cannot be read again."
     }
   },
   "roles": {
@@ -700,7 +713,6 @@
       "keyTaken": "A role with this key exists.",
       "name": "Role name",
       "english": "English",
-      "french": "French · project language",
       "nameRequired": "Enter the English name."
     }
   },

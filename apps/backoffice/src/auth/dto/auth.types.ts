@@ -1,5 +1,13 @@
 import { Field, InputType, ObjectType } from '@nestjs/graphql';
-import { IsEmail, IsNotEmpty, MaxLength, MinLength } from 'class-validator';
+import { Transform } from 'class-transformer';
+import {
+  IsEmail,
+  IsNotEmpty,
+  IsOptional,
+  Matches,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 
 @InputType()
 export class LoginInput {
@@ -30,6 +38,29 @@ export class ChangePasswordInput {
   newPassword: string;
 }
 
+const trim = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() : value;
+
+@InputType()
+export class UpdateMyProfileInput {
+  @Field(() => String, { nullable: true })
+  @IsOptional()
+  @Transform(trim)
+  @IsNotEmpty()
+  @MaxLength(200)
+  name?: string;
+
+  @Field(() => String, {
+    nullable: true,
+    description: 'A language code such as fr; send null to follow the default',
+  })
+  @IsOptional()
+  @Matches(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/, {
+    message: 'language must be a language code such as fr or pt-BR',
+  })
+  language?: string | null;
+}
+
 @ObjectType('AuthUser')
 export class AuthUserType {
   @Field()
@@ -47,8 +78,27 @@ export class AuthUserType {
   @Field()
   roleName: string;
 
+  @Field(() => String, { nullable: true })
+  roleDescription: string | null;
+
   @Field(() => [String])
   permissions: string[];
+
+  @Field(() => Date, { description: 'Member since: when the account was made' })
+  createdAt: Date;
+
+  @Field(() => Date, {
+    nullable: true,
+    description: 'When the password was last set; null if it never was',
+  })
+  passwordChangedAt: Date | null;
+
+  @Field(() => String, {
+    nullable: true,
+    description:
+      'The language code the interface opens in; null follows the default',
+  })
+  language: string | null;
 
   @Field()
   mustChangePassword: boolean;

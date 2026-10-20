@@ -2,69 +2,86 @@ import { Plus, Trash2, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { Button } from '../../components/button';
+import { describeError } from '../../api/errors';
 import { Chip } from '../../components/badge';
+import { Button } from '../../components/button';
 import { ConfirmDialog } from '../../components/confirm-dialog';
 import { DataTable } from '../../components/data-table';
 import { Dialog } from '../../components/dialog';
 import { FormField } from '../../components/form-field';
 import { PageHeader } from '../../components/page-header';
+import { QueryError } from '../../components/query-error';
 import { TextField } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
-import { ROLES, type Role } from '../../mocks/data';
+import { useRoleActions, useRoles, type RoleItem } from './users-api';
 
 const KEY = /^[A-Z][A-Z0-9_]*$/;
 
 function AddRoleDialog({
   open,
+  roles,
   onClose,
-  onAdd,
 }: {
   open: boolean;
+  roles: RoleItem[];
   onClose: () => void;
-  onAdd: (role: Role) => void;
 }) {
   const { t } = useTranslation();
+  const toast = useToast();
+  const { create } = useRoleActions();
   const [key, setKey] = useState('');
-  const [english, setEnglish] = useState('');
-  const [french, setFrench] = useState('');
+  const [name, setName] = useState('');
   const [errors, setErrors] = useState<{ key?: string; name?: boolean }>({});
 
   const close = () => {
     setKey('');
-    setEnglish('');
-    setFrench('');
+    setName('');
     setErrors({});
     onClose();
   };
-  const submit = () => {
+  const submit = async () => {
     const next = {
       key: !KEY.test(key)
         ? t('roles.dialog.keyInvalid')
-        : ROLES.some((role) => role.key === key)
+        : roles.some((role) => role.key === key)
           ? t('roles.dialog.keyTaken')
           : undefined,
-      name: !english.trim(),
+      name: !name.trim(),
     };
     setErrors(next);
     if (next.key || next.name) return;
-    onAdd({ key, name: english.trim(), users: 0, builtIn: false });
-    close();
+    try {
+      await create.mutateAsync({
+        key,
+        name: name.trim(),
+        permissions: [],
+      });
+      close();
+    } catch (error) {
+      toast.error(describeError(error, t));
+    }
   };
 
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => !next && close()}
+      onOpenChange={(next) => !next && !create.isPending && close()}
+      locked={create.isPending}
       size="lg"
       title={t('roles.dialog.title')}
       icon={<UserPlus />}
       footer={
         <>
-          <Button variant="secondary" onClick={close}>
+          <Button
+            variant="secondary"
+            disabled={create.isPending}
+            onClick={close}
+          >
             {t('common.cancel')}
           </Button>
-          <Button onClick={submit}>{t('roles.add')}</Button>
+          <Button loading={create.isPending} onClick={() => void submit()}>
+            {t('roles.add')}
+          </Button>
         </>
       }
     >
@@ -79,36 +96,24 @@ function AddRoleDialog({
               {...control}
               placeholder="SOCIAL_MEDIA_EDITOR"
               value={key}
+              maxLength={50}
               onChange={(event) => setKey(event.target.value.toUpperCase())}
             />
           )}
         </FormField>
-        <fieldset className="flex flex-col gap-3">
-          <legend className="mb-1 text-sm font-semibold text-slate-700">
-            {t('roles.dialog.name')}
-          </legend>
-          <FormField
-            label={t('roles.dialog.english')}
-            error={errors.name ? t('roles.dialog.nameRequired') : undefined}
-          >
-            {(control) => (
-              <TextField
-                {...control}
-                value={english}
-                onChange={(event) => setEnglish(event.target.value)}
-              />
-            )}
-          </FormField>
-          <FormField label={t('roles.dialog.french')}>
-            {(control) => (
-              <TextField
-                {...control}
-                value={french}
-                onChange={(event) => setFrench(event.target.value)}
-              />
-            )}
-          </FormField>
-        </fieldset>
+        <FormField
+          label={t('roles.dialog.name')}
+          error={errors.name ? t('roles.dialog.nameRequired') : undefined}
+        >
+          {(control) => (
+            <TextField
+              {...control}
+              value={name}
+              maxLength={100}
+              onChange={(event) => setName(event.target.value)}
+            />
+          )}
+        </FormField>
       </div>
     </Dialog>
   );
@@ -117,10 +122,10 @@ function AddRoleDialog({
 /** Settings / User roles: the roles people can hold, how many do, and which can be removed (those nobody holds). */
 export function RolesPage() {
   const { t } = useTranslation();
-  const toast = useToast();
-  const [roles, setRoles] = useState<Role[]>(ROLES);
+  const roles = useRoles();
+  const { remove } = useRoleActions();
   const [adding, setAdding] = useState(false);
-  const [deleting, setDeleting] = useState<Role | null>(null);
+  const [deleting, setDeleting] = useState<RoleItem | null>(null);
 
   return (
     <div className="flex flex-col gap-8">
@@ -135,58 +140,63 @@ export function RolesPage() {
           </Button>
         }
       />
-      <DataTable
-        label={t('roles.title')}
-        rows={roles}
-        rowId={(role) => role.key}
-        columns={[
-          {
-            key: 'name',
-            header: t('roles.columns.role'),
-            cell: (role) => role.name,
-          },
-          {
-            key: 'key',
-            header: t('roles.columns.key'),
-            cell: (role) => (
-              <Chip className="font-mono text-[11px]">{role.key}</Chip>
-            ),
-          },
-          {
-            key: 'users',
-            header: t('roles.columns.users'),
-            cell: (role) =>
-              role.users > 0 ? (
-                <Link
-                  to={`/settings/users?role=${encodeURIComponent(role.name)}`}
-                  className="text-primary hover:underline"
-                >
-                  {t('roles.users', { count: role.users })}
-                </Link>
-              ) : (
-                t('roles.users', { count: 0 })
+      {roles.isError && !roles.data ? (
+        <QueryError error={roles.error} onRetry={() => void roles.refetch()} />
+      ) : (
+        <DataTable
+          label={t('roles.title')}
+          rows={roles.data ?? []}
+          rowId={(role) => role.id}
+          loading={roles.isPending}
+          columns={[
+            {
+              key: 'name',
+              header: t('roles.columns.role'),
+              cell: (role) => role.name,
+            },
+            {
+              key: 'key',
+              header: t('roles.columns.key'),
+              cell: (role) => (
+                <Chip className="font-mono text-[11px]">{role.key}</Chip>
               ),
-          },
-          {
-            key: 'action',
-            header: t('roles.columns.action'),
-            className: 'w-32 text-right',
-            cell: (role) => (
-              <Button
-                variant="dangerOutline"
-                size="sm"
-                className="gap-1.5"
-                disabled={role.users > 0 || role.builtIn}
-                aria-label={t('roles.deleteRole', { name: role.name })}
-                onClick={() => setDeleting(role)}
-              >
-                <Trash2 aria-hidden="true" className="size-3.5" />
-                {t('roles.delete')}
-              </Button>
-            ),
-          },
-        ]}
-      />
+            },
+            {
+              key: 'users',
+              header: t('roles.columns.users'),
+              cell: (role) =>
+                role.userCount > 0 ? (
+                  <Link
+                    to={`/settings/users?role=${encodeURIComponent(role.id)}`}
+                    className="text-primary hover:underline"
+                  >
+                    {t('roles.users', { count: role.userCount })}
+                  </Link>
+                ) : (
+                  t('roles.users', { count: 0 })
+                ),
+            },
+            {
+              key: 'action',
+              header: t('roles.columns.action'),
+              className: 'w-32 text-right',
+              cell: (role) => (
+                <Button
+                  variant="dangerOutline"
+                  size="sm"
+                  className="gap-1.5"
+                  disabled={role.userCount > 0}
+                  aria-label={t('roles.deleteRole', { name: role.name })}
+                  onClick={() => setDeleting(role)}
+                >
+                  <Trash2 aria-hidden="true" className="size-3.5" />
+                  {t('roles.delete')}
+                </Button>
+              ),
+            },
+          ]}
+        />
+      )}
       <p className="flex items-center gap-2 text-[13px] text-text-muted">
         <span
           aria-hidden="true"
@@ -198,22 +208,21 @@ export function RolesPage() {
       </p>
       <AddRoleDialog
         open={adding}
+        roles={roles.data ?? []}
         onClose={() => setAdding(false)}
-        onAdd={(role) => {
-          setRoles((all) => [...all, role]);
-          toast.success(t('roles.added', { name: role.name }));
-        }}
       />
       <ConfirmDialog
         open={!!deleting}
         title={t('roles.deleteTitle')}
         confirmLabel={t('roles.deleteConfirm')}
+        busy={remove.isPending}
         onClose={() => setDeleting(null)}
         onConfirm={() => {
           if (!deleting) return;
-          setRoles((all) => all.filter((role) => role.key !== deleting.key));
-          toast.success(t('roles.deleted', { name: deleting.name }));
-          setDeleting(null);
+          remove.mutate(
+            { id: deleting.id, name: deleting.name },
+            { onSettled: () => setDeleting(null) },
+          );
         }}
       >
         {t('roles.deleteBody')}

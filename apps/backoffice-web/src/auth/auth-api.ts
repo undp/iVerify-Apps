@@ -10,8 +10,12 @@ export const LoginMutation = graphql(`
         email
         name
         roleName
+        roleDescription
         permissions
         mustChangePassword
+        createdAt
+        passwordChangedAt
+        language
       }
     }
   }
@@ -27,8 +31,12 @@ export const RefreshMutation = graphql(`
         email
         name
         roleName
+        roleDescription
         permissions
         mustChangePassword
+        createdAt
+        passwordChangedAt
+        language
       }
     }
   }
@@ -44,8 +52,12 @@ export const ChangePasswordMutation = graphql(`
         email
         name
         roleName
+        roleDescription
         permissions
         mustChangePassword
+        createdAt
+        passwordChangedAt
+        language
       }
     }
   }
@@ -64,8 +76,29 @@ export const MeQuery = graphql(`
       email
       name
       roleName
+      roleDescription
       permissions
       mustChangePassword
+      createdAt
+      passwordChangedAt
+      language
+    }
+  }
+`);
+
+export const UpdateMyProfileMutation = graphql(`
+  mutation UpdateMyProfile($input: UpdateMyProfileInput!) {
+    updateMyProfile(input: $input) {
+      id
+      email
+      name
+      roleName
+      roleDescription
+      permissions
+      mustChangePassword
+      createdAt
+      passwordChangedAt
+      language
     }
   }
 `);

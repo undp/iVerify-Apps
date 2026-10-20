@@ -1,0 +1,383 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { GraphqlError } from './graphql/transport';
+import { resetFakeApi, state } from './test/fake-api';
+import { heading, openApp as open } from './test/render-app';
+
+vi.mock('./graphql/execute', async () => {
+  const { fakeExecute } = await import('./test/fake-api');
+  const { GraphqlError } = await import('./graphql/transport');
+  return { execute: fakeExecute, GraphqlError };
+});
+
+beforeEach(resetFakeApi);
+
+const called = (name: string) =>
+  state.calls.filter((call) => call.name === name);
+const rows = () =>
+  within(screen.getByRole('table'))
+    .getAllByRole('row')
+    .slice(1)
+    .filter((row) => !row.querySelector('td[colspan]'));
+const rowOf = (text: string) =>
+  rows().find((row) => row.textContent?.includes(text)) as HTMLElement;
+const openMenu = (name: string) =>
+  fireEvent.keyDown(screen.getByRole('button', { name }), { key: 'Enter' });
+const choose = async (combobox: HTMLElement, option: string) => {
+  fireEvent.keyDown(combobox, { key: 'Enter' });
+  fireEvent.click(await screen.findByRole('option', { name: option }));
+};
+
+describe('Users', () => {
+  it('lists everyone with their role, state, open stories and last login', async () => {
+    open('/settings/users');
+    await heading('Users');
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    const amina = rowOf('Amina Diallo');
+    expect(within(amina).getByText('amina@example.org')).toBeInTheDocument();
+    expect(within(amina).getByText('Admin')).toBeInTheDocument();
+    expect(within(amina).getByText('Active')).toBeInTheDocument();
+    expect(within(amina).getByText('1 hour ago')).toBeInTheDocument();
+    expect(within(rowOf('Kwame Mensah')).getByText('5')).toBeInTheDocument();
+    const invited = rowOf('Tomás Silva');
+    expect(within(invited).getByText('Invited')).toBeInTheDocument();
+    expect(within(invited).getByText('Never logged in')).toBeInTheDocument();
+    expect(
+      within(invited).getByText('Invite sent 1 Oct 2026'),
+    ).toBeInTheDocument();
+    expect(
+      within(rowOf('Marc Dubois')).getByText('Deactivated'),
+    ).toBeInTheDocument();
+  });
+
+  it('filters by what is typed, by role and by status', async () => {
+    const router = open('/settings/users');
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    fireEvent.change(screen.getByLabelText('Search'), {
+      target: { value: 'kwame' },
+    });
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(router.state.location.search).toContain('q=kwame');
+    fireEvent.change(screen.getByLabelText('Search'), {
+      target: { value: '' },
+    });
+    await choose(screen.getByRole('combobox', { name: 'Role' }), 'Admin');
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    await choose(screen.getByRole('combobox', { name: 'Role' }), 'All roles');
+    await choose(screen.getByRole('combobox', { name: 'Status' }), 'Invited');
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(screen.getByText('Tomás Silva')).toBeInTheDocument();
+  });
+
+  it('adds a user with the temporary password that was shown', async () => {
+    open('/settings/users');
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    fireEvent.click(screen.getByRole('button', { name: /Add User/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add New User' });
+    const password = (
+      within(dialog).getByLabelText('Temporary Password') as HTMLInputElement
+    ).value;
+    expect(password).toMatch(/^.{12}$/);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add User' }));
+    expect(
+      within(dialog).getByText('Enter the full name.'),
+    ).toBeInTheDocument();
+    expect(called('CreateUser')).toHaveLength(0);
+    fireEvent.change(within(dialog).getByLabelText(/Full Name/), {
+      target: { value: 'Jane Doe' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/^Email/), {
+      target: { value: 'jane@example.org' },
+    });
+    expect(
+      within(dialog).getByText('Researches claims and writes the report'),
+    ).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add User' }));
+    expect(await screen.findByText('Jane Doe was added')).toBeInTheDocument();
+    expect(called('CreateUser')[0].variables).toEqual({
+      input: {
+        name: 'Jane Doe',
+        email: 'jane@example.org',
+        roleId: 'r3',
+        temporaryPassword: password,
+      },
+    });
+    await waitFor(() => expect(rows()).toHaveLength(5));
+  });
+
+  it('keeps the box open and says why when the email is already used', async () => {
+    open('/settings/users');
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    fireEvent.click(screen.getByRole('button', { name: /Add User/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add New User' });
+    fireEvent.change(within(dialog).getByLabelText(/Full Name/), {
+      target: { value: 'Jane Doe' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/^Email/), {
+      target: { value: 'kwame@example.org' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add User' }));
+    expect(
+      await screen.findByText('A user with this email already exists'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('dialog', { name: 'Add New User' }),
+    ).toBeInTheDocument();
+  });
+
+  it('changes the name and the role of a user', async () => {
+    open('/settings/users');
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    openMenu('Actions for Kwame Mensah');
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit user' });
+    expect(within(dialog).getByLabelText(/^Email/)).toHaveAttribute('readonly');
+    expect(within(dialog).queryByLabelText('Temporary Password')).toBeNull();
+    fireEvent.change(within(dialog).getByLabelText(/Full Name/), {
+      target: { value: 'Kwame A. Mensah' },
+    });
+    await choose(
+      within(dialog).getByRole('combobox', { name: /Assign Role/ }),
+      'Editor',
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(
+      await screen.findByText('Kwame A. Mensah was updated'),
+    ).toBeInTheDocument();
+    expect(called('UpdateUser')[0].variables).toEqual({
+      input: { id: 'p2', name: 'Kwame A. Mensah', roleId: 'r2' },
+    });
+  });
+
+  it('shows the new temporary password once after a reset', async () => {
+    open('/settings/users');
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    openMenu('Actions for Kwame Mensah');
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'Reset password' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'New temporary password',
+    });
+    expect(
+      within(dialog).getByDisplayValue('Reset-Pass-123'),
+    ).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+  });
+
+  it('deactivates and activates after asking, and says why when the last manager is refused', async () => {
+    open('/settings/users');
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    openMenu('Actions for Marc Dubois');
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Activate' }));
+    const ask = await screen.findByRole('dialog', { name: 'Activate user' });
+    fireEvent.click(within(ask).getByRole('button', { name: 'Activate' }));
+    await waitFor(() =>
+      expect(
+        within(rowOf('Marc Dubois')).getByText('Active'),
+      ).toBeInTheDocument(),
+    );
+    expect(called('SetUserActive')[0].variables).toEqual({
+      id: 'p4',
+      isActive: true,
+    });
+
+    openMenu('Actions for Amina Diallo');
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'Deactivate' }),
+    );
+    const sure = await screen.findByRole('dialog', {
+      name: 'Deactivate user',
+    });
+    fireEvent.click(within(sure).getByRole('button', { name: 'Deactivate' }));
+    expect(
+      await screen.findByText(
+        'There must always be at least one active user who can manage users',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(rowOf('Amina Diallo')).getByText('Active'),
+    ).toBeInTheDocument();
+  });
+
+  it('says it could not load, and loads when tried again', async () => {
+    state.failNext = { name: 'Users', error: new GraphqlError('x', 'NETWORK') };
+    open('/settings/users');
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(rows()).toHaveLength(4));
+  });
+});
+
+describe('User roles', () => {
+  it('lists the roles with their key and how many users hold them', async () => {
+    open('/settings/roles');
+    await heading('User roles');
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    const admin = rowOf('Admin');
+    expect(within(admin).getByText('ADMIN')).toBeInTheDocument();
+    expect(within(admin).getByRole('link', { name: '1 user' })).toHaveAttribute(
+      'href',
+      '/settings/users?role=r1',
+    );
+    expect(within(rowOf('Editor')).getByText('0 users')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Delete the role Admin' }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Delete the role Editor' }),
+    ).toBeEnabled();
+  });
+
+  it('adds a role with its key, then deletes it', async () => {
+    open('/settings/roles');
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    fireEvent.click(screen.getByRole('button', { name: /Add Role/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add New Role' });
+    fireEvent.change(within(dialog).getByLabelText('Role key'), {
+      target: { value: 'translator' },
+    });
+    expect(within(dialog).getByLabelText('Role key')).toHaveValue('TRANSLATOR');
+    fireEvent.change(within(dialog).getByLabelText('Role name'), {
+      target: { value: 'Translator' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Role' }));
+    expect(
+      await screen.findByText('The role Translator was added'),
+    ).toBeInTheDocument();
+    expect(called('CreateRole')[0].variables).toEqual({
+      input: { key: 'TRANSLATOR', name: 'Translator', permissions: [] },
+    });
+    const remove = await screen.findByRole('button', {
+      name: 'Delete the role Translator',
+    });
+    fireEvent.click(remove);
+    const confirm = await screen.findByRole('dialog', {
+      name: 'Delete User Role',
+    });
+    fireEvent.click(
+      within(confirm).getByRole('button', { name: 'Delete role' }),
+    );
+    expect(
+      await screen.findByText('The role Translator was deleted'),
+    ).toBeInTheDocument();
+  });
+
+  it('refuses a key that is not in capitals or is already used', async () => {
+    open('/settings/roles');
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    fireEvent.click(screen.getByRole('button', { name: /Add Role/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add New Role' });
+    fireEvent.change(within(dialog).getByLabelText('Role key'), {
+      target: { value: '1 bad key' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Role name'), {
+      target: { value: 'Bad' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Role' }));
+    expect(within(dialog).getByText(/Use capital letters/)).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText('Role key'), {
+      target: { value: 'EDITOR' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Role' }));
+    expect(
+      within(dialog).getByText('A role with this key exists.'),
+    ).toBeInTheDocument();
+    expect(called('CreateRole')).toHaveLength(0);
+  });
+});
+
+describe('Role permissions', () => {
+  it('shows what each role holds, with the Admin keeping user management', async () => {
+    open('/settings/permissions');
+    await heading('Role permissions');
+    const adminUsers = await screen.findByRole('checkbox', {
+      name: 'Admin: User management',
+    });
+    expect(adminUsers).toBeDisabled();
+    expect(adminUsers).toBeChecked();
+    expect(
+      screen.getByRole('checkbox', { name: 'Editor: Review reports' }),
+    ).toBeChecked();
+    expect(
+      screen.getByRole('checkbox', { name: 'Editor: Fact-check' }),
+    ).not.toBeChecked();
+    expect(
+      screen.getByRole('checkbox', {
+        name: 'Fact-Checker: Unowned Records Visibility',
+      }),
+    ).not.toBeChecked();
+  });
+
+  it('saves only the roles that changed, with their whole list of permissions', async () => {
+    open('/settings/permissions');
+    const save = await screen.findByRole('button', { name: 'Save changes' });
+    expect(save).toBeDisabled();
+    fireEvent.click(
+      await screen.findByRole('checkbox', { name: 'Editor: Fact-check' }),
+    );
+    fireEvent.click(
+      screen.getByRole('checkbox', {
+        name: 'Fact-Checker: Unowned Records Visibility',
+      }),
+    );
+    expect(save).toBeEnabled();
+    fireEvent.click(save);
+    expect(await screen.findByText('Permissions saved')).toBeInTheDocument();
+    const updates = called('UpdateRole').map((call) => call.variables);
+    expect(updates).toHaveLength(2);
+    expect(updates).toContainEqual({
+      input: {
+        id: 'r2',
+        permissions: [
+          'story.view_all',
+          'story.review',
+          'story.set_verdict',
+          'story.view',
+          'story.edit',
+        ],
+      },
+    });
+    expect(updates).toContainEqual({
+      input: {
+        id: 'r3',
+        permissions: ['story.view', 'story.edit', 'story.view_all'],
+      },
+    });
+    await waitFor(() => expect(save).toBeDisabled());
+  });
+
+  it('puts back what was ticked with Cancel, and sends nothing', async () => {
+    open('/settings/permissions');
+    const box = await screen.findByRole('checkbox', {
+      name: 'Editor: Fact-check',
+    });
+    fireEvent.click(box);
+    expect(box).toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(box).not.toBeChecked();
+    expect(called('UpdateRole')).toHaveLength(0);
+  });
+
+  it('says why a change was refused and keeps it to try again', async () => {
+    open('/settings/permissions');
+    const box = await screen.findByRole('checkbox', {
+      name: 'Editor: Fact-check',
+    });
+    fireEvent.click(box);
+    state.failNext = {
+      name: 'UpdateRole',
+      error: new GraphqlError(
+        'There must always be at least one active user who can manage roles',
+        'CONFLICT',
+      ),
+    };
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(
+      await screen.findByText(/There must always be at least one active user/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
+  });
+});

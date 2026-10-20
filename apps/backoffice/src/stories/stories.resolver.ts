@@ -1,8 +1,10 @@
 import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { StoryStatus } from '../database/entities/story.entity';
+import { AuthUser } from '../common/auth-user';
 import { Caller } from '../common/caller';
 import {
   CurrentCaller,
+  CurrentUser,
   RequireAnyPermission,
   RequirePermissions,
 } from '../common/decorators';
@@ -36,8 +38,9 @@ export class StoriesResolver {
   async listStories(
     @Args('filter', { nullable: true }) filter?: StoryFilterInput,
     @Args('page', { nullable: true }) page?: PageInput,
+    @CurrentUser() user?: AuthUser,
   ): Promise<StoryPageType> {
-    const result = await this.stories.list(filter, page);
+    const result = await this.stories.list(filter, page, user);
     return {
       items: result.items.map(toStorySummaryType),
       total: result.total,
@@ -47,15 +50,18 @@ export class StoriesResolver {
   /** How many live stories have each status, for the counts above the Stories table. */
   @RequirePermissions('story.view')
   @Query(() => StoryCountsType)
-  async storyCounts() {
-    return toStoryCountsType(await this.stories.counts());
+  async storyCounts(@CurrentUser() user: AuthUser) {
+    return toStoryCountsType(await this.stories.counts(user));
   }
 
   /** `id` is the database ID or the Story ID (STO-2026-0031). */
   @RequirePermissions('story.view')
   @Query(() => StoryType)
-  async story(@Args('id', { type: () => ID }) id: string) {
-    return toStoryType(await this.stories.get(id));
+  async story(
+    @Args('id', { type: () => ID }) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return toStoryType(await this.stories.get(id, user));
   }
 
   /** Users a story can be assigned to, for the assign menu. */
@@ -142,8 +148,11 @@ export class StoriesResolver {
   /** The whole life of a story, oldest first, with the remark of every move. */
   @RequirePermissions('story.view')
   @Query(() => [StoryStatusChangeType])
-  async storyHistory(@Args('id', { type: () => ID }) id: string) {
-    return (await this.stories.history(id)).map(toStoryStatusChangeType);
+  async storyHistory(
+    @Args('id', { type: () => ID }) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return (await this.stories.history(id, user)).map(toStoryStatusChangeType);
   }
 
   /** Sets the verdict while the story is in review; null clears it. */

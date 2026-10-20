@@ -1,4 +1,13 @@
-import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
+import {
+  Args,
+  ID,
+  Int,
+  Mutation,
+  Parent,
+  Query,
+  ResolveField,
+  Resolver,
+} from '@nestjs/graphql';
 import { ParseUUIDPipe } from '@nestjs/common';
 import { Caller } from '../common/caller';
 import { CurrentCaller, RequirePermissions } from '../common/decorators';
@@ -20,10 +29,15 @@ const withPassword = ({
 });
 
 /** User management. Every operation needs the user.manage permission. */
-@Resolver()
+@Resolver(() => UserType)
 @RequirePermissions('user.manage')
 export class UsersResolver {
   constructor(private readonly users: UsersService) {}
+
+  @ResolveField(() => Int)
+  openStories(@Parent() user: UserType): Promise<number> {
+    return this.users.countOpenStories(user.id);
+  }
 
   @Query(() => [UserType], { name: 'users' })
   async listUsers() {

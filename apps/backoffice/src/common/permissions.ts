@@ -7,6 +7,7 @@ export const PERMISSIONS = [
   'intake.manage',
   'intake.view_contact',
   'story.view',
+  'story.view_all',
   'story.assign',
   'story.edit',
   'story.review',
@@ -34,6 +35,8 @@ export const PERMISSION_DESCRIPTIONS: Record<Permission, string> = {
   'intake.manage': 'Admit, reject and restore intakes',
   'intake.view_contact': 'See who sent an intake (their email)',
   'story.view': 'See stories',
+  'story.view_all':
+    'See stories that are not assigned to you (without it, only your own)',
   'story.assign': 'Assign a story to a user',
   'story.edit': 'Research a story and write its report',
   'story.review': 'Review a story in editorial review',

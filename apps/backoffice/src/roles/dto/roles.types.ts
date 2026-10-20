@@ -7,6 +7,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsUUID,
+  Matches,
   MaxLength,
 } from 'class-validator';
 import { PERMISSIONS } from '../../common/permissions';
@@ -21,6 +22,12 @@ const PERMISSION_NAMES: readonly string[] = PERMISSIONS;
 export class RoleType {
   @Field(() => ID)
   id: string;
+
+  @Field({
+    description:
+      'A fixed identifier in capitals, such as FACT_CHECKER; it cannot be changed',
+  })
+  key: string;
 
   @Field()
   name: string;
@@ -40,6 +47,7 @@ export const toRoleType = ({
   userCount,
 }: RoleWithUserCount): RoleType => ({
   id: role.id,
+  key: role.key,
   name: role.name,
   description: role.description,
   permissions: role.permissions,
@@ -62,6 +70,18 @@ export class PermissionType {
 
 @InputType()
 export class CreateRoleInput {
+  @Field({
+    description:
+      'Capital letters, digits and underscores, starting with a letter; it cannot be changed later',
+  })
+  @Transform(trim)
+  @Matches(/^[A-Z][A-Z0-9_]*$/, {
+    message:
+      'key must be capital letters, digits and underscores, starting with a letter',
+  })
+  @MaxLength(50)
+  key: string;
+
   @Field()
   @Transform(trim)
   @IsNotEmpty()
