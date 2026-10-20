@@ -13,7 +13,7 @@ beforeEach(resetFakeApi);
 
 describe('every screen opens', () => {
   it.each([
-    ['/', 'Fact-checks'],
+    ['/', 'Fact-checks this week'],
     ['/intake', 'Intake'],
     ['/trash/intakes', 'Rejected Intakes'],
     ['/stories', 'Stories'],

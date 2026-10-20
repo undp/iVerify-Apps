@@ -180,7 +180,12 @@
     "redo": "Rétablir"
   },
   "dashboard": {
-    "title": "Vérifications",
+    "title": {
+      "today": "Vérifications du jour",
+      "week": "Vérifications de la semaine",
+      "month": "Vérifications du mois",
+      "year": "Vérifications de l’année"
+    },
     "greeting": "Bonjour {{name}}. Voici où en est chaque dossier.",
     "stats": {
       "pending": "En attente",
@@ -190,7 +195,12 @@
       "review": "Prêt pour relecture",
       "reviewCaption": "En attente d’un éditeur",
       "published": "Publié",
-      "publishedCaption": "En ligne sur le site"
+      "publishedCaption": {
+        "today": "En ligne sur le site aujourd’hui",
+        "week": "En ligne sur le site cette semaine",
+        "month": "En ligne sur le site ce mois-ci",
+        "year": "En ligne sur le site cette année"
+      }
     },
     "recent": "Dossiers mis à jour récemment",
     "viewAll": "Voir tous les dossiers",
@@ -200,6 +210,13 @@
       "verdict": "Verdict",
       "assignee": "Responsable",
       "updated": "Mis à jour"
+    },
+    "period": "Période",
+    "periods": {
+      "today": "Aujourd’hui",
+      "week": "Cette semaine",
+      "month": "Ce mois-ci",
+      "year": "Cette année"
     }
   },
   "intake": {

@@ -51,8 +51,8 @@ const StoriesDocument = graphql(`
 `);
 
 const StoryCountsDocument = graphql(`
-  query StoryCounts {
-    storyCounts {
+  query StoryCounts($from: DateTime) {
+    storyCounts(from: $from) {
       pending
       inProgress
       readyForReview
@@ -96,6 +96,8 @@ export interface StoryFilters {
   /** YYYY-MM-DD, or '' */
   from: string;
   to: string;
+  /** The most recently changed first, instead of the newest */
+  updatedFirst?: boolean;
   page: number;
   pageSize: number;
 }
@@ -114,6 +116,7 @@ export function useStories(filters: StoryFilters) {
               : undefined,
             from: startOfDay(filters.from),
             to: endOfDay(filters.to),
+            updatedFirst: filters.updatedFirst || undefined,
             categoryId: filters.categoryId || undefined,
             assigneeId: filters.assigneeId || undefined,
           },
@@ -127,10 +130,15 @@ export function useStories(filters: StoryFilters) {
   });
 }
 
-export function useStoryCounts({ enabled = true }: { enabled?: boolean } = {}) {
+/** The counts per status; with `from`, the published ones are those that went on the website since then. */
+export function useStoryCounts({
+  enabled = true,
+  from,
+}: { enabled?: boolean; from?: string } = {}) {
   return useQuery({
-    queryKey: ['story-counts'],
-    queryFn: async () => (await execute(StoryCountsDocument)).storyCounts,
+    queryKey: ['story-counts', from ?? null],
+    queryFn: async () =>
+      (await execute(StoryCountsDocument, { from })).storyCounts,
     refetchInterval: 60_000,
     enabled,
   });

@@ -546,7 +546,7 @@ type Query {
   similarIntakes(id: ID!): [Intake!]!
   stories(filter: StoryFilterInput, page: PageInput): StoryPage!
   story(id: ID!): Story!
-  storyCounts: StoryCounts!
+  storyCounts(from: DateTime, to: DateTime): StoryCounts!
   storyHistory(id: ID!): [StoryStatusChange!]!
   storySettings: StorySettings!
   user(id: ID!): User!
@@ -687,6 +687,10 @@ type StoryCounts {
   finalApproval: Int!
   inProgress: Int!
   pending: Int!
+
+  """
+  Published stories; when a period is asked for, those that went on the website within it
+  """
   published: Int!
   readyForReview: Int!
   unpublished: Int!
@@ -708,6 +712,9 @@ input StoryFilterInput {
 
   """Created until"""
   to: DateTime
+
+  """true lists the most recently changed first, instead of the newest"""
+  updatedFirst: Boolean
   verdictId: ID
 }
 

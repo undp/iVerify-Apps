@@ -106,9 +106,7 @@ summary, the justification and the evidence are written in step 2.
 
 What the API cannot give yet, and the screens leave out until it can: evidence as separate items (the evidence is one text, and "Add reference" writes a numbered line into
 it, so the justification can cite it as [1]), a reason for archiving, who gave the verdict and
-how many social accounts a story was shared on, a time period on the Stories list and on the
-Dashboard counters (the period picker is not shown), the Dashboard's list ordered by last update (the newest 50
-stories are fetched and the six updated last are shown), the sender's trust score, and the size and length of an
+how many social accounts a story was shared on, the sender's trust score, and the size and length of an
 attachment.
 
 ## GraphQL types
@@ -160,3 +158,10 @@ The permission grid has one column per capability of the design and each stands 
 removes all of them, leaving the rest alone. Permissions with no column (API keys, the logs, importing stories,
 configuration) are not changed from the grid. "Unowned records visibility" is `story.view_all`: without it a person
 sees, and can edit, only the stories assigned to them.
+
+## Dashboard period
+
+The period picker (today, this week, this month, this year; kept in the address as `?period=`) names the page and sets
+how far back "Published" counts: the stories that went on the website since the start of the period (`storyCounts(from)`,
+by when the website received the story). Pending, In progress and Ready for review are how things stand now, as in the
+design, and the list is the six stories changed last (`updatedFirst`).

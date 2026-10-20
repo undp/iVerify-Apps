@@ -388,7 +388,7 @@ describe('Stories', () => {
 describe('the dashboard', () => {
   it('counts from the API, and lists the stories updated last', async () => {
     open('/');
-    await heading('Fact-checks');
+    await heading('Fact-checks this week');
     const card = (label: string) =>
       screen.getByText(label, { selector: 'p' }).closest('div') as HTMLElement;
     await waitFor(() =>
@@ -400,5 +400,35 @@ describe('the dashboard', () => {
     expect(within(card('Published')).getByText('1')).toBeInTheDocument();
     await waitFor(() => expect(rows()).toHaveLength(3));
     expect(rows()[0]).toHaveTextContent('Story number 1');
+  });
+  it('counts the published ones over the period that is picked, and says which', async () => {
+    const router = open('/');
+    await heading('Fact-checks this week');
+    await waitFor(() =>
+      expect(called('StoryCounts').at(-1)?.variables).toMatchObject({
+        from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+      }),
+    );
+    expect(
+      screen.getByText('Live on the website this week'),
+    ).toBeInTheDocument();
+    await choose(screen.getByRole('combobox', { name: 'Period' }), 'This year');
+    await heading('Fact-checks this year');
+    expect(
+      screen.getByText('Live on the website this year'),
+    ).toBeInTheDocument();
+    expect(router.state.location.search).toContain('period=year');
+    const from = (called('StoryCounts').at(-1)?.variables as { from: string })
+      .from;
+    expect(new Date(from).getMonth()).toBe(0);
+  });
+
+  it('asks for the most recently changed stories for the list', async () => {
+    open('/');
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(called('Stories').at(-1)?.variables).toMatchObject({
+      filter: { updatedFirst: true },
+      page: { limit: 6 },
+    });
   });
 });

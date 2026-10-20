@@ -180,7 +180,12 @@
     "redo": "Rehacer"
   },
   "dashboard": {
-    "title": "Verificaciones",
+    "title": {
+      "today": "Verificaciones de hoy",
+      "week": "Verificaciones de esta semana",
+      "month": "Verificaciones de este mes",
+      "year": "Verificaciones de este año"
+    },
     "greeting": "Buenos días, {{name}}. Así está cada historia.",
     "stats": {
       "pending": "Pendientes",
@@ -190,7 +195,12 @@
       "review": "Listas para revisión",
       "reviewCaption": "Esperando a un editor",
       "published": "Publicadas",
-      "publishedCaption": "En el sitio web"
+      "publishedCaption": {
+        "today": "En línea en el sitio hoy",
+        "week": "En línea en el sitio esta semana",
+        "month": "En línea en el sitio este mes",
+        "year": "En línea en el sitio este año"
+      }
     },
     "recent": "Historias actualizadas recientemente",
     "viewAll": "Ver todas las historias",
@@ -200,6 +210,13 @@
       "verdict": "Veredicto",
       "assignee": "Responsable",
       "updated": "Actualizada"
+    },
+    "period": "Periodo",
+    "periods": {
+      "today": "Hoy",
+      "week": "Esta semana",
+      "month": "Este mes",
+      "year": "Este año"
     }
   },
   "intake": {

@@ -349,7 +349,10 @@ export class StoryCountsType {
   @Field(() => Int)
   finalApproval: number;
 
-  @Field(() => Int)
+  @Field(() => Int, {
+    description:
+      'Published stories; when a period is asked for, those that went on the website within it',
+  })
   published: number;
 
   @Field(() => Int)
@@ -447,6 +450,15 @@ export class StoryFilterInput {
   @IsOptional()
   @IsDate()
   to?: Date;
+
+  @Field(() => Boolean, {
+    nullable: true,
+    description:
+      'true lists the most recently changed first, instead of the newest',
+  })
+  @IsOptional()
+  @IsBoolean()
+  updatedFirst?: boolean;
 }
 
 @InputType()

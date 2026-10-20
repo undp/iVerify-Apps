@@ -1535,6 +1535,54 @@ describe('StoriesService', () => {
     });
   });
 
+  describe('counts over a period', () => {
+    it('counts the published ones by when they went on the website, and the rest as they stand', async () => {
+      const raw = jest.fn().mockResolvedValue([
+        { status: 'published', archived: false, count: '9' },
+        { status: 'in_progress', archived: false, count: '2' },
+      ]);
+      const query: Record<string, jest.Mock> = { getRawMany: raw };
+      for (const name of ['select', 'addSelect', 'groupBy', 'addGroupBy']) {
+        query[name] = jest.fn(() => query);
+      }
+      const published: Record<string, jest.Mock> = {
+        getCount: jest.fn().mockResolvedValue(4),
+      };
+      for (const name of ['innerJoin', 'where', 'andWhere']) {
+        published[name] = jest.fn(() => published);
+      }
+      (repo.createQueryBuilder as jest.Mock)
+        .mockReturnValueOnce(query)
+        .mockReturnValueOnce(published);
+
+      const from = new Date('2026-10-12T00:00:00Z');
+      const to = new Date('2026-10-18T23:59:59Z');
+      const counts = await service.counts(undefined, { from, to });
+      expect(counts.byStatus.published).toBe(4);
+      expect(counts.byStatus.in_progress).toBe(2);
+      expect(published.andWhere).toHaveBeenCalledWith(
+        'publication.publishedAt >= :from',
+        { from },
+      );
+      expect(published.andWhere).toHaveBeenCalledWith(
+        'publication.publishedAt <= :to',
+        { to },
+      );
+    });
+  });
+
+  describe('list order', () => {
+    it('can list the most recently changed first', async () => {
+      await service.list({ updatedFirst: true });
+      expect(listQuery.orderBy).toHaveBeenCalledWith('story.updatedAt', 'DESC');
+      await service.list({});
+      expect(listQuery.orderBy).toHaveBeenLastCalledWith(
+        'story.createdAt',
+        'DESC',
+      );
+    });
+  });
+
   describe('assignableUsers', () => {
     it('lists active users whose role can work on stories', async () => {
       users.findAll.mockResolvedValue([

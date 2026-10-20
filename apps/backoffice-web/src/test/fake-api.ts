@@ -485,6 +485,9 @@ export async function fakeExecute(
           (!f.to || s.updatedAt <= f.to) &&
           (!search || `${s.storyId} ${s.title}`.toLowerCase().includes(search)),
       );
+      if (f.updatedFirst) {
+        rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      }
       return { stories: page(rows, v.page) };
     }
     case 'StoryCounts': {
@@ -497,7 +500,10 @@ export async function fakeExecute(
           inProgress: count('IN_PROGRESS'),
           readyForReview: count('READY_FOR_REVIEW'),
           finalApproval: count('FINAL_APPROVAL'),
-          published: count('PUBLISHED'),
+          published: live.filter(
+            (s) =>
+              s.status === 'PUBLISHED' && (!v.from || s.updatedAt >= v.from),
+          ).length,
           unpublished: count('UNPUBLISHED'),
           archived: state.stories.length - live.length,
         },

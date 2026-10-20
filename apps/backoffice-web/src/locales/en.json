@@ -180,7 +180,12 @@
     "redo": "Redo"
   },
   "dashboard": {
-    "title": "Fact-checks",
+    "title": {
+      "today": "Fact-checks today",
+      "week": "Fact-checks this week",
+      "month": "Fact-checks this month",
+      "year": "Fact-checks this year"
+    },
     "greeting": "Good morning, {{name}}. Here is where every story stands.",
     "stats": {
       "pending": "Pending",
@@ -190,7 +195,12 @@
       "review": "Ready for review",
       "reviewCaption": "Waiting for an editor",
       "published": "Published",
-      "publishedCaption": "Live on the website"
+      "publishedCaption": {
+        "today": "Live on the website today",
+        "week": "Live on the website this week",
+        "month": "Live on the website this month",
+        "year": "Live on the website this year"
+      }
     },
     "recent": "Recently updated stories",
     "viewAll": "View all stories",
@@ -200,6 +210,13 @@
       "verdict": "Verdict",
       "assignee": "Assignee",
       "updated": "Updated"
+    },
+    "period": "Period",
+    "periods": {
+      "today": "Today",
+      "week": "This week",
+      "month": "This month",
+      "year": "This year"
     }
   },
   "intake": {

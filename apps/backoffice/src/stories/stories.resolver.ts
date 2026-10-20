@@ -50,8 +50,12 @@ export class StoriesResolver {
   /** How many live stories have each status, for the counts above the Stories table. */
   @RequirePermissions('story.view')
   @Query(() => StoryCountsType)
-  async storyCounts(@CurrentUser() user: AuthUser) {
-    return toStoryCountsType(await this.stories.counts(user));
+  async storyCounts(
+    @CurrentUser() user: AuthUser,
+    @Args('from', { type: () => Date, nullable: true }) from?: Date,
+    @Args('to', { type: () => Date, nullable: true }) to?: Date,
+  ) {
+    return toStoryCountsType(await this.stories.counts(user, { from, to }));
   }
 
   /** `id` is the database ID or the Story ID (STO-2026-0031). */

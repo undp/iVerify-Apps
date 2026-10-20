@@ -9,6 +9,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, In, Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../common/auth-user';
+import { Publication } from '../database/entities/publication.entity';
 import { Caller } from '../common/caller';
 import { IdCountersService } from '../common/id-counters.service';
 import { isUuid } from '../common/uuid';
@@ -122,6 +123,8 @@ export interface StoryFilter {
   /** Created within this period (inclusive) */
   from?: Date;
   to?: Date;
+  /** Most recently changed first, instead of newest first */
+  updatedFirst?: boolean;
 }
 
 export interface ChecklistLine {
@@ -335,7 +338,10 @@ export class StoriesService {
 
     const window = pageWindow(page);
     const [stories, total] = await query
-      .orderBy('story.createdAt', 'DESC')
+      .orderBy(
+        filter.updatedFirst ? 'story.updatedAt' : 'story.createdAt',
+        'DESC',
+      )
       .addOrderBy('story.id', 'ASC')
       .take(window.take)
       .skip(window.skip)
@@ -344,7 +350,10 @@ export class StoriesService {
   }
 
   /** How many live stories have each status, and how many are archived. */
-  async counts(user?: AuthUser): Promise<StoryCounts> {
+  async counts(
+    user?: AuthUser,
+    period?: { from?: Date; to?: Date },
+  ): Promise<StoryCounts> {
     const query = this.stories.createQueryBuilder('story');
     if (user && !canSeeAll(user)) {
       query.where('story.assigneeId = :userId', { userId: user.id });
@@ -365,6 +374,26 @@ export class StoriesService {
     for (const row of rows) {
       if (row.archived) archived += Number(row.count);
       else byStatus[row.status as StoryStatus] += Number(row.count);
+    }
+    if (period?.from || period?.to) {
+      // Only the published ones are counted over a period: how many went on the website within it
+      const published = this.stories
+        .createQueryBuilder('story')
+        .innerJoin(Publication, 'publication', 'publication.storyId = story.id')
+        .where("story.status = 'published'")
+        .andWhere('story.archivedAt IS NULL');
+      if (user && !canSeeAll(user)) {
+        published.andWhere('story.assigneeId = :userId', { userId: user.id });
+      }
+      if (period.from) {
+        published.andWhere('publication.publishedAt >= :from', {
+          from: period.from,
+        });
+      }
+      if (period.to) {
+        published.andWhere('publication.publishedAt <= :to', { to: period.to });
+      }
+      byStatus.published = await published.getCount();
     }
     return { byStatus, archived };
   }

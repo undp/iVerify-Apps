@@ -1,17 +1,25 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useCategories, useVerdicts } from '../../api/lookups';
 import { useAuth } from '../../auth/auth-context';
 import { StatusBadge } from '../../components/badge';
 import { DataTable } from '../../components/data-table';
 import { EmptyState } from '../../components/empty-state';
+import { FormField } from '../../components/form-field';
 import { QueryError } from '../../components/query-error';
+import { Select } from '../../components/select';
 import { StatCard } from '../../components/stat-card';
 import { VerdictLabel } from '../../components/verdict-badge';
 import { graphql } from '../../gql';
 import { execute } from '../../graphql/execute';
 import { formatRelative } from '../../lib/format';
+import {
+  DEFAULT_PERIOD,
+  isPeriod,
+  PERIODS,
+  periodStart,
+} from '../../lib/period';
 import { statusOf, useStories, useStoryCounts } from '../stories/stories-api';
 
 const NewIntakesDocument = graphql(`
@@ -22,18 +30,18 @@ const NewIntakesDocument = graphql(`
   }
 `);
 
-/** How many stories to look at to find the six updated last (the API lists newest-created first). */
-const WINDOW = 50;
-
 /**
- * The start page: the four counters and the stories updated last (design frame "Dashboard"). The period picker of
- * the design is not here yet, because the API counts everything and cannot count a week.
+ * The start page: the four counters and the stories updated last (design frame "Dashboard"). The period picker
+ * (kept in the address) sets how far back the published count goes; the others are how things stand now.
  */
 export function DashboardPage() {
   const { t, i18n } = useTranslation();
   const { user, can } = useAuth();
   const language = i18n.resolvedLanguage ?? 'en';
-  const counts = useStoryCounts();
+  const [params, setParams] = useSearchParams();
+  const asked = params.get('period');
+  const period = isPeriod(asked) ? asked : DEFAULT_PERIOD;
+  const counts = useStoryCounts({ from: periodStart(period) });
   const intakes = useQuery({
     queryKey: ['intake-count'],
     queryFn: () => execute(NewIntakesDocument),
@@ -47,27 +55,50 @@ export function DashboardPage() {
     assigneeId: '',
     from: '',
     to: '',
+    updatedFirst: true,
     page: 1,
-    pageSize: WINDOW,
+    pageSize: 6,
   });
   const categories = useCategories();
   const verdicts = useVerdicts();
   const first = user?.name.split(' ')[0] ?? '';
 
-  const recent = [...(stories.data?.items ?? [])]
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    .slice(0, 6);
+  const recent = stories.data?.items ?? [];
   const value = (n: number | undefined) => n ?? '–';
 
   return (
     <div className="flex flex-col gap-10">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-page-title font-bold tracking-tight text-ink-soft">
-          {t('dashboard.title')}
-        </h1>
-        <p className="text-[17px] text-ink-soft">
-          {t('dashboard.greeting', { name: first })}
-        </p>
+      <header className="flex items-start justify-between gap-6">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-page-title font-bold tracking-tight text-ink-soft">
+            {t(`dashboard.title.${period}`)}
+          </h1>
+          <p className="text-[17px] text-ink-soft">
+            {t('dashboard.greeting', { name: first })}
+          </p>
+        </div>
+        <FormField label={t('dashboard.period')} className="w-60 shrink-0">
+          {(control) => (
+            <Select
+              {...control}
+              value={period}
+              onValueChange={(value) =>
+                setParams(
+                  (current) => {
+                    const next = new URLSearchParams(current);
+                    next.set('period', value);
+                    return next;
+                  },
+                  { replace: true },
+                )
+              }
+              options={PERIODS.map((value) => ({
+                value,
+                label: t(`dashboard.periods.${value}`),
+              }))}
+            />
+          )}
+        </FormField>
       </header>
 
       {counts.isError ? (
@@ -101,7 +132,7 @@ export function DashboardPage() {
             tint="published"
             label={t('dashboard.stats.published')}
             value={value(counts.data?.published)}
-            caption={t('dashboard.stats.publishedCaption')}
+            caption={t(`dashboard.stats.publishedCaption.${period}`)}
           />
         </div>
       )}
