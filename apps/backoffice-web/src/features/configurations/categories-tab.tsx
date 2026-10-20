@@ -9,6 +9,7 @@ import { Dialog } from '../../components/dialog';
 import { RowMenu } from '../../components/dropdown-menu';
 import { FormField } from '../../components/form-field';
 import { QueryError } from '../../components/query-error';
+import { SortableList } from '../../components/sortable-list';
 import { Skeleton } from '../../components/spinner';
 import { Textarea, TextField } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
@@ -175,11 +176,16 @@ export function CategoriesTab() {
   const toast = useToast();
   const categories = useAdminCategories();
   const languages = useTranslationLanguages();
-  const { removeCategory } = useConfigActions();
+  const { removeCategory, reorderCategories } = useConfigActions();
   const [dialog, setDialog] = useState<{
     category: CategoryItem | null;
   } | null>(null);
   const [removing, setRemoving] = useState<CategoryItem | null>(null);
+  // The order just chosen, shown until the API has answered, so a row does not jump back and forth
+  const [order, setOrder] = useState<string[] | null>(null);
+  const items = order
+    ? order.flatMap((id) => (categories.data ?? []).filter((c) => c.id === id))
+    : (categories.data ?? []);
 
   return (
     <div className="flex flex-col gap-6">
@@ -197,58 +203,67 @@ export function CategoriesTab() {
       ) : categories.isPending ? (
         <Skeleton className="h-16 w-full" />
       ) : (
-        <div className="flex flex-col gap-4">
-          {categories.data.map((category) => (
-            <ListCard
-              key={category.id}
-              className="flex items-center justify-between gap-6"
-            >
-              <div className="flex min-w-0 flex-col gap-1.5">
-                <div className="flex items-center gap-2">
-                  <CategoryChip className="rounded-md bg-surface text-[15px]">
-                    {category.name}
-                  </CategoryChip>
-                  <LanguageChips
-                    translations={Object.fromEntries(
-                      languages.map((language) => [
-                        language.code,
-                        !category.translations.find(
-                          (item) => item.languageCode === language.code,
-                        )?.nameInherited,
-                      ]),
-                    )}
+        <SortableList
+          label={t('config.categories.title')}
+          items={items}
+          onReorder={(ids) => {
+            setOrder(ids);
+            reorderCategories.mutate(ids, {
+              onSettled: () => setOrder(null),
+            });
+          }}
+        >
+          {(category, handle) => (
+            <ListCard className="flex items-center gap-4">
+              {handle}
+              <div className="flex min-w-0 flex-1 items-center justify-between gap-6">
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <div className="flex items-center gap-2">
+                    <CategoryChip className="rounded-md bg-surface text-[15px]">
+                      {category.name}
+                    </CategoryChip>
+                    <LanguageChips
+                      translations={Object.fromEntries(
+                        languages.map((language) => [
+                          language.code,
+                          !category.translations.find(
+                            (item) => item.languageCode === language.code,
+                          )?.nameInherited,
+                        ]),
+                      )}
+                    />
+                  </div>
+                  <p className="pl-1 text-[15px] text-text-muted">
+                    {category.description}
+                  </p>
+                </div>
+                <div className="flex items-center gap-6">
+                  <span className="text-[15px] text-text-muted">
+                    {t('config.categories.stories', {
+                      count: category.storyCount,
+                    })}
+                  </span>
+                  <RowMenu
+                    name={category.name}
+                    items={[
+                      {
+                        label: t('config.edit'),
+                        icon: <Pencil />,
+                        onSelect: () => setDialog({ category }),
+                      },
+                      {
+                        label: t('config.remove'),
+                        icon: <X />,
+                        danger: true,
+                        onSelect: () => setRemoving(category),
+                      },
+                    ]}
                   />
                 </div>
-                <p className="pl-1 text-[15px] text-text-muted">
-                  {category.description}
-                </p>
-              </div>
-              <div className="flex items-center gap-6">
-                <span className="text-[15px] text-text-muted">
-                  {t('config.categories.stories', {
-                    count: category.storyCount,
-                  })}
-                </span>
-                <RowMenu
-                  name={category.name}
-                  items={[
-                    {
-                      label: t('config.edit'),
-                      icon: <Pencil />,
-                      onSelect: () => setDialog({ category }),
-                    },
-                    {
-                      label: t('config.remove'),
-                      icon: <X />,
-                      danger: true,
-                      onSelect: () => setRemoving(category),
-                    },
-                  ]}
-                />
               </div>
             </ListCard>
-          ))}
-        </div>
+          )}
+        </SortableList>
       )}
       <CategoryDialog
         open={!!dialog}

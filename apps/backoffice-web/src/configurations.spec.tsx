@@ -263,6 +263,36 @@ describe('Verdicts', () => {
   });
 });
 
+describe('Reordering verdicts and categories', () => {
+  it('moves a verdict with the arrow keys and sends the new order', async () => {
+    open('/settings/configurations');
+    await screen.findByText('The information is incorrect.');
+    fireEvent.keyDown(screen.getAllByRole('button', { name: 'Reorder' })[0], {
+      key: 'ArrowDown',
+    });
+    const list = screen.getByRole('list', { name: 'Verdicts' });
+    expect(within(list).getAllByRole('listitem')[0]).toHaveTextContent(
+      'Correct',
+    );
+    await waitFor(() => expect(called('ReorderVerdicts')).toHaveLength(1));
+    expect(called('ReorderVerdicts')[0].variables).toEqual({
+      ids: ['v2', 'v1'],
+    });
+  });
+
+  it('moves a category with the arrow keys and sends the new order', async () => {
+    open('/settings/configurations?tab=categories');
+    await screen.findByText('Elections and government');
+    fireEvent.keyDown(screen.getAllByRole('button', { name: 'Reorder' })[1], {
+      key: 'ArrowUp',
+    });
+    await waitFor(() => expect(called('ReorderCategories')).toHaveLength(1));
+    expect(called('ReorderCategories')[0].variables).toEqual({
+      ids: ['c2', 'c1'],
+    });
+  });
+});
+
 describe('Categories', () => {
   it('shows how many stories each holds', async () => {
     open('/settings/configurations?tab=categories');

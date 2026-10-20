@@ -9,6 +9,7 @@ import { Dialog } from '../../components/dialog';
 import { RowMenu } from '../../components/dropdown-menu';
 import { FormField } from '../../components/form-field';
 import { QueryError } from '../../components/query-error';
+import { SortableList } from '../../components/sortable-list';
 import { Skeleton } from '../../components/spinner';
 import { Textarea, TextField } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
@@ -408,11 +409,16 @@ export function VerdictsTab() {
   const toast = useToast();
   const verdicts = useAdminVerdicts();
   const languages = useTranslationLanguages();
-  const { removeVerdict } = useConfigActions();
+  const { removeVerdict, reorderVerdicts } = useConfigActions();
   const [dialog, setDialog] = useState<{ verdict: VerdictItem | null } | null>(
     null,
   );
   const [removing, setRemoving] = useState<VerdictItem | null>(null);
+  // The order just chosen, shown until the API has answered, so a row does not jump back and forth
+  const [order, setOrder] = useState<string[] | null>(null);
+  const items = order
+    ? order.flatMap((id) => (verdicts.data ?? []).filter((v) => v.id === id))
+    : (verdicts.data ?? []);
 
   return (
     <div className="flex flex-col gap-6">
@@ -430,9 +436,17 @@ export function VerdictsTab() {
       ) : verdicts.isPending ? (
         <Skeleton className="h-24 w-full" />
       ) : (
-        <div className="flex flex-col gap-4">
-          {verdicts.data.map((verdict) => (
-            <ListCard key={verdict.id} className="flex items-start gap-4">
+        <SortableList
+          label={t('config.verdicts.title')}
+          items={items}
+          onReorder={(ids) => {
+            setOrder(ids);
+            reorderVerdicts.mutate(ids, { onSettled: () => setOrder(null) });
+          }}
+        >
+          {(verdict, handle) => (
+            <ListCard className="flex items-start gap-4">
+              <span className="pt-4">{handle}</span>
               <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-surface">
                 <VerdictIcon verdict={verdict} className="size-8" />
               </span>
@@ -471,8 +485,8 @@ export function VerdictsTab() {
                 ]}
               />
             </ListCard>
-          ))}
-        </div>
+          )}
+        </SortableList>
       )}
       <VerdictDialog
         open={!!dialog}

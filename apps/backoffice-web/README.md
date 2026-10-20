@@ -168,6 +168,9 @@ design, and the list is the six stories changed last (`updatedFirst`).
 
 ## Configurations
 
+Verdicts, categories and both checklists can be put in another order with the handle of a row (drag it, or focus it and
+use the arrow keys); the order is shown at once and confirmed by the API.
+
 Each tab reads its list for the admin form (every language's text, and whether it is written or inherited from the
 base language) and saves with the same operations the API offers; what a dialog cannot save is said in its own words.
 The Language support tabs of the dialogs list every language but English, so a language added in Languages shows up
