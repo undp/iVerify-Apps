@@ -30,7 +30,9 @@
     "save": "Save",
     "optional": "optional",
     "preview": "Preview",
-    "reorder": "Reorder"
+    "reorder": "Reorder",
+    "file": "File",
+    "sentToTipline": "Sent to the tipline"
   },
   "language": {
     "label": "Interface language",
@@ -945,32 +947,40 @@
       "menu": "Main Menu",
       "content": "Bot Content & Translations"
     },
-    "notYet": "{{name}} is not available yet.",
     "platforms": {
       "title": "Messaging Platforms",
       "hint": "Connect your tipline to incoming messaging services so citizens can submit claims directly. Only WhatsApp and Facebook Messenger are enabled for this instance."
     },
     "online": "Online",
+    "offline": "Offline",
     "status": "Status",
     "connect": "Connect",
-    "disconnect": "Disconnect",
     "copy": "Copy {{what}}",
     "copied": "Copied",
+    "checkAgain": "Check again",
+    "checkFailed": "Could not check WhatsApp. Try again.",
     "entryPoint": "Entry point",
     "entryPointHint": "Use this address anywhere online to open WhatsApp and start a tipline conversation:",
     "qr": "QR code",
     "qrHint": "Use this code or download the image to display the QR code on online or offline promotion. Scanning the QR code opens WhatsApp and starts a tipline conversation.",
     "qrEmbed": "QR code embed",
     "qrSample": "QR code",
+    "qrDownload": "Download QR code",
     "whatsapp": {
       "connectedNumber": "Connected number",
       "botStatus": "Bot status",
       "botActive": "Active (Automated Intake)",
+      "botPaused": "Paused",
       "details": "Configured details below",
       "notConnected": "Not connected",
-      "dialogTitle": "WhatsApp tipline",
-      "disconnectAccount": "Disconnect from this account",
-      "disconnected": "WhatsApp was disconnected"
+      "notSetUp": "WhatsApp is not set up yet. Its access token and number are set where the back office is deployed.",
+      "dialogTitle": "WhatsApp tipline"
+    },
+    "setup": {
+      "title": "Set up WhatsApp",
+      "intro": "Create a Meta app with WhatsApp, then set these four values where the back office is deployed (they are never shown or saved here):",
+      "webhook": "In the Meta app, set the webhook to the public address of the back office followed by this path, with the verify token above, and subscribe to messages:",
+      "restart": "Restart the back office after setting them, then check again here."
     },
     "messenger": {
       "hint": "Connect an official Facebook Page to receive fact-checking requests and automated messages directly in your Messenger inbox.",
@@ -981,6 +991,73 @@
     "pause": {
       "title": "Pause the bot",
       "hint": "When paused, the bot will send the \"Inactive bot\" message to any user interacting with the tipline. No other messages will be sent. The tipline will not be deactivated."
+    },
+    "menu": {
+      "title": "Main Menu",
+      "hint": "What the bot offers a person who writes to the tipline, in this order. Up to {{max}} options.",
+      "add": "Add option",
+      "addTitle": "Add Menu Option",
+      "editTitle": "Edit Menu Option",
+      "kind": "What the option does",
+      "kinds": {
+        "SUBMIT_CLAIM": "Asks for a claim",
+        "REPLY": "Answers with a text"
+      },
+      "kindHints": {
+        "SUBMIT_CLAIM": "The next message the person sends becomes an intake.",
+        "REPLY": "The bot answers with a fixed text, such as how the tipline works."
+      },
+      "label": "Label",
+      "labelHint": "Shown on the list the person picks from. Up to 24 characters.",
+      "labelRequired": "Enter a label.",
+      "reply": "Text of the answer",
+      "replyHint": "What the bot answers with when this option is picked.",
+      "replyRequired": "Enter the answer.",
+      "translateIntro": "Translate this option for each language. Empty fields fall back to English.",
+      "languageLabel": "{{language}} label",
+      "languageReply": "{{language}} answer",
+      "saved": "The menu option {{name}} was saved",
+      "removeTitle": "Remove Menu Option",
+      "removeBody": "People will no longer see this option. This action cannot be undone.",
+      "removed": "The menu option {{name}} was removed",
+      "empty": "There are no options: the bot welcomes a person and asks for the claim at once.",
+      "full": "The menu can have at most {{max}} options."
+    },
+    "messages": {
+      "title": "Bot Content & Translations",
+      "hint": "The messages the bot sends, in every language of the system. The bot uses the default language.",
+      "text": "Message",
+      "textRequired": "Enter the message.",
+      "edit": "Edit {{name}}",
+      "translateIntro": "Translate this message for each language. Empty fields fall back to English.",
+      "languageText": "{{language}} message",
+      "saved": "The message was saved",
+      "keys": {
+        "welcome": {
+          "title": "Welcome message",
+          "hint": "The first thing a person sees when they write to the tipline."
+        },
+        "menu_prompt": {
+          "title": "Menu prompt",
+          "hint": "The question above the list of options."
+        },
+        "menu_button": {
+          "title": "Menu button",
+          "hint": "The label of the button that opens the list. Up to 20 characters."
+        },
+        "claim_prompt": {
+          "title": "Ask for the claim",
+          "hint": "Sent when a person picks the option to submit a claim."
+        },
+        "acknowledgement": {
+          "title": "Thank you for the claim",
+          "hint": "Sent when a claim has been received."
+        },
+        "inactive": {
+          "title": "Inactive bot",
+          "hint": "Sent to anyone who writes while the bot is paused."
+        }
+      }
     }
   }
 }

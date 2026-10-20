@@ -191,6 +191,13 @@ input CreateRoleInput {
   permissions: [String!]!
 }
 
+input CreateTiplineMenuItemInput {
+  kind: TiplineMenuKind!
+
+  """Must include English"""
+  translations: [TiplineMenuTextInput!]!
+}
+
 input CreateUserInput {
   email: String!
   name: String!
@@ -423,12 +430,14 @@ type Mutation {
   createCriterion(input: CreateCriterionInput!): Criterion!
   createLanguage(input: CreateLanguageInput!): Language!
   createRole(input: CreateRoleInput!): Role!
+  createTiplineMenuItem(input: CreateTiplineMenuItemInput!): TiplineMenuItem!
   createUser(input: CreateUserInput!): UserWithTemporaryPassword!
   createVerdict(input: CreateVerdictInput!): Verdict!
   deleteCategory(id: ID!): Boolean!
   deleteCriterion(id: ID!): Boolean!
   deleteLanguage(id: ID!): Boolean!
   deleteRole(id: ID!): Boolean!
+  deleteTiplineMenuItem(id: ID!): Boolean!
   deleteVerdict(id: ID!): Boolean!
   importStories(input: ImportStoriesInput!): [StoryImportResult!]!
   login(input: LoginInput!): AuthPayload!
@@ -439,6 +448,7 @@ type Mutation {
   rejectIntake(id: ID!, reason: String): Intake!
   reorderCategories(ids: [ID!]!): [Category!]!
   reorderCriteria(ids: [ID!]!, kind: CriterionKind!): [Criterion!]!
+  reorderTiplineMenu(ids: [ID!]!): [TiplineMenuItem!]!
   reorderVerdicts(ids: [ID!]!): [Verdict!]!
   resetUserPassword(id: ID!): UserWithTemporaryPassword!
   restoreIntake(id: ID!): Intake!
@@ -448,6 +458,7 @@ type Mutation {
   setStoryAspectRatio(input: SetAspectRatioInput!): StorySettings!
   setStoryReviewChecks(checks: [ChecklistTickInput!]!, id: ID!): Story!
   setStoryVerdict(id: ID!, verdictId: ID): Story!
+  setTiplineBotPaused(paused: Boolean!): TiplineSettings!
   setUserActive(id: ID!, isActive: Boolean!): User!
   submitStoryForReview(id: ID!): Story!
   unpublishStory(id: ID!, remark: String!): Story!
@@ -457,6 +468,8 @@ type Mutation {
   updateMyProfile(input: UpdateMyProfileInput!): AuthUser!
   updateRole(input: UpdateRoleInput!): Role!
   updateStory(input: UpdateStoryInput!): Story!
+  updateTiplineMenuItem(input: UpdateTiplineMenuItemInput!): TiplineMenuItem!
+  updateTiplineMessage(input: UpdateTiplineMessageInput!): TiplineMessage!
   updateUser(input: UpdateUserInput!): User!
   updateVerdict(input: UpdateVerdictInput!): Verdict!
 }
@@ -558,6 +571,10 @@ type Query {
   storyCounts(from: DateTime, to: DateTime): StoryCounts!
   storyHistory(id: ID!): [StoryStatusChange!]!
   storySettings: StorySettings!
+  tiplineMenu(languageCode: String): [TiplineMenuItem!]!
+  tiplineMessages(languageCode: String): [TiplineMessage!]!
+  tiplineSettings: TiplineSettings!
+  tiplineWhatsapp: TiplinePlatform!
   user(id: ID!): User!
   users: [User!]!
   verdicts(languageCode: String): [Verdict!]!
@@ -847,6 +864,102 @@ type StorySummary {
   version: Int!
 }
 
+type TiplineMenuItem {
+  id: ID!
+  kind: TiplineMenuKind!
+
+  """The label in the language asked for"""
+  label: String!
+
+  """Where it comes in the menu, starting at 1"""
+  position: Int!
+
+  """The text it answers with, for a REPLY option"""
+  reply: String!
+
+  """Every language, for the admin form"""
+  translations: [TiplineMenuTranslation!]!
+}
+
+"""
+SUBMIT_CLAIM asks the person for their claim; REPLY answers with a fixed text
+"""
+enum TiplineMenuKind {
+  REPLY
+  SUBMIT_CLAIM
+}
+
+input TiplineMenuTextInput {
+  """
+  Leave out to keep it; send null or empty to go back to the inherited text. The English label is required.
+  """
+  label: String
+  languageCode: String!
+  reply: String
+}
+
+type TiplineMenuTranslation {
+  label: String!
+  labelInherited: Boolean!
+  languageCode: String!
+  reply: String!
+  replyInherited: Boolean!
+}
+
+type TiplineMessage {
+  id: ID!
+
+  """
+  Which message it is: welcome, menu_prompt, menu_button, claim_prompt, acknowledgement or inactive
+  """
+  key: String!
+
+  """The text in the language asked for"""
+  text: String!
+  translations: [TiplineMessageTranslation!]!
+}
+
+input TiplineMessageTextInput {
+  languageCode: String!
+
+  """
+  Leave out to keep it; send null or empty to go back to the inherited text. The English text is required.
+  """
+  text: String
+}
+
+type TiplineMessageTranslation {
+  inherited: Boolean!
+  languageCode: String!
+  text: String!
+}
+
+type TiplinePlatform {
+  """The WhatsApp settings (token, number, secrets) are in the deployment"""
+  configured: Boolean!
+  displayPhoneNumber: String
+
+  """The address that opens a conversation with the tipline"""
+  entryPoint: String
+
+  """Why it is not online, when it is set up and not online"""
+  error: String
+
+  """Meta answered for the number with the token that is set"""
+  online: Boolean!
+  verifiedName: String
+
+  """
+  The path of the webhook, to put after the public address of the back office in the Meta app
+  """
+  webhookPath: String!
+}
+
+type TiplineSettings {
+  """While true the bot only says it is not taking claims, and takes none"""
+  botPaused: Boolean!
+}
+
 input UpdateCategoryInput {
   id: ID!
 
@@ -902,6 +1015,18 @@ input UpdateStoryInput {
   """Replaces the tags. Lower-cased; empty and repeated tags are dropped"""
   tags: [String!]
   title: String
+}
+
+input UpdateTiplineMenuItemInput {
+  id: ID!
+
+  """Only the languages and fields that are sent are changed"""
+  translations: [TiplineMenuTextInput!]!
+}
+
+input UpdateTiplineMessageInput {
+  id: ID!
+  translations: [TiplineMessageTextInput!]!
 }
 
 input UpdateUserInput {

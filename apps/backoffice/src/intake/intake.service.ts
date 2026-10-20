@@ -61,6 +61,9 @@ export interface IntakeFilter {
   to?: Date;
 }
 
+/** A file the tipline kept itself, as it is referred to in an intake (see `GET /tipline/media/:id`) */
+const TIPLINE_MEDIA = /^\/tipline\/media\/[A-Za-z0-9._%=-]+$/;
+
 const isWebAddress = (text: string): boolean => {
   try {
     const { protocol } = new URL(text);
@@ -360,7 +363,10 @@ export class IntakeService {
       );
     }
     for (const address of attachmentUrls) {
-      if (address.length > INTAKE_LIMITS.url || !isWebAddress(address)) {
+      if (
+        address.length > INTAKE_LIMITS.url ||
+        !(isWebAddress(address) || TIPLINE_MEDIA.test(address))
+      ) {
         throw new BadRequestException(
           'Every attachment must be given as a web address',
         );

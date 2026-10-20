@@ -135,7 +135,31 @@ export interface FakeConfigItem {
   texts: FakeTexts;
 }
 
+export interface FakeMenuItem {
+  id: string;
+  kind: 'SUBMIT_CLAIM' | 'REPLY';
+  texts: Record<string, { label?: string; reply?: string }>;
+}
+
+export interface FakeBotMessage {
+  id: string;
+  key: string;
+  texts: Record<string, { text?: string }>;
+}
+
 export const state = {
+  tiplineMenu: [] as FakeMenuItem[],
+  tiplineMessages: [] as FakeBotMessage[],
+  tiplineWhatsapp: {
+    configured: true,
+    online: true,
+    displayPhoneNumber: '+232 30 968 702',
+    verifiedName: 'iVerify',
+    entryPoint: 'https://wa.me/23230968702',
+    error: null as string | null,
+    webhookPath: '/tipline/whatsapp/webhook',
+  },
+  botPaused: false,
   languages: [] as FakeLanguage[],
   verdictItems: [] as FakeConfigItem[],
   categoryItems: [] as FakeConfigItem[],
@@ -169,6 +193,47 @@ export const state = {
 };
 
 export function resetFakeApi() {
+  state.botPaused = false;
+  state.tiplineWhatsapp = {
+    configured: true,
+    online: true,
+    displayPhoneNumber: '+232 30 968 702',
+    verifiedName: 'iVerify',
+    entryPoint: 'https://wa.me/23230968702',
+    error: null,
+    webhookPath: '/tipline/whatsapp/webhook',
+  };
+  state.tiplineMenu = [
+    {
+      id: 'tm1',
+      kind: 'SUBMIT_CLAIM',
+      texts: { en: { label: 'Submit a claim' } },
+    },
+    {
+      id: 'tm2',
+      kind: 'REPLY',
+      texts: {
+        en: { label: 'About', reply: 'This tipline is run by fact-checkers.' },
+        fr: { label: 'À propos' },
+      },
+    },
+  ];
+  state.tiplineMessages = [
+    {
+      id: 'bm1',
+      key: 'welcome',
+      texts: { en: { text: 'Welcome to the tipline.' } },
+    },
+    { id: 'bm2', key: 'menu_button', texts: { en: { text: 'Options' } } },
+    {
+      id: 'bm3',
+      key: 'inactive',
+      texts: {
+        en: { text: 'Not taking claims.' },
+        fr: { text: 'Pas de demandes.' },
+      },
+    },
+  ];
   state.languages = [
     {
       id: 'l1',
@@ -1193,6 +1258,121 @@ export async function fakeExecute(
           aspectHeight: v.input.height,
         },
       };
+    }
+    case 'TiplineSettings':
+      return { tiplineSettings: { botPaused: state.botPaused } };
+    case 'TiplineWhatsapp':
+      return { tiplineWhatsapp: state.tiplineWhatsapp };
+    case 'SetTiplineBotPaused':
+      state.botPaused = v.paused;
+      return { setTiplineBotPaused: { botPaused: state.botPaused } };
+    case 'TiplineMenu':
+      return {
+        tiplineMenu: state.tiplineMenu.map((item, index) => ({
+          id: item.id,
+          position: index + 1,
+          kind: item.kind,
+          label: item.texts['en']?.label ?? '',
+          reply: item.texts['en']?.reply ?? '',
+          translations: state.languages.map((l) => {
+            const own = item.texts[l.code];
+            return {
+              languageCode: l.code,
+              label: own?.label ?? item.texts['en']?.label ?? '',
+              labelInherited: !own?.label,
+              reply: own?.reply ?? item.texts['en']?.reply ?? '',
+              replyInherited: !own?.reply,
+            };
+          }),
+        })),
+      };
+    case 'CreateTiplineMenuItem': {
+      if (state.tiplineMenu.length >= 10) {
+        throw new GraphqlError(
+          'The menu can have at most 10 options',
+          'BAD_USER_INPUT',
+        );
+      }
+      const texts: FakeMenuItem['texts'] = {};
+      for (const item of v.input.translations) {
+        const entry: { label?: string; reply?: string } = {};
+        if (item.label) entry.label = item.label;
+        if (item.reply) entry.reply = item.reply;
+        texts[item.languageCode] = entry;
+      }
+      const created: FakeMenuItem = {
+        id: `tm${state.tiplineMenu.length + 10}`,
+        kind: v.input.kind,
+        texts,
+      };
+      state.tiplineMenu.push(created);
+      return {
+        createTiplineMenuItem: { id: created.id, label: texts['en']?.label },
+      };
+    }
+    case 'UpdateTiplineMenuItem': {
+      const found = must(
+        state.tiplineMenu.find((i) => i.id === v.input.id),
+        'Menu option not found',
+      );
+      for (const item of v.input.translations) {
+        const entry: { label?: string; reply?: string } = {
+          ...found.texts[item.languageCode],
+        };
+        if (item.label !== undefined) {
+          if (item.label) entry.label = item.label;
+          else delete entry.label;
+        }
+        if (item.reply !== undefined) {
+          if (item.reply) entry.reply = item.reply;
+          else delete entry.reply;
+        }
+        found.texts[item.languageCode] = entry;
+      }
+      return {
+        updateTiplineMenuItem: {
+          id: found.id,
+          label: found.texts['en']?.label,
+        },
+      };
+    }
+    case 'DeleteTiplineMenuItem':
+      state.tiplineMenu = state.tiplineMenu.filter((i) => i.id !== v.id);
+      return { deleteTiplineMenuItem: true };
+    case 'ReorderTiplineMenu':
+      state.tiplineMenu = v.ids.map((id: string) =>
+        must(
+          state.tiplineMenu.find((i) => i.id === id),
+          'Not found',
+        ),
+      );
+      return { reorderTiplineMenu: v.ids.map((id: string) => ({ id })) };
+    case 'TiplineMessages':
+      return {
+        tiplineMessages: state.tiplineMessages.map((message) => ({
+          id: message.id,
+          key: message.key,
+          text: message.texts['en']?.text ?? '',
+          translations: state.languages.map((l) => {
+            const own = message.texts[l.code]?.text;
+            return {
+              languageCode: l.code,
+              text: own ?? message.texts['en']?.text ?? '',
+              inherited: !own,
+            };
+          }),
+        })),
+      };
+    case 'UpdateTiplineMessage': {
+      const found = must(
+        state.tiplineMessages.find((m) => m.id === v.input.id),
+        'Message not found',
+      );
+      for (const item of v.input.translations) {
+        if (item.text) found.texts[item.languageCode] = { text: item.text };
+        else if (item.text === null) delete found.texts[item.languageCode];
+      }
+      return { updateTiplineMessage: { id: found.id, key: found.key } };
     }
     default:
       throw new Error(`The fake API has no answer for ${name}`);

@@ -1,5 +1,6 @@
 import { Play } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { isInternalAddress, useProtectedFile } from '../api/protected-file';
 import { fileNameOf, isWebAddress, kindOf, VIDEO } from '../lib/attachments';
 
 /**
@@ -17,10 +18,27 @@ export function MediaTile({
   size?: string;
 }) {
   const { t } = useTranslation();
-  const video = VIDEO.test(fileNameOf(address));
+  // A file the tipline kept is read from the API with the access token, and shown as it is
+  const kept = useProtectedFile(isInternalAddress(address) ? address : null);
+  const internal = isInternalAddress(address);
+  const video = kept
+    ? kept.type.startsWith('video/')
+    : VIDEO.test(fileNameOf(address));
+  const kind = kept
+    ? (kept.type.split('/')[0] || 'file').toUpperCase()
+    : internal
+      ? t('common.file')
+      : kindOf(address);
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-line bg-white p-3">
       <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-md bg-gradient-to-b from-slate-800 to-slate-900">
+        {kept?.type.startsWith('image/') && (
+          <img
+            src={kept.url}
+            alt=""
+            className="absolute inset-0 size-full object-contain"
+          />
+        )}
         {video && (
           <span className="flex size-10 items-center justify-center rounded-full bg-white/25 text-white">
             <Play aria-hidden="true" className="size-4 fill-current" />
@@ -32,14 +50,24 @@ export function MediaTile({
           </span>
         )}
         <span className="absolute right-2 bottom-2 rounded bg-primary px-1.5 py-0.5 text-[11px] font-medium text-white">
-          {kindOf(address)}
+          {kind}
           {size && ` • ${size}`}
         </span>
       </div>
       <div className="flex items-center justify-between gap-3 text-xs">
         <span className="truncate text-text-muted" title={address}>
-          {fileNameOf(address)}
+          {internal ? t('common.sentToTipline') : fileNameOf(address)}
         </span>
+        {kept && (
+          <a
+            href={kept.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="shrink-0 text-primary hover:underline"
+          >
+            {t('common.preview')}
+          </a>
+        )}
         {isWebAddress(address) && (
           <a
             href={address}

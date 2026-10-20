@@ -17,6 +17,12 @@ import { SecurityEvent } from './security-event.entity';
 import { Story } from './story.entity';
 import { StoryImage } from './story-image.entity';
 import { StorySettings } from './story-settings.entity';
+import {
+  TiplineConversation,
+  TiplineMenuItem,
+  TiplineMessage,
+  TiplineSettings,
+} from './tipline.entity';
 import { Translation } from './translation.entity';
 import { User } from './user.entity';
 import { Verdict } from './verdict.entity';
@@ -43,4 +49,8 @@ export const ENTITIES = [
   StoryImage,
   StorySettings,
   DigestRun,
+  TiplineSettings,
+  TiplineMenuItem,
+  TiplineMessage,
+  TiplineConversation,
 ];

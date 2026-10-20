@@ -22,6 +22,10 @@ import { notificationsProviders } from './notifications/notifications.providers'
 import { storyImportProviders } from './story-import/story-import.providers';
 import { storageProviders } from './storage/storage.providers';
 import { storiesProviders } from './stories/stories.providers';
+import {
+  tiplineControllers,
+  tiplineProviders,
+} from './tipline/tipline.providers';
 import { publishingProviders } from './publishing/publishing.providers';
 import { wordpressProviders } from './wordpress/wordpress.providers';
 import { usersProviders } from './users/users.providers';
@@ -65,6 +69,7 @@ import {
     ...verdictsControllers,
     ...intakeControllers,
     ...mediaControllers,
+    ...tiplineControllers,
   ],
   providers: [
     ...healthProviders,
@@ -86,6 +91,7 @@ import {
     ...notificationsProviders,
     ...publishingProviders,
     ...wordpressProviders,
+    ...tiplineProviders,
   ],
 })
 export class AppModule {}

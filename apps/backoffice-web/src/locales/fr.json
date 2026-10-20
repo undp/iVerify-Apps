@@ -30,7 +30,9 @@
     "save": "Enregistrer",
     "optional": "facultatif",
     "preview": "Aperçu",
-    "reorder": "Réorganiser"
+    "reorder": "Réorganiser",
+    "file": "Fichier",
+    "sentToTipline": "Envoyé à la ligne d’alerte"
   },
   "language": {
     "label": "Langue de l'interface",
@@ -947,32 +949,40 @@
       "menu": "Menu principal",
       "content": "Contenu du bot et traductions"
     },
-    "notYet": "{{name}} n’est pas encore disponible.",
     "platforms": {
       "title": "Plateformes de messagerie",
       "hint": "Connectez votre ligne d’alerte aux services de messagerie pour que les citoyens puissent soumettre directement des affirmations. Seuls WhatsApp et Facebook Messenger sont activés pour cette instance."
     },
     "online": "En ligne",
+    "offline": "Hors ligne",
     "status": "Statut",
     "connect": "Connecter",
-    "disconnect": "Déconnecter",
     "copy": "Copier {{what}}",
     "copied": "Copié",
+    "checkAgain": "Vérifier à nouveau",
+    "checkFailed": "WhatsApp n’a pas pu être vérifié. Réessayez.",
     "entryPoint": "Point d’entrée",
     "entryPointHint": "Utilisez cette adresse n’importe où en ligne pour ouvrir WhatsApp et démarrer une conversation avec la ligne d’alerte :",
     "qr": "Code QR",
     "qrHint": "Utilisez ce code ou téléchargez l’image pour afficher le code QR en ligne ou hors ligne. Scanner le code QR ouvre WhatsApp et démarre une conversation avec la ligne d’alerte.",
     "qrEmbed": "Intégration du code QR",
     "qrSample": "Code QR",
+    "qrDownload": "Télécharger le code QR",
     "whatsapp": {
       "connectedNumber": "Numéro connecté",
       "botStatus": "État du bot",
       "botActive": "Actif (réception automatisée)",
+      "botPaused": "En pause",
       "details": "Détails configurés ci-dessous",
       "notConnected": "Non connecté",
-      "dialogTitle": "Ligne d’alerte WhatsApp",
-      "disconnectAccount": "Déconnecter de ce compte",
-      "disconnected": "WhatsApp a été déconnecté"
+      "notSetUp": "WhatsApp n’est pas encore configuré. Son jeton d’accès et son numéro sont définis là où le back-office est déployé.",
+      "dialogTitle": "Ligne d’alerte WhatsApp"
+    },
+    "setup": {
+      "title": "Configurer WhatsApp",
+      "intro": "Créez une application Meta avec WhatsApp, puis définissez ces quatre valeurs là où le back-office est déployé (elles ne sont jamais affichées ni enregistrées ici) :",
+      "webhook": "Dans l’application Meta, définissez le webhook sur l’adresse publique du back-office suivie de ce chemin, avec le jeton de vérification ci-dessus, et abonnez-vous aux messages :",
+      "restart": "Redémarrez le back-office après les avoir définies, puis vérifiez à nouveau ici."
     },
     "messenger": {
       "hint": "Connectez une page Facebook officielle pour recevoir les demandes de vérification et les messages automatisés directement dans votre boîte Messenger.",
@@ -983,6 +993,73 @@
     "pause": {
       "title": "Mettre le bot en pause",
       "hint": "En pause, le bot enverra le message « Bot inactif » à toute personne qui interagit avec la ligne d’alerte. Aucun autre message ne sera envoyé. La ligne d’alerte ne sera pas désactivée."
+    },
+    "menu": {
+      "title": "Menu principal",
+      "hint": "Ce que le bot propose à une personne qui écrit à la ligne d’alerte, dans cet ordre. Jusqu’à {{max}} options.",
+      "add": "Ajouter une option",
+      "addTitle": "Ajouter une option de menu",
+      "editTitle": "Modifier l’option de menu",
+      "kind": "Ce que fait l’option",
+      "kinds": {
+        "SUBMIT_CLAIM": "Demande une affirmation",
+        "REPLY": "Répond par un texte"
+      },
+      "kindHints": {
+        "SUBMIT_CLAIM": "Le prochain message de la personne devient une réception.",
+        "REPLY": "Le bot répond par un texte fixe, par exemple le fonctionnement de la ligne d’alerte."
+      },
+      "label": "Libellé",
+      "labelHint": "Affiché dans la liste où la personne choisit. 24 caractères au plus.",
+      "labelRequired": "Saisissez un libellé.",
+      "reply": "Texte de la réponse",
+      "replyHint": "Ce que le bot répond quand cette option est choisie.",
+      "replyRequired": "Saisissez la réponse.",
+      "translateIntro": "Traduisez cette option pour chaque langue. Les champs vides reprennent l’anglais.",
+      "languageLabel": "Libellé en {{language}}",
+      "languageReply": "Réponse en {{language}}",
+      "saved": "L’option de menu {{name}} a été enregistrée",
+      "removeTitle": "Supprimer l’option de menu",
+      "removeBody": "Les personnes ne verront plus cette option. Cette action est irréversible.",
+      "removed": "L’option de menu {{name}} a été supprimée",
+      "empty": "Il n’y a aucune option : le bot accueille la personne et demande aussitôt l’affirmation.",
+      "full": "Le menu peut avoir {{max}} options au plus."
+    },
+    "messages": {
+      "title": "Contenu du bot et traductions",
+      "hint": "Les messages que le bot envoie, dans chaque langue du système. Le bot utilise la langue par défaut.",
+      "text": "Message",
+      "textRequired": "Saisissez le message.",
+      "edit": "Modifier {{name}}",
+      "translateIntro": "Traduisez ce message pour chaque langue. Les champs vides reprennent l’anglais.",
+      "languageText": "Message en {{language}}",
+      "saved": "Le message a été enregistré",
+      "keys": {
+        "welcome": {
+          "title": "Message d’accueil",
+          "hint": "La première chose que voit une personne qui écrit à la ligne d’alerte."
+        },
+        "menu_prompt": {
+          "title": "Question du menu",
+          "hint": "La question au-dessus de la liste d’options."
+        },
+        "menu_button": {
+          "title": "Bouton du menu",
+          "hint": "Le libellé du bouton qui ouvre la liste. 20 caractères au plus."
+        },
+        "claim_prompt": {
+          "title": "Demande de l’affirmation",
+          "hint": "Envoyé quand une personne choisit l’option pour soumettre une affirmation."
+        },
+        "acknowledgement": {
+          "title": "Remerciement",
+          "hint": "Envoyé quand une affirmation a été reçue."
+        },
+        "inactive": {
+          "title": "Bot inactif",
+          "hint": "Envoyé à toute personne qui écrit pendant que le bot est en pause."
+        }
+      }
     }
   }
 }

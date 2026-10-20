@@ -30,7 +30,9 @@
     "save": "Guardar",
     "optional": "opcional",
     "preview": "Vista previa",
-    "reorder": "Reordenar"
+    "reorder": "Reordenar",
+    "file": "Archivo",
+    "sentToTipline": "Enviado a la línea de denuncia"
   },
   "language": {
     "label": "Idioma de la interfaz",
@@ -947,32 +949,40 @@
       "menu": "Menú principal",
       "content": "Contenido del bot y traducciones"
     },
-    "notYet": "{{name}} aún no está disponible.",
     "platforms": {
       "title": "Plataformas de mensajería",
       "hint": "Conecte su línea de denuncia a los servicios de mensajería para que la ciudadanía pueda enviar afirmaciones directamente. Solo WhatsApp y Facebook Messenger están habilitados en esta instancia."
     },
     "online": "En línea",
+    "offline": "Sin conexión",
     "status": "Estado",
     "connect": "Conectar",
-    "disconnect": "Desconectar",
     "copy": "Copiar {{what}}",
     "copied": "Copiado",
+    "checkAgain": "Comprobar de nuevo",
+    "checkFailed": "No se pudo comprobar WhatsApp. Inténtelo de nuevo.",
     "entryPoint": "Punto de entrada",
     "entryPointHint": "Use esta dirección en cualquier lugar en línea para abrir WhatsApp e iniciar una conversación con la línea de denuncia:",
     "qr": "Código QR",
     "qrHint": "Use este código o descargue la imagen para mostrar el código QR en promoción en línea o impresa. Al escanear el código QR se abre WhatsApp y se inicia una conversación con la línea de denuncia.",
     "qrEmbed": "Incrustar el código QR",
     "qrSample": "Código QR",
+    "qrDownload": "Descargar el código QR",
     "whatsapp": {
       "connectedNumber": "Número conectado",
       "botStatus": "Estado del bot",
       "botActive": "Activo (recepción automatizada)",
+      "botPaused": "En pausa",
       "details": "Detalles configurados abajo",
       "notConnected": "No conectado",
-      "dialogTitle": "Línea de denuncia de WhatsApp",
-      "disconnectAccount": "Desconectar de esta cuenta",
-      "disconnected": "WhatsApp se desconectó"
+      "notSetUp": "WhatsApp aún no está configurado. Su token de acceso y su número se definen donde se despliega el back-office.",
+      "dialogTitle": "Línea de denuncia de WhatsApp"
+    },
+    "setup": {
+      "title": "Configurar WhatsApp",
+      "intro": "Cree una aplicación de Meta con WhatsApp y defina estos cuatro valores donde se despliega el back-office (nunca se muestran ni se guardan aquí):",
+      "webhook": "En la aplicación de Meta, ponga como webhook la dirección pública del back-office seguida de esta ruta, con el token de verificación de arriba, y suscríbase a los mensajes:",
+      "restart": "Reinicie el back-office después de definirlos y vuelva a comprobar aquí."
     },
     "messenger": {
       "hint": "Conecte una página oficial de Facebook para recibir solicitudes de verificación y mensajes automatizados directamente en su bandeja de Messenger.",
@@ -983,6 +993,73 @@
     "pause": {
       "title": "Pausar el bot",
       "hint": "En pausa, el bot enviará el mensaje «Bot inactivo» a quien interactúe con la línea de denuncia. No se enviará ningún otro mensaje. La línea de denuncia no se desactivará."
+    },
+    "menu": {
+      "title": "Menú principal",
+      "hint": "Lo que el bot ofrece a quien escribe a la línea de denuncia, en este orden. Hasta {{max}} opciones.",
+      "add": "Añadir opción",
+      "addTitle": "Añadir opción de menú",
+      "editTitle": "Editar opción de menú",
+      "kind": "Qué hace la opción",
+      "kinds": {
+        "SUBMIT_CLAIM": "Pide una afirmación",
+        "REPLY": "Responde con un texto"
+      },
+      "kindHints": {
+        "SUBMIT_CLAIM": "El siguiente mensaje de la persona se convierte en una recepción.",
+        "REPLY": "El bot responde con un texto fijo, por ejemplo cómo funciona la línea de denuncia."
+      },
+      "label": "Etiqueta",
+      "labelHint": "Se muestra en la lista donde la persona elige. Hasta 24 caracteres.",
+      "labelRequired": "Escriba una etiqueta.",
+      "reply": "Texto de la respuesta",
+      "replyHint": "Lo que el bot responde cuando se elige esta opción.",
+      "replyRequired": "Escriba la respuesta.",
+      "translateIntro": "Traduzca esta opción para cada idioma. Los campos vacíos usan el inglés.",
+      "languageLabel": "Etiqueta en {{language}}",
+      "languageReply": "Respuesta en {{language}}",
+      "saved": "La opción de menú {{name}} se guardó",
+      "removeTitle": "Quitar opción de menú",
+      "removeBody": "Las personas dejarán de ver esta opción. Esta acción no se puede deshacer.",
+      "removed": "La opción de menú {{name}} se quitó",
+      "empty": "No hay opciones: el bot da la bienvenida y pide la afirmación enseguida.",
+      "full": "El menú puede tener como máximo {{max}} opciones."
+    },
+    "messages": {
+      "title": "Contenido del bot y traducciones",
+      "hint": "Los mensajes que envía el bot, en cada idioma del sistema. El bot usa el idioma predeterminado.",
+      "text": "Mensaje",
+      "textRequired": "Escriba el mensaje.",
+      "edit": "Editar {{name}}",
+      "translateIntro": "Traduzca este mensaje para cada idioma. Los campos vacíos usan el inglés.",
+      "languageText": "Mensaje en {{language}}",
+      "saved": "El mensaje se guardó",
+      "keys": {
+        "welcome": {
+          "title": "Mensaje de bienvenida",
+          "hint": "Lo primero que ve una persona que escribe a la línea de denuncia."
+        },
+        "menu_prompt": {
+          "title": "Pregunta del menú",
+          "hint": "La pregunta sobre la lista de opciones."
+        },
+        "menu_button": {
+          "title": "Botón del menú",
+          "hint": "La etiqueta del botón que abre la lista. Hasta 20 caracteres."
+        },
+        "claim_prompt": {
+          "title": "Pedir la afirmación",
+          "hint": "Se envía cuando una persona elige la opción de enviar una afirmación."
+        },
+        "acknowledgement": {
+          "title": "Agradecimiento",
+          "hint": "Se envía cuando se ha recibido una afirmación."
+        },
+        "inactive": {
+          "title": "Bot inactivo",
+          "hint": "Se envía a quien escribe mientras el bot está en pausa."
+        }
+      }
     }
   }
 }

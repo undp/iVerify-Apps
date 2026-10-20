@@ -1,19 +1,27 @@
-import { Copy, MessageCircle, MessageSquare, QrCode } from 'lucide-react';
+import { Copy, Download, MessageCircle, MessageSquare } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import QRCode from 'qrcode';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { QueryError } from '../../components/query-error';
 import { Button } from '../../components/button';
 import { cx } from '../../components/cx';
 import { Dialog } from '../../components/dialog';
+import { Skeleton } from '../../components/spinner';
 import { Switch } from '../../components/switch';
 import { TextField } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
+import { TiplineMenu } from './tipline-menu';
+import { TiplineMessages } from './tipline-messages';
+import {
+  useTiplineActions,
+  useTiplineSettings,
+  useTiplineWhatsapp,
+  type TiplinePlatform,
+} from './tipline-api';
 
 const SECTIONS = ['platforms', 'menu', 'content'] as const;
 type Section = (typeof SECTIONS)[number];
-
-/** The number the sample tipline is connected to, as shown and as written in addresses. */
-const NUMBER = '+232 30 968 702';
-const DIGITS = NUMBER.replace(/\D/g, '');
 
 /** A line of the Platforms cards: a label, and what it says. */
 function Row({
@@ -57,33 +65,38 @@ function CopyField({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** The QR code of an address, drawn here; nothing is sent to anyone to make it. */
+function useQrCode(address: string | null) {
+  return useQuery({
+    queryKey: ['tipline', 'qr', address],
+    queryFn: () =>
+      QRCode.toDataURL(address as string, { width: 300, margin: 1 }),
+    enabled: !!address,
+    staleTime: Infinity,
+  });
+}
+
 function WhatsAppDialog({
   open,
+  platform,
   onClose,
-  onDisconnect,
 }: {
   open: boolean;
+  platform: TiplinePlatform;
   onClose: () => void;
-  onDisconnect: () => void;
 }) {
   const { t } = useTranslation();
-  const entry = `https://wa.me/${DIGITS}`;
+  const qr = useQrCode(open ? platform.entryPoint : null);
+  const embed = qr.data
+    ? `<img src="${qr.data}" width="150" height="150" alt="WhatsApp">`
+    : '';
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => !next && onClose()}
       size="lg"
       title={t('tipline.whatsapp.dialogTitle')}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            {t('common.cancel')}
-          </Button>
-          <Button onClick={onDisconnect}>
-            {t('tipline.whatsapp.disconnectAccount')}
-          </Button>
-        </>
-      }
+      footer={<Button onClick={onClose}>{t('common.close')}</Button>}
     >
       <div className="flex flex-col gap-6 text-[13px] text-text">
         <div className="flex flex-col gap-1.5">
@@ -93,40 +106,215 @@ function WhatsAppDialog({
           </p>
           <p>
             {t('tipline.whatsapp.connectedNumber')}:{' '}
-            <span className="text-primary">{DIGITS}</span>
+            <span className="text-primary">{platform.displayPhoneNumber}</span>
           </p>
         </div>
-        <section className="flex flex-col gap-2">
-          <h3 className="text-sm font-semibold">{t('tipline.entryPoint')}</h3>
-          <p className="text-text-muted">{t('tipline.entryPointHint')}</p>
-          <CopyField label={t('tipline.entryPoint')} value={entry} />
-        </section>
+        {platform.entryPoint && (
+          <section className="flex flex-col gap-2">
+            <h3 className="text-sm font-semibold">{t('tipline.entryPoint')}</h3>
+            <p className="text-text-muted">{t('tipline.entryPointHint')}</p>
+            <CopyField
+              label={t('tipline.entryPoint')}
+              value={platform.entryPoint}
+            />
+          </section>
+        )}
         <section className="flex flex-col gap-2">
           <h3 className="text-sm font-semibold">{t('tipline.qr')}</h3>
           <p className="text-text-muted">{t('tipline.qrHint')}</p>
-          <CopyField
-            label={t('tipline.qrEmbed')}
-            value={`<img src="https://chart.googleapis.com/chart?chs=150x150&cht=qr&chl=${encodeURIComponent(entry)}" alt="WhatsApp">`}
-          />
-          <div
-            role="img"
-            aria-label={t('tipline.qrSample')}
-            className="flex size-36 items-center justify-center rounded-lg border border-line bg-surface text-slate-400"
-          >
-            <QrCode aria-hidden="true" className="size-20" />
-          </div>
+          {embed && <CopyField label={t('tipline.qrEmbed')} value={embed} />}
+          {qr.data ? (
+            <div className="flex items-end gap-4">
+              <img
+                src={qr.data}
+                alt={t('tipline.qrSample')}
+                className="size-36 rounded-lg border border-line"
+              />
+              <a
+                href={qr.data}
+                download="whatsapp-tipline-qr.png"
+                className="inline-flex h-8 items-center gap-2 rounded-md border border-line-strong px-3 text-[13px] text-text hover:bg-surface"
+              >
+                <Download aria-hidden="true" className="size-3.5" />
+                {t('tipline.qrDownload')}
+              </a>
+            </div>
+          ) : (
+            <Skeleton className="size-36" />
+          )}
         </section>
       </div>
     </Dialog>
   );
 }
 
+/** What has to be set for WhatsApp, for someone who has not set it up. */
+function SetupDialog({
+  open,
+  webhookPath,
+  onClose,
+}: {
+  open: boolean;
+  webhookPath: string;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => !next && onClose()}
+      size="lg"
+      title={t('tipline.setup.title')}
+      footer={<Button onClick={onClose}>{t('common.close')}</Button>}
+    >
+      <div className="flex flex-col gap-4 text-[13px] leading-5 text-text">
+        <p>{t('tipline.setup.intro')}</p>
+        <ul className="flex flex-col gap-1.5 font-mono text-[12px]">
+          {[
+            'WHATSAPP_ACCESS_TOKEN',
+            'WHATSAPP_PHONE_NUMBER_ID',
+            'WHATSAPP_VERIFY_TOKEN',
+            'WHATSAPP_APP_SECRET',
+          ].map((name) => (
+            <li key={name} className="rounded bg-surface px-2 py-1">
+              {name}
+            </li>
+          ))}
+        </ul>
+        <p>{t('tipline.setup.webhook')}</p>
+        <code className="rounded bg-surface px-2 py-1 font-mono text-[12px]">
+          {webhookPath}
+        </code>
+        <p className="text-text-muted">{t('tipline.setup.restart')}</p>
+      </div>
+    </Dialog>
+  );
+}
+
+function WhatsAppCard() {
+  const { t } = useTranslation();
+  const settings = useTiplineSettings();
+  const whatsapp = useTiplineWhatsapp();
+  const { checkWhatsapp } = useTiplineActions();
+  const [details, setDetails] = useState(false);
+  const [setup, setSetup] = useState(false);
+  const platform = whatsapp.data;
+  const paused = settings.data?.botPaused;
+
+  const badge = !platform ? (
+    <Skeleton className="h-5 w-14" />
+  ) : platform.online ? (
+    <span className="rounded bg-success px-2 py-0.5 text-xs font-semibold text-white">
+      {t('tipline.online')}
+    </span>
+  ) : platform.configured ? (
+    <span className="rounded bg-red-100 px-2 py-0.5 text-xs font-semibold text-danger">
+      {t('tipline.offline')}
+    </span>
+  ) : (
+    <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-text-muted">
+      {t('tipline.whatsapp.notConnected')}
+    </span>
+  );
+
+  return (
+    <article
+      aria-labelledby="tipline-whatsapp"
+      className="flex flex-col gap-4 rounded-xl border border-line p-4"
+    >
+      <header className="flex items-center justify-between gap-3">
+        <span className="flex items-center gap-3">
+          <span
+            aria-hidden="true"
+            className="flex size-9 items-center justify-center rounded-full bg-emerald-50 text-success"
+          >
+            <MessageCircle className="size-5" />
+          </span>
+          <b id="tipline-whatsapp" className="text-sm font-semibold">
+            WhatsApp
+          </b>
+        </span>
+        {badge}
+      </header>
+      {whatsapp.isError ? (
+        <p className="text-[13px] text-danger">{t('tipline.checkFailed')}</p>
+      ) : platform?.online ? (
+        <div className="flex flex-col gap-2">
+          <Row label={t('tipline.whatsapp.connectedNumber')}>
+            {platform.displayPhoneNumber}
+          </Row>
+          <Row label={t('tipline.whatsapp.botStatus')}>
+            {paused ? (
+              <span className="text-warning">
+                {t('tipline.whatsapp.botPaused')}
+              </span>
+            ) : (
+              <span className="text-success">
+                {t('tipline.whatsapp.botActive')}
+              </span>
+            )}
+          </Row>
+        </div>
+      ) : platform?.configured ? (
+        <p className="text-[13px] leading-5 text-danger">
+          {platform.error ?? t('tipline.checkFailed')}
+        </p>
+      ) : platform ? (
+        <p className="text-[13px] leading-5 text-text-muted">
+          {t('tipline.whatsapp.notSetUp')}
+        </p>
+      ) : null}
+      {platform && (
+        <footer className="flex items-center justify-between border-t border-line pt-3 text-[13px]">
+          {platform.online ? (
+            <button
+              type="button"
+              className="text-primary hover:underline"
+              onClick={() => setDetails(true)}
+            >
+              {t('tipline.whatsapp.details')}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="text-primary hover:underline"
+              onClick={() => setSetup(true)}
+            >
+              {t('tipline.messenger.requirements')}
+            </button>
+          )}
+          <button
+            type="button"
+            className="text-primary hover:underline"
+            onClick={() => void checkWhatsapp()}
+          >
+            {t('tipline.checkAgain')}
+          </button>
+        </footer>
+      )}
+      {platform?.online && (
+        <WhatsAppDialog
+          open={details}
+          platform={platform}
+          onClose={() => setDetails(false)}
+        />
+      )}
+      {platform && (
+        <SetupDialog
+          open={setup}
+          webhookPath={platform.webhookPath}
+          onClose={() => setSetup(false)}
+        />
+      )}
+    </article>
+  );
+}
+
 function Platforms() {
   const { t } = useTranslation();
   const toast = useToast();
-  const [whatsapp, setWhatsapp] = useState(true);
-  const [details, setDetails] = useState(false);
-  const [paused, setPaused] = useState(false);
+  const settings = useTiplineSettings();
+  const { setPaused } = useTiplineActions();
 
   return (
     <section className="flex flex-col gap-6 rounded-xl border border-line bg-white p-6">
@@ -139,72 +327,7 @@ function Platforms() {
         </p>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
-        <article
-          aria-labelledby="tipline-whatsapp"
-          className="flex flex-col gap-4 rounded-xl border border-line p-4"
-        >
-          <header className="flex items-center justify-between gap-3">
-            <span className="flex items-center gap-3">
-              <span
-                aria-hidden="true"
-                className="flex size-9 items-center justify-center rounded-full bg-emerald-50 text-success"
-              >
-                <MessageCircle className="size-5" />
-              </span>
-              <b id="tipline-whatsapp" className="text-sm font-semibold">
-                WhatsApp
-              </b>
-            </span>
-            {whatsapp ? (
-              <span className="rounded bg-success px-2 py-0.5 text-xs font-semibold text-white">
-                {t('tipline.online')}
-              </span>
-            ) : (
-              <Button
-                variant="secondary"
-                size="sm"
-                className="h-7 border-primary text-primary"
-                onClick={() => setWhatsapp(true)}
-              >
-                {t('tipline.connect')}
-              </Button>
-            )}
-          </header>
-          {whatsapp ? (
-            <>
-              <div className="flex flex-col gap-2">
-                <Row label={t('tipline.whatsapp.connectedNumber')}>
-                  {NUMBER}
-                </Row>
-                <Row label={t('tipline.whatsapp.botStatus')}>
-                  <span className="text-success">
-                    {t('tipline.whatsapp.botActive')}
-                  </span>
-                </Row>
-              </div>
-              <footer className="flex items-center justify-between border-t border-line pt-3 text-[13px]">
-                <button
-                  type="button"
-                  className="text-primary hover:underline"
-                  onClick={() => setDetails(true)}
-                >
-                  {t('tipline.whatsapp.details')}
-                </button>
-                <button
-                  type="button"
-                  className="text-danger hover:underline"
-                  onClick={() => setDetails(true)}
-                >
-                  {t('tipline.disconnect')}
-                </button>
-              </footer>
-            </>
-          ) : (
-            <p className="text-[13px] text-text-muted">
-              {t('tipline.whatsapp.notConnected')}
-            </p>
-          )}
-        </article>
+        <WhatsAppCard />
         <article
           aria-labelledby="tipline-messenger"
           className="flex flex-col gap-4 rounded-xl border border-line p-4"
@@ -249,8 +372,9 @@ function Platforms() {
       </div>
       <div className="flex items-start gap-3">
         <Switch
-          checked={paused}
-          onCheckedChange={setPaused}
+          checked={!!settings.data?.botPaused}
+          disabled={!settings.data || setPaused.isPending}
+          onCheckedChange={(paused) => setPaused.mutate(paused)}
           aria-labelledby="tipline-pause"
           aria-describedby="tipline-pause-hint"
         />
@@ -266,25 +390,18 @@ function Platforms() {
           </p>
         </div>
       </div>
-      <WhatsAppDialog
-        open={details}
-        onClose={() => setDetails(false)}
-        onDisconnect={() => {
-          setWhatsapp(false);
-          setDetails(false);
-          toast.success(t('tipline.whatsapp.disconnected'));
-        }}
-      />
     </section>
   );
 }
 
 /**
- * Configurations / Tipline: how the tipline is set up. Platforms is drawn from the design with sample data, as no
- * tipline settings exist in the API yet; Main Menu and Bot Content & Translations have no design frames yet.
+ * Configurations / Tipline: how the tipline is set up. Platforms shows whether WhatsApp works (its token and number
+ * are set in the deployment) and can pause the bot; Main Menu is what the bot offers; Bot Content & Translations is
+ * what it says.
  */
 export function TiplineTab() {
   const { t } = useTranslation();
+  const settings = useTiplineSettings();
   const [section, setSection] = useState<Section>('platforms');
 
   return (
@@ -295,36 +412,43 @@ export function TiplineTab() {
         </h2>
         <p className="text-sm text-text-muted">{t('tipline.hint')}</p>
       </div>
-      <div className="grid items-start gap-6 lg:grid-cols-[13.5rem_minmax(0,1fr)]">
-        <nav
-          aria-label={t('tipline.title')}
-          className="flex flex-col gap-1 rounded-xl border border-line bg-white p-2"
-        >
-          {SECTIONS.map((key) => (
-            <button
-              key={key}
-              type="button"
-              aria-current={section === key ? 'page' : undefined}
-              onClick={() => setSection(key)}
-              className={cx(
-                'rounded-md px-3.5 py-2.5 text-left text-sm font-medium transition-colors',
-                section === key
-                  ? 'bg-primary text-white'
-                  : 'text-ink-soft hover:bg-surface',
-              )}
-            >
-              {t(`tipline.sections.${key}`)}
-            </button>
-          ))}
-        </nav>
-        {section === 'platforms' ? (
-          <Platforms />
-        ) : (
-          <section className="rounded-xl border border-line bg-white p-6 text-sm text-text-muted">
-            {t('tipline.notYet', { name: t(`tipline.sections.${section}`) })}
-          </section>
-        )}
-      </div>
+      {settings.isError && !settings.data ? (
+        <QueryError
+          error={settings.error}
+          onRetry={() => void settings.refetch()}
+        />
+      ) : (
+        <div className="grid items-start gap-6 lg:grid-cols-[13.5rem_minmax(0,1fr)]">
+          <nav
+            aria-label={t('tipline.title')}
+            className="flex flex-col gap-1 rounded-xl border border-line bg-white p-2"
+          >
+            {SECTIONS.map((key) => (
+              <button
+                key={key}
+                type="button"
+                aria-current={section === key ? 'page' : undefined}
+                onClick={() => setSection(key)}
+                className={cx(
+                  'rounded-md px-3.5 py-2.5 text-left text-sm font-medium transition-colors',
+                  section === key
+                    ? 'bg-primary text-white'
+                    : 'text-ink-soft hover:bg-surface',
+                )}
+              >
+                {t(`tipline.sections.${key}`)}
+              </button>
+            ))}
+          </nav>
+          {section === 'platforms' ? (
+            <Platforms />
+          ) : section === 'menu' ? (
+            <TiplineMenu />
+          ) : (
+            <TiplineMessages />
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -179,4 +179,12 @@ used. A category shows how many stories are filed under it (archived ones too, s
 removed). Story settings keeps 1.91:1 as 191 to 100, and takes a ratio of its own as two whole numbers. The default
 thumbnail is fetched with the access token, like a story's picture.
 
-The Tipline tab is drawn on sample data (nothing is saved) until the API has tipline settings.
+The Tipline tab is the settings of the WhatsApp tipline. Platforms asks the API whether WhatsApp works (the token and
+number are set where the back office is deployed, so the screen only reports: online, offline with the reason, or not
+set up with what to set), shows the entry point and a QR code drawn in the browser (the `qrcode` package; nothing is sent
+to anyone to make it), and pauses the bot. Messenger is not built. Main Menu is an ordered list of options (up to 10): one
+asks for a claim, the others answer with a text; Bot Content & Translations edits the messages the bot sends. Both take
+a text per language like the verdicts do.
+
+A file the tipline kept for an intake (`/tipline/media/...`) is shown in the Admit dialog and the story's request card
+from the API with the access token (`api/protected-file.ts`), as story pictures are.

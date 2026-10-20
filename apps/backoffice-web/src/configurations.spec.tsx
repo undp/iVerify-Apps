@@ -10,6 +10,10 @@ vi.mock('./graphql/execute', async () => {
   return { execute: fakeExecute, GraphqlError };
 });
 
+vi.mock('qrcode', () => ({
+  default: { toDataURL: async () => 'data:image/png;base64,QR' },
+}));
+
 beforeEach(resetFakeApi);
 
 const called = (name: string) =>
@@ -29,36 +33,6 @@ describe('Configurations', () => {
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Categories' }));
     await screen.findByText('Elections and government');
     expect(router.state.location.search).toBe('?tab=categories');
-  });
-
-  it('shows the tipline platforms, the WhatsApp details, disconnecting it and pausing the bot', async () => {
-    open('/settings/configurations?tab=tipline');
-    expect(await screen.findByText('Messaging Platforms')).toBeInTheDocument();
-    expect(screen.getByText('+232 30 968 702')).toBeInTheDocument();
-    const pause = screen.getByRole('switch', { name: 'Pause the bot' });
-    fireEvent.click(pause);
-    expect(pause).toHaveAttribute('aria-checked', 'true');
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Configured details below' }),
-    );
-    const dialog = await screen.findByRole('dialog', {
-      name: 'WhatsApp tipline',
-    });
-    expect(
-      within(dialog).getByDisplayValue('https://wa.me/23230968702'),
-    ).toBeInTheDocument();
-    fireEvent.click(
-      within(dialog).getByRole('button', {
-        name: 'Disconnect from this account',
-      }),
-    );
-    expect(
-      await screen.findByText('WhatsApp was disconnected'),
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Main Menu' }));
-    expect(
-      screen.getByText('Main Menu is not available yet.'),
-    ).toBeInTheDocument();
   });
 });
 
@@ -466,5 +440,254 @@ describe('Story settings', () => {
       await screen.findByText(/no place to keep pictures/),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Upload image' })).toBeDisabled();
+  });
+});
+
+describe('Tipline', () => {
+  const tipline = () => open('/settings/configurations?tab=tipline');
+
+  it('shows WhatsApp online with its number, and the details with the entry point and QR code', async () => {
+    tipline();
+    expect(await screen.findByText('Messaging Platforms')).toBeInTheDocument();
+    expect(await screen.findByText('Online')).toBeInTheDocument();
+    expect(screen.getByText('+232 30 968 702')).toBeInTheDocument();
+    expect(screen.getByText('Active (Automated Intake)')).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Configured details below' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'WhatsApp tipline',
+    });
+    expect(
+      within(dialog).getByDisplayValue('https://wa.me/23230968702'),
+    ).toBeInTheDocument();
+    expect(await within(dialog).findByAltText('QR code')).toHaveAttribute(
+      'src',
+      'data:image/png;base64,QR',
+    );
+    expect(
+      within(dialog).getByRole('link', { name: 'Download QR code' }),
+    ).toHaveAttribute('download');
+  });
+
+  it('says why WhatsApp is offline, and asks again on request', async () => {
+    state.tiplineWhatsapp = {
+      ...state.tiplineWhatsapp,
+      online: false,
+      error: 'Invalid OAuth access token',
+      displayPhoneNumber: null,
+      entryPoint: null,
+    };
+    tipline();
+    expect(await screen.findByText('Offline')).toBeInTheDocument();
+    expect(screen.getByText('Invalid OAuth access token')).toBeInTheDocument();
+    state.tiplineWhatsapp = {
+      ...state.tiplineWhatsapp,
+      online: true,
+      error: null,
+      displayPhoneNumber: '+232 30 968 702',
+    };
+    fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
+    expect(await screen.findByText('Online')).toBeInTheDocument();
+  });
+
+  it('says what to set when WhatsApp is not set up', async () => {
+    state.tiplineWhatsapp = {
+      ...state.tiplineWhatsapp,
+      configured: false,
+      online: false,
+      displayPhoneNumber: null,
+      entryPoint: null,
+    };
+    tipline();
+    expect(
+      await screen.findByText(/WhatsApp is not set up yet/),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Learn requirements' })[0],
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Set up WhatsApp',
+    });
+    expect(
+      within(dialog).getByText('WHATSAPP_ACCESS_TOKEN'),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('/tipline/whatsapp/webhook'),
+    ).toBeInTheDocument();
+  });
+
+  it('pauses the bot and takes the pause off', async () => {
+    tipline();
+    const pause = await screen.findByRole('switch', { name: 'Pause the bot' });
+    await waitFor(() => expect(pause).toBeEnabled());
+    fireEvent.click(pause);
+    await waitFor(() => expect(pause).toHaveAttribute('aria-checked', 'true'));
+    expect(called('SetTiplineBotPaused')[0].variables).toEqual({
+      paused: true,
+    });
+    expect(await screen.findByText('Paused')).toBeInTheDocument();
+    fireEvent.click(pause);
+    await waitFor(() => expect(pause).toHaveAttribute('aria-checked', 'false'));
+  });
+
+  it('lists the menu, adds an option that answers with a text, and puts it in order', async () => {
+    tipline();
+    fireEvent.click(await screen.findByRole('button', { name: 'Main Menu' }));
+    expect(await screen.findByText('Submit a claim')).toBeInTheDocument();
+    expect(
+      screen.getByText('This tipline is run by fact-checkers.'),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Add option/ }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Add Menu Option',
+    });
+    fireEvent.click(
+      within(dialog).getByRole('radio', { name: /Answers with a text/ }),
+    );
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Save changes' }),
+    );
+    expect(within(dialog).getByText('Enter a label.')).toBeInTheDocument();
+    expect(within(dialog).getByText('Enter the answer.')).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText('Label'), {
+      target: { value: 'Contact' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Text of the answer'), {
+      target: { value: 'Write to us at tips@example.org' },
+    });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Save changes' }),
+    );
+    expect(
+      await screen.findByText('The menu option Contact was saved'),
+    ).toBeInTheDocument();
+    const sent = called('CreateTiplineMenuItem')[0].variables as {
+      input: { kind: string; translations: unknown[] };
+    };
+    expect(sent.input.kind).toBe('REPLY');
+    expect(sent.input.translations[0]).toEqual({
+      languageCode: 'en',
+      label: 'Contact',
+      reply: 'Write to us at tips@example.org',
+    });
+    await screen.findByText('Write to us at tips@example.org');
+    fireEvent.keyDown(screen.getAllByRole('button', { name: 'Reorder' })[0], {
+      key: 'ArrowDown',
+    });
+    await waitFor(() => expect(called('ReorderTiplineMenu')).toHaveLength(1));
+    expect(called('ReorderTiplineMenu')[0].variables).toEqual({
+      ids: ['tm2', 'tm1', 'tm12'],
+    });
+  });
+
+  it('changes and removes a menu option', async () => {
+    tipline();
+    fireEvent.click(await screen.findByRole('button', { name: 'Main Menu' }));
+    await screen.findByText('About');
+    openMenu('Actions for About');
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Edit Menu Option',
+    });
+    fireEvent.change(within(dialog).getByLabelText('Label'), {
+      target: { value: 'About us' },
+    });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Save changes' }),
+    );
+    expect(
+      await screen.findByText('The menu option About us was saved'),
+    ).toBeInTheDocument();
+    openMenu('Actions for About us');
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Remove' }));
+    fireEvent.click(
+      within(
+        await screen.findByRole('dialog', { name: 'Remove Menu Option' }),
+      ).getByRole('button', { name: 'Remove' }),
+    );
+    expect(
+      await screen.findByText('The menu option About us was removed'),
+    ).toBeInTheDocument();
+  });
+
+  it('does not offer an eleventh option', async () => {
+    state.tiplineMenu = Array.from({ length: 10 }, (_, index) => ({
+      id: `x${index}`,
+      kind: 'SUBMIT_CLAIM' as const,
+      texts: { en: { label: `Option ${index}` } },
+    }));
+    tipline();
+    fireEvent.click(await screen.findByRole('button', { name: 'Main Menu' }));
+    await screen.findByText('Option 9');
+    expect(screen.getByRole('button', { name: /Add option/ })).toBeDisabled();
+  });
+
+  it('lists the bot messages and changes one, in English and in another language', async () => {
+    tipline();
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Bot Content & Translations' }),
+    );
+    expect(
+      await screen.findByText('Welcome to the tipline.'),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Edit Welcome message' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Welcome message',
+    });
+    fireEvent.change(within(dialog).getByLabelText('Message'), {
+      target: { value: 'Hello from the tipline.' },
+    });
+    fireEvent.mouseDown(
+      within(dialog).getByRole('tab', { name: 'Language support' }),
+    );
+    fireEvent.change(await within(dialog).findByLabelText('Français message'), {
+      target: { value: 'Bonjour.' },
+    });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Save changes' }),
+    );
+    expect(
+      await screen.findByText('The message was saved'),
+    ).toBeInTheDocument();
+    const sent = called('UpdateTiplineMessage')[0].variables as {
+      input: {
+        id: string;
+        translations: { languageCode: string; text: string | null }[];
+      };
+    };
+    expect(sent.input.id).toBe('bm1');
+    const of = (code: string) =>
+      sent.input.translations.find((item) => item.languageCode === code)?.text;
+    expect(of('en')).toBe('Hello from the tipline.');
+    expect(of('fr')).toBe('Bonjour.');
+    expect(of('es')).toBeNull();
+    expect(
+      await screen.findByText('Hello from the tipline.'),
+    ).toBeInTheDocument();
+  });
+
+  it('wants a message to have text', async () => {
+    tipline();
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Bot Content & Translations' }),
+    );
+    await screen.findByText('Welcome to the tipline.');
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Edit Welcome message' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Welcome message',
+    });
+    fireEvent.change(within(dialog).getByLabelText('Message'), {
+      target: { value: ' ' },
+    });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Save changes' }),
+    );
+    expect(within(dialog).getByText('Enter the message.')).toBeInTheDocument();
+    expect(called('UpdateTiplineMessage')).toHaveLength(0);
   });
 });

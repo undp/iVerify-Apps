@@ -103,6 +103,44 @@ describe('Intake', () => {
     await waitFor(() => expect(rows()).toHaveLength(5));
   });
 
+  it('shows a file the tipline kept, read from the API with the access token', async () => {
+    state.intakes[0].attachmentUrls = ['/tipline/media/wamid.1'];
+    const original = globalThis.fetch;
+    const fetched: { url: string; auth: string | undefined }[] = [];
+    globalThis.fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      fetched.push({
+        url,
+        auth: (init?.headers as Record<string, string> | undefined)
+          ?.Authorization,
+      });
+      return new Response(new Blob(['x'], { type: 'image/jpeg' }));
+    }) as never;
+    URL.createObjectURL = vi.fn(() => 'blob:photo');
+    URL.revokeObjectURL = vi.fn();
+    try {
+      open('/intake');
+      await heading('Intake');
+      await waitFor(() => expect(rows()).toHaveLength(5));
+      openMenu('Actions for INTAKE-2026-0001');
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Admit' }));
+      const dialog = await screen.findByRole('dialog', {
+        name: /Admit Intake/,
+      });
+      expect(
+        await within(dialog).findByText('Sent to the tipline'),
+      ).toBeInTheDocument();
+      await waitFor(() =>
+        expect(
+          within(dialog).getByRole('link', { name: 'Preview' }),
+        ).toHaveAttribute('href', 'blob:photo'),
+      );
+      expect(fetched[0].url).toMatch(/\/tipline\/media\/wamid\.1$/);
+      expect(fetched[0].auth).toMatch(/^Bearer /);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
   it('admits with the ticked checklist and the similar intakes picked, then refreshes', async () => {
     open('/intake');
     await heading('Intake');

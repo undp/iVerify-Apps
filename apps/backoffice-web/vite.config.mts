@@ -20,6 +20,7 @@ export default defineConfig({
       '^/stories/[^/]+/image': target,
       '^/verdicts/[^/]+/icon': target,
       '^/settings/stories/thumbnail': target,
+      '^/tipline/media/': target,
     },
   },
   preview: {

@@ -82,6 +82,22 @@ export interface AppConfig {
     /** The address emails come from, such as "iVerify <no-reply@example.org>" */
     from?: string;
   };
+  /** The tipline: how the back office talks to WhatsApp (the Meta Cloud API). With no settings, there is no tipline. */
+  tipline: {
+    whatsapp: {
+      /** The permanent access token of the Meta app's system user */
+      accessToken?: string;
+      /** The ID of the WhatsApp business phone number (not the phone number itself) */
+      phoneNumberId?: string;
+      /** The word Meta sends when it checks the webhook address; chosen here and typed in the Meta app */
+      verifyToken?: string;
+      /** The Meta app's secret, which messages are signed with */
+      appSecret?: string;
+      apiVersion: string;
+      /** Only changed to try things against a stand-in */
+      graphUrl: string;
+    };
+  };
   /** The daily email to subscribers about what was fact-checked */
   digest: {
     /** The time of day it is sent, HH:MM */
@@ -272,6 +288,32 @@ export function validateEnv(
   if (digestZone && !isTimeZone(String(digestZone))) {
     problems.push('DIGEST_TIMEZONE must be a time zone such as UTC');
   }
+  const whatsapp = [
+    'WHATSAPP_ACCESS_TOKEN',
+    'WHATSAPP_PHONE_NUMBER_ID',
+    'WHATSAPP_VERIFY_TOKEN',
+    'WHATSAPP_APP_SECRET',
+  ];
+  const whatsappGiven = whatsapp.filter((key) => env[key]);
+  if (whatsappGiven.length && whatsappGiven.length < whatsapp.length) {
+    problems.push(
+      `${whatsapp.join(', ')} must all be set for the WhatsApp tipline (or none of them)`,
+    );
+  }
+  if (
+    env['WHATSAPP_API_VERSION'] &&
+    !/^v\d+\.\d+$/.test(String(env['WHATSAPP_API_VERSION']))
+  ) {
+    problems.push('WHATSAPP_API_VERSION must look like v21.0');
+  }
+  if (env['WHATSAPP_GRAPH_URL']) {
+    try {
+      const { protocol } = new URL(String(env['WHATSAPP_GRAPH_URL']));
+      if (protocol !== 'http:' && protocol !== 'https:') throw new Error();
+    } catch {
+      problems.push('WHATSAPP_GRAPH_URL must be a web address');
+    }
+  }
   if (env['S3_ENDPOINT']) {
     try {
       const { protocol } = new URL(String(env['S3_ENDPOINT']));
@@ -373,6 +415,18 @@ export default (): AppConfig => {
       user: process.env.MAIL_USER || undefined,
       password: process.env.MAIL_PASSWORD || undefined,
       from: process.env.MAIL_FROM || undefined,
+    },
+    tipline: {
+      whatsapp: {
+        accessToken: process.env.WHATSAPP_ACCESS_TOKEN || undefined,
+        phoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID || undefined,
+        verifyToken: process.env.WHATSAPP_VERIFY_TOKEN || undefined,
+        appSecret: process.env.WHATSAPP_APP_SECRET || undefined,
+        apiVersion: process.env.WHATSAPP_API_VERSION || 'v21.0',
+        graphUrl: (
+          process.env.WHATSAPP_GRAPH_URL || 'https://graph.facebook.com'
+        ).replace(/\/+$/, ''),
+      },
     },
     digest: {
       time: process.env.DIGEST_TIME || '00:00',
