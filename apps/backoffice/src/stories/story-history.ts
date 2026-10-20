@@ -194,3 +194,16 @@ export function researchSavedAtOf(events: AuditEvent[]): Date | null {
   }
   return latest;
 }
+
+/** Who set the verdict the story has now: the person of the last event that set one (not one that cleared it). */
+export function verdictSetByOf(events: AuditEvent[]): string | null {
+  let latest: AuditEvent | null = null;
+  for (const event of events) {
+    if (event.action !== 'story.verdict_set') continue;
+    const verdict = ((event.changes ?? {}) as Changes)['verdict'];
+    const now = Array.isArray(verdict) ? verdict[1] : null;
+    if (now && (!latest || event.occurredAt > latest.occurredAt))
+      latest = event;
+  }
+  return latest?.actorName ?? null;
+}

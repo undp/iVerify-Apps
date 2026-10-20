@@ -104,10 +104,12 @@ publishing it again first returns it to final approval, which the API requires, 
 Research holds the methodology and the research notes, as in the design; the claim, the picture with its alt text, the
 summary, the justification and the evidence are written in step 2.
 
-What the API cannot give yet, and the screens leave out until it can: evidence as separate items (the evidence is one text, and "Add reference" writes a numbered line into
-it, so the justification can cite it as [1]), a reason for archiving, who gave the verdict and
-how many social accounts a story was shared on, the sender's trust score, and the size and length of an
-attachment.
+Evidence is a list of references (type, date, title, link, notes and an optional photo or video), numbered so the justification
+can cite them as [1]. "Use frame from claim" makes the picture of the story from a photo or video the claim came with. Archiving
+takes an optional reason, and the approval step says who gave the verdict.
+
+What the API cannot give yet, and the screens leave out until it can: how many social accounts a story was shared on, the
+sender's trust score, and the length of an attachment.
 
 ## GraphQL types
 

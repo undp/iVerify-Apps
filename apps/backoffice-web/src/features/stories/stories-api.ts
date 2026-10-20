@@ -44,6 +44,7 @@ const StoriesDocument = graphql(`
         updatedAt
         archivedAt
         archivedByName
+        archivedReason
         version
       }
     }

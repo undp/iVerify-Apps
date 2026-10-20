@@ -1,13 +1,13 @@
-import { FileText } from 'lucide-react';
-import { useState } from 'react';
+import { FileText, Image as ImageIcon, Upload } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/button';
 import { Dialog } from '../../components/dialog';
 import { FormField } from '../../components/form-field';
 import { Select } from '../../components/select';
 import { Textarea, TextField } from '../../components/text-field';
+import { evidenceFileLimit, formatSize, type ReferenceType } from './evidence';
 
-export type ReferenceType = 'Media' | 'Document' | 'Source';
 const TYPES: ReferenceType[] = ['Media', 'Document', 'Source'];
 
 export interface Reference {
@@ -16,12 +16,14 @@ export interface Reference {
   link: string;
   notes: string;
   observed: string;
+  /** A photo or a video of the evidence, to be kept with the reference */
+  file: File | null;
 }
 
 /**
- * Add Reference/Evidence: what kind it is, when it was observed or published, its title and link, and the notes on how
- * it supports or refutes the claim. Only the title is required. The reference is written into the story's evidence
- * text, numbered, so the justification can cite it as [1].
+ * Add Reference/Evidence: what kind it is, when it was observed or published, its title and link, a photo or video of
+ * the evidence, and the notes on how it supports or refutes the claim. Only the title is required. The reference is
+ * added to the story's list, numbered, so the justification can cite it as [1].
  */
 export function AddReferenceDialog({
   open,
@@ -33,12 +35,29 @@ export function AddReferenceDialog({
   onAdd: (reference: Reference) => void;
 }) {
   const { t } = useTranslation();
+  const file = useRef<HTMLInputElement>(null);
   const [type, setType] = useState<ReferenceType>('Media');
   const [observed, setObserved] = useState('');
   const [title, setTitle] = useState('');
   const [link, setLink] = useState('');
   const [notes, setNotes] = useState('');
+  const [chosen, setChosen] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+
+  const preview = useMemo(
+    () =>
+      chosen && chosen.type.startsWith('image/')
+        ? URL.createObjectURL(chosen)
+        : null,
+    [chosen],
+  );
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview);
+    },
+    [preview],
+  );
 
   const close = () => {
     setType('Media');
@@ -46,8 +65,24 @@ export function AddReferenceDialog({
     setTitle('');
     setLink('');
     setNotes('');
+    setChosen(null);
     setError(null);
+    setFileError(null);
     onClose();
+  };
+
+  const choose = (picked: File) => {
+    const limit = evidenceFileLimit(picked.type);
+    if (!limit) {
+      setFileError(t('reference.fileWrongType'));
+      return;
+    }
+    if (picked.size > limit) {
+      setFileError(t('reference.fileTooBig', { size: formatSize(limit) }));
+      return;
+    }
+    setFileError(null);
+    setChosen(picked);
   };
 
   return (
@@ -78,6 +113,7 @@ export function AddReferenceDialog({
                 link: link.trim(),
                 notes: notes.trim(),
                 observed: observed.trim(),
+                file: chosen,
               });
               close();
             }}
@@ -107,6 +143,7 @@ export function AddReferenceDialog({
               <TextField
                 {...control}
                 placeholder={t('reference.observedPlaceholder')}
+                maxLength={100}
                 value={observed}
                 onChange={(event) => setObserved(event.target.value)}
               />
@@ -118,6 +155,7 @@ export function AddReferenceDialog({
             <TextField
               {...control}
               placeholder={t('reference.titlePlaceholder')}
+              maxLength={300}
               value={title}
               onChange={(event) => {
                 setTitle(event.target.value);
@@ -140,6 +178,58 @@ export function AddReferenceDialog({
             />
           )}
         </FormField>
+        <div className="flex gap-4">
+          <span
+            aria-hidden="true"
+            className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-dashed border-line-strong bg-surface text-slate-400"
+          >
+            {preview ? (
+              <img src={preview} alt="" className="size-full object-cover" />
+            ) : (
+              <ImageIcon className="size-7" />
+            )}
+          </span>
+          <div className="flex flex-col items-start gap-2">
+            <span className="text-sm font-semibold text-slate-700">
+              {t('reference.evidence')}
+            </span>
+            <input
+              ref={file}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"
+              className="sr-only"
+              aria-label={t('reference.chooseFile')}
+              onChange={(event) => {
+                const picked = event.target.files?.[0];
+                event.target.value = '';
+                if (picked) choose(picked);
+              }}
+            />
+            <div className="flex items-center gap-3">
+              <Button
+                variant="secondary"
+                size="sm"
+                className="gap-2"
+                onClick={() => file.current?.click()}
+              >
+                <Upload aria-hidden="true" className="size-3.5" />
+                {t('reference.upload')}
+              </Button>
+              {chosen && (
+                <span className="text-[13px] text-text-muted">
+                  {chosen.name} · {formatSize(chosen.size)}
+                </span>
+              )}
+            </div>
+            <p
+              className={
+                fileError ? 'text-xs text-danger' : 'text-xs text-text-muted'
+              }
+            >
+              {fileError ?? t('reference.uploadHint')}
+            </p>
+          </div>
+        </div>
         <FormField label={t('reference.notes')}>
           {(control) => (
             <Textarea

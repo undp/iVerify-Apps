@@ -38,6 +38,20 @@ const StoryDocument = graphql(`
       imageAltText
       ratingJustification
       evidenceAndReferences
+      evidence {
+        id
+        kind
+        title
+        observed
+        link
+        notes
+        fileName
+        fileMimeType
+        fileSize
+        fileUrl
+      }
+      verdictSetByName
+      archivedReason
       tags
       categoryId
       verdictId
@@ -59,6 +73,7 @@ const StoryDocument = graphql(`
         channel
         receivedAt
         url
+        attachmentUrls
       }
       reviewChecklist {
         text
@@ -124,6 +139,18 @@ const UpdateStoryDocument = graphql(`
       imageAltText
       ratingJustification
       evidenceAndReferences
+      evidence {
+        id
+        kind
+        title
+        observed
+        link
+        notes
+        fileName
+        fileMimeType
+        fileSize
+        fileUrl
+      }
       categoryId
     }
   }
@@ -205,8 +232,8 @@ const RetryDocument = graphql(`
 `);
 
 const ArchiveDocument = graphql(`
-  mutation ArchiveStory($id: ID!) {
-    archiveStory(id: $id) {
+  mutation ArchiveStory($id: ID!, $reason: String) {
+    archiveStory(id: $id, reason: $reason) {
       id
       storyId
     }
@@ -255,6 +282,14 @@ export interface StoryChanges {
   imageAltText?: string;
   ratingJustification?: string;
   evidenceAndReferences?: string;
+  evidence?: {
+    id: string;
+    kind: 'MEDIA' | 'DOCUMENT' | 'SOURCE';
+    title: string;
+    observed?: string;
+    link?: string;
+    notes?: string;
+  }[];
   categoryId?: string | null;
 }
 
@@ -336,7 +371,8 @@ export function useStoryActions(id: string) {
       onError: failed,
     }),
     archive: useMutation({
-      mutationFn: () => execute(ArchiveDocument, { id }),
+      mutationFn: (reason?: string) =>
+        execute(ArchiveDocument, { id, reason: reason || undefined }),
       onSuccess: async (data) => {
         toast.success(
           t('story.archive.done', { id: data.archiveStory.storyId }),

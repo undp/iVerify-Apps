@@ -106,6 +106,16 @@ export class WordPressPublisher extends ContentPublisher {
       image.fileName,
       image.mimeType,
     );
+    if (image.altText) {
+      // The description is a nicety: a site that refuses it still gets the story
+      await this.client
+        .setMediaAltText(id, image.altText)
+        .catch((error: Error) =>
+          this.logger.warn(
+            `${story.storyId}: the picture's description was not set: ${error.message}`,
+          ),
+        );
+    }
     return id;
   }
 

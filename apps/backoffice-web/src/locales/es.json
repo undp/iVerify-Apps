@@ -342,7 +342,8 @@
     "restoreTitle": "Restaurar historia archivada",
     "restored": "{{id}} fue restaurada",
     "archivedBy": "Archivada por",
-    "remarks": "Observaciones"
+    "remarks": "Observaciones",
+    "reason": "Motivo:"
   },
   "reference": {
     "title": "Añadir referencia o prueba",
@@ -366,7 +367,11 @@
     "notesPlaceholder": "Resuma los hallazgos clave o cómo esta prueba respalda o refuta la afirmación…",
     "submit": "Añadir referencia",
     "remove": "Quitar {{title}}",
-    "linkInvalid": "Use una dirección web que empiece por http:// o https://."
+    "linkInvalid": "Use una dirección web que empiece por http:// o https://.",
+    "fileWrongType": "Use una foto (JPG, PNG, WebP) o un vídeo (MP4, MOV, WebM).",
+    "fileTooBig": "Ese archivo es demasiado grande: el límite es {{size}}.",
+    "chooseFile": "Elegir un archivo",
+    "fileFailed": "Se añadió la referencia, pero no se pudo enviar su archivo: {{reason}}"
   },
   "story": {
     "notFound": "Historia no encontrada",
@@ -461,7 +466,8 @@
       "uploadImage": "Subir imagen",
       "removeImage": "Quitar",
       "chooseImage": "Elegir una imagen",
-      "altTextHint": "Describa la imagen para las personas que no pueden verla."
+      "altTextHint": "Describa la imagen para las personas que no pueden verla.",
+      "evidenceEmpty": "Aún no hay referencias. Añada lo que cita la justificación."
     },
     "review": {
       "title": "Revisión editorial",
@@ -531,7 +537,11 @@
       "empty": "Aún no hay nada registrado",
       "submitted": "Informe redactado",
       "approved": "Revisión editorial",
-      "research": "Investigación"
+      "research": "Investigación",
+      "references_one": "{{count}} referencia",
+      "references_many": "{{count}} referencias",
+      "references_other": "{{count}} referencias",
+      "criteria": "{{done}} de {{total}} criterios"
     },
     "preview": {
       "title": "Vista previa de la historia",
@@ -1061,5 +1071,14 @@
         }
       }
     }
+  },
+  "claimFrame": {
+    "title": "Usar la afirmación como imagen",
+    "file": "Archivo {{n}}",
+    "cannot": "Este archivo no se puede usar como imagen.",
+    "videoHint": "Reproduzca el vídeo y deténgalo en el fotograma que quiera.",
+    "imageHint": "La imagen con la que llegó la afirmación.",
+    "useFrame": "Usar este fotograma",
+    "useImage": "Usar esta imagen"
   }
 }

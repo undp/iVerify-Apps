@@ -96,6 +96,12 @@ describe('StoriesService', () => {
   let users: Record<string, jest.Mock>;
   let counters: { next: jest.Mock };
   let audit: { record: jest.Mock; forEntity: jest.Mock };
+  let storage: {
+    isConfigured: jest.Mock;
+    put: jest.Mock;
+    get: jest.Mock;
+    delete: jest.Mock;
+  };
   let service: StoriesService;
 
   const changeData = () => updateQuery.set.mock.calls[0][0];
@@ -223,6 +229,12 @@ describe('StoriesService', () => {
     };
     counters = { next: jest.fn().mockResolvedValue(31) };
     audit = { record: jest.fn(), forEntity: jest.fn().mockResolvedValue([]) };
+    storage = {
+      isConfigured: jest.fn().mockReturnValue(true),
+      put: jest.fn(),
+      get: jest.fn().mockResolvedValue(null),
+      delete: jest.fn().mockResolvedValue(undefined),
+    };
     service = new StoriesService(
       repo as never,
       intakes as never,
@@ -232,6 +244,7 @@ describe('StoriesService', () => {
       users as never,
       counters as never,
       audit as never,
+      storage as never,
     );
   });
 
@@ -1460,7 +1473,197 @@ describe('StoriesService', () => {
     });
   });
 
+  describe('references', () => {
+    const ID = '11111111-1111-4111-8111-111111111111';
+    const reference = {
+      id: 'r1',
+      kind: 'media' as const,
+      title: 'Earliest upload',
+      link: 'https://video.example.org/1',
+      observed: '14 Aug 2019',
+    };
+
+    it('keeps them one by one and writes the evidence text from them', async () => {
+      await service.update(ID, { evidence: [reference], baseVersion: 3 }, by);
+      expect(changeData().evidenceItems).toEqual([
+        expect.objectContaining({
+          id: 'r1',
+          title: 'Earliest upload',
+          file: null,
+        }),
+      ]);
+      expect(changeData().evidenceAndReferences).toBe(
+        '<p><strong>[1]</strong> Earliest upload (Media, 14 Aug 2019) — <a href="https://video.example.org/1">https://video.example.org/1</a></p>',
+      );
+      expect(action().changes.fields).toEqual(['evidenceAndReferences']);
+    });
+
+    it('ignores the evidence text when the references are sent', async () => {
+      await service.update(
+        ID,
+        {
+          evidence: [reference],
+          evidenceAndReferences: 'free text',
+          baseVersion: 3,
+        },
+        by,
+      );
+      expect(changeData().evidenceAndReferences).not.toContain('free text');
+    });
+
+    it('refuses a reference without a title, and changes nothing', async () => {
+      await expect(
+        service.update(ID, { evidence: [{ ...reference, title: ' ' }] }, by),
+      ).rejects.toThrow(/needs a title/);
+      expect(updateQuery.set).not.toHaveBeenCalled();
+    });
+
+    it('takes the file away with a reference that is removed', async () => {
+      stored = story({
+        evidenceItems: [
+          {
+            ...reference,
+            notes: '',
+            file: { name: 'a.jpg', mimeType: 'image/jpeg', size: 5 },
+          },
+        ] as never,
+      });
+      await service.update(ID, { evidence: [], baseVersion: 3 }, by);
+      expect(storage.delete).toHaveBeenCalledWith(
+        'stories/story-2026-001/evidence/r1',
+      );
+    });
+
+    it('does not save the same references again', async () => {
+      stored = story({
+        evidenceItems: [{ ...reference, notes: '', file: null }] as never,
+      });
+      await service.update(ID, { evidence: [reference], baseVersion: 3 }, by);
+      expect(updateQuery.set).not.toHaveBeenCalled();
+    });
+
+    describe('their files', () => {
+      const saved = () =>
+        story({
+          evidenceItems: [{ ...reference, notes: '', file: null }] as never,
+        });
+      const photo = {
+        data: Buffer.from('jpeg'),
+        mimeType: 'image/jpeg',
+        name: 'flood.jpg',
+      };
+
+      it('keeps a photo and says so on the reference', async () => {
+        stored = saved();
+        await service.attachEvidenceFile(ID, 'r1', photo, by);
+        expect(storage.put).toHaveBeenCalledWith(
+          'stories/story-2026-001/evidence/r1',
+          photo.data,
+          'image/jpeg',
+        );
+        expect(changeData().evidenceItems[0].file).toEqual({
+          name: 'flood.jpg',
+          mimeType: 'image/jpeg',
+          size: 4,
+        });
+        expect(action()).toMatchObject({ action: 'story.evidence_file_added' });
+      });
+
+      it('wants the reference saved first, a photo or a video, and not too big', async () => {
+        stored = story();
+        await expect(
+          service.attachEvidenceFile(ID, 'r1', photo, by),
+        ).rejects.toThrow(/Save the reference/);
+        stored = saved();
+        await expect(
+          service.attachEvidenceFile(
+            ID,
+            'r1',
+            { ...photo, mimeType: 'application/pdf' },
+            by,
+          ),
+        ).rejects.toThrow(/photo.*or a video/);
+        await expect(
+          service.attachEvidenceFile(
+            ID,
+            'r1',
+            { ...photo, data: Buffer.alloc(10 * 1024 * 1024 + 1) },
+            by,
+          ),
+        ).rejects.toThrow(/at most 10 MB/);
+        expect(storage.put).not.toHaveBeenCalled();
+      });
+
+      it('says so when there is no storage', async () => {
+        stored = saved();
+        storage.isConfigured.mockReturnValue(false);
+        await expect(
+          service.attachEvidenceFile(ID, 'r1', photo, by),
+        ).rejects.toThrow(/no place to keep files/);
+      });
+
+      it('is read by someone who may see the story, and is not found when there is none', async () => {
+        stored = story({
+          evidenceItems: [
+            {
+              ...reference,
+              notes: '',
+              file: { name: 'a.jpg', mimeType: 'image/jpeg', size: 4 },
+            },
+          ] as never,
+        });
+        storage.get.mockResolvedValueOnce({
+          data: Buffer.from('jpeg'),
+          mimeType: 'image/jpeg',
+        });
+        await expect(
+          service.evidenceFile(ID, 'r1', by.user),
+        ).resolves.toMatchObject({ name: 'a.jpg', mimeType: 'image/jpeg' });
+        await expect(
+          service.evidenceFile(ID, 'nope', by.user),
+        ).rejects.toBeInstanceOf(NotFoundException);
+      });
+
+      it('removes a file and its record', async () => {
+        stored = story({
+          evidenceItems: [
+            {
+              ...reference,
+              notes: '',
+              file: { name: 'a.jpg', mimeType: 'image/jpeg', size: 4 },
+            },
+          ] as never,
+        });
+        await service.removeEvidenceFile(ID, 'r1', by);
+        expect(changeData().evidenceItems[0].file).toBeNull();
+        expect(storage.delete).toHaveBeenCalledWith(
+          'stories/story-2026-001/evidence/r1',
+        );
+      });
+    });
+  });
+
   describe('archive and restore', () => {
+    it('keeps the reason for archiving when one is given', async () => {
+      await service.archive(
+        '11111111-1111-4111-8111-111111111111',
+        by,
+        '  duplicate investigation ',
+      );
+      expect(changeData().archivedReason).toBe('duplicate investigation');
+      expect(action().changes.reason).toBe('duplicate investigation');
+    });
+
+    it('refuses a reason that is too long', async () => {
+      await expect(
+        service.archive(
+          '11111111-1111-4111-8111-111111111111',
+          by,
+          'x'.repeat(1001),
+        ),
+      ).rejects.toThrow(/at most 1000/);
+    });
+
     it('archives a story that is not published and says who did it', async () => {
       await service.archive('11111111-1111-4111-8111-111111111111', by);
       expect(changeData()).toMatchObject({ archivedByName: 'Supervisor' });

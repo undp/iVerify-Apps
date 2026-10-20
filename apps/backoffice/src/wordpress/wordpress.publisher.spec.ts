@@ -24,6 +24,7 @@ const story = (
     mimeType: 'image/jpeg',
     fileName: 'story-2026-001.jpg',
     hash: 'hash-1',
+    altText: '',
   },
   ...overrides,
 });
@@ -50,6 +51,7 @@ describe('WordPressPublisher', () => {
       createPost: jest.fn().mockResolvedValue(post(100)),
       updatePost: jest.fn(async (id: number) => post(id)),
       uploadMedia: jest.fn().mockResolvedValue({ id: 77 }),
+      setMediaAltText: jest.fn().mockResolvedValue(undefined),
       trashPost: jest.fn().mockResolvedValue(undefined),
       listCategories: jest.fn().mockResolvedValue([]),
       createCategory: jest.fn().mockResolvedValue({ id: 20, name: 'False' }),
@@ -114,6 +116,31 @@ describe('WordPressPublisher', () => {
   describe('the picture', () => {
     const withMedia = (hash: string, mediaId = 77) =>
       JSON.stringify({ postId: 100, mediaId, imageHash: hash });
+
+    it('sets the description of the picture on the media item, and goes on when the site refuses it', async () => {
+      const described = story({
+        image: {
+          data: Buffer.from('image-bytes'),
+          mimeType: 'image/jpeg',
+          fileName: 'story-2026-001.jpg',
+          hash: 'hash-2',
+          altText: 'A flooded street',
+        },
+      });
+      await publisher.publish(described, null);
+      expect(client.setMediaAltText).toHaveBeenCalledWith(
+        77,
+        'A flooded street',
+      );
+
+      client.setMediaAltText.mockRejectedValue(new WordPressError('No', 400));
+      await expect(publisher.publish(described, null)).resolves.toBeDefined();
+    });
+
+    it('does not set a description when nobody wrote one', async () => {
+      await publisher.publish(story(), null);
+      expect(client.setMediaAltText).not.toHaveBeenCalled();
+    });
 
     it('uploads the picture to the media library and makes it the featured image', async () => {
       await publisher.publish(story(), null);

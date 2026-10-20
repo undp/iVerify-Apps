@@ -55,6 +55,8 @@ export interface PublicationImage {
   fileName: string;
   /** Tells two images apart without comparing their bytes */
   hash: string;
+  /** Describes the picture for people who cannot see it; empty when the story has none written */
+  altText: string;
 }
 
 export interface StorySettingsView {
@@ -256,7 +258,13 @@ export class MediaService implements OnApplicationBootstrap {
       data: file.data,
       mimeType: file.mimeType,
       fileName: `${story.storyId.toLowerCase()}.${extensionOf(file.mimeType)}`,
-      hash: createHash('sha256').update(file.data).digest('hex'),
+      // The text is part of what is told apart, so a changed description is sent to the site again
+      hash: createHash('sha256')
+        .update(file.data)
+        .update(' ')
+        .update(story.imageAltText ?? '')
+        .digest('hex'),
+      altText: story.imageAltText ?? '',
     };
   }
 

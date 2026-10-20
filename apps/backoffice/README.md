@@ -294,7 +294,12 @@ true` for Archived Stories), `storyCounts`, `story(id)` (with `lastRemark`) and 
   a Pending story becomes In Progress.
 - **Write** (`updateStory`, `story.edit`): title, category, research notes, the report fields (claim, subtitle, rating
   justification, evidence and references) and free-text tags. Send the `version` you loaded as `baseVersion`: if someone
-  saved since, the save is refused instead of overwriting them.
+  saved since, the save is refused instead of overwriting them. Evidence is sent as `evidence`, a list of references
+  (`id`, `kind` MEDIA/DOCUMENT/SOURCE, `title`, `observed`, `link`, `notes`); the numbered `evidenceAndReferences` text that
+  is published is written from it. A reference can keep one photo (JPG/PNG/WebP, up to 10 MB) or video (MP4/MOV/WebM, up to
+  50 MB) with `PUT /stories/:id/evidence/:refId?name=…` (the raw file as the body, signed in); `GET` returns it and `DELETE`
+  removes it. Taking a reference off removes its file. The picture's alt text is sent to WordPress with the picture.
+  `archiveStory` takes an optional `reason`, shown in the archive list and cleared on restore.
 - **Submit** (`submitStoryForReview`, `story.edit`): In Progress becomes Ready for Review, and is refused until the
   **title, claim and rating justification** are filled in (the message lists what is missing). The category is optional.
 - **Review**: `setStoryReviewChecks` and `setStoryVerdict` (`story.review`, `story.set_verdict`) work while the story is

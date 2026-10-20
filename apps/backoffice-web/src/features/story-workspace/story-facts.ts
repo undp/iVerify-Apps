@@ -13,6 +13,8 @@ export interface StoryFacts {
     key: 'research' | 'submitted' | 'approved' | 'published';
     by: string | null;
     at: string;
+    /** How many references the research found, or how many criteria the review ticked */
+    detail?: { references: number } | { done: number; total: number };
   }[];
 }
 
@@ -51,6 +53,9 @@ export function factsOf(story: Story, history: HistoryEntry[]): StoryFacts {
       key: 'research',
       by: story.assignee?.name ?? null,
       at: story.researchSavedAt,
+      ...(story.evidence.length
+        ? { detail: { references: story.evidence.length } }
+        : {}),
     });
   }
   if (facts.submittedAt) {
@@ -65,6 +70,14 @@ export function factsOf(story: Story, history: HistoryEntry[]): StoryFacts {
       key: 'approved',
       by: facts.approvedBy,
       at: facts.approvedAt,
+      ...(story.reviewChecklist.length
+        ? {
+            detail: {
+              done: story.reviewChecklist.filter((line) => line.checked).length,
+              total: story.reviewChecklist.length,
+            },
+          }
+        : {}),
     });
   }
   if (publishedAt && story.status === 'PUBLISHED') {

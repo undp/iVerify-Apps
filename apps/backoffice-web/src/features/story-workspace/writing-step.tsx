@@ -14,7 +14,9 @@ import { Select } from '../../components/select';
 import { Textarea, TextField } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
 import { useDraft } from './draft-context';
-import { EvidenceEditor } from './evidence-editor';
+import { ClaimFrameDialog } from './claim-frame-dialog';
+import { claimMediaOf } from './evidence';
+import { EvidenceList } from './evidence-list';
 import { StepFooter, StepGrid, StepIntro } from './step-parts';
 import { lower, useStoryActions } from './story-api';
 import {
@@ -42,6 +44,8 @@ export function WritingStep() {
   const file = useRef<HTMLInputElement>(null);
   const [errors, setErrors] = useState<Record<string, boolean>>({});
   const [uploading, setUploading] = useState(false);
+  const [framing, setFraming] = useState(false);
+  const claimMedia = claimMediaOf(story.intakes);
   const base = `/stories/${story.storyId}`;
   const status = lower(story.status);
   const canSubmit = editable && status === 'in_progress';
@@ -176,6 +180,16 @@ export function WritingStep() {
                             {t('story.writing.removeImage')}
                           </Button>
                         )}
+                        {claimMedia.length > 0 && (
+                          <Button
+                            variant="link"
+                            className="text-sm"
+                            disabled={!editable || uploading}
+                            onClick={() => setFraming(true)}
+                          >
+                            {t('story.writing.useFrame')}
+                          </Button>
+                        )}
                       </div>
                     )}
                     <p className="text-xs text-text-subtle">
@@ -246,12 +260,7 @@ export function WritingStep() {
               <CardTitle hint={t('story.writing.evidenceHint')}>
                 {t('story.writing.evidence')}
               </CardTitle>
-              <EvidenceEditor
-                label={t('story.writing.evidence')}
-                value={draft.evidenceAndReferences}
-                onChange={(html) => setField('evidenceAndReferences', html)}
-                editable={editable}
-              />
+              <EvidenceList />
             </Card>
           </>
         }
@@ -301,6 +310,17 @@ export function WritingStep() {
               </ul>
             </Card>
           </>
+        }
+      />
+      <ClaimFrameDialog
+        open={framing}
+        media={claimMedia}
+        busy={uploading}
+        onClose={() => setFraming(false)}
+        onUse={(file) =>
+          void changePicture(() => uploadStoryPicture(story.id, file)).then(
+            () => setFraming(false),
+          )
         }
       />
       <StepFooter

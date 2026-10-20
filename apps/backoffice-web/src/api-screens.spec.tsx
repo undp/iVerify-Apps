@@ -113,7 +113,9 @@ describe('Intake', () => {
         auth: (init?.headers as Record<string, string> | undefined)
           ?.Authorization,
       });
-      return new Response(new Blob(['x'], { type: 'image/jpeg' }));
+      return new Response(new Blob(['x'], { type: 'image/jpeg' }), {
+        headers: { 'content-type': 'image/jpeg' },
+      });
     }) as never;
     URL.createObjectURL = vi.fn(() => 'blob:photo');
     URL.revokeObjectURL = vi.fn();
@@ -134,6 +136,9 @@ describe('Intake', () => {
           within(dialog).getByRole('link', { name: 'Preview' }),
         ).toHaveAttribute('href', 'blob:photo'),
       );
+      expect(
+        await within(dialog).findByText(/IMAGE • 1 KB/),
+      ).toBeInTheDocument();
       expect(fetched[0].url).toMatch(/\/tipline\/media\/wamid\.1$/);
       expect(fetched[0].auth).toMatch(/^Bearer /);
     } finally {
@@ -415,6 +420,9 @@ describe('Stories', () => {
       name: 'Restore Archived Stories',
     });
     expect(within(dialog).getByText('Amina Diallo')).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('Duplicate of another check'),
+    ).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Restore' }));
     expect(
       await screen.findByText('STORY-2026-004 was restored'),

@@ -12,11 +12,12 @@ export const isInternalAddress = (address: string): boolean =>
  */
 export function useProtectedFile(
   address: string | null,
-): { url: string; type: string } | null {
+): { url: string; type: string; size: number } | null {
   const [loaded, setLoaded] = useState<{
     from: string;
     url: string;
     type: string;
+    size: number;
   } | null>(null);
   useEffect(() => {
     if (!address) return;
@@ -28,7 +29,13 @@ export function useProtectedFile(
         if (!response.ok || !current) return;
         const blob = await response.blob();
         made = URL.createObjectURL(blob);
-        if (current) setLoaded({ from: address, url: made, type: blob.type });
+        if (current)
+          setLoaded({
+            from: address,
+            url: made,
+            type: blob.type,
+            size: blob.size,
+          });
         else URL.revokeObjectURL(made);
       } catch {
         // the file is a nicety here: without it the tile stays plain
@@ -40,6 +47,6 @@ export function useProtectedFile(
     };
   }, [address]);
   return address && loaded?.from === address
-    ? { url: loaded.url, type: loaded.type }
+    ? { url: loaded.url, type: loaded.type, size: loaded.size }
     : null;
 }

@@ -342,7 +342,8 @@
     "restoreTitle": "Rétablir le dossier archivé",
     "restored": "{{id}} a été rétabli",
     "archivedBy": "Archivé par",
-    "remarks": "Remarques"
+    "remarks": "Remarques",
+    "reason": "Motif :"
   },
   "reference": {
     "title": "Ajouter une référence ou une preuve",
@@ -366,7 +367,11 @@
     "notesPlaceholder": "Résumez les principales conclusions ou comment cette preuve appuie ou réfute l’affirmation…",
     "submit": "Ajouter la référence",
     "remove": "Retirer {{title}}",
-    "linkInvalid": "Utilisez une adresse web qui commence par http:// ou https://."
+    "linkInvalid": "Utilisez une adresse web qui commence par http:// ou https://.",
+    "fileWrongType": "Utilisez une photo (JPG, PNG, WebP) ou une vidéo (MP4, MOV, WebM).",
+    "fileTooBig": "Ce fichier est trop volumineux : la limite est de {{size}}.",
+    "chooseFile": "Choisir un fichier",
+    "fileFailed": "La référence a été ajoutée, mais son fichier n’a pas pu être envoyé : {{reason}}"
   },
   "story": {
     "notFound": "Dossier introuvable",
@@ -438,7 +443,7 @@
       "altText": "Texte alternatif",
       "altHint": "Décrivez l'image pour les personnes qui ne la voient pas.",
       "replaceImage": "Remplacer l'image",
-      "useFrame": "Utiliser une image de l'affirmation",
+      "useFrame": "Utiliser une image de l’affirmation",
       "imageHint": "JPG, PNG ou WebP, jusqu'à 5 Mo. Elle est recadrée au format défini dans la configuration.",
       "claim": "Affirmation",
       "claimHint": "Reprise de la recherche. Énoncez l'affirmation telle qu'elle a circulé.",
@@ -461,7 +466,8 @@
       "uploadImage": "Téléverser une image",
       "removeImage": "Retirer",
       "chooseImage": "Choisir une image",
-      "altTextHint": "Décrivez l’image pour les personnes qui ne peuvent pas la voir."
+      "altTextHint": "Décrivez l’image pour les personnes qui ne peuvent pas la voir.",
+      "evidenceEmpty": "Aucune référence pour l’instant. Ajoutez ce que la justification cite."
     },
     "review": {
       "title": "Relecture éditoriale",
@@ -531,7 +537,11 @@
       "empty": "Rien d’enregistré pour le moment",
       "submitted": "Rapport rédigé",
       "approved": "Relecture éditoriale",
-      "research": "Recherche"
+      "research": "Recherche",
+      "references_one": "{{count}} référence",
+      "references_many": "{{count}} références",
+      "references_other": "{{count}} références",
+      "criteria": "{{done}} critères sur {{total}}"
     },
     "preview": {
       "title": "Aperçu du dossier",
@@ -1061,5 +1071,14 @@
         }
       }
     }
+  },
+  "claimFrame": {
+    "title": "Utiliser l’affirmation comme image",
+    "file": "Fichier {{n}}",
+    "cannot": "Ce fichier ne peut pas servir d’image.",
+    "videoHint": "Lancez la vidéo et mettez-la en pause sur l’image voulue.",
+    "imageHint": "L’image qui accompagnait l’affirmation.",
+    "useFrame": "Utiliser cette image",
+    "useImage": "Utiliser cette image"
   }
 }

@@ -20,6 +20,7 @@ const story = (
     mimeType: 'image/jpeg',
     fileName: 'story-2026-001.jpg',
     hash: 'hash-1',
+    altText: '',
   },
   ...overrides,
 });

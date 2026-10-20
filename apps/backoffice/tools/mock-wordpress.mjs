@@ -223,6 +223,18 @@ const server = createServer(async (req, res) => {
     });
   }
 
+  // A media item's description (what a picture shows, in words), set after the upload
+  const mediaUpdate = /^\/media\/(\d+)$/.exec(route);
+  if (mediaUpdate && req.method === 'POST') {
+    const item = state.media.get(Number(mediaUpdate[1]));
+    if (!item) {
+      return wpError(res, 404, 'rest_post_invalid_id', 'Invalid post ID.');
+    }
+    const update = await readBody(req);
+    if (update.alt_text !== undefined) item.altText = String(update.alt_text);
+    return send(res, 200, { id: item.id, alt_text: item.altText ?? '' });
+  }
+
   const body =
     req.method === 'GET' || req.method === 'DELETE' ? {} : await readBody(req);
 

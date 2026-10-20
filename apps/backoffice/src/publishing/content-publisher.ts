@@ -14,6 +14,8 @@ export interface PublishableImage {
   fileName: string;
   /** Tells two images apart without comparing bytes: the same hash is the same image */
   hash: string;
+  /** What the picture shows, in words, for people who cannot see it; empty when nobody wrote it */
+  altText: string;
 }
 
 export interface PublishableStory {

@@ -191,8 +191,10 @@ export class StoriesResolver {
   async archiveStory(
     @Args('id', { type: () => ID }) id: string,
     @CurrentCaller() by: Caller,
+    @Args('reason', { nullable: true, description: 'Why, if the person says' })
+    reason?: string,
   ) {
-    return toStoryType(await this.stories.archive(id, by));
+    return toStoryType(await this.stories.archive(id, by, reason));
   }
 
   @RequirePermissions('story.archive')

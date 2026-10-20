@@ -125,6 +125,11 @@ export class WordPressClient {
     });
   }
 
+  /** Sets what a media item shows in words, for people who cannot see it. */
+  async setMediaAltText(id: number, altText: string): Promise<void> {
+    await this.request('POST', `/media/${id}`, { body: { alt_text: altText } });
+  }
+
   /** The addresses the site's newsletter plugin has, which wants its own key. */
   async listSubscribers(apiKey: string): Promise<string[]> {
     const list = await this.request<unknown>('GET', '/get_subscribers', {

@@ -90,16 +90,27 @@ function FinalApproval() {
                   </p>
                 )}
               </div>
-              {facts.approvedBy && (
+              {(facts.approvedBy || story.verdictSetByName) && (
                 <div className="flex flex-col items-end gap-1 text-[11px] text-text-subtle">
-                  <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-status-published-text">
-                    • {t('story.approval.confirmedByEditor')}
-                  </span>
-                  <span>
-                    {t('story.approval.confirmedBy', {
-                      name: facts.approvedBy,
-                    })}
-                  </span>
+                  {facts.approvedBy && (
+                    <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-status-published-text">
+                      • {t('story.approval.confirmedByEditor')}
+                    </span>
+                  )}
+                  {story.verdictSetByName && verdict && (
+                    <span>
+                      {t('story.approval.givenBy', {
+                        name: story.verdictSetByName,
+                      })}
+                    </span>
+                  )}
+                  {facts.approvedBy && (
+                    <span>
+                      {t('story.approval.confirmedBy', {
+                        name: facts.approvedBy,
+                      })}
+                    </span>
+                  )}
                 </div>
               )}
             </Card>

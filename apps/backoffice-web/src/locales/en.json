@@ -342,7 +342,8 @@
     "restoreTitle": "Restore Archived Stories",
     "restored": "{{id}} was restored",
     "archivedBy": "Archived by",
-    "remarks": "Remarks"
+    "remarks": "Remarks",
+    "reason": "Reason:"
   },
   "reference": {
     "title": "Add Reference/Evidence",
@@ -366,7 +367,11 @@
     "notesPlaceholder": "Summarize key findings or how this evidence supports or refutes the claim…",
     "submit": "Add reference",
     "remove": "Remove {{title}}",
-    "linkInvalid": "Use a web address that starts with http:// or https://."
+    "linkInvalid": "Use a web address that starts with http:// or https://.",
+    "fileWrongType": "Use a photo (JPG, PNG, WebP) or a video (MP4, MOV, WebM).",
+    "fileTooBig": "That file is too big: the limit is {{size}}.",
+    "chooseFile": "Choose a file",
+    "fileFailed": "The reference was added, but its file could not be sent: {{reason}}"
   },
   "story": {
     "notFound": "Story not found",
@@ -461,7 +466,8 @@
       "uploadImage": "Upload image",
       "removeImage": "Remove",
       "chooseImage": "Choose a picture",
-      "altTextHint": "Describe the image for people who cannot see it."
+      "altTextHint": "Describe the image for people who cannot see it.",
+      "evidenceEmpty": "No references yet. Add what the justification cites."
     },
     "review": {
       "title": "Editorial review",
@@ -531,7 +537,11 @@
       "empty": "Nothing recorded yet",
       "submitted": "Report written",
       "approved": "Editorial review",
-      "research": "Research"
+      "research": "Research",
+      "references_one": "{{count}} reference",
+      "references_many": "{{count}} references",
+      "references_other": "{{count}} references",
+      "criteria": "{{done}} of {{total}} criteria"
     },
     "preview": {
       "title": "Story preview",
@@ -1059,5 +1069,14 @@
         }
       }
     }
+  },
+  "claimFrame": {
+    "title": "Use the claim as the picture",
+    "file": "File {{n}}",
+    "cannot": "This file cannot be used as a picture.",
+    "videoHint": "Play the video and pause it on the frame you want.",
+    "imageHint": "The picture the claim came with.",
+    "useFrame": "Use this frame",
+    "useImage": "Use this image"
   }
 }

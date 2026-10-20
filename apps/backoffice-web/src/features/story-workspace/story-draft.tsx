@@ -10,6 +10,7 @@ import {
   type Draft,
   type DraftContextValue,
 } from './draft-context';
+import { evidenceInput, sameEvidence, type EvidenceItem } from './evidence';
 import { useStoryActions, type Story } from './story-api';
 
 const draftOf = (story: Story): Draft => ({
@@ -20,11 +21,29 @@ const draftOf = (story: Story): Draft => ({
   researchNotes: story.researchNotes,
   imageAltText: story.imageAltText,
   ratingJustification: story.ratingJustification,
-  evidenceAndReferences: story.evidenceAndReferences,
+  evidence: story.evidence.map((item) => ({
+    id: item.id,
+    kind: item.kind,
+    title: item.title,
+    observed: item.observed,
+    link: item.link,
+    notes: item.notes,
+    file:
+      item.fileUrl && item.fileName
+        ? {
+            name: item.fileName,
+            mimeType: item.fileMimeType ?? '',
+            size: item.fileSize ?? 0,
+            url: item.fileUrl,
+          }
+        : null,
+  })) as EvidenceItem[],
   categoryId: story.categoryId ?? '',
 });
 
-const FIELDS: (keyof Draft)[] = [
+type TextField = Exclude<keyof Draft, 'evidence'>;
+
+const FIELDS: TextField[] = [
   'title',
   'claim',
   'subtitle',
@@ -32,7 +51,6 @@ const FIELDS: (keyof Draft)[] = [
   'researchNotes',
   'imageAltText',
   'ratingJustification',
-  'evidenceAndReferences',
   'categoryId',
 ];
 
@@ -59,7 +77,10 @@ export function DraftProvider({
     version: story.version,
   }));
   const [draft, setDraft] = useState<Draft>(base.draft);
-  const dirty = FIELDS.some((field) => draft[field] !== base.draft[field]);
+  const changedIn = (now: Draft) =>
+    FIELDS.some((field) => now[field] !== base.draft[field]) ||
+    !sameEvidence(now.evidence, base.draft.evidence);
+  const dirty = changedIn(draft);
 
   // Someone else (or another tab) saved the story: take their version, unless there is something here to lose
   if (!dirty && story.version > base.version) {
@@ -74,13 +95,17 @@ export function DraftProvider({
   );
 
   const save = useCallback(
-    async (quiet = false) => {
-      if (!dirty) return true;
-      const changes: Record<string, string | null> = {};
+    async (quiet = false, instead: Partial<Draft> = {}) => {
+      const now: Draft = { ...draft, ...instead };
+      if (!changedIn(now)) return true;
+      const changes: Record<string, unknown> = {};
       for (const field of FIELDS) {
-        if (draft[field] === base.draft[field]) continue;
+        if (now[field] === base.draft[field]) continue;
         changes[field] =
-          field === 'categoryId' ? draft[field] || null : draft[field];
+          field === 'categoryId' ? now[field] || null : now[field];
+      }
+      if (!sameEvidence(now.evidence, base.draft.evidence)) {
+        changes.evidence = evidenceInput(now.evidence);
       }
       try {
         const saved = (
@@ -90,7 +115,7 @@ export function DraftProvider({
           })
         ).updateStory;
         setBase({
-          draft: { ...draft, categoryId: saved.categoryId ?? '' },
+          draft: { ...now, categoryId: saved.categoryId ?? '' },
           version: saved.version,
         });
         if (!quiet) toast.success(t('story.draftSavedToast'));
@@ -103,7 +128,8 @@ export function DraftProvider({
         return false;
       }
     },
-    [actions.save, base, dirty, draft, t, toast],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [actions.save, base, draft, t, toast],
   );
 
   const editable =

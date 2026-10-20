@@ -262,6 +262,15 @@ A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date
 """
 scalar DateTime
 
+"""
+What a reference is: a photo or video, a document, or a person or place
+"""
+enum EvidenceKind {
+  DOCUMENT
+  MEDIA
+  SOURCE
+}
+
 type Health {
   checkedAt: DateTime!
   database: String!
@@ -423,7 +432,12 @@ input LoginInput {
 type Mutation {
   admitIntake(input: AdmitIntakeInput!): Story!
   approveStoryReview(id: ID!): Story!
-  archiveStory(id: ID!): Story!
+  archiveStory(
+    id: ID!
+
+    """Why, if the person says"""
+    reason: String
+  ): Story!
   assignStory(id: ID!, userId: ID!): Story!
   changePassword(input: ChangePasswordInput!): AuthPayload!
   createCategory(input: CreateCategoryInput!): Category!
@@ -630,6 +644,9 @@ type Story {
   """Set while the story is in Archived Stories"""
   archivedAt: DateTime
   archivedByName: String
+
+  """Why it was archived, if the person said"""
+  archivedReason: String
   assignee: StoryAssignee
   categoryId: ID
 
@@ -644,6 +661,11 @@ type Story {
 
   """The claim as submitted, edited when admitting"""
   description: String!
+
+  """
+  The references one by one, numbered in this order ([1], [2], ...). evidenceAndReferences is the same as text.
+  """
+  evidence: [StoryReference!]!
   evidenceAndReferences: String!
   id: ID!
 
@@ -695,6 +717,9 @@ type Story {
   title: String!
   updatedAt: DateTime!
   verdictId: ID
+
+  """Who set the verdict the story has, from the log"""
+  verdictSetByName: String
 
   """
   Raised by every change. Send it back as baseVersion when saving to be told if someone else saved first
@@ -771,6 +796,10 @@ type StoryImportResult {
 }
 
 type StoryIntake {
+  """
+  The files that came with it: web addresses, or paths on this API (/tipline/media/...) that need the access token
+  """
+  attachmentUrls: [String!]!
   channel: String!
   id: ID!
   intakeId: String!
@@ -783,6 +812,41 @@ type StoryPage {
 
   """How many stories match in all"""
   total: Int!
+}
+
+type StoryReference {
+  fileMimeType: String
+  fileName: String
+  fileSize: Int
+
+  """
+  Where the file of the reference can be fetched (sign in is needed), or null when it has none
+  """
+  fileUrl: String
+  id: ID!
+  kind: EvidenceKind!
+
+  """A web address, or empty"""
+  link: String!
+
+  """How it supports or refutes the claim"""
+  notes: String!
+
+  """When it was observed or published, as written"""
+  observed: String!
+  title: String!
+}
+
+input StoryReferenceInput {
+  """
+  Chosen by the screen for a new reference (letters, digits, - and _), and kept for an existing one
+  """
+  id: ID!
+  kind: EvidenceKind!
+  link: String
+  notes: String
+  observed: String
+  title: String!
 }
 
 type StoryRemark {
@@ -845,6 +909,9 @@ type StorySummary {
   """Set while the story is in Archived Stories"""
   archivedAt: DateTime
   archivedByName: String
+
+  """Why it was archived, if the person said"""
+  archivedReason: String
   assignee: StoryAssignee
   categoryId: ID
   createdAt: DateTime!
@@ -1004,6 +1071,11 @@ input UpdateStoryInput {
   categoryId: ID
   claim: String
   description: String
+
+  """
+  The references one by one. Replaces the list, and evidenceAndReferences is written from it (that text is then ignored if sent)
+  """
+  evidence: [StoryReferenceInput!]
   evidenceAndReferences: String
   id: ID!
   imageAltText: String

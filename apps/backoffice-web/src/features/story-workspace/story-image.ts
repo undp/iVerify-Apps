@@ -111,3 +111,27 @@ export async function removeStoryPicture(storyId: string): Promise<void> {
   );
   if (!response.ok) throw await failure(response);
 }
+
+/** Keeps a photo or video with a reference of a story; the API checks the type and the size. */
+export async function uploadEvidenceFile(
+  storyId: string,
+  referenceId: string,
+  file: File,
+): Promise<void> {
+  const response = await authorised(
+    `/stories/${encodeURIComponent(storyId)}/evidence/${encodeURIComponent(referenceId)}?name=${encodeURIComponent(file.name)}`,
+    { method: 'PUT', headers: { 'Content-Type': file.type }, body: file },
+  );
+  if (!response.ok) throw await failure(response);
+}
+
+export async function removeEvidenceFile(
+  storyId: string,
+  referenceId: string,
+): Promise<void> {
+  const response = await authorised(
+    `/stories/${encodeURIComponent(storyId)}/evidence/${encodeURIComponent(referenceId)}`,
+    { method: 'DELETE' },
+  );
+  if (!response.ok) throw await failure(response);
+}

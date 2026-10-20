@@ -1,14 +1,17 @@
 import { Archive } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { Button } from '../../components/button';
 import { SummaryBox } from '../../components/card';
 import { Dialog } from '../../components/dialog';
+import { FormField } from '../../components/form-field';
+import { Textarea } from '../../components/text-field';
 import { lower, useStoryActions, type Story } from './story-api';
 
 /**
- * Archive Story: what is being archived, then the story moves to Archived stories (nothing is deleted, and it can be
- * restored from there). The API takes no reason for archiving, so none is asked for.
+ * Archive Story: what is being archived and, if the person wants, why; then the story moves to Archived stories
+ * (nothing is deleted, and it can be restored from there).
  */
 export function ArchiveStoryDialog({
   story,
@@ -20,6 +23,13 @@ export function ArchiveStoryDialog({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { archive } = useStoryActions(story?.id ?? '');
+  const [reason, setReason] = useState('');
+  // Starts empty each time the box opens for a story
+  const [seen, setSeen] = useState<string | null>(null);
+  if ((story?.id ?? null) !== seen) {
+    setSeen(story?.id ?? null);
+    setReason('');
+  }
   return (
     <Dialog
       open={!!story}
@@ -41,7 +51,7 @@ export function ArchiveStoryDialog({
             className="bg-amber-600 hover:bg-amber-700"
             loading={archive.isPending}
             onClick={() =>
-              archive.mutate(undefined, {
+              archive.mutate(reason.trim(), {
                 onSuccess: () => {
                   onClose();
                   navigate('/trash/stories');
@@ -75,9 +85,21 @@ export function ArchiveStoryDialog({
               </span>
             </p>
           </SummaryBox>
-          <p className="text-sm leading-6 text-text-muted">
-            {t('story.archive.note')}
-          </p>
+          <FormField
+            label={`${t('story.archive.reason')} (${t('common.optional')})`}
+            hint={t('story.archive.note')}
+          >
+            {(control) => (
+              <Textarea
+                {...control}
+                rows={3}
+                maxLength={1000}
+                placeholder={t('story.archive.reasonPlaceholder')}
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+              />
+            )}
+          </FormField>
         </div>
       )}
     </Dialog>

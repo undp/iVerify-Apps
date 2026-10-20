@@ -46,6 +46,18 @@ export interface FakeStory {
   imageAltText?: string;
   ratingJustification?: string;
   evidenceAndReferences?: string;
+  evidence?: {
+    id: string;
+    kind: string;
+    title: string;
+    observed?: string;
+    link?: string;
+    notes?: string;
+    file?: { name: string; mimeType: string; size: number } | null;
+  }[];
+  verdictSetByName?: string | null;
+  archivedReason?: string | null;
+  attachmentUrls?: string[];
   imageUrl?: string | null;
   publication?: Record<string, unknown> | null;
   researchSavedAt?: string | null;
@@ -446,6 +458,7 @@ export function resetFakeApi() {
     makeStory(4, {
       archivedAt: ago(60),
       archivedByName: 'Amina Diallo',
+      archivedReason: 'Duplicate of another check',
       status: 'READY_FOR_REVIEW',
       verdictId: 'v1',
     }),
@@ -549,6 +562,20 @@ function detailOf(found: FakeStory) {
     imageAltText: found.imageAltText ?? '',
     ratingJustification: found.ratingJustification ?? '',
     evidenceAndReferences: found.evidenceAndReferences ?? '',
+    evidence: (found.evidence ?? []).map((item) => ({
+      id: item.id,
+      kind: item.kind,
+      title: item.title,
+      observed: item.observed ?? '',
+      link: item.link ?? '',
+      notes: item.notes ?? '',
+      fileName: item.file?.name ?? null,
+      fileMimeType: item.file?.mimeType ?? null,
+      fileSize: item.file?.size ?? null,
+      fileUrl: item.file ? `/stories/${found.id}/evidence/${item.id}` : null,
+    })),
+    verdictSetByName: found.verdictSetByName ?? null,
+    archivedReason: found.archivedReason ?? null,
     tags: [],
     imageUrl: found.imageUrl ?? null,
     createdAt: ago(900),
@@ -561,6 +588,7 @@ function detailOf(found: FakeStory) {
         channel: 'whatsapp',
         receivedAt: ago(800),
         url: null,
+        attachmentUrls: found.attachmentUrls ?? [],
       },
     ],
     reviewChecklist: REVIEW_CRITERIA.map((c) => ({
@@ -759,6 +787,7 @@ export async function fakeExecute(
       );
       found.archivedAt = null;
       found.archivedByName = null;
+      found.archivedReason = null;
       return { restoreStory: { id: found.id, storyId: found.storyId } };
     }
     case 'Story': {
@@ -795,6 +824,18 @@ export async function fakeExecute(
           'The story was changed by someone else',
           'CONFLICT',
         );
+      }
+      if (changes.evidence) {
+        const files = new Map(
+          (found.evidence ?? []).map((item) => [item.id, item.file ?? null]),
+        );
+        found.evidence = changes.evidence.map(
+          (item: NonNullable<FakeStory['evidence']>[number]) => ({
+            ...item,
+            file: files.get(item.id) ?? null,
+          }),
+        );
+        delete changes.evidence;
       }
       Object.assign(found, changes);
       if ('claim' in changes || 'researchNotes' in changes) {
@@ -898,6 +939,7 @@ export async function fakeExecute(
       const found = find(v.id);
       found.archivedAt = new Date().toISOString();
       found.archivedByName = 'Lucas Martin';
+      found.archivedReason = v.reason ?? null;
       return { archiveStory: { id: found.id, storyId: found.storyId } };
     }
     case 'Users':

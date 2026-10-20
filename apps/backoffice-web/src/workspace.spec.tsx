@@ -26,7 +26,16 @@ const given = (over: Partial<FakeStory> = {}) => {
     title: 'Water safety',
     claim: 'The claim as it circulated',
     ratingJustification: '<p>Because the weather office said so.</p>',
-    evidenceAndReferences: '<p><strong>[1]</strong> Weather report</p>',
+    evidence: [
+      {
+        id: 'r1',
+        kind: 'DOCUMENT',
+        title: 'Weather report',
+        observed: '29 Sep 2026',
+        link: 'https://weather.example.gov/report',
+        notes: 'Heavy rain, no flood warnings',
+      },
+    ],
     ...over,
   });
   state.stories.push(story);
@@ -143,7 +152,25 @@ describe('Research', () => {
     });
   });
 
-  it('adds a reference as the next numbered line of the evidence', async () => {
+  it('lists the references numbered, with their type, link and notes', async () => {
+    given();
+    open(`/stories/${ID}/writing`);
+    const list = await screen.findByRole('list', {
+      name: 'Evidence and references',
+    });
+    const first = within(list).getAllByRole('listitem')[0];
+    expect(first).toHaveTextContent('[1]');
+    expect(first).toHaveTextContent('Weather report');
+    expect(first).toHaveTextContent('Document');
+    expect(first).toHaveTextContent('29 Sep 2026');
+    expect(within(first).getByRole('link')).toHaveAttribute(
+      'href',
+      'https://weather.example.gov/report',
+    );
+    expect(first).toHaveTextContent('Heavy rain, no flood warnings');
+  });
+
+  it('adds a reference as the next number, and saves the list', async () => {
     given();
     open(`/stories/${ID}/writing`);
     await screen.findByLabelText(/^Claim/);
@@ -171,22 +198,131 @@ describe('Research', () => {
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
-    const evidence = screen.getAllByRole('textbox', {
-      name: 'Evidence and references',
-    })[0];
+    const list = screen.getByRole('list', { name: 'Evidence and references' });
     await waitFor(() =>
-      expect(evidence).toHaveTextContent('[2] City report (Media)'),
+      expect(within(list).getAllByRole('listitem')).toHaveLength(2),
     );
-    expect(evidence).toHaveTextContent('https://city.example.org/report');
+    expect(within(list).getAllByRole('listitem')[1]).toHaveTextContent(
+      '[2]City report',
+    );
     fireEvent.click(button('Save draft'));
     await waitFor(() => expect(called('UpdateStory')).toHaveLength(1));
     const sent = (
       called('UpdateStory')[0].variables as {
-        input: { evidenceAndReferences: string };
+        input: { evidence: { id: string; title: string; kind: string }[] };
       }
     ).input;
-    expect(sent.evidenceAndReferences).toContain('[2]');
-    expect(sent.evidenceAndReferences).toContain('[1]');
+    expect(sent.evidence.map((item) => item.title)).toEqual([
+      'Weather report',
+      'City report',
+    ]);
+    expect(sent.evidence[0].id).toBe('r1');
+    expect(sent.evidence[1].kind).toBe('MEDIA');
+    expect(called('UpdateStory')[0].variables).not.toHaveProperty(
+      'input.evidenceAndReferences',
+    );
+  });
+
+  it('takes a reference off the list, and the numbers close up', async () => {
+    given({
+      evidence: [
+        { id: 'r1', kind: 'DOCUMENT', title: 'One' },
+        { id: 'r2', kind: 'SOURCE', title: 'Two' },
+      ],
+    });
+    open(`/stories/${ID}/writing`);
+    const list = await screen.findByRole('list', {
+      name: 'Evidence and references',
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Remove One' }));
+    await waitFor(() =>
+      expect(within(list).getAllByRole('listitem')).toHaveLength(1),
+    );
+    expect(within(list).getByRole('listitem')).toHaveTextContent('[1]Two');
+    fireEvent.click(button('Save draft'));
+    await waitFor(() => expect(called('UpdateStory')).toHaveLength(1));
+    expect(
+      (
+        called('UpdateStory')[0].variables as {
+          input: { evidence: { id: string }[] };
+        }
+      ).input.evidence.map((item) => item.id),
+    ).toEqual(['r2']);
+  });
+
+  it('saves a new reference at once when it comes with a file, then sends the file', async () => {
+    given();
+    const original = globalThis.fetch;
+    const sent: { url: string; type: string | undefined; method?: string }[] =
+      [];
+    globalThis.fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      sent.push({
+        url,
+        type: (init?.headers as Record<string, string> | undefined)?.[
+          'Content-Type'
+        ],
+        method: init?.method,
+      });
+      return new Response(JSON.stringify({ fileUrl: 'x' }), { status: 200 });
+    }) as never;
+    try {
+      open(`/stories/${ID}/writing`);
+      await screen.findByLabelText(/^Claim/);
+      fireEvent.click(
+        screen.getAllByRole('button', { name: /Add reference/ })[0],
+      );
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Add Reference/Evidence',
+      });
+      fireEvent.change(within(dialog).getByLabelText('Title / Description'), {
+        target: { value: 'Flood photo' },
+      });
+      fireEvent.change(within(dialog).getByLabelText('Choose a file'), {
+        target: {
+          files: [new File(['jpeg'], 'flood.jpg', { type: 'image/jpeg' })],
+        },
+      });
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: 'Add reference' }),
+      );
+      await waitFor(() => expect(called('UpdateStory')).toHaveLength(1));
+      await waitFor(() => expect(sent).toHaveLength(1));
+      expect(sent[0].method).toBe('PUT');
+      expect(sent[0].type).toBe('image/jpeg');
+      expect(sent[0].url).toMatch(
+        /\/stories\/s9\/evidence\/[^/?]+\?name=flood\.jpg$/,
+      );
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  it('refuses a file that is not a photo or a video, or is too big', async () => {
+    given();
+    open(`/stories/${ID}/writing`);
+    await screen.findByLabelText(/^Claim/);
+    fireEvent.click(
+      screen.getAllByRole('button', { name: /Add reference/ })[0],
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Add Reference/Evidence',
+    });
+    fireEvent.change(within(dialog).getByLabelText('Choose a file'), {
+      target: {
+        files: [new File(['x'], 'notes.pdf', { type: 'application/pdf' })],
+      },
+    });
+    expect(
+      within(dialog).getByText(/Use a photo \(JPG, PNG, WebP\) or a video/),
+    ).toBeInTheDocument();
+    const big = new File(['x'], 'big.jpg', { type: 'image/jpeg' });
+    Object.defineProperty(big, 'size', { value: 11 * 1024 * 1024 });
+    fireEvent.change(within(dialog).getByLabelText('Choose a file'), {
+      target: { files: [big] },
+    });
+    expect(
+      within(dialog).getByText('That file is too big: the limit is 10.0 MB.'),
+    ).toBeInTheDocument();
   });
 
   it('goes on to the writing without anything saved when nothing was changed', async () => {
@@ -291,6 +427,57 @@ describe('Writing the report', () => {
     expect(called('UpdateStory')[0].variables).toEqual({
       input: { id: 's9', imageAltText: 'A flooded street', baseVersion: 1 },
     });
+  });
+
+  it('takes the picture of the story from a photo the claim came with', async () => {
+    given({ attachmentUrls: ['/tipline/media/wamid.1'] });
+    const original = globalThis.fetch;
+    const calls: { url: string; method?: string; type?: string }[] = [];
+    globalThis.fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({
+        url,
+        method: init?.method,
+        type: (init?.headers as Record<string, string> | undefined)?.[
+          'Content-Type'
+        ],
+      });
+      return init?.method === 'PUT'
+        ? new Response(JSON.stringify({ imageUrl: '/stories/s9/image' }))
+        : new Response(new Blob(['jpeg'], { type: 'image/jpeg' }), {
+            headers: { 'content-type': 'image/jpeg' },
+          });
+    }) as never;
+    URL.createObjectURL = vi.fn(() => 'blob:claim');
+    URL.revokeObjectURL = vi.fn();
+    try {
+      open(`/stories/${ID}/writing`);
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Use frame from claim' }),
+      );
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Use the claim as the picture',
+      });
+      fireEvent.click(
+        await within(dialog).findByRole('button', { name: 'Use this image' }),
+      );
+      await waitFor(() =>
+        expect(calls.some((call) => call.method === 'PUT')).toBe(true),
+      );
+      const put = calls.find((call) => call.method === 'PUT');
+      expect(put?.url).toMatch(/\/stories\/s9\/image$/);
+      expect(put?.type).toBe('image/jpeg');
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  it('offers no frame from the claim when it came with no file of ours', async () => {
+    given({ attachmentUrls: ['https://example.org/clip.mp4'] });
+    open(`/stories/${ID}/writing`);
+    await screen.findByLabelText(/^Claim/);
+    expect(
+      screen.queryByRole('button', { name: 'Use frame from claim' }),
+    ).not.toBeInTheDocument();
   });
 
   it('submits for review and goes on to it', async () => {
@@ -481,6 +668,32 @@ describe('Final approval and publishing', () => {
     expect((await screen.findAllByText(/Default/))[0]).toBeInTheDocument();
   });
 
+  it('says who gave the verdict and who confirmed it, and counts references and criteria in the trail', async () => {
+    const story = ready();
+    story.verdictSetByName = 'Kwame Mensah';
+    story.researchSavedAt = '2026-10-12T08:05:00Z';
+    state.history[story.id] = [
+      {
+        at: '2026-10-14T10:00:00Z',
+        byName: 'Lucas Martin',
+        kind: 'advanced',
+        fromStatus: 'READY_FOR_REVIEW',
+        toStatus: 'FINAL_APPROVAL',
+        remark: null,
+      },
+    ];
+    state.ticks[story.id] = ['r1', 'r2'];
+    open(`/stories/${ID}/approval`);
+    expect(
+      await screen.findByText('Given by Kwame Mensah'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Confirmed by Lucas Martin')).toBeInTheDocument();
+    expect(screen.getByText('Kwame Mensah · 1 reference')).toBeInTheDocument();
+    expect(
+      screen.getByText('Lucas Martin · 2 of 3 criteria'),
+    ).toBeInTheDocument();
+  });
+
   it('publishes only after the quality check, with a confirmation, and shows the progress', async () => {
     ready();
     open(`/stories/${ID}/approval`);
@@ -560,7 +773,28 @@ describe('Final approval and publishing', () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe('/trash/stories'),
     );
-    expect(called('ArchiveStory')[0].variables).toEqual({ id: 's9' });
+    expect(called('ArchiveStory')[0].variables).toEqual({
+      id: 's9',
+      reason: undefined,
+    });
+  });
+
+  it('archives with the reason that was written', async () => {
+    ready();
+    open(`/stories/${ID}/approval`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Archive' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Archive Story' });
+    fireEvent.change(within(dialog).getByLabelText(/Reason for archiving/), {
+      target: { value: ' duplicate investigation ' },
+    });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Archive story' }),
+    );
+    await waitFor(() => expect(called('ArchiveStory')).toHaveLength(1));
+    expect(called('ArchiveStory')[0].variables).toEqual({
+      id: 's9',
+      reason: 'duplicate investigation',
+    });
   });
 
   it('is only to look at for someone who cannot publish', async () => {

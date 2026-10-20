@@ -38,8 +38,20 @@ export function ApprovalTrail({
                   <b className="font-medium text-text">
                     {t(`story.trail.${row.key}`)}
                   </b>
-                  {row.by && (
-                    <span className="text-xs text-text-muted">{row.by}</span>
+                  {(row.by || row.detail) && (
+                    <span className="text-xs text-text-muted">
+                      {[
+                        row.by,
+                        row.detail &&
+                          ('references' in row.detail
+                            ? t('story.trail.references', {
+                                count: row.detail.references,
+                              })
+                            : t('story.trail.criteria', row.detail)),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
                   )}
                 </div>
                 <span className="shrink-0 text-xs whitespace-nowrap text-text-subtle">

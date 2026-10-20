@@ -78,6 +78,12 @@ function RestoreStoryDialog({
               </span>
             )}
           </div>
+          {story.archivedReason && (
+            <p className="border-t border-line pt-3 text-sm text-text-muted">
+              <b className="font-medium text-text">{t('archived.reason')}</b>{' '}
+              {story.archivedReason}
+            </p>
+          )}
         </SummaryBox>
       )}
     </Dialog>

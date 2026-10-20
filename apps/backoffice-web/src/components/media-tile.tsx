@@ -1,6 +1,7 @@
 import { Play } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { isInternalAddress, useProtectedFile } from '../api/protected-file';
+import { formatSize } from '../features/story-workspace/evidence';
 import { fileNameOf, isWebAddress, kindOf, VIDEO } from '../lib/attachments';
 
 /**
@@ -11,7 +12,7 @@ import { fileNameOf, isWebAddress, kindOf, VIDEO } from '../lib/attachments';
 export function MediaTile({
   address,
   duration,
-  size,
+  size: givenSize,
 }: {
   address: string;
   duration?: string;
@@ -21,6 +22,8 @@ export function MediaTile({
   // A file the tipline kept is read from the API with the access token, and shown as it is
   const kept = useProtectedFile(isInternalAddress(address) ? address : null);
   const internal = isInternalAddress(address);
+  // A file this API keeps is known by its size once it has been read
+  const size = givenSize ?? (kept?.size ? formatSize(kept.size) : undefined);
   const video = kept
     ? kept.type.startsWith('video/')
     : VIDEO.test(fileNameOf(address));

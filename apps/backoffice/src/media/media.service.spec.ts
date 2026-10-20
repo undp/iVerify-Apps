@@ -329,6 +329,17 @@ describe('MediaService', () => {
       expect(image?.data).toEqual(png(320, 180));
     });
 
+    it('carries the description of the picture, and tells it apart by it', async () => {
+      const plain = await service.imageForPublication(story as never);
+      const described = await service.imageForPublication({
+        ...story,
+        imageAltText: 'A flooded street',
+      } as never);
+      expect(plain?.altText).toBe('');
+      expect(described?.altText).toBe('A flooded street');
+      expect(described?.hash).not.toBe(plain?.hash);
+    });
+
     it('has the same hash for the same bytes and another for other bytes', async () => {
       const first = await service.imageForPublication(story as never);
       const again = await service.imageForPublication(story as never);

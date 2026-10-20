@@ -1,3 +1,4 @@
+import type { EvidenceItem } from '../../stories/evidence';
 import {
   Column,
   CreateDateColumn,
@@ -79,8 +80,13 @@ export class Story {
   @Column({ type: 'text', default: '' })
   ratingJustification: string;
 
+  /** The evidence as text, as published. Written from `evidenceItems` whenever those are saved. */
   @Column({ type: 'text', default: '' })
   evidenceAndReferences: string;
+
+  /** The references one by one; null for a story whose evidence was written as text before they were kept so */
+  @Column({ type: 'jsonb', nullable: true })
+  evidenceItems: EvidenceItem[] | null;
 
   /** Free text tags */
   @Column({ type: 'text', array: true, default: '{}' })
@@ -130,6 +136,10 @@ export class Story {
 
   @Column({ type: 'varchar', length: 200, nullable: true })
   archivedByName: string | null;
+
+  /** Why it was archived, if the person said */
+  @Column({ type: 'text', nullable: true })
+  archivedReason: string | null;
 
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;

@@ -18,6 +18,7 @@ import { AddStoryViewAll1792135000000 } from './1792135000000-AddStoryViewAll';
 import { AddStoryMethodologyAndAltText1792136000000 } from './1792136000000-AddStoryMethodologyAndAltText';
 import { AddDefaultLanguage1792137000000 } from './1792137000000-AddDefaultLanguage';
 import { AddTipline1792138000000 } from './1792138000000-AddTipline';
+import { AddEvidenceItemsAndArchiveReason1792139000000 } from './1792139000000-AddEvidenceItemsAndArchiveReason';
 
 /** Every migration, oldest first. Add new ones to this list. */
 export const MIGRATIONS: (new () => MigrationInterface)[] = [
@@ -40,4 +41,5 @@ export const MIGRATIONS: (new () => MigrationInterface)[] = [
   AddStoryMethodologyAndAltText1792136000000,
   AddDefaultLanguage1792137000000,
   AddTipline1792138000000,
+  AddEvidenceItemsAndArchiveReason1792139000000,
 ];

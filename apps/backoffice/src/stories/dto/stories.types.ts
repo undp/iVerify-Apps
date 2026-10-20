@@ -24,7 +24,94 @@ import {
 import { User } from '../../database/entities/user.entity';
 import { StoryHistoryEntry } from '../story-history';
 import { JsonScalar } from '../../common/json.scalar';
+import { EVIDENCE_LIMITS, EvidenceKind, evidenceOf } from '../evidence';
 import { STORY_LIMITS, StoryCounts, StoryView } from '../stories.service';
+
+export enum EvidenceKindEnum {
+  MEDIA = 'media',
+  DOCUMENT = 'document',
+  SOURCE = 'source',
+}
+registerEnumType(EvidenceKindEnum, {
+  name: 'EvidenceKind',
+  description:
+    'What a reference is: a photo or video, a document, or a person or place',
+});
+
+@ObjectType('StoryReference')
+export class StoryReferenceType {
+  @Field(() => ID)
+  id: string;
+
+  @Field(() => EvidenceKindEnum)
+  kind: EvidenceKind;
+
+  @Field()
+  title: string;
+
+  @Field({ description: 'When it was observed or published, as written' })
+  observed: string;
+
+  @Field({ description: 'A web address, or empty' })
+  link: string;
+
+  @Field({ description: 'How it supports or refutes the claim' })
+  notes: string;
+
+  @Field(() => String, { nullable: true })
+  fileName: string | null;
+
+  @Field(() => String, { nullable: true })
+  fileMimeType: string | null;
+
+  @Field(() => Int, { nullable: true })
+  fileSize: number | null;
+
+  @Field(() => String, {
+    nullable: true,
+    description:
+      'Where the file of the reference can be fetched (sign in is needed), or null when it has none',
+  })
+  fileUrl: string | null;
+}
+
+@InputType()
+export class StoryReferenceInput {
+  @Field(() => ID, {
+    description:
+      'Chosen by the screen for a new reference (letters, digits, - and _), and kept for an existing one',
+  })
+  @IsString()
+  @MaxLength(64)
+  id: string;
+
+  @Field(() => EvidenceKindEnum)
+  @IsEnum(EvidenceKindEnum)
+  kind: EvidenceKind;
+
+  @Field()
+  @IsString()
+  @MaxLength(EVIDENCE_LIMITS.title)
+  title: string;
+
+  @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(EVIDENCE_LIMITS.observed)
+  observed?: string | null;
+
+  @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(EVIDENCE_LIMITS.link)
+  link?: string | null;
+
+  @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(EVIDENCE_LIMITS.notes)
+  notes?: string | null;
+}
 
 export enum StoryStatusEnum {
   PENDING = 'pending',
@@ -74,6 +161,12 @@ export class StoryIntakeType {
 
   @Field()
   receivedAt: Date;
+
+  @Field(() => [String], {
+    description:
+      'The files that came with it: web addresses, or paths on this API (/tipline/media/...) that need the access token',
+  })
+  attachmentUrls: string[];
 }
 
 @ObjectType('StoryRemark')
@@ -189,6 +282,12 @@ export class StorySummaryType {
   @Field(() => String, { nullable: true })
   archivedByName: string | null;
 
+  @Field(() => String, {
+    nullable: true,
+    description: 'Why it was archived, if the person said',
+  })
+  archivedReason: string | null;
+
   @Field()
   createdAt: Date;
 
@@ -227,6 +326,18 @@ export class StoryType extends StorySummaryType {
 
   @Field()
   evidenceAndReferences: string;
+
+  @Field(() => [StoryReferenceType], {
+    description:
+      'The references one by one, numbered in this order ([1], [2], ...). evidenceAndReferences is the same as text.',
+  })
+  evidence: StoryReferenceType[];
+
+  @Field(() => String, {
+    nullable: true,
+    description: 'Who set the verdict the story has, from the log',
+  })
+  verdictSetByName: string | null;
 
   @Field(() => Date, { nullable: true })
   submittedAt: Date | null;
@@ -290,6 +401,7 @@ export const toStorySummaryType = ({
   version: story.version,
   archivedAt: story.archivedAt,
   archivedByName: story.archivedByName,
+  archivedReason: story.archivedReason ?? null,
   createdAt: story.createdAt,
   updatedAt: story.updatedAt,
 });
@@ -304,18 +416,36 @@ export const toStoryType = (view: StoryView): StoryType => ({
   subtitle: view.story.subtitle,
   ratingJustification: view.story.ratingJustification,
   evidenceAndReferences: view.story.evidenceAndReferences,
+  evidence: evidenceOf(view.story).map((item) => ({
+    id: item.id,
+    kind: item.kind,
+    title: item.title,
+    observed: item.observed,
+    link: item.link,
+    notes: item.notes,
+    fileName: item.file?.name ?? null,
+    fileMimeType: item.file?.mimeType ?? null,
+    fileSize: item.file?.size ?? null,
+    fileUrl: item.file
+      ? `/stories/${encodeURIComponent(view.story.storyId)}/evidence/${encodeURIComponent(item.id)}`
+      : null,
+  })),
+  verdictSetByName: view.verdictSetBy ?? null,
   submittedAt: view.story.submittedAt,
   checkId: view.story.checkId,
   imageUrl: view.story.imageUpdatedAt
     ? `/stories/${view.story.id}/image?v=${view.story.imageUpdatedAt.getTime()}`
     : null,
-  intakes: view.intakes.map(({ id, intakeId, channel, url, receivedAt }) => ({
-    id,
-    intakeId,
-    channel,
-    url,
-    receivedAt,
-  })),
+  intakes: view.intakes.map(
+    ({ id, intakeId, channel, url, receivedAt, attachmentUrls }) => ({
+      id,
+      intakeId,
+      channel,
+      url,
+      receivedAt,
+      attachmentUrls,
+    }),
+  ),
   intakeChecklist: view.intakeChecklist,
   reviewChecklist: view.reviewChecklist,
   researchSavedAt: view.researchSavedAt,
@@ -577,6 +707,18 @@ export class UpdateStoryInput {
   @IsString()
   @MaxLength(STORY_LIMITS.text)
   evidenceAndReferences?: string;
+
+  @Field(() => [StoryReferenceInput], {
+    nullable: true,
+    description:
+      'The references one by one. Replaces the list, and evidenceAndReferences is written from it (that text is then ignored if sent)',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(EVIDENCE_LIMITS.items)
+  @ValidateNested({ each: true })
+  @Type(() => StoryReferenceInput)
+  evidence?: StoryReferenceInput[];
 
   @Field(() => [String], {
     nullable: true,

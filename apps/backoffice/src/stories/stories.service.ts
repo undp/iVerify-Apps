@@ -4,7 +4,9 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
+import { isDeepStrictEqual } from 'node:util';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, In, Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
@@ -28,6 +30,15 @@ import {
 } from '../database/entities/story.entity';
 import { User } from '../database/entities/user.entity';
 import { IntakeService } from '../intake/intake.service';
+import { ObjectStorage } from '../storage/object-storage';
+import {
+  cleanEvidence,
+  evidenceFileKey,
+  evidenceFileLimit,
+  EvidenceInput,
+  evidenceHtml,
+  evidenceOf,
+} from './evidence';
 import { UsersService } from '../users/users.service';
 import { AuditEvent } from '../database/entities/audit-event.entity';
 import { VerdictsService } from '../verdicts/verdicts.service';
@@ -42,6 +53,7 @@ import {
   historyOf,
   lastRemarkOf,
   researchSavedAtOf,
+  verdictSetByOf,
   StoryHistoryEntry,
   StoryRemark,
 } from './story-history';
@@ -92,6 +104,8 @@ export interface StoryChanges {
   subtitle?: string;
   ratingJustification?: string;
   evidenceAndReferences?: string;
+  /** The references one by one; replaces the list, and the evidence text is written from it */
+  evidence?: EvidenceInput[];
   tags?: string[];
   /** Null takes the category off */
   categoryId?: string | null;
@@ -143,6 +157,8 @@ export interface StoryView {
   lastRemark: StoryRemark | null;
   /** When the Research step was last saved; only filled in when one story is asked for */
   researchSavedAt: Date | null;
+  /** Who set the verdict the story has; only filled in when one story is asked for */
+  verdictSetBy: string | null;
 }
 
 export interface StoryCounts {
@@ -186,6 +202,7 @@ export class StoriesService {
     private readonly users: UsersService,
     private readonly counters: IdCountersService,
     private readonly audit: AuditService,
+    private readonly storage: ObjectStorage,
   ) {}
 
   /**
@@ -477,7 +494,24 @@ export class StoriesService {
         changed.title = [story.title, title];
       }
     }
+    // The references are kept one by one; when they are sent the evidence text is written from them
+    let removedFiles: string[] = [];
+    if (changes.evidence !== undefined) {
+      const before = evidenceOf(story);
+      const items = cleanEvidence(changes.evidence, before);
+      if (!isDeepStrictEqual(items, before)) {
+        data.evidenceItems = items;
+        data.evidenceAndReferences = evidenceHtml(items);
+        changedFields.push('evidenceAndReferences');
+        removedFiles = before
+          .filter((old) => old.file && !items.some((now) => now.id === old.id))
+          .map((old) => evidenceFileKey(story.storyId, old.id));
+      }
+    }
     for (const field of TEXT_FIELDS) {
+      if (field === 'evidenceAndReferences' && changes.evidence !== undefined) {
+        continue;
+      }
       const raw = changes[field];
       if (raw === undefined) continue;
       const value = this.cleanText(raw, field);
@@ -528,6 +562,154 @@ export class StoriesService {
         manager,
       );
     });
+    // The files of references that were taken off go with them; a file that cannot be removed is only a leftover
+    for (const key of removedFiles) {
+      await this.storage.delete(key).catch(() => undefined);
+    }
+    return this.get(story.id);
+  }
+
+  // ------------------------------------------------------------ evidence files
+
+  /**
+   * Keeps a photo or a video as the file of a reference. The reference has to be saved with the story first, and a
+   * new file replaces the old one.
+   */
+  async attachEvidenceFile(
+    id: string,
+    referenceId: string,
+    file: { data: Buffer; mimeType: string; name: string },
+    by: Caller,
+  ): Promise<StoryView> {
+    const story = await this.getEntity(id);
+    assertReach(story, by.user);
+    this.assertEditable(story);
+    if (!this.storage.isConfigured()) {
+      throw new ServiceUnavailableException(
+        'There is no place to keep files yet, so the file cannot be added',
+      );
+    }
+    const items = story.evidenceItems ?? [];
+    const item = items.find((candidate) => candidate.id === referenceId);
+    if (!item) {
+      throw new NotFoundException('Save the reference with the story first');
+    }
+    const limit = evidenceFileLimit(file.mimeType);
+    if (!limit) {
+      throw new BadRequestException(
+        'The file must be a photo (JPG, PNG, WebP) or a video (MP4, MOV, WebM)',
+      );
+    }
+    if (file.data.length > limit) {
+      throw new BadRequestException(
+        `The file must be at most ${Math.round(limit / (1024 * 1024))} MB`,
+      );
+    }
+    const name = file.name.trim().slice(0, 200) || 'file';
+    await this.storage.put(
+      evidenceFileKey(story.storyId, referenceId),
+      file.data,
+      file.mimeType,
+    );
+    await this.stories.manager.transaction(async (manager) => {
+      await this.change(
+        manager,
+        story,
+        {
+          evidenceItems: items.map((candidate) =>
+            candidate.id === referenceId
+              ? {
+                  ...candidate,
+                  file: {
+                    name,
+                    mimeType: file.mimeType,
+                    size: file.data.length,
+                  },
+                }
+              : candidate,
+          ),
+        },
+        {},
+      );
+      await this.audit.record(
+        {
+          by,
+          action: 'story.evidence_file_added',
+          entityType: 'story',
+          entityId: story.id,
+          changes: {
+            storyId: story.storyId,
+            reference: item.title,
+            size: file.data.length,
+          },
+        },
+        manager,
+      );
+    });
+    return this.get(story.id);
+  }
+
+  /** The file of a reference, for those who may see the story. */
+  async evidenceFile(
+    id: string,
+    referenceId: string,
+    user: AuthUser,
+  ): Promise<{ data: Buffer; mimeType: string; name: string }> {
+    const story = await this.getEntity(id);
+    assertReach(story, user);
+    const item = (story.evidenceItems ?? []).find(
+      (candidate) => candidate.id === referenceId,
+    );
+    if (!item?.file) throw new NotFoundException('File not found');
+    const stored = await this.storage.get(
+      evidenceFileKey(story.storyId, referenceId),
+    );
+    if (!stored) throw new NotFoundException('The file is missing');
+    return {
+      data: stored.data,
+      mimeType: stored.mimeType,
+      name: item.file.name,
+    };
+  }
+
+  async removeEvidenceFile(
+    id: string,
+    referenceId: string,
+    by: Caller,
+  ): Promise<StoryView> {
+    const story = await this.getEntity(id);
+    assertReach(story, by.user);
+    this.assertEditable(story);
+    const items = story.evidenceItems ?? [];
+    const item = items.find((candidate) => candidate.id === referenceId);
+    if (!item?.file) return this.get(story.id);
+    await this.stories.manager.transaction(async (manager) => {
+      await this.change(
+        manager,
+        story,
+        {
+          evidenceItems: items.map((candidate) =>
+            candidate.id === referenceId
+              ? { ...candidate, file: null }
+              : candidate,
+          ),
+        },
+        {},
+      );
+      await this.audit.record(
+        {
+          by,
+          action: 'story.evidence_file_removed',
+          entityType: 'story',
+          entityId: story.id,
+          changes: { storyId: story.storyId, reference: item.title },
+        },
+        manager,
+      );
+    });
+    await this.storage
+      .delete(evidenceFileKey(story.storyId, referenceId))
+      .catch(() => undefined);
     return this.get(story.id);
   }
 
@@ -865,7 +1047,11 @@ export class StoriesService {
   }
 
   /** Moves a story that is not published to Archived Stories. Nothing is deleted. */
-  async archive(id: string, by: Caller): Promise<StoryView> {
+  async archive(
+    id: string,
+    by: Caller,
+    reason?: string | null,
+  ): Promise<StoryView> {
     const story = await this.getEntity(id);
     if (story.archivedAt) {
       throw new ConflictException(`${story.storyId} is already archived`);
@@ -875,12 +1061,22 @@ export class StoriesService {
         'A published story cannot be archived. Unpublish it first',
       );
     }
+    const archiveReason = reason?.trim() ?? '';
+    if (archiveReason.length > STORY_LIMITS.reason) {
+      throw new BadRequestException(
+        `The reason must be at most ${STORY_LIMITS.reason} characters`,
+      );
+    }
 
     await this.stories.manager.transaction(async (manager) => {
       await this.change(
         manager,
         story,
-        { archivedAt: new Date(), archivedByName: by.user.name },
+        {
+          archivedAt: new Date(),
+          archivedByName: by.user.name,
+          archivedReason: archiveReason || null,
+        },
         {},
       );
       await this.audit.record(
@@ -889,7 +1085,11 @@ export class StoriesService {
           action: 'story.archived',
           entityType: 'story',
           entityId: story.id,
-          changes: { storyId: story.storyId, status: story.status },
+          changes: {
+            storyId: story.storyId,
+            status: story.status,
+            ...(archiveReason ? { reason: archiveReason } : {}),
+          },
         },
         manager,
       );
@@ -907,7 +1107,7 @@ export class StoriesService {
       await this.change(
         manager,
         story,
-        { archivedAt: null, archivedByName: null },
+        { archivedAt: null, archivedByName: null, archivedReason: null },
         {},
       );
       await this.audit.record(
@@ -920,6 +1120,7 @@ export class StoriesService {
             storyId: story.storyId,
             status: story.status,
             archivedBy: story.archivedByName,
+            ...(story.archivedReason ? { reason: story.archivedReason } : {}),
           },
         },
         manager,
@@ -1202,6 +1403,7 @@ export class StoriesService {
         .map(({ text, checked }) => ({ text, checked })),
       lastRemark: detail ? lastRemarkOf(historyOf(events[index])) : null,
       researchSavedAt: detail ? researchSavedAtOf(events[index]) : null,
+      verdictSetBy: detail ? verdictSetByOf(events[index]) : null,
     }));
   }
 

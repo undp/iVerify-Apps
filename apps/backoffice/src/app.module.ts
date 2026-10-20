@@ -21,7 +21,10 @@ import { mediaControllers, mediaProviders } from './media/media.providers';
 import { notificationsProviders } from './notifications/notifications.providers';
 import { storyImportProviders } from './story-import/story-import.providers';
 import { storageProviders } from './storage/storage.providers';
-import { storiesProviders } from './stories/stories.providers';
+import {
+  storiesControllers,
+  storiesProviders,
+} from './stories/stories.providers';
 import {
   tiplineControllers,
   tiplineProviders,
@@ -69,6 +72,7 @@ import {
     ...verdictsControllers,
     ...intakeControllers,
     ...mediaControllers,
+    ...storiesControllers,
     ...tiplineControllers,
   ],
   providers: [
