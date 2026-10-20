@@ -6,6 +6,7 @@ import { CategoriesTab } from './categories-tab';
 import { CriteriaTab } from './criteria-tab';
 import { LanguagesTab } from './languages-tab';
 import { StoryTab } from './story-tab';
+import { TiplineTab } from './tipline-tab';
 import { VerdictsTab } from './verdicts-tab';
 
 const TABS = [
@@ -15,10 +16,11 @@ const TABS = [
   'review',
   'languages',
   'story',
+  'tipline',
 ] as const;
 type TabKey = (typeof TABS)[number];
 
-/** Settings / Configurations: the lists the portal uses, in six tabs. The open tab is in the address (`?tab=`). */
+/** Settings / Configurations: the lists the portal uses, in seven tabs. The open tab is in the address (`?tab=`). */
 export function ConfigurationsPage() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
@@ -34,6 +36,7 @@ export function ConfigurationsPage() {
     review: <CriteriaTab kind="review" />,
     languages: <LanguagesTab />,
     story: <StoryTab />,
+    tipline: <TiplineTab />,
   };
 
   return (

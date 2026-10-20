@@ -33,6 +33,7 @@ export { Skeleton, Spinner } from './spinner';
 export { StatCard } from './stat-card';
 export { Stepper } from './stepper';
 export type { Step } from './stepper';
+export { Switch } from './switch';
 export { Tabs } from './tabs';
 export type { TabItem } from './tabs';
 export { TextField, Textarea } from './text-field';

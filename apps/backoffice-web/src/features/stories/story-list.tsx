@@ -6,10 +6,15 @@ import {
   useVerdicts,
 } from '../../api/lookups';
 import { useAuth } from '../../auth/auth-context';
-import { CategoryChip, StatusBadge } from '../../components/badge';
+import {
+  CategoryChip,
+  StatusBadge,
+  type StoryStatus,
+} from '../../components/badge';
 import { DataTable, type Column } from '../../components/data-table';
 import { RowMenu, type MenuItem } from '../../components/dropdown-menu';
 import { EmptyState } from '../../components/empty-state';
+import { DateRangeField } from '../../components/date-range-field';
 import { FilterBar, SearchFilter } from '../../components/filter-bar';
 import { FormField } from '../../components/form-field';
 import { Pagination } from '../../components/pagination';
@@ -24,10 +29,21 @@ import {
   type StoryItem,
 } from './stories-api';
 
+/** The statuses the list can be filtered by; a story taken off the website counts as waiting for final approval. */
+const STATUSES: StoryStatus[] = [
+  'pending',
+  'in_progress',
+  'ready_for_review',
+  'final_approval',
+  'published',
+];
+
 /**
  * The list the Stories and the Archived stories screens share. Stories has an assignee filter and a drop-down in
  * each row to give the story to someone (for those who may); the archive has neither and a row menu with Restore
- * instead. The time period of the design needs the API to filter by date, which it does not do yet.
+ * instead.
+ * Filters: search, status and category in the first row; assignee and the time period (when the story was
+ * created) in the second.
  */
 export function StoryList({
   archived,
@@ -38,13 +54,23 @@ export function StoryList({
 }) {
   const { t } = useTranslation();
   const { can } = useAuth();
-  const list = useListState({ q: '', category: '', assignee: '' });
-  const { q, category, assignee } = list.filters;
+  const list = useListState({
+    q: '',
+    status: '',
+    category: '',
+    assignee: '',
+    from: '',
+    to: '',
+  });
+  const { q, status, category, assignee, from, to } = list.filters;
   const stories = useStories({
     archived,
     search: q,
+    status: status as StoryStatus | '',
     categoryId: category,
     assigneeId: assignee,
+    from,
+    to,
     page: list.page,
     pageSize: list.pageSize,
   });
@@ -154,45 +180,76 @@ export function StoryList({
 
   return (
     <div className="flex flex-col gap-6">
-      <FilterBar>
-        <SearchFilter
-          label={t('stories.filters.search')}
-          placeholder={t('stories.filters.searchPlaceholder')}
-          value={q}
-          onChange={(value) => list.setFilter('q', value)}
-          className="w-60"
-        />
-        <FormField label={t('stories.filters.category')} className="w-60">
-          {(control) => (
-            <Select
-              {...control}
-              value={category}
-              onValueChange={(value) => list.setFilter('category', value)}
-              emptyLabel={t('stories.filters.allCategories')}
-              options={(categories.data ?? []).map((item) => ({
-                value: item.id,
-                label: item.name,
-              }))}
-            />
+      <div className="flex flex-col gap-4">
+        <FilterBar>
+          <SearchFilter
+            label={t('stories.filters.search')}
+            placeholder={t('stories.filters.searchPlaceholder')}
+            value={q}
+            onChange={(value) => list.setFilter('q', value)}
+            className="w-60"
+          />
+          {!archived && (
+            <FormField label={t('stories.filters.status')} className="w-60">
+              {(control) => (
+                <Select
+                  {...control}
+                  value={status}
+                  onValueChange={(value) => list.setFilter('status', value)}
+                  emptyLabel={t('stories.filters.allStatuses')}
+                  options={STATUSES.map((name) => ({
+                    value: name,
+                    label: t(`stories.status.${name}`),
+                  }))}
+                />
+              )}
+            </FormField>
           )}
-        </FormField>
-        {!archived && can('story.assign') && (
-          <FormField label={t('stories.filters.assignee')} className="w-60">
+          <FormField label={t('stories.filters.category')} className="w-60">
             {(control) => (
               <Select
                 {...control}
-                value={assignee}
-                onValueChange={(value) => list.setFilter('assignee', value)}
-                emptyLabel={t('stories.filters.allAssignees')}
-                options={(people.data ?? []).map((person) => ({
-                  value: person.id,
-                  label: person.name,
+                value={category}
+                onValueChange={(value) => list.setFilter('category', value)}
+                emptyLabel={t('stories.filters.allCategories')}
+                options={(categories.data ?? []).map((item) => ({
+                  value: item.id,
+                  label: item.name,
                 }))}
               />
             )}
           </FormField>
-        )}
-      </FilterBar>
+        </FilterBar>
+        <FilterBar>
+          {!archived && can('story.assign') && (
+            <FormField label={t('stories.filters.assignee')} className="w-60">
+              {(control) => (
+                <Select
+                  {...control}
+                  value={assignee}
+                  onValueChange={(value) => list.setFilter('assignee', value)}
+                  emptyLabel={t('stories.filters.allAssignees')}
+                  options={(people.data ?? []).map((person) => ({
+                    value: person.id,
+                    label: person.name,
+                  }))}
+                />
+              )}
+            </FormField>
+          )}
+          <FormField label={t('stories.filters.period')}>
+            {(control) => (
+              <DateRangeField
+                id={control.id}
+                value={{ from, to }}
+                onChange={(range) =>
+                  list.setFilters({ from: range.from, to: range.to })
+                }
+              />
+            )}
+          </FormField>
+        </FilterBar>
+      </div>
       {stories.isError && !stories.data ? (
         <QueryError
           error={stories.error}

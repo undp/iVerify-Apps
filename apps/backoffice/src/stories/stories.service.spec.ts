@@ -449,6 +449,32 @@ describe('StoriesService', () => {
     });
   });
 
+  describe('list by status', () => {
+    it('lists a story taken off the website under final approval', async () => {
+      await service.list({ status: 'final_approval' });
+      expect(listQuery.andWhere).toHaveBeenCalledWith(
+        'story.status IN (:...statuses)',
+        { statuses: ['final_approval', 'unpublished'] },
+      );
+    });
+  });
+
+  describe('list by period', () => {
+    it('filters by when the story was created, both ends inclusive', async () => {
+      const from = new Date('2026-06-01T00:00:00Z');
+      const to = new Date('2026-06-30T23:59:59Z');
+      await service.list({ from, to });
+      expect(listQuery.andWhere).toHaveBeenCalledWith(
+        'story.createdAt >= :from',
+        { from },
+      );
+      expect(listQuery.andWhere).toHaveBeenCalledWith(
+        'story.createdAt <= :to',
+        { to },
+      );
+    });
+  });
+
   describe('list by category', () => {
     it('filters by category', async () => {
       await service.list({ categoryId: CATEGORY });
@@ -1230,6 +1256,27 @@ describe('StoriesService', () => {
       expect((await service.get(STORY)).lastRemark?.remark).toBe(
         'Add a second source',
       );
+    });
+
+    it('gives the time the research was last saved from the edits that touched it', async () => {
+      const early = event('story.updated', {
+        changes: { fields: ['researchNotes'] },
+        occurredAt: new Date('2026-10-13T09:00:00Z'),
+      });
+      const later = event('story.updated', {
+        changes: { fields: ['claim', 'title'] },
+        occurredAt: new Date('2026-10-14T09:00:00Z'),
+      });
+      const other = event('story.updated', {
+        changes: { fields: ['title'] },
+        occurredAt: new Date('2026-10-15T09:00:00Z'),
+      });
+      audited(early, later, other);
+      expect((await service.get(STORY)).researchSavedAt).toEqual(
+        new Date('2026-10-14T09:00:00Z'),
+      );
+      audited(other);
+      expect((await service.get(STORY)).researchSavedAt).toBeNull();
     });
 
     it('leaves the remark out of lists, and does not read the audit log for them', async () => {

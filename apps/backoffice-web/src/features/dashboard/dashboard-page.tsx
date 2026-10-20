@@ -42,8 +42,11 @@ export function DashboardPage() {
   const stories = useStories({
     archived: false,
     search: '',
+    status: '',
     categoryId: '',
     assigneeId: '',
+    from: '',
+    to: '',
     page: 1,
     pageSize: WINDOW,
   });

@@ -621,6 +621,11 @@ type Story {
   """Step 1"""
   researchNotes: String!
 
+  """
+  When the claim, the research notes, the evidence or the category were last saved; null if they never were
+  """
+  researchSavedAt: DateTime
+
   """The review checklist as ticked in editorial review"""
   reviewChecklist: [ChecklistLine!]!
   status: StoryStatus!
@@ -662,10 +667,16 @@ input StoryFilterInput {
   assigneeId: ID
   categoryId: ID
 
+  """Created from (when the story was admitted)"""
+  from: DateTime
+
   """Matches the Story ID, title, claim and tags"""
   search: String
   status: StoryStatus
   tag: String
+
+  """Created until"""
+  to: DateTime
   verdictId: ID
 }
 

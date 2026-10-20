@@ -27,6 +27,7 @@ import {
 import { User } from '../database/entities/user.entity';
 import { IntakeService } from '../intake/intake.service';
 import { UsersService } from '../users/users.service';
+import { AuditEvent } from '../database/entities/audit-event.entity';
 import { VerdictsService } from '../verdicts/verdicts.service';
 import {
   APPROVAL_REQUIRES_VERDICT,
@@ -38,6 +39,7 @@ import {
 import {
   historyOf,
   lastRemarkOf,
+  researchSavedAtOf,
   StoryHistoryEntry,
   StoryRemark,
 } from './story-history';
@@ -102,6 +104,9 @@ export interface StoryFilter {
   search?: string;
   /** Archived Stories (the trash) when true; the live list otherwise */
   archived?: boolean;
+  /** Created within this period (inclusive) */
+  from?: Date;
+  to?: Date;
 }
 
 export interface ChecklistLine {
@@ -118,6 +123,8 @@ export interface StoryView {
   reviewChecklist: ChecklistLine[];
   /** Only filled in when one story is asked for, not in lists */
   lastRemark: StoryRemark | null;
+  /** When the Research step was last saved; only filled in when one story is asked for */
+  researchSavedAt: Date | null;
 }
 
 export interface StoryCounts {
@@ -262,7 +269,15 @@ export class StoriesService {
         : 'story.archivedAt IS NULL',
     );
     if (filter.status) {
-      query.andWhere('story.status = :status', { status: filter.status });
+      // A story taken off the website waits for its final approval again, so it is listed under that status
+      query.andWhere(
+        filter.status === 'final_approval'
+          ? 'story.status IN (:...statuses)'
+          : 'story.status = :status',
+        filter.status === 'final_approval'
+          ? { statuses: ['final_approval', 'unpublished'] }
+          : { status: filter.status },
+      );
     }
     if (filter.assigneeId) {
       query.andWhere('story.assigneeId = :assigneeId', {
@@ -278,6 +293,12 @@ export class StoriesService {
       query.andWhere('story.categoryId = :categoryId', {
         categoryId: filter.categoryId,
       });
+    }
+    if (filter.from) {
+      query.andWhere('story.createdAt >= :from', { from: filter.from });
+    }
+    if (filter.to) {
+      query.andWhere('story.createdAt <= :to', { to: filter.to });
     }
     if (filter.tag) {
       query.andWhere(':tag = ANY(story.tags)', {
@@ -1083,7 +1104,7 @@ export class StoriesService {
     const assigneeIds = [
       ...new Set(stories.map((s) => s.assigneeId).filter(Boolean)),
     ] as string[];
-    const [people, intakes, intakeChecks, reviewChecks, timelines] =
+    const [people, intakes, intakeChecks, reviewChecks, events] =
       await Promise.all([
         this.users.findByIds(assigneeIds),
         detail ? this.intakes.forStory(ids) : Promise.resolve([] as Intake[]),
@@ -1099,8 +1120,10 @@ export class StoriesService {
             })
           : Promise.resolve([] as StoryReviewCheck[]),
         detail
-          ? Promise.all(stories.map((story) => this.timeline(story.id)))
-          : Promise.resolve([] as StoryHistoryEntry[][]),
+          ? Promise.all(
+              stories.map((story) => this.audit.forEntity('story', story.id)),
+            )
+          : Promise.resolve([] as AuditEvent[][]),
       ]);
     const names = new Map(people.map((user) => [user.id, user.name]));
 
@@ -1121,7 +1144,8 @@ export class StoriesService {
         .filter((row) => row.storyId === story.id)
         .sort((a, b) => a.position - b.position)
         .map(({ text, checked }) => ({ text, checked })),
-      lastRemark: detail ? lastRemarkOf(timelines[index]) : null,
+      lastRemark: detail ? lastRemarkOf(historyOf(events[index])) : null,
+      researchSavedAt: detail ? researchSavedAtOf(events[index]) : null,
     }));
   }
 

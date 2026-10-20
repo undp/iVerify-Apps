@@ -23,7 +23,6 @@ const last = (
 
 export function factsOf(story: Story, history: HistoryEntry[]): StoryFacts {
   const admitted = history.find((entry) => entry.kind === 'admitted');
-  const started = history.find((e) => e.toStatus === 'IN_PROGRESS');
   const submitted = last(
     history,
     (e) => e.toStatus === 'READY_FOR_REVIEW' && e.kind === 'advanced',
@@ -47,11 +46,11 @@ export function factsOf(story: Story, history: HistoryEntry[]): StoryFacts {
     publishedAt,
     trail: [],
   };
-  if (started) {
+  if (story.researchSavedAt) {
     facts.trail.push({
       key: 'research',
       by: story.assignee?.name ?? null,
-      at: started.at,
+      at: story.researchSavedAt,
     });
   }
   if (facts.submittedAt) {

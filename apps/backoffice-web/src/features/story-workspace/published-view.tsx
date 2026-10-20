@@ -1,6 +1,6 @@
 import { CircleAlert, ExternalLink } from 'lucide-react';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { useVerdicts } from '../../api/lookups';
 import { useAuth } from '../../auth/auth-context';
@@ -121,7 +121,21 @@ export function PublishedView() {
                 <b className="block font-semibold text-emerald-800">
                   {t('story.published.banner')}
                 </b>
-                {t('story.published.bannerBody')}
+                <Trans
+                  i18nKey="story.published.bannerBody"
+                  components={{
+                    site: url ? (
+                      <a
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold underline"
+                      />
+                    ) : (
+                      <b className="font-semibold" />
+                    ),
+                  }}
+                />
               </div>
             )}
             {status !== 'published' && !onItsWay && !failed && (
@@ -131,124 +145,119 @@ export function PublishedView() {
             )}
 
             {live ? (
-              <>
-                <Card className="flex flex-col gap-5">
-                  <div className="flex flex-col gap-1 border-b border-line pb-3">
-                    <h3 className="text-[15px] font-semibold text-text">
-                      {t('story.published.share')}
-                    </h3>
-                    <p className="text-[13px] text-text-muted">
-                      {t('story.published.shareHint')}
-                    </p>
-                  </div>
-                  <div className="grid gap-6 md:grid-cols-2">
-                    <div className="flex flex-col gap-4">
-                      <div className="flex flex-col gap-1.5">
-                        <label
-                          htmlFor="post-text"
-                          className="text-[13px] font-medium text-slate-600"
-                        >
-                          {t('story.published.postText')}
-                        </label>
-                        <Textarea
-                          id="post-text"
-                          rows={5}
-                          value={postText}
-                          onChange={(event) => {
-                            setTyped(true);
-                            setText(event.target.value);
-                          }}
-                        />
-                        <p className="text-xs text-text-muted">
-                          {t('story.published.postHint')}
-                        </p>
-                      </div>
-                      <div className="flex flex-col gap-1.5">
-                        <label
-                          htmlFor="post-link"
-                          className="text-[13px] font-medium text-slate-600"
-                        >
-                          {t('story.published.link')}
-                        </label>
-                        <div className="flex gap-2">
-                          <TextField
-                            id="post-link"
-                            readOnly
-                            className="h-9 text-[13px]"
-                            value={url}
-                          />
-                          <Button
-                            variant="secondary"
-                            className="shrink-0"
-                            onClick={() => {
-                              void navigator.clipboard?.writeText(url);
-                              toast.success(t('story.published.copied'));
-                            }}
-                          >
-                            {t('story.published.copy')}
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex flex-col gap-2">
-                      <p className="text-[11px] font-semibold tracking-wider text-text-subtle uppercase">
-                        {t('story.published.linkPreview')}
-                      </p>
-                      <div className="overflow-hidden rounded-lg border border-line">
-                        <div className="relative">
-                          {data.imageSrc ? (
-                            <img
-                              src={data.imageSrc}
-                              alt=""
-                              className="aspect-[2.15/1] w-full object-cover"
-                            />
-                          ) : (
-                            <ImagePlaceholder className="aspect-[2.15/1]" />
-                          )}
-                          {verdict && (
-                            <span className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-text shadow-xs">
-                              <span
-                                className="size-2 rounded-full"
-                                style={{ backgroundColor: verdict.colour }}
-                              />
-                              {verdict.name}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex flex-col gap-1 p-3">
-                          <p className="text-[10px] font-semibold tracking-wider text-text-subtle uppercase">
-                            {new URL(url).host}
-                          </p>
-                          <b className="text-[13px] leading-[1.35] text-text">
-                            {story.title}
-                          </b>
-                          <span className="line-clamp-2 text-xs text-text-muted">
-                            {plain(story.subtitle)}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </Card>
-                <div className="flex justify-end gap-3">
-                  {can('story.unpublish') && (
-                    <Button
-                      variant="dangerOutline"
-                      onClick={() => setTaking(true)}
-                    >
-                      {t('story.published.unpublish')}
-                    </Button>
-                  )}
-                  <Button onClick={() => navigate('/stories')}>
-                    {t('story.published.back')}
-                  </Button>
+              <Card className="flex flex-col gap-5">
+                <div className="flex flex-col gap-1 border-b border-line pb-3">
+                  <h3 className="text-[15px] font-semibold text-text">
+                    {t('story.published.share')}
+                  </h3>
+                  <p className="text-[13px] text-text-muted">
+                    {t('story.published.shareHint')}
+                  </p>
                 </div>
-              </>
+                <div className="grid gap-6 md:grid-cols-2">
+                  <div className="flex flex-col gap-4">
+                    <div className="flex flex-col gap-1.5">
+                      <label
+                        htmlFor="post-text"
+                        className="text-[13px] font-medium text-slate-600"
+                      >
+                        {t('story.published.postText')}
+                      </label>
+                      <Textarea
+                        id="post-text"
+                        rows={5}
+                        value={postText}
+                        onChange={(event) => {
+                          setTyped(true);
+                          setText(event.target.value);
+                        }}
+                      />
+                      <p className="text-xs text-text-muted">
+                        {t('story.published.postHint')}
+                      </p>
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label
+                        htmlFor="post-link"
+                        className="text-[13px] font-medium text-slate-600"
+                      >
+                        {t('story.published.link')}
+                      </label>
+                      <div className="flex gap-2">
+                        <TextField
+                          id="post-link"
+                          readOnly
+                          className="h-9 text-[13px]"
+                          value={url}
+                        />
+                        <Button
+                          variant="secondary"
+                          className="shrink-0"
+                          onClick={() => {
+                            void navigator.clipboard?.writeText(url);
+                            toast.success(t('story.published.copied'));
+                          }}
+                        >
+                          {t('story.published.copy')}
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <p className="text-[11px] font-semibold tracking-wider text-text-subtle uppercase">
+                      {t('story.published.linkPreview')}
+                    </p>
+                    <div className="overflow-hidden rounded-lg border border-line">
+                      <div className="relative">
+                        {data.imageSrc ? (
+                          <img
+                            src={data.imageSrc}
+                            alt=""
+                            className="aspect-[2.15/1] w-full object-cover"
+                          />
+                        ) : (
+                          <ImagePlaceholder className="aspect-[2.15/1]" />
+                        )}
+                        {verdict && (
+                          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-text shadow-xs">
+                            <span
+                              className="size-2 rounded-full"
+                              style={{ backgroundColor: verdict.colour }}
+                            />
+                            {verdict.name}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex flex-col gap-1 p-3">
+                        <p className="text-[10px] font-semibold tracking-wider text-text-subtle uppercase">
+                          {new URL(url).host}
+                        </p>
+                        <b className="text-[13px] leading-[1.35] text-text">
+                          {story.title}
+                        </b>
+                        <span className="line-clamp-2 text-xs text-text-muted">
+                          {plain(story.subtitle)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </Card>
             ) : (
               <Card className="text-sm text-text-muted">
                 {t('story.published.nothingToShare')}
               </Card>
             )}
+            <div className="flex justify-end gap-3">
+              {can('story.unpublish') && status === 'published' && (
+                <Button variant="dangerOutline" onClick={() => setTaking(true)}>
+                  {t('story.published.unpublish')}
+                </Button>
+              )}
+              <Button onClick={() => navigate('/stories')}>
+                {t('story.published.back')}
+              </Button>
+            </div>
           </>
         }
         aside={
@@ -293,14 +302,6 @@ export function PublishedView() {
                       </span>
                     ) : (
                       t('stories.notRated')
-                    ),
-                  },
-                  {
-                    label: t('story.published.folder'),
-                    value: (
-                      <b className="font-semibold">
-                        {t(`stories.status.${status}`)}
-                      </b>
                     ),
                   },
                 ]}

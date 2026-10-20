@@ -270,4 +270,43 @@ describe('Configurations', () => {
     fireEvent.click(save);
     expect(await screen.findByText('Story settings saved')).toBeInTheDocument();
   });
+
+  it('shows the tipline platforms, the WhatsApp details, disconnecting it and pausing the bot', async () => {
+    open('/settings/configurations?tab=tipline');
+    expect(await screen.findByText('Messaging Platforms')).toBeInTheDocument();
+    expect(screen.getByText('+232 30 968 702')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Platforms' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    const pause = screen.getByRole('switch', { name: 'Pause the bot' });
+    expect(pause).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(pause);
+    expect(pause).toHaveAttribute('aria-checked', 'true');
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Configured details below' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'WhatsApp tipline',
+    });
+    expect(
+      within(dialog).getByDisplayValue('https://wa.me/23230968702'),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(dialog).getByRole('button', {
+        name: 'Disconnect from this account',
+      }),
+    );
+    expect(
+      await screen.findByText('WhatsApp was disconnected'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Not connected', { selector: 'p' }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Main Menu' }));
+    expect(
+      screen.getByText('Main Menu is not available yet.'),
+    ).toBeInTheDocument();
+  });
 });

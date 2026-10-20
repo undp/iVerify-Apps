@@ -9,8 +9,13 @@ import { describeError } from '../../api/errors';
 import type { StoryStatus } from '../../components/badge';
 import { useToast } from '../../components/toast-context';
 import { graphql } from '../../gql';
-import type { StoriesQuery } from '../../gql/graphql';
+import type { StoriesQuery, StoriesQueryVariables } from '../../gql/graphql';
 import { execute } from '../../graphql/execute';
+import { endOfDay, startOfDay } from '../../lib/format';
+
+type StoriesStatus = NonNullable<
+  NonNullable<StoriesQueryVariables['filter']>['status']
+>;
 
 export type StoryItem = StoriesQuery['stories']['items'][number];
 
@@ -84,8 +89,13 @@ const RestoreStoryDocument = graphql(`
 export interface StoryFilters {
   archived: boolean;
   search: string;
+  /** A status as the screens know it (in_progress), or '' for every one */
+  status: StoryStatus | '';
   categoryId: string;
   assigneeId: string;
+  /** YYYY-MM-DD, or '' */
+  from: string;
+  to: string;
   page: number;
   pageSize: number;
 }
@@ -99,6 +109,11 @@ export function useStories(filters: StoryFilters) {
           filter: {
             archived: filters.archived,
             search: filters.search || undefined,
+            status: filters.status
+              ? (filters.status.toUpperCase() as StoriesStatus)
+              : undefined,
+            from: startOfDay(filters.from),
+            to: endOfDay(filters.to),
             categoryId: filters.categoryId || undefined,
             assigneeId: filters.assigneeId || undefined,
           },

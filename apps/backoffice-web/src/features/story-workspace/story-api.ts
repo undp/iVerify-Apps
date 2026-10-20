@@ -44,6 +44,7 @@ const StoryDocument = graphql(`
       createdAt
       updatedAt
       submittedAt
+      researchSavedAt
       archivedAt
       archivedByName
       assignee {

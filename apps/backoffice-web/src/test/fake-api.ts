@@ -46,6 +46,7 @@ export interface FakeStory {
   evidenceAndReferences?: string;
   imageUrl?: string | null;
   publication?: Record<string, unknown> | null;
+  researchSavedAt?: string | null;
 }
 
 const now = Date.now();
@@ -250,6 +251,7 @@ function detailOf(found: FakeStory) {
     imageUrl: found.imageUrl ?? null,
     createdAt: ago(900),
     submittedAt: null,
+    researchSavedAt: found.researchSavedAt ?? null,
     intakes: [
       {
         id: 'i1',
@@ -367,6 +369,11 @@ export async function fakeExecute(
           !!s.archivedAt === !!f.archived &&
           (!f.categoryId || s.categoryId === f.categoryId) &&
           (!f.assigneeId || s.assignee?.id === f.assigneeId) &&
+          (!f.status ||
+            s.status === f.status ||
+            (f.status === 'FINAL_APPROVAL' && s.status === 'UNPUBLISHED')) &&
+          (!f.from || s.updatedAt >= f.from) &&
+          (!f.to || s.updatedAt <= f.to) &&
           (!search || `${s.storyId} ${s.title}`.toLowerCase().includes(search)),
       );
       return { stories: page(rows, v.page) };
@@ -449,6 +456,9 @@ export async function fakeExecute(
         );
       }
       Object.assign(found, changes);
+      if ('claim' in changes || 'researchNotes' in changes) {
+        found.researchSavedAt = new Date().toISOString();
+      }
       found.version += 1;
       found.updatedAt = new Date().toISOString();
       return { updateStory: detailOf(found) };

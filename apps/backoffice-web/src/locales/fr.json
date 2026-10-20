@@ -278,7 +278,9 @@
       "allCategories": "Toutes les catégories",
       "assignee": "Responsable",
       "allAssignees": "Tous les responsables",
-      "period": "Période"
+      "period": "Période",
+      "status": "Statut",
+      "allStatuses": "Tous les statuts"
     },
     "columns": {
       "id": "Identifiant",
@@ -559,7 +561,7 @@
     },
     "published": {
       "banner": "Publié sur le site iVerify",
-      "bannerBody": "La vérification est en ligne et a été déplacée dans le dossier Publié. Partagez-la maintenant sur les comptes officiels du projet.",
+      "bannerBody": "La vérification est en ligne et peut être consultée sur le <site>site public</site>. Vous pouvez maintenant la partager sur les comptes officiels du projet sur les réseaux sociaux.",
       "share": "Partager sur les réseaux sociaux",
       "shareHint": "Publiez la vérification sur les comptes officiels pour qu’elle touche les personnes là où l’affirmation s’est répandue.",
       "shared": "{{count}} comptes sur {{total}} partagés",
@@ -572,7 +574,6 @@
       "live": "Article en ligne",
       "publishedAt": "Publié",
       "by": "Par",
-      "folder": "Dossier",
       "view": "Voir sur le site",
       "back": "Retour aux dossiers",
       "publishing": "Publication sur le site",
@@ -751,7 +752,8 @@
       "intake": "Critères d'accueil",
       "review": "Critères de relecture",
       "languages": "Langues",
-      "story": "Dossier"
+      "story": "Dossier",
+      "tipline": "Ligne d’alerte"
     },
     "edit": "Modifier",
     "remove": "Retirer",
@@ -899,5 +901,51 @@
     "server": "Le serveur n'a pas pu le faire. Réessayez et prévenez un administrateur si le problème persiste.",
     "other": "Une erreur s'est produite. Réessayez.",
     "loadFailed": "Le chargement a échoué"
+  },
+  "tipline": {
+    "title": "Ligne d’alerte",
+    "hint": "Comment la ligne d’alerte est configurée dans le système",
+    "sections": {
+      "platforms": "Plateformes",
+      "menu": "Menu principal",
+      "content": "Contenu du bot et traductions"
+    },
+    "notYet": "{{name}} n’est pas encore disponible.",
+    "platforms": {
+      "title": "Plateformes de messagerie",
+      "hint": "Connectez votre ligne d’alerte aux services de messagerie pour que les citoyens puissent soumettre directement des affirmations. Seuls WhatsApp et Facebook Messenger sont activés pour cette instance."
+    },
+    "online": "En ligne",
+    "status": "Statut",
+    "connect": "Connecter",
+    "disconnect": "Déconnecter",
+    "copy": "Copier {{what}}",
+    "copied": "Copié",
+    "entryPoint": "Point d’entrée",
+    "entryPointHint": "Utilisez cette adresse n’importe où en ligne pour ouvrir WhatsApp et démarrer une conversation avec la ligne d’alerte :",
+    "qr": "Code QR",
+    "qrHint": "Utilisez ce code ou téléchargez l’image pour afficher le code QR en ligne ou hors ligne. Scanner le code QR ouvre WhatsApp et démarre une conversation avec la ligne d’alerte.",
+    "qrEmbed": "Intégration du code QR",
+    "qrSample": "Code QR",
+    "whatsapp": {
+      "connectedNumber": "Numéro connecté",
+      "botStatus": "État du bot",
+      "botActive": "Actif (réception automatisée)",
+      "details": "Détails configurés ci-dessous",
+      "notConnected": "Non connecté",
+      "dialogTitle": "Ligne d’alerte WhatsApp",
+      "disconnectAccount": "Déconnecter de ce compte",
+      "disconnected": "WhatsApp a été déconnecté"
+    },
+    "messenger": {
+      "hint": "Connectez une page Facebook officielle pour recevoir les demandes de vérification et les messages automatisés directement dans votre boîte Messenger.",
+      "notConnected": "Non connecté",
+      "requirements": "Voir les exigences",
+      "unavailable": "La connexion de Messenger n’est pas encore disponible."
+    },
+    "pause": {
+      "title": "Mettre le bot en pause",
+      "hint": "En pause, le bot enverra le message « Bot inactif » à toute personne qui interagit avec la ligne d’alerte. Aucun autre message ne sera envoyé. La ligne d’alerte ne sera pas désactivée."
+    }
   }
 }

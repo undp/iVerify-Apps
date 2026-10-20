@@ -651,6 +651,38 @@ describe('after publishing', () => {
     });
   });
 
+  it('words the banner with a link to the public site, and has the closing buttons and no folder', async () => {
+    given({ status: 'PUBLISHED', verdictId: 'v1', publication: published });
+    open(`/stories/${ID}/approval`);
+    await screen.findByText('Published on the iVerify website');
+    expect(screen.getByRole('link', { name: 'Public site' })).toHaveAttribute(
+      'href',
+      'https://site.example.org/fact-checks/water',
+    );
+    expect(
+      screen.getByRole('link', { name: 'View on website' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Folder')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Back to stories' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Unpublish' }),
+    ).toBeInTheDocument();
+  });
+
+  it('dates the research row by the last save of the research fields', async () => {
+    given({
+      status: 'PUBLISHED',
+      publication: published,
+      researchSavedAt: '2026-10-12T08:05:00Z',
+    });
+    open(`/stories/${ID}/approval`);
+    await screen.findByText('Published on the iVerify website');
+    expect(screen.getByText('Research')).toBeInTheDocument();
+    expect(screen.getByText(/12 Oct/)).toBeInTheDocument();
+  });
+
   it('offers no way to take it off to someone who may not', async () => {
     given({ status: 'PUBLISHED', publication: published });
     open(`/stories/${ID}/approval`, ['story.view']);

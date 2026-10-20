@@ -278,7 +278,9 @@
       "allCategories": "All categories",
       "assignee": "Assignee",
       "allAssignees": "All assignees",
-      "period": "Time Period"
+      "period": "Time Period",
+      "status": "Status",
+      "allStatuses": "All statuses"
     },
     "columns": {
       "id": "Story ID",
@@ -559,7 +561,7 @@
     },
     "published": {
       "banner": "Published on the iVerify website",
-      "bannerBody": "The fact-check is live and has moved to the Published folder. Now share it on the project's official social media accounts.",
+      "bannerBody": "The fact-check is live and can be viewed in <site>Public site</site>. Now you can share it on the project's official social media accounts.",
       "share": "Share on social media",
       "shareHint": "Post the fact-check to the official accounts so it reaches people where the claim spread.",
       "shared": "{{count}} of {{total}} accounts shared",
@@ -572,7 +574,6 @@
       "live": "Live article",
       "publishedAt": "Published",
       "by": "By",
-      "folder": "Folder",
       "view": "View on website",
       "back": "Back to stories",
       "publishing": "Publishing to the website",
@@ -750,7 +751,8 @@
       "intake": "Intake criteria",
       "review": "Editorial review criteria",
       "languages": "Languages",
-      "story": "Story"
+      "story": "Story",
+      "tipline": "Tipline"
     },
     "edit": "Edit",
     "remove": "Remove",
@@ -897,5 +899,51 @@
     "server": "The server could not do this. Try again, and tell an administrator if it keeps happening.",
     "other": "Something went wrong. Try again.",
     "loadFailed": "This could not be loaded"
+  },
+  "tipline": {
+    "title": "Tipline",
+    "hint": "How Tipline is configured to the system",
+    "sections": {
+      "platforms": "Platforms",
+      "menu": "Main Menu",
+      "content": "Bot Content & Translations"
+    },
+    "notYet": "{{name}} is not available yet.",
+    "platforms": {
+      "title": "Messaging Platforms",
+      "hint": "Connect your tipline to incoming messaging services so citizens can submit claims directly. Only WhatsApp and Facebook Messenger are enabled for this instance."
+    },
+    "online": "Online",
+    "status": "Status",
+    "connect": "Connect",
+    "disconnect": "Disconnect",
+    "copy": "Copy {{what}}",
+    "copied": "Copied",
+    "entryPoint": "Entry point",
+    "entryPointHint": "Use this address anywhere online to open WhatsApp and start a tipline conversation:",
+    "qr": "QR code",
+    "qrHint": "Use this code or download the image to display the QR code on online or offline promotion. Scanning the QR code opens WhatsApp and starts a tipline conversation.",
+    "qrEmbed": "QR code embed",
+    "qrSample": "QR code",
+    "whatsapp": {
+      "connectedNumber": "Connected number",
+      "botStatus": "Bot status",
+      "botActive": "Active (Automated Intake)",
+      "details": "Configured details below",
+      "notConnected": "Not connected",
+      "dialogTitle": "WhatsApp tipline",
+      "disconnectAccount": "Disconnect from this account",
+      "disconnected": "WhatsApp was disconnected"
+    },
+    "messenger": {
+      "hint": "Connect an official Facebook Page to receive fact-checking requests and automated messages directly in your Messenger inbox.",
+      "notConnected": "Not connected",
+      "requirements": "Learn requirements",
+      "unavailable": "Connecting Messenger is not available yet."
+    },
+    "pause": {
+      "title": "Pause the bot",
+      "hint": "When paused, the bot will send the \"Inactive bot\" message to any user interacting with the tipline. No other messages will be sent. The tipline will not be deactivated."
+    }
   }
 }

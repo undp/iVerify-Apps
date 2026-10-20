@@ -11,6 +11,7 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsDate,
   IsEnum,
   IsInt,
   IsOptional,
@@ -254,6 +255,13 @@ export class StoryType extends StorySummaryType {
       'The remark that came with the move into the current status, if any. Older remarks are in storyHistory',
   })
   lastRemark: StoryRemarkType | null;
+
+  @Field(() => Date, {
+    nullable: true,
+    description:
+      'When the claim, the research notes, the evidence or the category were last saved; null if they never were',
+  })
+  researchSavedAt: Date | null;
 }
 
 export const toStorySummaryType = ({
@@ -297,6 +305,7 @@ export const toStoryType = (view: StoryView): StoryType => ({
   })),
   intakeChecklist: view.intakeChecklist,
   reviewChecklist: view.reviewChecklist,
+  researchSavedAt: view.researchSavedAt,
   lastRemark: view.lastRemark && {
     ...view.lastRemark,
     fromStatus: view.lastRemark.fromStatus as StoryStatusEnum | null,
@@ -412,6 +421,19 @@ export class StoryFilterInput {
   @IsOptional()
   @IsBoolean()
   archived?: boolean;
+
+  @Field(() => Date, {
+    nullable: true,
+    description: 'Created from (when the story was admitted)',
+  })
+  @IsOptional()
+  @IsDate()
+  from?: Date;
+
+  @Field(() => Date, { nullable: true, description: 'Created until' })
+  @IsOptional()
+  @IsDate()
+  to?: Date;
 }
 
 @InputType()

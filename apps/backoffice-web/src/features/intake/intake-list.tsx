@@ -69,10 +69,9 @@ export function IntakeList({
             <DateRangeField
               id={control.id}
               value={{ from, to }}
-              onChange={(range) => {
-                list.setFilter('from', range.from);
-                list.setFilter('to', range.to);
-              }}
+              onChange={(range) =>
+                list.setFilters({ from: range.from, to: range.to })
+              }
             />
           )}
         </FormField>

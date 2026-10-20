@@ -165,3 +165,27 @@ export function lastRemarkOf(history: StoryHistoryEntry[]): StoryRemark | null {
       }
     : null;
 }
+
+/** What is written on the Research step of a story; saving any of it counts as saving the research. */
+const RESEARCH_FIELDS = ['claim', 'researchNotes', 'evidenceAndReferences'];
+
+/**
+ * When the Research step was last saved: the latest edit of the claim, the research notes, the evidence or the
+ * category. The log records which fields each edit changed, so this is read from it and nothing else keeps the time.
+ */
+export function researchSavedAtOf(events: AuditEvent[]): Date | null {
+  let latest: Date | null = null;
+  for (const event of events) {
+    if (event.action !== 'story.updated') continue;
+    const changes = (event.changes ?? {}) as Changes;
+    const fields = Array.isArray(changes['fields'])
+      ? (changes['fields'] as string[])
+      : [];
+    const touched =
+      changes['category'] !== undefined ||
+      fields.some((field) => RESEARCH_FIELDS.includes(field));
+    if (touched && (!latest || event.occurredAt > latest))
+      latest = event.occurredAt;
+  }
+  return latest;
+}
