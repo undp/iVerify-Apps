@@ -109,7 +109,7 @@ export function TranslationBlocks({
   onChange,
 }: {
   intro: string;
-  languages: { code: string }[];
+  languages: { code: string; name: string }[];
   /** `label` is given the language's name */
   fields: {
     key: string;
@@ -126,7 +126,7 @@ export function TranslationBlocks({
       {languages.map((language) => {
         // The first field is the text itself; the others (an explanation) may stay empty
         const done = !!values[language.code]?.[fields[0].key]?.trim();
-        const name = t(`config.languages.names.${language.code}`);
+        const name = language.name;
         return (
           <section key={language.code} className="flex flex-col gap-4">
             <div className="flex items-center justify-between">

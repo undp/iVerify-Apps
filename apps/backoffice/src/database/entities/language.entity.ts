@@ -37,6 +37,10 @@ export class Language {
   @Column({ type: 'boolean', default: false })
   isBuiltIn: boolean;
 
+  /** The language new users and the website start in; exactly one language is the default */
+  @Column({ type: 'boolean', default: false })
+  isDefault: boolean;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 

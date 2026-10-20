@@ -1,31 +1,38 @@
 import { CreditCard, Lock, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { describeError } from '../../api/errors';
 import { Button } from '../../components/button';
 import { ConfirmDialog } from '../../components/confirm-dialog';
-import { cx } from '../../components/cx';
 import { Dialog } from '../../components/dialog';
 import { FormField } from '../../components/form-field';
+import { QueryError } from '../../components/query-error';
 import { Select } from '../../components/select';
+import { Skeleton } from '../../components/spinner';
 import { TextField } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
-import { LANGUAGES, type LanguageConfig } from '../../mocks/data';
 import { ListCard, SectionHeader } from './config-parts';
+import {
+  useConfigActions,
+  useLanguages,
+  type LanguageItem,
+} from './configurations-api';
 
-const CODE = /^[a-z]{2}$/;
+/** 2 or 3 letters, optionally followed by parts of letters or digits, such as pt or pt-cv (as the API asks). */
+const CODE = /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/;
 
 function AddLanguageDialog({
   open,
   languages,
   onClose,
-  onAdd,
 }: {
   open: boolean;
-  languages: LanguageConfig[];
+  languages: LanguageItem[];
   onClose: () => void;
-  onAdd: (language: LanguageConfig) => void;
 }) {
   const { t } = useTranslation();
+  const toast = useToast();
+  const { createLanguage } = useConfigActions();
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [base, setBase] = useState('en');
@@ -39,42 +46,51 @@ function AddLanguageDialog({
     onClose();
   };
 
+  const submit = async () => {
+    const next = {
+      name: !name.trim(),
+      code: !CODE.test(code)
+        ? t('config.languages.codeInvalid')
+        : languages.some((language) => language.code === code)
+          ? t('config.languages.codeTaken')
+          : undefined,
+    };
+    setErrors(next);
+    const parent = languages.find((language) => language.code === base);
+    if (next.name || next.code || !parent) return;
+    try {
+      await createLanguage.mutateAsync({
+        name: name.trim(),
+        code,
+        baseLanguageId: parent.id,
+      });
+      toast.success(t('config.languages.added', { name: name.trim() }));
+      close();
+    } catch (error) {
+      toast.error(describeError(error, t));
+    }
+  };
+
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => !next && close()}
+      onOpenChange={(next) => !next && !createLanguage.isPending && close()}
+      locked={createLanguage.isPending}
       size="md"
       title={t('config.languages.addTitle')}
       icon={<CreditCard />}
       footer={
         <>
-          <Button variant="secondary" onClick={close}>
+          <Button
+            variant="secondary"
+            disabled={createLanguage.isPending}
+            onClick={close}
+          >
             {t('common.cancel')}
           </Button>
           <Button
-            onClick={() => {
-              const next = {
-                name: !name.trim(),
-                code: !CODE.test(code)
-                  ? t('config.languages.codeInvalid')
-                  : languages.some((language) => language.code === code)
-                    ? t('config.languages.codeTaken')
-                    : undefined,
-              };
-              setErrors(next);
-              if (next.name || next.code) return;
-              const parent = languages.find(
-                (language) => language.code === base,
-              );
-              onAdd({
-                code,
-                name: name.trim(),
-                basedOn: parent?.name ?? 'English',
-                isDefault: false,
-                builtIn: false,
-              });
-              close();
-            }}
+            loading={createLanguage.isPending}
+            onClick={() => void submit()}
           >
             {t('config.saveChanges')}
           </Button>
@@ -90,6 +106,7 @@ function AddLanguageDialog({
             <TextField
               {...control}
               placeholder="Portuguese"
+              maxLength={100}
               value={name}
               onChange={(event) => setName(event.target.value)}
             />
@@ -103,7 +120,7 @@ function AddLanguageDialog({
           {(control) => (
             <TextField
               {...control}
-              maxLength={2}
+              maxLength={35}
               placeholder="pt"
               value={code}
               onChange={(event) => setCode(event.target.value.toLowerCase())}
@@ -135,9 +152,13 @@ function AddLanguageDialog({
 export function LanguagesTab() {
   const { t } = useTranslation();
   const toast = useToast();
-  const [languages, setLanguages] = useState<LanguageConfig[]>(LANGUAGES);
+  const languages = useLanguages();
+  const { removeLanguage, setDefaultLanguage } = useConfigActions();
   const [adding, setAdding] = useState(false);
-  const [removing, setRemoving] = useState<LanguageConfig | null>(null);
+  const [removing, setRemoving] = useState<LanguageItem | null>(null);
+  const all = languages.data ?? [];
+  const nameOf = (code: string | null) =>
+    all.find((language) => language.code === code)?.name ?? '';
 
   return (
     <div className="flex flex-col gap-6">
@@ -147,96 +168,111 @@ export function LanguagesTab() {
         addLabel={t('config.languages.add')}
         onAdd={() => setAdding(true)}
       />
-      <div className="flex flex-col gap-4">
-        {languages.map((language) => (
-          <ListCard
-            key={language.code}
-            highlighted={language.isDefault}
-            className="flex items-center gap-4 !py-4"
-          >
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-white text-xs font-bold text-text-muted uppercase">
-              {language.code}
-            </span>
-            <div className="flex min-w-0 flex-1 flex-col">
-              <span className="text-[15px] text-text">
-                <b className="font-semibold">{language.name}</b> (
-                {language.code})
+      {languages.isError && !languages.data ? (
+        <QueryError
+          error={languages.error}
+          onRetry={() => void languages.refetch()}
+        />
+      ) : languages.isPending ? (
+        <Skeleton className="h-20 w-full" />
+      ) : (
+        <div className="flex flex-col gap-4">
+          {all.map((language) => (
+            <ListCard
+              key={language.id}
+              highlighted={language.isDefault}
+              className="flex items-center gap-4 !py-4"
+            >
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-white text-xs font-bold text-text-muted uppercase">
+                {language.code.slice(0, 2)}
               </span>
-              <span className="text-[13px] text-text-muted">
-                {language.builtIn
-                  ? t('config.languages.builtIn')
-                  : t('config.languages.basedOn', { name: language.basedOn })}
-              </span>
-            </div>
-            {language.isDefault ? (
-              <span className="flex items-center gap-3 text-[13px] font-medium text-primary">
-                <span className="flex items-center gap-1.5">
-                  <span className="size-1.5 rounded-full bg-primary" />
-                  {t('config.languages.current')}
+              <div className="flex min-w-0 flex-1 flex-col">
+                <span className="text-[15px] text-text">
+                  <b className="font-semibold">{language.name}</b> (
+                  {language.code})
                 </span>
-                <Lock
-                  aria-label={t('config.languages.locked')}
-                  className="size-3.5 text-slate-400"
-                />
-              </span>
-            ) : (
-              <div className="flex items-center gap-4">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    setLanguages((all) =>
-                      all.map((item) => ({
-                        ...item,
-                        isDefault: item.code === language.code,
-                      })),
-                    );
-                    toast.success(
-                      t('config.languages.defaultSet', { name: language.name }),
-                    );
-                  }}
-                >
-                  {t('config.languages.setDefault')}
-                </Button>
-                <button
-                  type="button"
-                  aria-label={t('config.languages.removeLanguage', {
-                    name: language.name,
-                  })}
-                  onClick={() => setRemoving(language)}
-                  className={cx('rounded p-1 text-danger hover:bg-red-50')}
-                >
-                  <Trash2 aria-hidden="true" className="size-4" />
-                </button>
+                <span className="text-[13px] text-text-muted">
+                  {language.baseLanguageCode
+                    ? t('config.languages.basedOn', {
+                        name: nameOf(language.baseLanguageCode),
+                      })
+                    : t('config.languages.builtIn')}
+                </span>
               </div>
-            )}
-          </ListCard>
-        ))}
-      </div>
+              {language.isDefault ? (
+                <span className="flex items-center gap-3 text-[13px] font-medium text-primary">
+                  <span className="flex items-center gap-1.5">
+                    <span className="size-1.5 rounded-full bg-primary" />
+                    {t('config.languages.current')}
+                  </span>
+                  <Lock
+                    aria-label={t('config.languages.locked')}
+                    className="size-3.5 text-slate-400"
+                  />
+                </span>
+              ) : (
+                <div className="flex items-center gap-4">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    loading={
+                      setDefaultLanguage.isPending &&
+                      setDefaultLanguage.variables === language.id
+                    }
+                    onClick={() =>
+                      setDefaultLanguage.mutate(language.id, {
+                        onSuccess: () =>
+                          toast.success(
+                            t('config.languages.defaultSet', {
+                              name: language.name,
+                            }),
+                          ),
+                      })
+                    }
+                  >
+                    {t('config.languages.setDefault')}
+                  </Button>
+                  {!language.isBuiltIn && (
+                    <button
+                      type="button"
+                      aria-label={t('config.languages.removeLanguage', {
+                        name: language.name,
+                      })}
+                      onClick={() => setRemoving(language)}
+                      className="rounded p-1 text-danger hover:bg-red-50"
+                    >
+                      <Trash2 aria-hidden="true" className="size-4" />
+                    </button>
+                  )}
+                </div>
+              )}
+            </ListCard>
+          ))}
+        </div>
+      )}
       <p className="text-[13px] text-text-muted">
         {t('config.languages.note')}
       </p>
       <AddLanguageDialog
         open={adding}
-        languages={languages}
+        languages={all}
         onClose={() => setAdding(false)}
-        onAdd={(language) => {
-          setLanguages((all) => [...all, language]);
-          toast.success(t('config.languages.added', { name: language.name }));
-        }}
       />
       <ConfirmDialog
         open={!!removing}
         title={t('config.languages.removeTitle')}
         confirmLabel={t('config.remove')}
+        busy={removeLanguage.isPending}
         onClose={() => setRemoving(null)}
         onConfirm={() => {
           if (!removing) return;
-          setLanguages((all) =>
-            all.filter((item) => item.code !== removing.code),
-          );
-          toast.success(t('config.languages.removed', { name: removing.name }));
-          setRemoving(null);
+          removeLanguage.mutate(removing.id, {
+            onSuccess: () =>
+              toast.success(
+                t('config.languages.removed', { name: removing.name }),
+              ),
+            onSettled: () => setRemoving(null),
+          });
         }}
       >
         {t('config.languages.removeBody')}

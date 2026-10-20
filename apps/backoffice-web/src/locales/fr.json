@@ -817,7 +817,9 @@
       "saved": "Le verdict {{name}} a été enregistré",
       "removeTitle": "Retirer le verdict",
       "removeBody": "Un verdict ne peut être retiré que si aucun dossier ne l'utilise. Cette action est irréversible.",
-      "removed": "Le verdict {{name}} a été retiré"
+      "removed": "Le verdict {{name}} a été retiré",
+      "chooseIcon": "Choisir une icône",
+      "removeIcon": "Retirer l’icône"
     },
     "categories": {
       "title": "Catégories",
@@ -876,8 +878,8 @@
       "name": "Nom",
       "nameRequired": "Saisissez un nom.",
       "code": "Code",
-      "codeHint": "Code ISO à deux lettres, par exemple pt ou ar.",
-      "codeInvalid": "Utilisez deux lettres minuscules.",
+      "codeHint": "Code ISO, par exemple pt ou ar, ou pt-cv pour une variante.",
+      "codeInvalid": "Utilisez 2 ou 3 lettres minuscules, puis si vous le souhaitez un tiret et d’autres lettres ou chiffres, comme pt-cv.",
       "codeTaken": "Cette langue existe déjà.",
       "base": "Langue de base",
       "baseHint": "La nouvelle langue démarre comme une copie de celle-ci, prête à être traduite.",
@@ -920,7 +922,12 @@
       "card": "Carte du dossier",
       "cardTitle": "Un dossier sans image propre",
       "reset": "Rétablir les valeurs par défaut",
-      "saved": "Paramètres des dossiers enregistrés"
+      "saved": "Paramètres des dossiers enregistrés",
+      "thumbnailSaved": "Vignette par défaut enregistrée",
+      "chooseImage": "Choisir une image",
+      "noStorage": "Il n’y a pas encore d’endroit où conserver les images, la vignette ne peut donc pas être changée.",
+      "width": "Largeur",
+      "height": "Hauteur"
     }
   },
   "errors": {

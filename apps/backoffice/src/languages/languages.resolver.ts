@@ -47,6 +47,17 @@ export class LanguagesResolver {
     return this.one(id);
   }
 
+  /** The language new users and the website start in. There is always one. */
+  @RequirePermissions('config.manage')
+  @Mutation(() => LanguageType)
+  async setDefaultLanguage(
+    @Args('id', { type: () => ID }, ParseUUIDPipe) id: string,
+    @CurrentCaller() by: Caller,
+  ) {
+    await this.languages.setDefault(id, by);
+    return this.one(id);
+  }
+
   /** Not possible for the delivered languages or for one that another language is based on. */
   @RequirePermissions('config.manage')
   @Mutation(() => Boolean)

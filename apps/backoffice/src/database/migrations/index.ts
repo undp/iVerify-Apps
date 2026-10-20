@@ -16,6 +16,7 @@ import { AddProfileFields1792133000000 } from './1792133000000-AddProfileFields'
 import { AddRoleKey1792134000000 } from './1792134000000-AddRoleKey';
 import { AddStoryViewAll1792135000000 } from './1792135000000-AddStoryViewAll';
 import { AddStoryMethodologyAndAltText1792136000000 } from './1792136000000-AddStoryMethodologyAndAltText';
+import { AddDefaultLanguage1792137000000 } from './1792137000000-AddDefaultLanguage';
 
 /** Every migration, oldest first. Add new ones to this list. */
 export const MIGRATIONS: (new () => MigrationInterface)[] = [
@@ -36,4 +37,5 @@ export const MIGRATIONS: (new () => MigrationInterface)[] = [
   AddRoleKey1792134000000,
   AddStoryViewAll1792135000000,
   AddStoryMethodologyAndAltText1792136000000,
+  AddDefaultLanguage1792137000000,
 ];

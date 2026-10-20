@@ -1,5 +1,14 @@
 import { ParseUUIDPipe } from '@nestjs/common';
-import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
+import {
+  Args,
+  ID,
+  Int,
+  Mutation,
+  Parent,
+  Query,
+  ResolveField,
+  Resolver,
+} from '@nestjs/graphql';
 import { Caller } from '../common/caller';
 import { CurrentCaller, RequirePermissions } from '../common/decorators';
 import { CategoriesService } from './categories.service';
@@ -10,9 +19,16 @@ import {
   UpdateCategoryInput,
 } from './dto/categories.types';
 
-@Resolver()
+@Resolver(() => CategoryType)
 export class CategoriesResolver {
   constructor(private readonly categories: CategoriesService) {}
+
+  @ResolveField(() => Int, {
+    description: 'How many stories are filed under it, archived ones too',
+  })
+  storyCount(@Parent() category: CategoryType): Promise<number> {
+    return this.categories.countStories(category.id);
+  }
 
   /** In list order. Names and descriptions are in the language asked for (default English). */
   @Query(() => [CategoryType], { name: 'categories' })

@@ -4,7 +4,10 @@ import { session } from '../../auth/session';
 import { apiAddress, GraphqlError } from '../../graphql/transport';
 
 /** Sends a request to a file route of the API with the access token, refreshing it once if it has expired. */
-async function authorised(path: string, init: RequestInit): Promise<Response> {
+export async function authorised(
+  path: string,
+  init: RequestInit,
+): Promise<Response> {
   const send = () =>
     fetch(apiAddress(path), {
       ...init,
@@ -27,7 +30,7 @@ async function authorised(path: string, init: RequestInit): Promise<Response> {
   return response;
 }
 
-async function failure(response: Response): Promise<GraphqlError> {
+export async function failure(response: Response): Promise<GraphqlError> {
   let message = `Request failed with HTTP ${response.status}`;
   try {
     const body = (await response.json()) as { message?: string | string[] };

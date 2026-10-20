@@ -36,6 +36,12 @@ export class LanguageType {
       'English, French and Spanish are delivered with the system and cannot be changed or removed',
   })
   isBuiltIn: boolean;
+
+  @Field({
+    description:
+      'The language new users and the website start in; there is always exactly one',
+  })
+  isDefault: boolean;
 }
 
 /** The languages with their base language's code filled in. */
@@ -51,6 +57,7 @@ export const toLanguageTypes = (languages: Language[]): LanguageType[] => {
       ? (codes.get(language.baseLanguageId) ?? null)
       : null,
     isBuiltIn: language.isBuiltIn,
+    isDefault: language.isDefault,
   }));
 };
 

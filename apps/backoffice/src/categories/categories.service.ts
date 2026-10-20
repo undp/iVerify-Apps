@@ -9,6 +9,7 @@ import { AuditService } from '../audit/audit.service';
 import { Caller } from '../common/caller';
 import { planReorder } from '../common/ordered-list';
 import { isUuid } from '../common/uuid';
+import { Story } from '../database/entities/story.entity';
 import { Category } from '../database/entities/category.entity';
 import {
   diffTexts,
@@ -66,6 +67,14 @@ export class CategoriesService {
     private readonly translations: TranslationsService,
     private readonly audit: AuditService,
   ) {}
+
+  /** How many stories are filed under the category, archived ones too: they stop it from being removed. */
+  countStories(categoryId: string): Promise<number> {
+    return this.categories.manager
+      .createQueryBuilder(Story, 'story')
+      .where('story.categoryId = :categoryId', { categoryId })
+      .getCount();
+  }
 
   /** In list order, with names and descriptions as the language shows them (default English). */
   async list(languageCode?: string): Promise<CategoryView[]> {

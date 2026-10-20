@@ -78,10 +78,10 @@ The favicon is the mark of the logo without the wordmark (`public/favicon.svg`, 
 
 ## Screens connected to the API
 
-Sign-in, the profile, Users, User roles, Role permissions, Intake (with Admit, Reject and Restore), Rejected intakes,
-Stories, Archived stories, the Dashboard and the story workspace (Research, Writing, Editorial review, Final approval and
-the published view) use the API; the Configurations screens still show the sample data in `src/mocks` and are connected
-one at a time. A connected
+Every screen but the tipline settings uses the API: sign-in, the profile, Users, User roles, Role permissions, Intake
+(with Admit, Reject and Restore), Rejected intakes, Stories, Archived stories, the Dashboard, the story workspace
+(Research, Writing, Editorial review, Final approval and the published view) and the Configurations tabs (verdicts,
+categories, intake and review criteria, languages and story settings). A connected
 screen keeps its queries and mutations in a `*-api.ts` file next to it (typed from `schema.gql` by `codegen`), the
 lists of categories, verdicts, people and criteria in `src/api/lookups.ts`, and says what went wrong in words
 (`src/api/errors.ts`).
@@ -165,3 +165,15 @@ The period picker (today, this week, this month, this year; kept in the address 
 how far back "Published" counts: the stories that went on the website since the start of the period (`storyCounts(from)`,
 by when the website received the story). Pending, In progress and Ready for review are how things stand now, as in the
 design, and the list is the six stories changed last (`updatedFirst`).
+
+## Configurations
+
+Each tab reads its list for the admin form (every language's text, and whether it is written or inherited from the
+base language) and saves with the same operations the API offers; what a dialog cannot save is said in its own words.
+The Language support tabs of the dialogs list every language but English, so a language added in Languages shows up
+there at once. A verdict's icon is sent after the verdict is saved; without one a gauge in the verdict's colour is
+used. A category shows how many stories are filed under it (archived ones too, since those stop it from being
+removed). Story settings keeps 1.91:1 as 191 to 100, and takes a ratio of its own as two whole numbers. The default
+thumbnail is fetched with the access token, like a story's picture.
+
+The Tipline tab is drawn on sample data (nothing is saved) until the API has tipline settings.

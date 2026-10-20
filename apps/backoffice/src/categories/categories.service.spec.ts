@@ -205,6 +205,23 @@ describe('CategoriesService', () => {
     });
   });
 
+  describe('countStories', () => {
+    it('counts the stories filed under the category, archived ones too', async () => {
+      const query = {
+        where: jest.fn().mockReturnThis(),
+        getCount: jest.fn().mockResolvedValue(7),
+      };
+      (repo.manager as Record<string, unknown>)['createQueryBuilder'] = jest
+        .fn()
+        .mockReturnValue(query);
+      await expect(service.countStories('cat-1')).resolves.toBe(7);
+      expect(query.where).toHaveBeenCalledWith(
+        'story.categoryId = :categoryId',
+        { categoryId: 'cat-1' },
+      );
+    });
+  });
+
   describe('list', () => {
     it('lists in order with the texts of the language asked for', async () => {
       const list = await service.list('fr');

@@ -169,10 +169,39 @@ export class LanguagesService {
     return this.getById(id);
   }
 
+  /** Makes this the language new users and the website start in; the one that was is no longer. */
+  async setDefault(id: string, by: Caller): Promise<Language> {
+    const language = await this.getById(id);
+    if (language.isDefault) return language;
+    const before = (await this.findAll()).find((other) => other.isDefault);
+
+    await this.languages.manager.transaction(async (manager) => {
+      // The old one goes first, so there is never a moment with two (the database allows one)
+      await manager.update(Language, { isDefault: true }, { isDefault: false });
+      await manager.update(Language, { id }, { isDefault: true });
+      await this.audit.record(
+        {
+          by,
+          action: 'language.default_set',
+          entityType: 'language',
+          entityId: id,
+          changes: { default: [before?.code ?? null, language.code] },
+        },
+        manager,
+      );
+    });
+    return this.getById(id);
+  }
+
   /** Removing a language also removes the texts written in it. */
   async remove(id: string, by: Caller): Promise<boolean> {
     const language = await this.getById(id);
     this.assertNotBuiltIn(language, 'removed');
+    if (language.isDefault) {
+      throw new ConflictException(
+        `${language.name} is the default language. Make another language the default first`,
+      );
+    }
 
     const dependents = (await this.findAll()).filter(
       (other) => other.baseLanguageId === id,

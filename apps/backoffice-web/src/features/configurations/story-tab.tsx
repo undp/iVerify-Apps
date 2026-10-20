@@ -1,23 +1,34 @@
 import { ShieldCheck, Upload } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { describeError } from '../../api/errors';
 import { Button } from '../../components/button';
-import { RadioCards } from '../../components/radio-cards';
-import { useToast } from '../../components/toast-context';
 import { cx } from '../../components/cx';
+import { FormField } from '../../components/form-field';
+import { QueryError } from '../../components/query-error';
+import { RadioCards } from '../../components/radio-cards';
+import { Skeleton } from '../../components/spinner';
+import { TextField } from '../../components/text-field';
+import { useToast } from '../../components/toast-context';
+import { useStoryPicture } from '../story-workspace/story-image';
+import { useConfigActions, useStorySettings } from './configurations-api';
+import { uploadDefaultThumbnail } from './configurations-files';
 
-const RATIOS = [
+/** The shapes of the design; the API keeps whole numbers, so 1.91:1 is 191 to 100. */
+const PRESETS = [
   { value: '16:9', width: 16, height: 9, key: 'widescreen' },
-  { value: '1.91:1', width: 1.91, height: 1, key: 'social' },
-  { value: '3:2', width: 2, height: 3, key: 'photo' },
+  { value: '1.91:1', width: 191, height: 100, key: 'social' },
+  { value: '3:2', width: 3, height: 2, key: 'photo' },
   { value: '4:3', width: 4, height: 3, key: 'standard' },
   { value: '1:1', width: 1, height: 1, key: 'square' },
-  { value: 'custom', width: 1, height: 1, key: 'custom' },
 ] as const;
 
-const DEFAULT_RATIO = '16:9';
+const DEFAULT = PRESETS[0];
 
-/** A tiny outline of the ratio, drawn in the choice card. */
+const presetOf = (width: number, height: number) =>
+  PRESETS.find((item) => item.width === width && item.height === height);
+
+/** A tiny outline of the shape, drawn in the choice card. */
 function RatioIcon({
   width,
   height,
@@ -40,35 +51,108 @@ function RatioIcon({
   );
 }
 
-function StripedPreview({
-  ratio,
+/** The default thumbnail cut to the shape, or the striped placeholder while there is none to show. */
+function Preview({
+  width,
+  height,
+  picture,
   className,
 }: {
-  ratio: string;
+  width: number;
+  height: number;
+  picture: string | null;
   className?: string;
 }) {
-  const found = RATIOS.find((item) => item.value === ratio) ?? RATIOS[0];
   return (
     <div
       className={cx(
         'flex items-center justify-center overflow-hidden bg-slate-100 bg-[repeating-linear-gradient(135deg,transparent_0_9px,rgb(226_232_240/0.8)_9px_10px)]',
         className,
       )}
-      style={{ aspectRatio: `${found.width} / ${found.height}` }}
+      style={{ aspectRatio: `${width} / ${height}` }}
     >
-      <span className="flex size-12 items-center justify-center rounded-xl bg-azure-100 text-primary">
-        <ShieldCheck aria-hidden="true" className="size-6" />
-      </span>
+      {picture ? (
+        <img src={picture} alt="" className="size-full object-cover" />
+      ) : (
+        <span className="flex size-12 items-center justify-center rounded-xl bg-azure-100 text-primary">
+          <ShieldCheck aria-hidden="true" className="size-6" />
+        </span>
+      )}
     </div>
   );
 }
 
 /** Configurations / Story: the picture shown for a story with none of its own, and the shape story pictures are cut to. */
 export function StoryTab() {
+  const settings = useStorySettings();
+  return settings.isError && !settings.data ? (
+    <QueryError
+      error={settings.error}
+      onRetry={() => void settings.refetch()}
+    />
+  ) : settings.data ? (
+    <StoryForm
+      key={`${settings.data.aspectWidth}:${settings.data.aspectHeight}`}
+      saved={{
+        width: settings.data.aspectWidth,
+        height: settings.data.aspectHeight,
+      }}
+      thumbnailUrl={settings.data.thumbnailUrl}
+      storageConfigured={settings.data.storageConfigured}
+    />
+  ) : (
+    <Skeleton className="h-40 w-full" />
+  );
+}
+
+function StoryForm({
+  saved,
+  thumbnailUrl,
+  storageConfigured,
+}: {
+  saved: { width: number; height: number };
+  thumbnailUrl: string;
+  storageConfigured: boolean;
+}) {
   const { t } = useTranslation();
   const toast = useToast();
-  const [saved, setSaved] = useState(DEFAULT_RATIO);
-  const [ratio, setRatio] = useState(DEFAULT_RATIO);
+  const { setAspectRatio } = useConfigActions();
+  const file = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  // Counts the thumbnails uploaded here, so the picture is fetched again from the same address
+  const [uploaded, setUploaded] = useState(0);
+  const picture = useStoryPicture(`${thumbnailUrl}?v=${uploaded}`);
+
+  const savedPreset = presetOf(saved.width, saved.height);
+  const [choice, setChoice] = useState<string>(savedPreset?.value ?? 'custom');
+  const [custom, setCustom] = useState({
+    width: String(saved.width),
+    height: String(saved.height),
+  });
+
+  const chosen = PRESETS.find((item) => item.value === choice);
+  const width = chosen ? chosen.width : Number(custom.width);
+  const height = chosen ? chosen.height : Number(custom.height);
+  const valid =
+    Number.isInteger(width) &&
+    Number.isInteger(height) &&
+    width > 0 &&
+    height > 0;
+  const changed = valid && (width !== saved.width || height !== saved.height);
+  const shape = chosen ? chosen.value : `${custom.width}:${custom.height}`;
+
+  const upload = async (chosenFile: File) => {
+    setUploading(true);
+    try {
+      await uploadDefaultThumbnail(chosenFile);
+      setUploaded((count) => count + 1);
+      toast.success(t('config.story.thumbnailSaved'));
+    } catch (error) {
+      toast.error(describeError(error, t));
+    } finally {
+      setUploading(false);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-8">
@@ -89,12 +173,33 @@ export function StoryTab() {
                 {t('config.story.thumbnailHint')}
               </p>
             </div>
-            <Button variant="secondary" size="sm" className="gap-2 self-start">
+            <input
+              ref={file}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="sr-only"
+              aria-label={t('config.story.chooseImage')}
+              onChange={(event) => {
+                const chosenFile = event.target.files?.[0];
+                event.target.value = '';
+                if (chosenFile) void upload(chosenFile);
+              }}
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              className="gap-2 self-start"
+              disabled={!storageConfigured}
+              loading={uploading}
+              onClick={() => file.current?.click()}
+            >
               <Upload aria-hidden="true" className="size-3.5" />
               {t('config.story.upload')}
             </Button>
             <p className="text-xs text-text-muted">
-              {t('config.story.uploadHint')}
+              {storageConfigured
+                ? t('config.story.uploadHint')
+                : t('config.story.noStorage')}
             </p>
           </section>
           <section className="flex flex-col gap-3">
@@ -110,36 +215,76 @@ export function StoryTab() {
               label={t('config.story.ratio')}
               columns={2}
               variant="plain"
-              value={ratio}
-              onValueChange={setRatio}
-              options={RATIOS.map((item) => ({
-                value: item.value,
-                label:
-                  item.value === 'custom'
-                    ? t('config.story.custom')
-                    : item.value,
-                description: t(`config.story.ratios.${item.key}`),
-                leading: (
-                  <RatioIcon
-                    width={item.width}
-                    height={item.height}
-                    dashed={item.value === 'custom'}
-                  />
-                ),
-              }))}
+              value={choice}
+              onValueChange={setChoice}
+              options={[
+                ...PRESETS.map((item) => ({
+                  value: item.value as string,
+                  label: item.value as string,
+                  description: t(`config.story.ratios.${item.key}`),
+                  leading: (
+                    <RatioIcon width={item.width} height={item.height} />
+                  ),
+                })),
+                {
+                  value: 'custom',
+                  label: t('config.story.custom'),
+                  description: t('config.story.ratios.custom'),
+                  leading: <RatioIcon width={1} height={1} dashed />,
+                },
+              ]}
             />
+            {choice === 'custom' && (
+              <div className="flex items-end gap-3">
+                <FormField label={t('config.story.width')} className="w-28">
+                  {(control) => (
+                    <TextField
+                      {...control}
+                      inputMode="numeric"
+                      value={custom.width}
+                      onChange={(event) =>
+                        setCustom((c) => ({
+                          ...c,
+                          width: event.target.value.replace(/\D/g, ''),
+                        }))
+                      }
+                    />
+                  )}
+                </FormField>
+                <span aria-hidden="true" className="pb-2.5 text-text-muted">
+                  :
+                </span>
+                <FormField label={t('config.story.height')} className="w-28">
+                  {(control) => (
+                    <TextField
+                      {...control}
+                      inputMode="numeric"
+                      value={custom.height}
+                      onChange={(event) =>
+                        setCustom((c) => ({
+                          ...c,
+                          height: event.target.value.replace(/\D/g, ''),
+                        }))
+                      }
+                    />
+                  )}
+                </FormField>
+              </div>
+            )}
           </section>
         </div>
         <div className="flex flex-col gap-4">
           <p className="text-[13px] font-semibold text-text-muted">
-            {t('config.story.preview', { ratio })}
+            {t('config.story.preview', { ratio: shape })}
           </p>
-          <StripedPreview
-            ratio={ratio}
+          <Preview
+            width={valid ? width : 16}
+            height={valid ? height : 9}
+            picture={picture}
             className="rounded-xl border border-line"
           />
           <div className="w-3/4 overflow-hidden rounded-lg border border-line bg-white">
-            <StripedPreview ratio="16:9" />
+            <Preview width={16} height={9} picture={picture} />
             <div className="flex flex-col gap-0.5 p-4">
               <span className="text-[10px] font-semibold tracking-wider text-text-subtle uppercase">
                 {t('config.story.card')}
@@ -154,18 +299,23 @@ export function StoryTab() {
       <div className="flex justify-end gap-3 pt-6">
         <Button
           variant="secondary"
-          onClick={() => {
-            setRatio(DEFAULT_RATIO);
-          }}
+          disabled={choice === DEFAULT.value}
+          onClick={() => setChoice(DEFAULT.value)}
         >
           {t('config.story.reset')}
         </Button>
         <Button
-          disabled={ratio === saved}
-          onClick={() => {
-            setSaved(ratio);
-            toast.success(t('config.story.saved'));
-          }}
+          disabled={!changed}
+          loading={setAspectRatio.isPending}
+          onClick={() =>
+            setAspectRatio.mutate(
+              { width, height },
+              {
+                onSuccess: () => toast.success(t('config.story.saved')),
+                onError: (error) => toast.error(describeError(error, t)),
+              },
+            )
+          }
         >
           {t('config.saveChanges')}
         </Button>

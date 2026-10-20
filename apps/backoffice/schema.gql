@@ -109,6 +109,9 @@ type Category {
   """Where it comes in the list, starting at 1"""
   position: Int!
 
+  """How many stories are filed under it, archived ones too"""
+  storyCount: Int!
+
   """Every language, for the admin form"""
   translations: [CategoryTranslation!]!
 }
@@ -396,6 +399,11 @@ type Language {
   """
   isBuiltIn: Boolean!
 
+  """
+  The language new users and the website start in; there is always exactly one
+  """
+  isDefault: Boolean!
+
   """How the language is called, in its own words"""
   name: String!
 }
@@ -436,6 +444,7 @@ type Mutation {
   restoreIntake(id: ID!): Intake!
   restoreStory(id: ID!): Story!
   retryStoryPublication(id: ID!): Story!
+  setDefaultLanguage(id: ID!): Language!
   setStoryAspectRatio(input: SetAspectRatioInput!): StorySettings!
   setStoryReviewChecks(checks: [ChecklistTickInput!]!, id: ID!): Story!
   setStoryVerdict(id: ID!, verdictId: ID): Story!

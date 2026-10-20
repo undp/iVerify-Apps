@@ -817,7 +817,9 @@
       "saved": "El veredicto {{name}} se guardó",
       "removeTitle": "Quitar veredicto",
       "removeBody": "Un veredicto solo se puede quitar cuando ninguna historia lo usa. Esta acción no se puede deshacer.",
-      "removed": "El veredicto {{name}} se quitó"
+      "removed": "El veredicto {{name}} se quitó",
+      "chooseIcon": "Elegir un icono",
+      "removeIcon": "Quitar el icono"
     },
     "categories": {
       "title": "Categorías",
@@ -876,8 +878,8 @@
       "name": "Nombre",
       "nameRequired": "Escriba un nombre.",
       "code": "Código",
-      "codeHint": "Código ISO de dos letras, por ejemplo pt o ar.",
-      "codeInvalid": "Use dos letras minúsculas.",
+      "codeHint": "Código ISO, por ejemplo pt o ar, o pt-cv para una variante.",
+      "codeInvalid": "Use 2 o 3 letras minúsculas y, si quiere, un guion con más letras o dígitos, como pt-cv.",
       "codeTaken": "Este idioma ya existe.",
       "base": "Idioma base",
       "baseHint": "El idioma nuevo empieza como una copia de este, listo para traducir.",
@@ -920,7 +922,12 @@
       "card": "Tarjeta de historia",
       "cardTitle": "Una historia sin imagen propia",
       "reset": "Restablecer valores",
-      "saved": "Ajustes de las historias guardados"
+      "saved": "Ajustes de las historias guardados",
+      "thumbnailSaved": "Miniatura predeterminada guardada",
+      "chooseImage": "Elegir una imagen",
+      "noStorage": "Todavía no hay dónde guardar imágenes, así que la miniatura no se puede cambiar.",
+      "width": "Ancho",
+      "height": "Alto"
     }
   },
   "errors": {

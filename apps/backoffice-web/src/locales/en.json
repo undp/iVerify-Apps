@@ -816,7 +816,9 @@
       "saved": "The verdict {{name}} was saved",
       "removeTitle": "Remove Verdict",
       "removeBody": "A verdict can only be removed when no stories use it. This action cannot be undone.",
-      "removed": "The verdict {{name}} was removed"
+      "removed": "The verdict {{name}} was removed",
+      "chooseIcon": "Choose an icon",
+      "removeIcon": "Remove icon"
     },
     "categories": {
       "title": "Categories",
@@ -874,8 +876,8 @@
       "name": "Name",
       "nameRequired": "Enter a name.",
       "code": "Code",
-      "codeHint": "Two-letter ISO code, for example pt or ar.",
-      "codeInvalid": "Use two lower-case letters.",
+      "codeHint": "ISO code, for example pt or ar, or pt-cv for a variant.",
+      "codeInvalid": "Use 2 or 3 lower-case letters, then if you like a dash and more letters or digits, like pt-cv.",
       "codeTaken": "This language exists.",
       "base": "Base language",
       "baseHint": "The new language starts as a copy of this one, ready to translate.",
@@ -918,7 +920,12 @@
       "card": "Story card",
       "cardTitle": "A story without its own image",
       "reset": "Reset to defaults",
-      "saved": "Story settings saved"
+      "saved": "Story settings saved",
+      "thumbnailSaved": "Default thumbnail saved",
+      "chooseImage": "Choose a picture",
+      "noStorage": "There is no place to keep pictures yet, so the thumbnail cannot be changed.",
+      "width": "Width",
+      "height": "Height"
     }
   },
   "errors": {

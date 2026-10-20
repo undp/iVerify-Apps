@@ -12,6 +12,7 @@ const language = (overrides: Partial<Language>): Language =>
     name: overrides.code,
     baseLanguageId: null,
     isBuiltIn: false,
+    isDefault: false,
     ...overrides,
   }) as Language;
 
@@ -20,6 +21,7 @@ const EN = language({
   code: 'en',
   name: 'English',
   isBuiltIn: true,
+  isDefault: true,
 });
 const FR = language({
   id: 'fr-id',
@@ -229,11 +231,44 @@ describe('LanguagesService', () => {
     });
   });
 
+  describe('setDefault', () => {
+    it('makes another language the default, taking it from the old one in one transaction', async () => {
+      const result = await service.setDefault('fr-id', by);
+      expect(manager.update.mock.calls).toEqual([
+        [Language, { isDefault: true }, { isDefault: false }],
+        [Language, { id: 'fr-id' }, { isDefault: true }],
+      ]);
+      expect(audit.record.mock.calls[0][0]).toMatchObject({
+        action: 'language.default_set',
+        changes: { default: ['en', 'fr'] },
+      });
+      expect(result).toBeDefined();
+    });
+
+    it('does nothing for the language that already is the default', async () => {
+      await service.setDefault('en-id', by);
+      expect(manager.update).not.toHaveBeenCalled();
+      expect(audit.record).not.toHaveBeenCalled();
+    });
+  });
+
   describe('remove', () => {
     it('refuses a built-in language', async () => {
       await expect(service.remove('en-id', by)).rejects.toThrow(
         /delivered with the system/,
       );
+    });
+
+    it('refuses the default language and says to choose another first', async () => {
+      all = all.map((item) =>
+        item.id === 'kea-id'
+          ? ({ ...item, isDefault: true } as Language)
+          : item,
+      );
+      await expect(service.remove('kea-id', by)).rejects.toThrow(
+        /default language/,
+      );
+      expect(manager.delete).not.toHaveBeenCalled();
     });
 
     it('refuses a language that is the base of another and names it', async () => {

@@ -1,16 +1,18 @@
 import { CreditCard, Pencil, Upload, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { describeError } from '../../api/errors';
 import { Button } from '../../components/button';
 import { ConfirmDialog } from '../../components/confirm-dialog';
 import { cx } from '../../components/cx';
 import { Dialog } from '../../components/dialog';
 import { RowMenu } from '../../components/dropdown-menu';
 import { FormField } from '../../components/form-field';
+import { QueryError } from '../../components/query-error';
+import { Skeleton } from '../../components/spinner';
 import { Textarea, TextField } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
-import { VerdictGauge } from '../../components/verdict-badge';
-import { VERDICTS, type VerdictConfig } from '../../mocks/data';
+import { VerdictIcon } from '../../components/verdict-badge';
 import {
   DialogTabs,
   LanguageChips,
@@ -18,7 +20,13 @@ import {
   SectionHeader,
   TranslationBlocks,
 } from './config-parts';
-import { TRANSLATION_LANGUAGES } from './translation-languages';
+import {
+  useAdminVerdicts,
+  useConfigActions,
+  type VerdictItem,
+} from './configurations-api';
+import { removeVerdictIcon, uploadVerdictIcon } from './configurations-files';
+import { useTranslationLanguages } from './translation-languages';
 
 const PALETTE = [
   '#10B981',
@@ -40,18 +48,31 @@ type Draft = {
   colour: string;
   name: string;
   description: string;
+  /** What is written in each language but English; empty goes back to English's text */
   translations: Record<string, Record<string, string>>;
 };
 
-const emptyDraft = (verdict?: VerdictConfig): Draft => ({
-  colour: '#EA8A3C',
-  name: verdict?.name ?? '',
-  description: verdict?.description ?? '',
-  translations: {
-    fr: { name: verdict?.translations.fr ?? '', description: '' },
-    es: { name: verdict?.translations.es ?? '', description: '' },
-  },
-});
+const draftOf = (verdict: VerdictItem | null): Draft => {
+  const texts = Object.fromEntries(
+    (verdict?.translations ?? []).map((item) => [item.languageCode, item]),
+  );
+  return {
+    colour: verdict?.colour ?? '#EA8A3C',
+    name: texts['en']?.name ?? '',
+    description: texts['en']?.description ?? '',
+    translations: Object.fromEntries(
+      (verdict?.translations ?? [])
+        .filter((item) => item.languageCode !== 'en')
+        .map((item) => [
+          item.languageCode,
+          {
+            name: item.nameInherited ? '' : item.name,
+            description: item.descriptionInherited ? '' : item.description,
+          },
+        ]),
+    ),
+  };
+};
 
 function VerdictDialog({
   open,
@@ -59,43 +80,112 @@ function VerdictDialog({
   onClose,
 }: {
   open: boolean;
-  verdict: VerdictConfig | null;
+  verdict: VerdictItem | null;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   const toast = useToast();
+  const languages = useTranslationLanguages();
+  const { createVerdict, updateVerdict, refresh } = useConfigActions();
+  const file = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState('details');
-  const [draft, setDraft] = useState<Draft>(emptyDraft());
+  const [draft, setDraft] = useState<Draft>(draftOf(null));
   const [errors, setErrors] = useState<{ name?: boolean; colour?: boolean }>(
     {},
   );
   const [seen, setSeen] = useState<string | null>(null);
+  // A new icon chosen but not saved yet, and a request to take the current one off
+  const [icon, setIcon] = useState<File | null>(null);
+  const [dropIcon, setDropIcon] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const key = open ? (verdict?.id ?? 'new') : null;
   if (key !== seen) {
     setSeen(key);
     if (key) {
-      setDraft(emptyDraft(verdict ?? undefined));
+      setDraft(draftOf(verdict));
       setTab('details');
       setErrors({});
+      setIcon(null);
+      setDropIcon(false);
     }
   }
+  // A local address for the icon chosen, given back when it changes or the box closes
+  const preview = useMemo(
+    () => (icon ? URL.createObjectURL(icon) : null),
+    [icon],
+  );
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview);
+    },
+    [preview],
+  );
 
-  const save = () => {
+  const save = async () => {
     const next = { name: !draft.name.trim(), colour: !HEX.test(draft.colour) };
     setErrors(next);
     if (next.name || next.colour) {
       setTab('details');
       return;
     }
-    toast.success(t('config.verdicts.saved', { name: draft.name.trim() }));
-    onClose();
+    const translations = [
+      {
+        languageCode: 'en',
+        name: draft.name.trim(),
+        description: draft.description.trim(),
+      },
+      ...languages.map((language) => ({
+        languageCode: language.code,
+        name: draft.translations[language.code]?.name?.trim() || null,
+        description:
+          draft.translations[language.code]?.description?.trim() || null,
+      })),
+    ];
+    setSaving(true);
+    try {
+      let id = verdict?.id;
+      if (verdict) {
+        await updateVerdict.mutateAsync({
+          id: verdict.id,
+          colour: draft.colour,
+          translations,
+        });
+      } else {
+        id = (
+          await createVerdict.mutateAsync({
+            colour: draft.colour,
+            translations,
+          })
+        ).createVerdict.id;
+      }
+      if (id && icon) {
+        await uploadVerdictIcon(id, icon);
+        await refresh();
+      } else if (id && dropIcon && verdict?.iconUrl) {
+        await removeVerdictIcon(id);
+        await refresh();
+      }
+      toast.success(t('config.verdicts.saved', { name: draft.name.trim() }));
+      onClose();
+    } catch (error) {
+      toast.error(describeError(error, t));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const shown = {
+    name: draft.name,
+    colour: draft.colour,
+    iconUrl: dropIcon ? null : verdict?.iconUrl,
   };
 
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => !next && onClose()}
+      onOpenChange={(next) => !next && !saving && onClose()}
+      locked={saving}
       size="lg"
       title={t(
         verdict ? 'config.verdicts.editTitle' : 'config.verdicts.addTitle',
@@ -103,10 +193,12 @@ function VerdictDialog({
       icon={<CreditCard />}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" disabled={saving} onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button onClick={save}>{t('config.saveChanges')}</Button>
+          <Button loading={saving} onClick={() => void save()}>
+            {t('config.saveChanges')}
+          </Button>
         </>
       }
     >
@@ -121,10 +213,10 @@ function VerdictDialog({
                   aria-hidden="true"
                   className="flex size-24 items-center justify-center rounded-lg border border-dashed border-line-strong bg-surface text-slate-400"
                 >
-                  {verdict ? (
-                    <VerdictGauge kind={verdict.kind} className="size-14" />
+                  {preview ? (
+                    <img src={preview} alt="" className="size-14" />
                   ) : (
-                    <Upload className="size-6" />
+                    <VerdictIcon verdict={shown} className="size-14" />
                   )}
                 </span>
                 <span className="text-xs text-text-muted">
@@ -134,13 +226,46 @@ function VerdictDialog({
               <div className="flex flex-1 flex-col gap-5">
                 <div className="flex flex-col items-start gap-2">
                   <span className="text-sm font-semibold text-slate-700">
-                    {t('config.verdicts.icon')}{' '}
-                    <span className="text-danger">*</span>
+                    {t('config.verdicts.icon')}
                   </span>
-                  <Button variant="secondary" size="sm" className="gap-2">
-                    <Upload aria-hidden="true" className="size-3.5" />
-                    {t('config.verdicts.upload')}
-                  </Button>
+                  <input
+                    ref={file}
+                    type="file"
+                    accept="image/svg+xml,image/png,image/jpeg,image/webp"
+                    className="sr-only"
+                    aria-label={t('config.verdicts.chooseIcon')}
+                    onChange={(event) => {
+                      const chosen = event.target.files?.[0] ?? null;
+                      event.target.value = '';
+                      if (chosen) {
+                        setIcon(chosen);
+                        setDropIcon(false);
+                      }
+                    }}
+                  />
+                  <div className="flex items-center gap-3">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="gap-2"
+                      onClick={() => file.current?.click()}
+                    >
+                      <Upload aria-hidden="true" className="size-3.5" />
+                      {t('config.verdicts.upload')}
+                    </Button>
+                    {(icon || (verdict?.iconUrl && !dropIcon)) && (
+                      <Button
+                        variant="link"
+                        className="text-sm text-danger"
+                        onClick={() => {
+                          setIcon(null);
+                          setDropIcon(true);
+                        }}
+                      >
+                        {t('config.verdicts.removeIcon')}
+                      </Button>
+                    )}
+                  </div>
                   <p className="text-xs text-text-muted">
                     {t('config.verdicts.iconHint')}
                   </p>
@@ -169,6 +294,7 @@ function VerdictDialog({
                         <TextField
                           {...control}
                           className="w-36 font-mono"
+                          maxLength={7}
                           value={draft.colour}
                           onChange={(event) =>
                             setDraft((d) => ({
@@ -245,7 +371,7 @@ function VerdictDialog({
         language={
           <TranslationBlocks
             intro={t('config.verdicts.translateIntro')}
-            languages={TRANSLATION_LANGUAGES}
+            languages={languages}
             fields={[
               {
                 key: 'name',
@@ -280,11 +406,13 @@ function VerdictDialog({
 export function VerdictsTab() {
   const { t } = useTranslation();
   const toast = useToast();
-  const [verdicts, setVerdicts] = useState<VerdictConfig[]>(VERDICTS);
-  const [dialog, setDialog] = useState<{
-    verdict: VerdictConfig | null;
-  } | null>(null);
-  const [removing, setRemoving] = useState<VerdictConfig | null>(null);
+  const verdicts = useAdminVerdicts();
+  const languages = useTranslationLanguages();
+  const { removeVerdict } = useConfigActions();
+  const [dialog, setDialog] = useState<{ verdict: VerdictItem | null } | null>(
+    null,
+  );
+  const [removing, setRemoving] = useState<VerdictItem | null>(null);
 
   return (
     <div className="flex flex-col gap-6">
@@ -294,45 +422,58 @@ export function VerdictsTab() {
         addLabel={t('config.verdicts.add')}
         onAdd={() => setDialog({ verdict: null })}
       />
-      <div className="flex flex-col gap-4">
-        {verdicts.map((verdict) => (
-          <ListCard key={verdict.id} className="flex items-start gap-4">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-surface">
-              <VerdictGauge kind={verdict.kind} className="size-8" />
-            </span>
-            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <b className="text-[15px] font-semibold text-text">
-                {verdict.name}
-              </b>
-              <p className="text-[13px] text-text-muted">
-                {verdict.description}
-              </p>
-              <LanguageChips
-                translations={{
-                  fr: !!verdict.translations.fr,
-                  es: !!verdict.translations.es,
-                }}
+      {verdicts.isError && !verdicts.data ? (
+        <QueryError
+          error={verdicts.error}
+          onRetry={() => void verdicts.refetch()}
+        />
+      ) : verdicts.isPending ? (
+        <Skeleton className="h-24 w-full" />
+      ) : (
+        <div className="flex flex-col gap-4">
+          {verdicts.data.map((verdict) => (
+            <ListCard key={verdict.id} className="flex items-start gap-4">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-surface">
+                <VerdictIcon verdict={verdict} className="size-8" />
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <b className="text-[15px] font-semibold text-text">
+                  {verdict.name}
+                </b>
+                <p className="text-[13px] text-text-muted">
+                  {verdict.description}
+                </p>
+                <LanguageChips
+                  translations={Object.fromEntries(
+                    languages.map((language) => [
+                      language.code,
+                      !verdict.translations.find(
+                        (item) => item.languageCode === language.code,
+                      )?.nameInherited,
+                    ]),
+                  )}
+                />
+              </div>
+              <RowMenu
+                name={verdict.name}
+                items={[
+                  {
+                    label: t('config.edit'),
+                    icon: <Pencil />,
+                    onSelect: () => setDialog({ verdict }),
+                  },
+                  {
+                    label: t('config.remove'),
+                    icon: <X />,
+                    danger: true,
+                    onSelect: () => setRemoving(verdict),
+                  },
+                ]}
               />
-            </div>
-            <RowMenu
-              name={verdict.name}
-              items={[
-                {
-                  label: t('config.edit'),
-                  icon: <Pencil />,
-                  onSelect: () => setDialog({ verdict }),
-                },
-                {
-                  label: t('config.remove'),
-                  icon: <X />,
-                  danger: true,
-                  onSelect: () => setRemoving(verdict),
-                },
-              ]}
-            />
-          </ListCard>
-        ))}
-      </div>
+            </ListCard>
+          ))}
+        </div>
+      )}
       <VerdictDialog
         open={!!dialog}
         verdict={dialog?.verdict ?? null}
@@ -342,12 +483,17 @@ export function VerdictsTab() {
         open={!!removing}
         title={t('config.verdicts.removeTitle')}
         confirmLabel={t('config.remove')}
+        busy={removeVerdict.isPending}
         onClose={() => setRemoving(null)}
         onConfirm={() => {
           if (!removing) return;
-          setVerdicts((all) => all.filter((item) => item.id !== removing.id));
-          toast.success(t('config.verdicts.removed', { name: removing.name }));
-          setRemoving(null);
+          removeVerdict.mutate(removing.id, {
+            onSuccess: () =>
+              toast.success(
+                t('config.verdicts.removed', { name: removing.name }),
+              ),
+            onSettled: () => setRemoving(null),
+          });
         }}
       >
         {t('config.verdicts.removeBody')}

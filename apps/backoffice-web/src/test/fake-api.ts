@@ -111,7 +111,41 @@ export interface FakeRole {
   permissions: string[];
 }
 
+export interface FakeLanguage {
+  id: string;
+  code: string;
+  name: string;
+  baseLanguageCode: string | null;
+  isBuiltIn: boolean;
+  isDefault: boolean;
+}
+
+/** A text in each language: what was written, or nothing for "inherited" */
+export type FakeTexts = Record<
+  string,
+  { name?: string; description?: string; text?: string }
+>;
+
+export interface FakeConfigItem {
+  id: string;
+  colour?: string;
+  iconUrl?: string | null;
+  kind?: string;
+  storyCount?: number;
+  texts: FakeTexts;
+}
+
 export const state = {
+  languages: [] as FakeLanguage[],
+  verdictItems: [] as FakeConfigItem[],
+  categoryItems: [] as FakeConfigItem[],
+  criterionItems: [] as FakeConfigItem[],
+  storySettings: {
+    aspectWidth: 16,
+    aspectHeight: 9,
+    storageConfigured: true,
+    thumbnailUrl: '/settings/stories/thumbnail',
+  },
   users: [] as FakeUser[],
   roles: [] as FakeRole[],
   intakes: [] as FakeIntake[],
@@ -135,6 +169,100 @@ export const state = {
 };
 
 export function resetFakeApi() {
+  state.languages = [
+    {
+      id: 'l1',
+      code: 'en',
+      name: 'English',
+      baseLanguageCode: null,
+      isBuiltIn: true,
+      isDefault: true,
+    },
+    {
+      id: 'l2',
+      code: 'fr',
+      name: 'Français',
+      baseLanguageCode: 'en',
+      isBuiltIn: true,
+      isDefault: false,
+    },
+    {
+      id: 'l3',
+      code: 'es',
+      name: 'Español',
+      baseLanguageCode: 'en',
+      isBuiltIn: true,
+      isDefault: false,
+    },
+    {
+      id: 'l4',
+      code: 'pt-cv',
+      name: 'Kabuverdianu',
+      baseLanguageCode: 'fr',
+      isBuiltIn: false,
+      isDefault: false,
+    },
+  ];
+  state.verdictItems = [
+    {
+      id: 'v1',
+      colour: '#EF4444',
+      iconUrl: null,
+      texts: {
+        en: { name: 'False', description: 'The information is incorrect.' },
+        fr: { name: 'Faux' },
+      },
+    },
+    {
+      id: 'v2',
+      colour: '#10B981',
+      iconUrl: '/verdicts/v2/icon',
+      texts: {
+        en: { name: 'Correct', description: 'The information is correct.' },
+      },
+    },
+  ];
+  state.categoryItems = [
+    {
+      id: 'c1',
+      storyCount: 3,
+      texts: {
+        en: { name: 'Politics', description: 'Elections and government' },
+        fr: { name: 'Politique' },
+      },
+    },
+    {
+      id: 'c2',
+      storyCount: 0,
+      texts: { en: { name: 'Economy', description: '' } },
+    },
+  ];
+  state.criterionItems = [
+    {
+      id: 'k1',
+      kind: 'INTAKE',
+      texts: {
+        en: { text: 'Is the claim of public interest?' },
+        fr: { text: "L'affirmation est-elle d'intérêt public ?" },
+      },
+    },
+    {
+      id: 'k2',
+      kind: 'INTAKE',
+      texts: { en: { text: 'Can it be verified?' } },
+    },
+    {
+      id: 'k3',
+      kind: 'REVIEW',
+      texts: { en: { text: 'Headline matches the verdict' } },
+    },
+  ];
+  state.storySettings = {
+    aspectWidth: 16,
+    aspectHeight: 9,
+    storageConfigured: true,
+    thumbnailUrl: '/settings/stories/thumbnail',
+  };
   state.roles = [
     {
       id: 'r1',
@@ -377,6 +505,39 @@ function detailOf(found: FakeStory) {
     lastRemark: null,
     publication: found.publication ?? null,
   };
+}
+
+/** The texts of an item in each language, written by the form: `null` and empty mean "inherit" */
+function textsFrom(
+  translations: {
+    languageCode: string;
+    name?: string | null;
+    description?: string | null;
+    text?: string | null;
+  }[],
+): FakeTexts {
+  const texts: FakeTexts = {};
+  for (const item of translations) {
+    const entry: { name?: string; description?: string; text?: string } = {};
+    if (item.name) entry.name = item.name;
+    if (item.description) entry.description = item.description;
+    if (item.text) entry.text = item.text;
+    texts[item.languageCode] = entry;
+  }
+  return texts;
+}
+
+function translationsOf(item: FakeConfigItem) {
+  return state.languages.map((l) => {
+    const own = item.texts[l.code];
+    return {
+      languageCode: l.code,
+      name: own?.name ?? item.texts['en']?.name ?? '',
+      nameInherited: !own?.name,
+      description: own?.description ?? item.texts['en']?.description ?? '',
+      descriptionInherited: !own?.description,
+    };
+  });
 }
 
 type Variables = Record<string, any> | undefined; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -811,6 +972,227 @@ export async function fakeExecute(
       if (held) throw new GraphqlError('The role still has users', 'CONFLICT');
       state.roles = state.roles.filter((role) => role.id !== v.id);
       return { deleteRole: true };
+    }
+    case 'Languages':
+      return { languages: state.languages };
+    case 'CreateLanguage': {
+      const { name, code, baseLanguageId } = v.input;
+      if (state.languages.some((l) => l.code === code)) {
+        throw new GraphqlError(
+          'A language with this code already exists',
+          'CONFLICT',
+        );
+      }
+      const base = must(
+        state.languages.find((l) => l.id === baseLanguageId),
+        'Base language not found',
+      );
+      const created = {
+        id: `l${state.languages.length + 1}`,
+        code,
+        name,
+        baseLanguageCode: base.code,
+        isBuiltIn: false,
+        isDefault: false,
+      };
+      state.languages.push(created);
+      return { createLanguage: { id: created.id, name } };
+    }
+    case 'DeleteLanguage': {
+      const found = must(
+        state.languages.find((l) => l.id === v.id),
+        'Language not found',
+      );
+      if (found.isDefault) {
+        throw new GraphqlError(
+          `${found.name} is the default language. Make another language the default first`,
+          'CONFLICT',
+        );
+      }
+      state.languages = state.languages.filter((l) => l.id !== v.id);
+      return { deleteLanguage: true };
+    }
+    case 'SetDefaultLanguage': {
+      const found = must(
+        state.languages.find((l) => l.id === v.id),
+        'Language not found',
+      );
+      state.languages.forEach((l) => (l.isDefault = l.id === v.id));
+      return { setDefaultLanguage: { id: found.id, name: found.name } };
+    }
+    case 'AdminVerdicts':
+      return {
+        verdicts: state.verdictItems.map((item, index) => ({
+          id: item.id,
+          colour: item.colour,
+          iconUrl: item.iconUrl ?? null,
+          name: item.texts['en']?.name ?? '',
+          description: item.texts['en']?.description ?? '',
+          position: index + 1,
+          translations: translationsOf(item),
+        })),
+      };
+    case 'AdminCategories':
+      return {
+        categories: state.categoryItems.map((item, index) => ({
+          id: item.id,
+          name: item.texts['en']?.name ?? '',
+          description: item.texts['en']?.description ?? '',
+          position: index + 1,
+          storyCount: item.storyCount ?? 0,
+          translations: translationsOf(item),
+        })),
+      };
+    case 'AdminCriteria':
+      return {
+        criteria: state.criterionItems
+          .filter((item) => item.kind === v.kind)
+          .map((item, index) => ({
+            id: item.id,
+            kind: item.kind,
+            text: item.texts['en']?.text ?? '',
+            position: index + 1,
+            translations: state.languages.map((l) => {
+              const own = item.texts[l.code]?.text;
+              return {
+                languageCode: l.code,
+                text: own ?? item.texts['en']?.text ?? '',
+                inherited: !own,
+              };
+            }),
+          })),
+      };
+    case 'CreateVerdict':
+    case 'CreateCategory':
+    case 'CreateCriterion': {
+      const input = v.input;
+      const list =
+        name === 'CreateVerdict'
+          ? state.verdictItems
+          : name === 'CreateCategory'
+            ? state.categoryItems
+            : state.criterionItems;
+      const texts = textsFrom(input.translations);
+      if (!(texts['en']?.name || texts['en']?.text)) {
+        throw new GraphqlError(
+          'The English text is required',
+          'BAD_USER_INPUT',
+        );
+      }
+      const created: FakeConfigItem = {
+        id: `n${list.length + 10}`,
+        colour: input.colour,
+        kind: input.kind,
+        storyCount: 0,
+        iconUrl: null,
+        texts,
+      };
+      list.push(created);
+      const field = name === 'CreateCriterion' ? 'text' : 'name';
+      const key = name.replace('Create', '').toLowerCase();
+      return {
+        [`create${name.replace('Create', '')}`]: {
+          id: created.id,
+          [field]: texts['en'][field],
+        },
+        key,
+      };
+    }
+    case 'UpdateVerdict':
+    case 'UpdateCategory':
+    case 'UpdateCriterion': {
+      const input = v.input;
+      const list =
+        name === 'UpdateVerdict'
+          ? state.verdictItems
+          : name === 'UpdateCategory'
+            ? state.categoryItems
+            : state.criterionItems;
+      const found = must(
+        list.find((item) => item.id === input.id),
+        'Not found',
+      );
+      if (input.colour) found.colour = input.colour;
+      found.texts = { ...found.texts, ...textsFrom(input.translations) };
+      const field = name === 'UpdateCriterion' ? 'text' : 'name';
+      return {
+        [`update${name.replace('Update', '')}`]: {
+          id: found.id,
+          [field]: found.texts['en'][field],
+        },
+      };
+    }
+    case 'DeleteVerdict':
+    case 'DeleteCategory':
+    case 'DeleteCriterion': {
+      const key =
+        name === 'DeleteVerdict'
+          ? 'verdictItems'
+          : name === 'DeleteCategory'
+            ? 'categoryItems'
+            : 'criterionItems';
+      const found = must(
+        state[key].find((item) => item.id === v.id),
+        'Not found',
+      );
+      if (found.storyCount) {
+        throw new GraphqlError(
+          'Stories are filed under this category. Give them another category first',
+          'CONFLICT',
+        );
+      }
+      state[key] = state[key].filter((item) => item.id !== v.id) as never;
+      return { [name.replace('Delete', 'delete')]: true };
+    }
+    case 'ReorderCriteria': {
+      const others = state.criterionItems.filter(
+        (item) => item.kind !== v.kind,
+      );
+      const ordered = v.ids.map((id: string) =>
+        must(
+          state.criterionItems.find((item) => item.id === id),
+          'Not found',
+        ),
+      );
+      state.criterionItems = [...others, ...ordered];
+      return {
+        reorderCriteria: ordered.map((item: FakeConfigItem) => ({
+          id: item.id,
+        })),
+      };
+    }
+    case 'ReorderVerdicts': {
+      state.verdictItems = v.ids.map((id: string) =>
+        must(
+          state.verdictItems.find((item) => item.id === id),
+          'Not found',
+        ),
+      );
+      return { reorderVerdicts: v.ids.map((id: string) => ({ id })) };
+    }
+    case 'ReorderCategories': {
+      state.categoryItems = v.ids.map((id: string) =>
+        must(
+          state.categoryItems.find((item) => item.id === id),
+          'Not found',
+        ),
+      );
+      return { reorderCategories: v.ids.map((id: string) => ({ id })) };
+    }
+    case 'StorySettings':
+      return { storySettings: state.storySettings };
+    case 'SetStoryAspectRatio': {
+      state.storySettings = {
+        ...state.storySettings,
+        aspectWidth: v.input.width,
+        aspectHeight: v.input.height,
+      };
+      return {
+        setStoryAspectRatio: {
+          aspectWidth: v.input.width,
+          aspectHeight: v.input.height,
+        },
+      };
     }
     default:
       throw new Error(`The fake API has no answer for ${name}`);

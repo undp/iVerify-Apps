@@ -1,15 +1,17 @@
 import { CreditCard, Pencil, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/button';
+import { describeError } from '../../api/errors';
 import { CategoryChip } from '../../components/badge';
+import { Button } from '../../components/button';
 import { ConfirmDialog } from '../../components/confirm-dialog';
 import { Dialog } from '../../components/dialog';
 import { RowMenu } from '../../components/dropdown-menu';
 import { FormField } from '../../components/form-field';
+import { QueryError } from '../../components/query-error';
+import { Skeleton } from '../../components/spinner';
 import { Textarea, TextField } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
-import { CATEGORIES, type CategoryConfig } from '../../mocks/data';
 import {
   DialogTabs,
   LanguageChips,
@@ -17,22 +19,17 @@ import {
   SectionHeader,
   TranslationBlocks,
 } from './config-parts';
-import { TRANSLATION_LANGUAGES } from './translation-languages';
-
-type Draft = {
-  name: string;
-  description: string;
-  translations: Record<string, Record<string, string>>;
-};
-
-const emptyDraft = (category?: CategoryConfig): Draft => ({
-  name: category?.name ?? '',
-  description: category?.description ?? '',
-  translations: {
-    fr: { name: '', description: '' },
-    es: { name: '', description: '' },
-  },
-});
+import {
+  useAdminCategories,
+  useConfigActions,
+  type CategoryItem,
+} from './configurations-api';
+import {
+  nameDraftOf,
+  nameTranslationsOf,
+  type NameDraft,
+} from './translation-drafts';
+import { useTranslationLanguages } from './translation-languages';
 
 function CategoryDialog({
   open,
@@ -40,30 +37,54 @@ function CategoryDialog({
   onClose,
 }: {
   open: boolean;
-  category: CategoryConfig | null;
+  category: CategoryItem | null;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   const toast = useToast();
+  const languages = useTranslationLanguages();
+  const { createCategory, updateCategory } = useConfigActions();
   const [tab, setTab] = useState('details');
-  const [draft, setDraft] = useState<Draft>(emptyDraft());
+  const [draft, setDraft] = useState<NameDraft>(nameDraftOf(undefined));
   const [error, setError] = useState(false);
   const [seen, setSeen] = useState<string | null>(null);
+  const saving = createCategory.isPending || updateCategory.isPending;
 
   const key = open ? (category?.id ?? 'new') : null;
   if (key !== seen) {
     setSeen(key);
     if (key) {
-      setDraft(emptyDraft(category ?? undefined));
+      setDraft(nameDraftOf(category?.translations));
       setTab('details');
       setError(false);
     }
   }
 
+  const save = async () => {
+    if (!draft.name.trim()) {
+      setError(true);
+      setTab('details');
+      return;
+    }
+    const translations = nameTranslationsOf(draft, languages);
+    try {
+      if (category) {
+        await updateCategory.mutateAsync({ id: category.id, translations });
+      } else {
+        await createCategory.mutateAsync({ translations });
+      }
+      toast.success(t('config.categories.saved', { name: draft.name.trim() }));
+      onClose();
+    } catch (failure) {
+      toast.error(describeError(failure, t));
+    }
+  };
+
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => !next && onClose()}
+      onOpenChange={(next) => !next && !saving && onClose()}
+      locked={saving}
       size="lg"
       title={t(
         category ? 'config.categories.editTitle' : 'config.categories.addTitle',
@@ -71,22 +92,10 @@ function CategoryDialog({
       icon={<CreditCard />}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" disabled={saving} onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button
-            onClick={() => {
-              if (!draft.name.trim()) {
-                setError(true);
-                setTab('details');
-                return;
-              }
-              toast.success(
-                t('config.categories.saved', { name: draft.name.trim() }),
-              );
-              onClose();
-            }}
-          >
+          <Button loading={saving} onClick={() => void save()}>
             {t('config.saveChanges')}
           </Button>
         </>
@@ -129,7 +138,7 @@ function CategoryDialog({
         language={
           <TranslationBlocks
             intro={t('config.categories.translateIntro')}
-            languages={TRANSLATION_LANGUAGES}
+            languages={languages}
             fields={[
               {
                 key: 'name',
@@ -164,11 +173,13 @@ function CategoryDialog({
 export function CategoriesTab() {
   const { t } = useTranslation();
   const toast = useToast();
-  const [categories, setCategories] = useState<CategoryConfig[]>(CATEGORIES);
+  const categories = useAdminCategories();
+  const languages = useTranslationLanguages();
+  const { removeCategory } = useConfigActions();
   const [dialog, setDialog] = useState<{
-    category: CategoryConfig | null;
+    category: CategoryItem | null;
   } | null>(null);
-  const [removing, setRemoving] = useState<CategoryConfig | null>(null);
+  const [removing, setRemoving] = useState<CategoryItem | null>(null);
 
   return (
     <div className="flex flex-col gap-6">
@@ -178,47 +189,67 @@ export function CategoriesTab() {
         addLabel={t('config.categories.add')}
         onAdd={() => setDialog({ category: null })}
       />
-      <div className="flex flex-col gap-4">
-        {categories.map((category) => (
-          <ListCard
-            key={category.id}
-            className="flex items-center justify-between gap-6"
-          >
-            <div className="flex min-w-0 flex-col gap-1.5">
-              <div className="flex items-center gap-2">
-                <CategoryChip className="rounded-md bg-surface text-[15px]">
-                  {category.name}
-                </CategoryChip>
-                <LanguageChips translations={category.translations} />
+      {categories.isError && !categories.data ? (
+        <QueryError
+          error={categories.error}
+          onRetry={() => void categories.refetch()}
+        />
+      ) : categories.isPending ? (
+        <Skeleton className="h-16 w-full" />
+      ) : (
+        <div className="flex flex-col gap-4">
+          {categories.data.map((category) => (
+            <ListCard
+              key={category.id}
+              className="flex items-center justify-between gap-6"
+            >
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <div className="flex items-center gap-2">
+                  <CategoryChip className="rounded-md bg-surface text-[15px]">
+                    {category.name}
+                  </CategoryChip>
+                  <LanguageChips
+                    translations={Object.fromEntries(
+                      languages.map((language) => [
+                        language.code,
+                        !category.translations.find(
+                          (item) => item.languageCode === language.code,
+                        )?.nameInherited,
+                      ]),
+                    )}
+                  />
+                </div>
+                <p className="pl-1 text-[15px] text-text-muted">
+                  {category.description}
+                </p>
               </div>
-              <p className="pl-1 text-[15px] text-text-muted">
-                {category.description}
-              </p>
-            </div>
-            <div className="flex items-center gap-6">
-              <span className="text-[15px] text-text-muted">
-                {t('config.categories.stories', { count: category.stories })}
-              </span>
-              <RowMenu
-                name={category.name}
-                items={[
-                  {
-                    label: t('config.edit'),
-                    icon: <Pencil />,
-                    onSelect: () => setDialog({ category }),
-                  },
-                  {
-                    label: t('config.remove'),
-                    icon: <X />,
-                    danger: true,
-                    onSelect: () => setRemoving(category),
-                  },
-                ]}
-              />
-            </div>
-          </ListCard>
-        ))}
-      </div>
+              <div className="flex items-center gap-6">
+                <span className="text-[15px] text-text-muted">
+                  {t('config.categories.stories', {
+                    count: category.storyCount,
+                  })}
+                </span>
+                <RowMenu
+                  name={category.name}
+                  items={[
+                    {
+                      label: t('config.edit'),
+                      icon: <Pencil />,
+                      onSelect: () => setDialog({ category }),
+                    },
+                    {
+                      label: t('config.remove'),
+                      icon: <X />,
+                      danger: true,
+                      onSelect: () => setRemoving(category),
+                    },
+                  ]}
+                />
+              </div>
+            </ListCard>
+          ))}
+        </div>
+      )}
       <CategoryDialog
         open={!!dialog}
         category={dialog?.category ?? null}
@@ -228,22 +259,24 @@ export function CategoriesTab() {
         open={!!removing}
         title={t('config.categories.removeTitle')}
         confirmLabel={t('config.remove')}
+        busy={removeCategory.isPending}
         onClose={() => setRemoving(null)}
         onConfirm={() => {
           if (!removing) return;
-          if (removing.stories > 0) {
+          if (removing.storyCount > 0) {
             toast.warning(
               t('config.categories.inUse', { name: removing.name }),
             );
-          } else {
-            setCategories((all) =>
-              all.filter((item) => item.id !== removing.id),
-            );
-            toast.success(
-              t('config.categories.removed', { name: removing.name }),
-            );
+            setRemoving(null);
+            return;
           }
-          setRemoving(null);
+          removeCategory.mutate(removing.id, {
+            onSuccess: () =>
+              toast.success(
+                t('config.categories.removed', { name: removing.name }),
+              ),
+            onSettled: () => setRemoving(null),
+          });
         }}
       >
         {t('config.categories.removeBody')}
