@@ -33,7 +33,9 @@ const StoryDocument = graphql(`
       description
       claim
       subtitle
+      methodology
       researchNotes
+      imageAltText
       ratingJustification
       evidenceAndReferences
       tags
@@ -117,7 +119,9 @@ const UpdateStoryDocument = graphql(`
       title
       claim
       subtitle
+      methodology
       researchNotes
+      imageAltText
       ratingJustification
       evidenceAndReferences
       categoryId
@@ -246,7 +250,9 @@ export interface StoryChanges {
   title?: string;
   claim?: string;
   subtitle?: string;
+  methodology?: string;
   researchNotes?: string;
+  imageAltText?: string;
   ratingJustification?: string;
   evidenceAndReferences?: string;
   categoryId?: string | null;

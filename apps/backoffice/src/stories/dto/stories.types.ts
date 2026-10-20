@@ -202,8 +202,19 @@ export class StoryType extends StorySummaryType {
   @Field({ description: 'The claim as submitted, edited when admitting' })
   description: string;
 
+  @Field({
+    description:
+      'Step 1: the tools and techniques used, in order, so an editor can repeat the checks',
+  })
+  methodology: string;
+
   @Field({ description: 'Step 1' })
   researchNotes: string;
+
+  @Field({
+    description: 'Step 2: describes the picture for people who cannot see it',
+  })
+  imageAltText: string;
 
   @Field({ description: 'Step 2: the claim' })
   claim: string;
@@ -286,7 +297,9 @@ export const toStorySummaryType = ({
 export const toStoryType = (view: StoryView): StoryType => ({
   ...toStorySummaryType(view),
   description: view.story.description,
+  methodology: view.story.methodology,
   researchNotes: view.story.researchNotes,
+  imageAltText: view.story.imageAltText,
   claim: view.story.claim,
   subtitle: view.story.subtitle,
   ratingJustification: view.story.ratingJustification,
@@ -515,7 +528,19 @@ export class UpdateStoryInput {
   @IsOptional()
   @IsString()
   @MaxLength(STORY_LIMITS.text)
+  methodology?: string;
+
+  @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(STORY_LIMITS.text)
   researchNotes?: string;
+
+  @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(STORY_LIMITS.altText)
+  imageAltText?: string;
 
   @Field(() => String, { nullable: true })
   @IsOptional()

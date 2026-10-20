@@ -1,14 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { useCategories } from '../../api/lookups';
 import { Button } from '../../components/button';
 import { Card, CardEyebrow } from '../../components/card';
 import { FormField } from '../../components/form-field';
 import { RichTextEditor } from '../../components/rich-text-editor';
-import { Select } from '../../components/select';
-import { Textarea } from '../../components/text-field';
 import { useDraft } from './draft-context';
-import { EvidenceEditor } from './evidence-editor';
 import {
   StepFooter,
   StepGrid,
@@ -17,14 +13,11 @@ import {
 } from './step-parts';
 import { useStoryContext } from './story-context';
 
-const plain = (html: string) => html.replace(/<[^>]*>/g, '').trim();
-
-/** Step 1, Research: the claim to check, the research notes, and the evidence collected. */
+/** Step 1, Research: how the claim was checked (methodology) and what was found (research notes). */
 export function ResearchStep() {
   const { t } = useTranslation();
   const { story, facts } = useStoryContext();
   const { draft, setField, editable, save, saving, dirty } = useDraft();
-  const categories = useCategories();
   const navigate = useNavigate();
 
   return (
@@ -36,41 +29,23 @@ export function ResearchStep() {
         main={
           <>
             <Card className="flex flex-col gap-5">
-              <CardEyebrow>{t('story.research.theClaim')}</CardEyebrow>
+              <CardEyebrow>{t('story.research.details')}</CardEyebrow>
               <FormField
-                label={t('story.research.claimToCheck')}
-                hint={t('story.research.claimHint')}
+                label={t('story.research.methodology')}
+                hint={t('story.research.methodologyHint')}
               >
                 {(control) => (
-                  <Textarea
-                    {...control}
-                    rows={3}
-                    disabled={!editable}
-                    value={draft.claim}
-                    onChange={(event) => setField('claim', event.target.value)}
+                  <RichTextEditor
+                    id={control.id}
+                    aria-describedby={control['aria-describedby']}
+                    label={t('story.research.methodology')}
+                    value={draft.methodology}
+                    onChange={(html) => setField('methodology', html)}
+                    editable={editable}
+                    minHeight={120}
                   />
                 )}
               </FormField>
-              <FormField label={t('story.research.category')}>
-                {(control) => (
-                  <Select
-                    {...control}
-                    value={draft.categoryId}
-                    disabled={!editable}
-                    onValueChange={(value) => setField('categoryId', value)}
-                    placeholder={t('story.research.noCategory')}
-                    emptyLabel={t('story.research.noCategory')}
-                    options={(categories.data ?? []).map((item) => ({
-                      value: item.id,
-                      label: item.name,
-                    }))}
-                  />
-                )}
-              </FormField>
-            </Card>
-
-            <Card className="flex flex-col gap-5">
-              <CardEyebrow>{t('story.research.details')}</CardEyebrow>
               <FormField
                 label={t('story.research.notes')}
                 hint={t('story.research.notesHint')}
@@ -87,19 +62,6 @@ export function ResearchStep() {
                   />
                 )}
               </FormField>
-            </Card>
-
-            <Card className="flex flex-col gap-3">
-              <CardEyebrow>{t('story.research.evidence')}</CardEyebrow>
-              <p className="-mt-1 text-[13px] text-text-muted">
-                {t('story.research.evidenceHint')}
-              </p>
-              <EvidenceEditor
-                label={t('story.research.evidence')}
-                value={draft.evidenceAndReferences}
-                onChange={(html) => setField('evidenceAndReferences', html)}
-                editable={editable}
-              />
             </Card>
           </>
         }
@@ -122,7 +84,6 @@ export function ResearchStep() {
               {t('story.research.next')}
             </span>
             <Button
-              disabled={editable && !plain(draft.evidenceAndReferences)}
               onClick={async () => {
                 if (editable && !(await save(true))) return;
                 navigate(`/stories/${story.storyId}/writing`);

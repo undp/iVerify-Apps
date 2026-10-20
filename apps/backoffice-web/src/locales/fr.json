@@ -356,7 +356,7 @@
     "writtenBy": "Rédigé par {{name}} · Soumis le {{at}}",
     "approvedBy": "Approuvé par l’éditeur {{name}} · {{at}}",
     "publishedBy": "Publié par {{name}} · {{at}}",
-    "draftSaved": "Brouillon enregistré il y a {{ago}}",
+    "draftSaved": "Brouillon enregistré {{ago}}",
     "draftSavedToast": "Brouillon enregistré",
     "inFinalQueue": "Dans la file d'approbation finale",
     "inPublished": "Dans le dossier Publié",
@@ -402,7 +402,7 @@
       "addReference": "Ajouter une référence",
       "next": "Suite : Rédaction du rapport",
       "continue": "Passer à la rédaction",
-      "original": "Affirmation d’origine",
+      "original": "Demande de vérification",
       "video": "Vidéo · {{length}}",
       "intakeId": "Identifiant",
       "tipline": "Ligne d'alerte",
@@ -441,7 +441,8 @@
       "noImage": "Pas d'image pour le moment : la vignette par défaut est utilisée.",
       "uploadImage": "Téléverser une image",
       "removeImage": "Retirer",
-      "chooseImage": "Choisir une image"
+      "chooseImage": "Choisir une image",
+      "altTextHint": "Décrivez l’image pour les personnes qui ne peuvent pas la voir."
     },
     "review": {
       "title": "Relecture éditoriale",

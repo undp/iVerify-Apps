@@ -101,9 +101,11 @@ A story ends as published or archived, so the screens treat the API's UNPUBLISHE
 off the website shows the final approval step again (with why it was taken off), is listed as "Final approval", and
 publishing it again first returns it to final approval, which the API requires, and then publishes it.
 
-What the API cannot give yet, and the screens leave out until it can: methodology as a field of its own (the research
-notes hold it), evidence as separate items (the evidence is one text, and "Add reference" writes a numbered line into
-it, so the justification can cite it as [1]), the picture's alt text, a reason for archiving, who gave the verdict and
+Research holds the methodology and the research notes, as in the design; the claim, the picture with its alt text, the
+summary, the justification and the evidence are written in step 2.
+
+What the API cannot give yet, and the screens leave out until it can: evidence as separate items (the evidence is one text, and "Add reference" writes a numbered line into
+it, so the justification can cite it as [1]), a reason for archiving, who gave the verdict and
 how many social accounts a story was shared on, a time period on the Stories list and on the
 Dashboard counters (the period picker is not shown), the Dashboard's list ordered by last update (the newest 50
 stories are fetched and the six updated last are shown), the sender's trust score, and the size and length of an

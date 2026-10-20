@@ -57,9 +57,17 @@ export class Story {
   @JoinColumn({ name: 'assigneeId' })
   assignee?: User | null;
 
+  /** Step 1: the tools and techniques used, in order, so an editor can repeat the checks */
+  @Column({ type: 'text', default: '' })
+  methodology: string;
+
   /** Step 1: what the fact-checker found, sources and notes */
   @Column({ type: 'text', default: '' })
   researchNotes: string;
+
+  /** Step 2: describes the picture for people who cannot see it */
+  @Column({ type: 'text', default: '' })
+  imageAltText: string;
 
   /** Step 2, the report. These four match what the WordPress post expects today. */
   @Column({ type: 'text', default: '' })

@@ -167,7 +167,12 @@ export function lastRemarkOf(history: StoryHistoryEntry[]): StoryRemark | null {
 }
 
 /** What is written on the Research step of a story; saving any of it counts as saving the research. */
-const RESEARCH_FIELDS = ['claim', 'researchNotes', 'evidenceAndReferences'];
+const RESEARCH_FIELDS = [
+  'claim',
+  'methodology',
+  'researchNotes',
+  'evidenceAndReferences',
+];
 
 /**
  * When the Research step was last saved: the latest edit of the claim, the research notes, the evidence or the

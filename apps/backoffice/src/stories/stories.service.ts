@@ -48,6 +48,7 @@ import {
 export const STORY_LIMITS = {
   title: 300,
   text: 50000,
+  altText: 300,
   tag: 50,
   tags: 20,
   reason: 1000,
@@ -83,7 +84,9 @@ export interface AdmitInput {
 export interface StoryChanges {
   title?: string;
   description?: string;
+  methodology?: string;
   researchNotes?: string;
+  imageAltText?: string;
   claim?: string;
   subtitle?: string;
   ratingJustification?: string;
@@ -146,7 +149,9 @@ export interface StoryCounts {
 
 const TEXT_FIELDS = [
   'description',
+  'methodology',
   'researchNotes',
+  'imageAltText',
   'claim',
   'subtitle',
   'ratingJustification',

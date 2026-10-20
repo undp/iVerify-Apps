@@ -731,6 +731,23 @@ describe('StoriesService', () => {
       });
     });
 
+    it('keeps the methodology and the alt text of the picture, and records them among the changed texts', async () => {
+      await service.update(
+        '11111111-1111-4111-8111-111111111111',
+        {
+          methodology: ' Reverse image search ',
+          imageAltText: ' A flooded street ',
+          baseVersion: 3,
+        },
+        by,
+      );
+      expect(changeData()).toMatchObject({
+        methodology: 'Reverse image search',
+        imageAltText: 'A flooded street',
+      });
+      expect(action().changes.fields).toEqual(['methodology', 'imageAltText']);
+    });
+
     it('refuses to save over a newer version, even when nothing else would change', async () => {
       await expect(
         service.update(

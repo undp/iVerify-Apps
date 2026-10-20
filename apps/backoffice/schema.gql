@@ -621,6 +621,9 @@ type Story {
   evidenceAndReferences: String!
   id: ID!
 
+  """Step 2: describes the picture for people who cannot see it"""
+  imageAltText: String!
+
   """
   Where the picture of the story can be fetched (sign in is needed), or null while it has none and the default thumbnail is used
   """
@@ -636,6 +639,11 @@ type Story {
   The remark that came with the move into the current status, if any. Older remarks are in storyHistory
   """
   lastRemark: StoryRemark
+
+  """
+  Step 1: the tools and techniques used, in order, so an editor can repeat the checks
+  """
+  methodology: String!
 
   """How the story is getting on with the site; null if it was never sent"""
   publication: Publication
@@ -869,6 +877,8 @@ input UpdateStoryInput {
   description: String
   evidenceAndReferences: String
   id: ID!
+  imageAltText: String
+  methodology: String
   ratingJustification: String
   researchNotes: String
   subtitle: String

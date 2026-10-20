@@ -93,12 +93,19 @@ describe('opening a story', () => {
 });
 
 describe('Research', () => {
-  it('shows the claim, the research and the request as it came in', async () => {
-    given();
+  it('shows the methodology, the research notes and the request as it came in', async () => {
+    given({
+      methodology: '<p>Reverse image search on three key frames</p>',
+      researchNotes: '<p>The same clip was uploaded in 2019</p>',
+    });
     open(`/stories/${ID}/research`);
-    expect(await screen.findByLabelText('Claim to check')).toHaveValue(
-      'The claim as it circulated',
-    );
+    expect(
+      await screen.findByRole('textbox', { name: 'Methodology' }),
+    ).toHaveTextContent('Reverse image search on three key frames');
+    expect(
+      screen.getByRole('textbox', { name: 'Research notes' }),
+    ).toHaveTextContent('The same clip was uploaded in 2019');
+    expect(screen.getByText('Fact check request')).toBeInTheDocument();
     expect(screen.getByText(/streets under water/)).toBeInTheDocument();
     expect(screen.getByText('INTAKE-2026-0001')).toBeInTheDocument();
     expect(screen.getByText('WhatsApp')).toBeInTheDocument();
@@ -107,8 +114,8 @@ describe('Research', () => {
 
   it('saves only what changed, with the version it was looking at', async () => {
     given();
-    open(`/stories/${ID}/research`);
-    const claim = await screen.findByLabelText('Claim to check');
+    open(`/stories/${ID}/writing`);
+    const claim = await screen.findByLabelText(/^Claim/);
     const save = button('Save draft');
     expect(save).toBeDisabled();
     fireEvent.change(claim, { target: { value: 'A sharper claim' } });
@@ -120,14 +127,12 @@ describe('Research', () => {
     });
     await waitFor(() => expect(button('Save draft')).toBeDisabled());
     // what was typed stays: it is not put back to the old text while the story is read again
-    expect(screen.getByLabelText('Claim to check')).toHaveValue(
-      'A sharper claim',
-    );
+    expect(screen.getByLabelText(/^Claim/)).toHaveValue('A sharper claim');
   });
 
   it('files the story under a category, or takes it off', async () => {
     given({ categoryId: 'c1' });
-    open(`/stories/${ID}/research`);
+    open(`/stories/${ID}/writing`);
     const select = await screen.findByRole('combobox', { name: 'Category' });
     fireEvent.keyDown(select, { key: 'Enter' });
     fireEvent.click(await screen.findByRole('option', { name: 'No category' }));
@@ -140,8 +145,8 @@ describe('Research', () => {
 
   it('adds a reference as the next numbered line of the evidence', async () => {
     given();
-    open(`/stories/${ID}/research`);
-    await screen.findByLabelText('Claim to check');
+    open(`/stories/${ID}/writing`);
+    await screen.findByLabelText(/^Claim/);
     fireEvent.click(
       screen.getAllByRole('button', { name: /Add reference/ })[0],
     );
@@ -184,34 +189,21 @@ describe('Research', () => {
     expect(sent.evidenceAndReferences).toContain('[1]');
   });
 
-  it('will not go on to the writing without evidence', async () => {
+  it('goes on to the writing without anything saved when nothing was changed', async () => {
     given({ evidenceAndReferences: '' });
-    open(`/stories/${ID}/research`);
-    await screen.findByLabelText('Claim to check');
-    expect(button('Continue to writing')).toBeDisabled();
-  });
-
-  it('saves, then goes on to the writing', async () => {
-    given();
     const router = open(`/stories/${ID}/research`);
-    fireEvent.change(await screen.findByLabelText('Claim to check'), {
-      target: { value: 'Edited before going on' },
-    });
+    await screen.findByRole('textbox', { name: 'Methodology' });
     fireEvent.click(button('Continue to writing'));
     await waitFor(() =>
       expect(router.state.location.pathname).toBe(`/stories/${ID}/writing`),
     );
-    expect(called('UpdateStory')).toHaveLength(1);
-    // the writing step has what was typed in the research
-    expect(await screen.findByLabelText(/^Claim/)).toHaveValue(
-      'Edited before going on',
-    );
+    expect(called('UpdateStory')).toHaveLength(0);
   });
 
   it('says someone else saved first, and keeps what was typed', async () => {
     given();
-    open(`/stories/${ID}/research`);
-    const claim = await screen.findByLabelText('Claim to check');
+    open(`/stories/${ID}/writing`);
+    const claim = await screen.findByLabelText(/^Claim/);
     fireEvent.change(claim, { target: { value: 'My version' } });
     state.failNext = {
       name: 'UpdateStory',
@@ -224,14 +216,14 @@ describe('Research', () => {
     expect(
       await screen.findByText(/Someone else saved this story/),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText('Claim to check')).toHaveValue('My version');
+    expect(screen.getByLabelText(/^Claim/)).toHaveValue('My version');
     expect(button('Save draft')).toBeEnabled();
   });
 
   it('asks before leaving with what was typed unsaved', async () => {
     given();
-    const router = open(`/stories/${ID}/research`);
-    fireEvent.change(await screen.findByLabelText('Claim to check'), {
+    const router = open(`/stories/${ID}/writing`);
+    fireEvent.change(await screen.findByLabelText(/^Claim/), {
       target: { value: 'Not saved' },
     });
     fireEvent.click(screen.getByRole('link', { name: 'Dashboard' }));
@@ -239,7 +231,7 @@ describe('Research', () => {
       name: 'Leave without saving?',
     });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-    expect(router.state.location.pathname).toBe(`/stories/${ID}/research`);
+    expect(router.state.location.pathname).toBe(`/stories/${ID}/writing`);
     fireEvent.click(screen.getByRole('link', { name: 'Dashboard' }));
     fireEvent.click(
       within(
@@ -253,15 +245,13 @@ describe('Research', () => {
 
   it('does not ask when moving between the steps', async () => {
     given();
-    const router = open(`/stories/${ID}/research`);
-    fireEvent.change(await screen.findByLabelText('Claim to check'), {
+    const router = open(`/stories/${ID}/writing`);
+    fireEvent.change(await screen.findByLabelText(/^Claim/), {
       target: { value: 'Unsaved but staying' },
     });
-    fireEvent.click(
-      screen.getByRole('link', { name: '2. Writing the report' }),
-    );
+    fireEvent.click(screen.getByRole('link', { name: '1. Research' }));
     await waitFor(() =>
-      expect(router.state.location.pathname).toBe(`/stories/${ID}/writing`),
+      expect(router.state.location.pathname).toBe(`/stories/${ID}/research`),
     );
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -269,11 +259,11 @@ describe('Research', () => {
   it('is read only for someone who may not edit', async () => {
     given();
     open(`/stories/${ID}/research`, ['story.view']);
-    expect(await screen.findByLabelText('Claim to check')).toBeDisabled();
+    const notes = await screen.findByRole('textbox', {
+      name: 'Research notes',
+    });
+    expect(notes).toHaveAttribute('contenteditable', 'false');
     expect(button('Save draft')).toBeDisabled();
-    expect(
-      screen.queryByRole('button', { name: /Add reference/ }),
-    ).not.toBeInTheDocument();
   });
 });
 
@@ -289,6 +279,18 @@ describe('Writing the report', () => {
       ),
     ).toBeInTheDocument();
     expect(called('SubmitStoryForReview')).toHaveLength(0);
+  });
+
+  it('keeps the alt text of the picture with the draft', async () => {
+    given();
+    open(`/stories/${ID}/writing`);
+    const alt = await screen.findByLabelText('Alt text');
+    fireEvent.change(alt, { target: { value: 'A flooded street' } });
+    fireEvent.click(button('Save draft'));
+    await waitFor(() => expect(called('UpdateStory')).toHaveLength(1));
+    expect(called('UpdateStory')[0].variables).toEqual({
+      input: { id: 's9', imageAltText: 'A flooded street', baseVersion: 1 },
+    });
   });
 
   it('submits for review and goes on to it', async () => {

@@ -115,11 +115,22 @@ export function WritingStep() {
                     )}
                   </div>
                   <div className="flex flex-col gap-3">
-                    <p className="text-[13px] text-text-muted">
-                      {story.imageUrl
-                        ? t('story.writing.hasImage')
-                        : t('story.writing.noImage')}
-                    </p>
+                    <FormField
+                      label={t('story.writing.altText')}
+                      hint={t('story.writing.altTextHint')}
+                    >
+                      {(control) => (
+                        <TextField
+                          {...control}
+                          disabled={!editable}
+                          maxLength={300}
+                          value={draft.imageAltText}
+                          onChange={(event) =>
+                            setField('imageAltText', event.target.value)
+                          }
+                        />
+                      )}
+                    </FormField>
                     {can('story.edit') && (
                       <div className="flex items-center gap-3">
                         <input

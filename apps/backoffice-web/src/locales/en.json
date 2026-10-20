@@ -356,7 +356,7 @@
     "writtenBy": "Written by {{name}} · Submitted {{at}}",
     "approvedBy": "Approved by editor {{name}} · {{at}}",
     "publishedBy": "Published by {{name}} · {{at}}",
-    "draftSaved": "Draft saved {{ago}} ago",
+    "draftSaved": "Draft saved {{ago}}",
     "draftSavedToast": "Draft saved",
     "inFinalQueue": "In the Final approval queue",
     "inPublished": "In the Published folder",
@@ -402,7 +402,7 @@
       "addReference": "Add reference",
       "next": "Next: Writing the report",
       "continue": "Continue to writing",
-      "original": "Original claim",
+      "original": "Fact check request",
       "video": "Video · {{length}}",
       "intakeId": "Intake ID",
       "tipline": "Tipline",
@@ -441,7 +441,8 @@
       "noImage": "No picture yet: the default thumbnail is used.",
       "uploadImage": "Upload image",
       "removeImage": "Remove",
-      "chooseImage": "Choose a picture"
+      "chooseImage": "Choose a picture",
+      "altTextHint": "Describe the image for people who cannot see it."
     },
     "review": {
       "title": "Editorial review",

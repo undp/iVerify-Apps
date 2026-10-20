@@ -99,8 +99,10 @@ export function IntakeList({
               {
                 key: 'id',
                 header: t('intake.columns.id'),
-                className: 'w-44',
-                cell: (intake) => intake.intakeId,
+                className: 'w-52',
+                cell: (intake) => (
+                  <span className="whitespace-nowrap">{intake.intakeId}</span>
+                ),
               },
               {
                 key: 'description',

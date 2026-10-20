@@ -6,7 +6,9 @@ export interface Draft {
   title: string;
   claim: string;
   subtitle: string;
+  methodology: string;
   researchNotes: string;
+  imageAltText: string;
   ratingJustification: string;
   evidenceAndReferences: string;
   categoryId: string;

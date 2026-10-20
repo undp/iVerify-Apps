@@ -41,7 +41,9 @@ export interface FakeStory {
   // What the workspace shows; a story that does not set them has the defaults of `detailOf`
   claim?: string;
   subtitle?: string;
+  methodology?: string;
   researchNotes?: string;
+  imageAltText?: string;
   ratingJustification?: string;
   evidenceAndReferences?: string;
   imageUrl?: string | null;
@@ -349,7 +351,9 @@ function detailOf(found: FakeStory) {
       'Clip shared in several groups claims to show streets under water.',
     claim: found.claim ?? '',
     subtitle: found.subtitle ?? '',
+    methodology: found.methodology ?? '',
     researchNotes: found.researchNotes ?? '',
+    imageAltText: found.imageAltText ?? '',
     ratingJustification: found.ratingJustification ?? '',
     evidenceAndReferences: found.evidenceAndReferences ?? '',
     tags: [],
