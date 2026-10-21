@@ -1,0 +1,57 @@
+{
+  "family": "iverify-backoffice",
+  "requiresCompatibilities": ["FARGATE"],
+  "networkMode": "awsvpc",
+  "cpu": "512",
+  "memory": "1024",
+  "executionRoleArn": "arn:aws:iam::<ACCOUNT_ID>:role/iverify-ecs-execution",
+  "taskRoleArn": "arn:aws:iam::<ACCOUNT_ID>:role/iverify-backoffice-task",
+  "containerDefinitions": [
+    {
+      "name": "backoffice",
+      "image": "<ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/iverify-backoffice:<TAG>",
+      "essential": true,
+      "portMappings": [{ "containerPort": 3336, "protocol": "tcp" }],
+      "environment": [
+        { "name": "NODE_ENV", "value": "production" },
+        { "name": "PORT", "value": "3336" },
+        { "name": "DATABASE_HOST", "value": "<DATABASE_HOST>" },
+        { "name": "DATABASE_PORT", "value": "5432" },
+        { "name": "DATABASE_USER", "value": "iverify" },
+        { "name": "DATABASE_NAME", "value": "iverify_backoffice" },
+        { "name": "DATABASE_RUN_MIGRATIONS", "value": "true" },
+        { "name": "CORS_ORIGINS", "value": "https://<PUBLIC_HOST>" },
+        { "name": "TRUST_PROXY_HOPS", "value": "1" },
+        { "name": "PUBLISHING_LANGUAGE", "value": "en" },
+        { "name": "S3_BUCKET", "value": "<BUCKET>" },
+        { "name": "S3_REGION", "value": "<REGION>" },
+        { "name": "S3_KEY_PREFIX", "value": "" }
+      ],
+      "secrets": [
+        { "name": "DATABASE_PASSWORD", "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/iverify/backoffice/DATABASE_PASSWORD" },
+        { "name": "JWT_ACCESS_SECRET", "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/iverify/backoffice/JWT_ACCESS_SECRET" },
+        { "name": "JWT_REFRESH_SECRET", "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/iverify/backoffice/JWT_REFRESH_SECRET" },
+        { "name": "BOOTSTRAP_ADMIN_EMAIL", "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/iverify/backoffice/BOOTSTRAP_ADMIN_EMAIL" },
+        { "name": "BOOTSTRAP_ADMIN_PASSWORD", "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/iverify/backoffice/BOOTSTRAP_ADMIN_PASSWORD" },
+        { "name": "WORDPRESS_URL", "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/iverify/backoffice/WORDPRESS_URL" },
+        { "name": "WORDPRESS_USERNAME", "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/iverify/backoffice/WORDPRESS_USERNAME" },
+        { "name": "WORDPRESS_APP_PASSWORD", "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/iverify/backoffice/WORDPRESS_APP_PASSWORD" }
+      ],
+      "healthCheck": {
+        "command": ["CMD-SHELL", "wget -qO- http://localhost:3336/health > /dev/null || exit 1"],
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 60
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/iverify/backoffice",
+          "awslogs-region": "<REGION>",
+          "awslogs-stream-prefix": "backoffice"
+        }
+      }
+    }
+  ]
+}

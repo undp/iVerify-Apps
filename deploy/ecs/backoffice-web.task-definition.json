@@ -1,0 +1,31 @@
+{
+  "family": "iverify-backoffice-web",
+  "requiresCompatibilities": ["FARGATE"],
+  "networkMode": "awsvpc",
+  "cpu": "256",
+  "memory": "512",
+  "executionRoleArn": "arn:aws:iam::<ACCOUNT_ID>:role/iverify-ecs-execution",
+  "containerDefinitions": [
+    {
+      "name": "backoffice-web",
+      "image": "<ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/iverify-backoffice-web:<TAG>",
+      "essential": true,
+      "portMappings": [{ "containerPort": 8080, "protocol": "tcp" }],
+      "healthCheck": {
+        "command": ["CMD-SHELL", "wget -qO- http://localhost:8080/ > /dev/null || exit 1"],
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 10
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/iverify/backoffice-web",
+          "awslogs-region": "<REGION>",
+          "awslogs-stream-prefix": "backoffice-web"
+        }
+      }
+    }
+  ]
+}

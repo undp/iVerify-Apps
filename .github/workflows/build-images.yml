@@ -1,0 +1,57 @@
+name: Build images
+
+# Builds the three back office images and pushes them to ECR. Started by hand, with the tag to give them.
+# The EC2 test server pulls them with docker compose; production runs them on ECS (see deploy/README.md).
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag for the images, for example a version or the commit'
+        required: true
+      aws_region:
+        description: 'Region of the ECR repositories'
+        required: true
+        default: us-east-1
+
+permissions:
+  contents: read
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build the apps
+        run: |
+          npx nx build backoffice --configuration=production
+          npx nx build backoffice-web
+          npx nx build triage
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ inputs.aws_region }}
+
+      - name: Log in to ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push the images
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          for image in backoffice backoffice-web triage; do
+            docker build -t "$REGISTRY/iverify-$image:$TAG" -f "apps/$image/Dockerfile" .
+            docker push "$REGISTRY/iverify-$image:$TAG"
+          done

@@ -1,0 +1,38 @@
+{
+  "family": "iverify-triage",
+  "requiresCompatibilities": ["FARGATE"],
+  "networkMode": "awsvpc",
+  "cpu": "256",
+  "memory": "512",
+  "executionRoleArn": "arn:aws:iam::<ACCOUNT_ID>:role/iverify-ecs-execution",
+  "taskRoleArn": "arn:aws:iam::<ACCOUNT_ID>:role/iverify-triage-task",
+  "containerDefinitions": [
+    {
+      "name": "triage",
+      "image": "<ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/iverify-triage:<TAG>",
+      "essential": true,
+      "portMappings": [{ "containerPort": 3335, "protocol": "tcp" }],
+      "environment": [
+        { "name": "PORT", "value": "3335" },
+        { "name": "INTAKE_TARGET", "value": "backoffice" },
+        { "name": "BACKOFFICE_URL", "value": "http://backoffice.<PRIVATE_NAMESPACE>:3336" },
+        { "name": "S3_BUCKET", "value": "<BUCKET>" },
+        { "name": "S3_REGION", "value": "<REGION>" },
+        { "name": "S3_KEY_PREFIX", "value": "" },
+        { "name": "S3_OBJECT_ACL", "value": "public-read" },
+        { "name": "ENABLE_RADIO_MESSAGE", "value": "false" }
+      ],
+      "secrets": [
+        { "name": "API_KEY", "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/iverify/triage/API_KEY" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/iverify/triage",
+          "awslogs-region": "<REGION>",
+          "awslogs-stream-prefix": "triage"
+        }
+      }
+    }
+  ]
+}
