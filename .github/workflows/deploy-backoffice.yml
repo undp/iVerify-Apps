@@ -121,6 +121,7 @@ jobs:
           aws ecr get-login-password --region "$region" | docker login --username AWS --password-stdin "$registry"
           $compose pull --quiet
           $compose up -d --no-build --remove-orphans
+          $compose up -d --no-build --no-deps --force-recreate edge
           docker logout "$registry" > /dev/null
 
           for attempt in $(seq 1 36); do
