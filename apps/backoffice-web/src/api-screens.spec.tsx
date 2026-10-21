@@ -344,21 +344,18 @@ describe('Stories', () => {
     });
   });
 
-  it('filters by status and by time period through the API, with the filters in two rows', async () => {
+  it('filters by status and by time period through the API, all on one row', async () => {
     open('/stories');
     await waitFor(() => expect(rows()).toHaveLength(3));
-    const first = screen.getByLabelText('Search').closest('.flex-wrap');
-    const second = screen
-      .getByRole('combobox', { name: 'Assignee' })
-      .closest('.flex-wrap');
-    expect(first).not.toBe(second);
-    expect(first).toContainElement(
+    const row = screen.getByLabelText('Search').closest('.flex-wrap');
+    for (const field of [
       screen.getByRole('combobox', { name: 'Status' }),
-    );
-    expect(first).toContainElement(
       screen.getByRole('combobox', { name: 'Category' }),
-    );
-    expect(second).toContainElement(screen.getByLabelText('From (YYYY-MM-DD)'));
+      screen.getByRole('combobox', { name: 'Assignee' }),
+      screen.getByLabelText('From (YYYY-MM-DD)'),
+    ]) {
+      expect(row).toContainElement(field);
+    }
     await choose(screen.getByRole('combobox', { name: 'Status' }), 'Pending');
     await waitFor(() =>
       expect(called('Stories').at(-1)?.variables).toMatchObject({

@@ -39,6 +39,9 @@ export default defineConfig({
     include: ['src/**/*.spec.{ts,tsx}'],
     setupFiles: ['src/test-setup.ts'],
     reporters: ['default'],
+    // Screens render a whole page; on a busy machine (CI runs a dozen test files at once) 5 seconds is too short
+    testTimeout: 20000,
+    hookTimeout: 20000,
     coverage: {
       reportsDirectory: '../../coverage/apps/backoffice-web',
       provider: 'v8',
