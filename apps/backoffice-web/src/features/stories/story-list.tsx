@@ -219,8 +219,6 @@ export function StoryList({
               />
             )}
           </FormField>
-        </FilterBar>
-        <FilterBar>
           {!archived && can('story.assign') && (
             <FormField label={t('stories.filters.assignee')} className="w-60">
               {(control) => (
