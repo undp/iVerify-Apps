@@ -98,8 +98,8 @@ jobs:
       - name: Copy the stack files
         run: |
           ssh server "mkdir -p $APP_DIR/deploy/nginx"
-          scp docker-compose.yml "server:$APP_DIR/docker-compose.yml"
-          scp deploy/nginx/edge.conf "server:$APP_DIR/deploy/nginx/edge.conf"
+          scp docker-compose.yml docker-compose.https.yml "server:$APP_DIR/"
+          scp deploy/nginx/edge.conf deploy/nginx/edge-https.conf.template "server:$APP_DIR/deploy/nginx/"
 
       - name: Start the new images
         env:
@@ -111,7 +111,8 @@ jobs:
           cd "$2"
           region="$3"
           env_file=deploy/compose.env
-          compose="docker compose --env-file $env_file"
+          compose="docker compose --env-file $env_file -f docker-compose.yml -f docker-compose.https.yml"
+          domain=$(grep '^PUBLIC_DOMAIN=' "$env_file" | cut -d= -f2-)
 
           for key in BACKOFFICE_IMAGE_TAG BACKOFFICE_WEB_IMAGE_TAG TRIAGE_IMAGE_TAG; do
             sed -i "s|^$key=.*|$key=$tag|" "$env_file"
@@ -141,7 +142,7 @@ jobs:
             sleep 5
           done
 
-          curl -fsS http://localhost/health
+          curl -fsS --resolve "$domain:443:127.0.0.1" "https://$domain/health"
           echo
           $compose ps
           docker image prune -f > /dev/null
@@ -150,7 +151,7 @@ jobs:
       - name: Check the public address
         env:
           EC2_HOST: ${{ secrets.BACKOFFICE_EC2_HOST }}
-        run: curl -fsS "http://$EC2_HOST/health"
+        run: curl -fsSk "https://$EC2_HOST/health"
 
       - name: Remove the SSH key
         if: always()
