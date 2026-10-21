@@ -1,19 +1,4 @@
-# The back office stack: triage, the back office (API) and the back office web app, with a PostgreSQL database in a
-# container and real S3 storage for media. For a test or development server on EC2 the images come from ECR.
-# (Production runs the same three images on ECS directly: see deploy/README.md.)
-#
-#   cp deploy/compose.env.example deploy/compose.env      # then fill it in; never commit it
-#   aws ecr get-login-password | docker login --username AWS --password-stdin "$ECR_REGISTRY"
-#   docker compose --env-file deploy/compose.env pull
-#   docker compose --env-file deploy/compose.env up -d
-#
-# To build the images here instead of pulling them: `npx nx build backoffice backoffice-web triage` and then
-# `docker compose --env-file deploy/compose.env build`.
-#
-# Only the edge proxy is published. The back office, triage and the database are reached inside the compose network, which
-# is what keeps POST /intake-requests (it has no sign-in) away from the internet.
-# The previous triage + publisher stack is in docker-compose.legacy.yml.
-name: iverify
+name: iverify-backoffice
 
 x-logging: &logging
   driver: json-file
@@ -39,7 +24,7 @@ services:
     logging: *logging
 
   backoffice:
-    image: ${ECR_REGISTRY:?Set ECR_REGISTRY in deploy/compose.env}/iverify-backoffice:${BACKOFFICE_IMAGE_TAG:-latest}
+    image: ${ECR_REGISTRY:?Set ECR_REGISTRY in deploy/compose.env}/iverify-backoffice-api:${BACKOFFICE_IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: apps/backoffice/Dockerfile
@@ -63,8 +48,7 @@ services:
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
       CORS_ORIGINS: ${PUBLIC_URL:-}
-      # One proxy (the edge) sits in front of it
-      TRUST_PROXY_HOPS: '1'
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
       PUBLISHING_LANGUAGE: ${PUBLISHING_LANGUAGE:-en}
       WORDPRESS_URL: ${WORDPRESS_URL:-}
       WORDPRESS_USERNAME: ${WORDPRESS_USERNAME:-}
@@ -80,7 +64,6 @@ services:
       WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
       WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
       SUBSCRIBE_API_KEY: ${SUBSCRIBE_API_KEY:-}
-      # Real S3. On EC2 the instance role gives the access; leave the two keys empty then.
       S3_BUCKET: ${S3_BUCKET:?Set S3_BUCKET in deploy/compose.env}
       S3_REGION: ${S3_REGION:-us-east-1}
       S3_KEY_PREFIX: ${S3_KEY_PREFIX:-}
@@ -89,7 +72,7 @@ services:
     logging: *logging
 
   triage:
-    image: ${ECR_REGISTRY}/iverify-triage:${TRIAGE_IMAGE_TAG:-latest}
+    image: ${ECR_REGISTRY}/iverify-backoffice-triage:${TRIAGE_IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: apps/triage/Dockerfile
@@ -100,21 +83,17 @@ services:
       - '3335'
     environment:
       PORT: '3335'
-      # Triage hands everything it receives to the back office, over the compose network
       INTAKE_TARGET: backoffice
       BACKOFFICE_URL: http://backoffice:3336
-      # What website tips are sent with
       API_KEY: ${TRIAGE_API_KEY:?Set TRIAGE_API_KEY in deploy/compose.env}
       SECRET_ENV: ${TRIAGE_SECRET:-}
-      # Files sent with a tip are kept in the same bucket as the back office's, under triage/
       S3_BUCKET: ${S3_BUCKET}
       S3_REGION: ${S3_REGION:-us-east-1}
       S3_KEY_PREFIX: ${S3_KEY_PREFIX:-}
-      S3_OBJECT_ACL: ${S3_OBJECT_ACL-public-read}
+      S3_OBJECT_ACL: ${S3_OBJECT_ACL:-}
       S3_PUBLIC_BASE_URL: ${S3_PUBLIC_BASE_URL:-}
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
-      # The radio import (off unless a country uses it)
       ENABLE_RADIO_MESSAGE: ${ENABLE_RADIO_MESSAGE:-false}
       UW_API_URL: ${UW_API_URL:-}
       UW_USERNAME: ${UW_USERNAME:-}
@@ -132,8 +111,6 @@ services:
       - '8080'
     logging: *logging
 
-  # The one address people and the outside world use: the web app, the API paths that are meant to be public, and the
-  # website's tip form. See deploy/nginx/edge.conf. For HTTPS put a load balancer or CloudFront in front of it.
   edge:
     image: nginx:1.27-alpine
     restart: unless-stopped

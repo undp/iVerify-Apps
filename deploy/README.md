@@ -1,7 +1,8 @@
 # Deploying the back office
 
-Three images make up the back office: `iverify-backoffice` (the API), `iverify-backoffice-web` (the web app) and
-`iverify-triage` (the service the website's tip form and the radio import talk to). They are the same images everywhere:
+Three images make up the back office: `iverify-backoffice-api` (the API, built from `apps/backoffice`),
+`iverify-backoffice-web` (the web app) and `iverify-backoffice-triage` (the service the website's tip form and the radio
+import talk to, built from `apps/triage`). They are the same images everywhere:
 
 | Where | How it runs | Database | Media |
 | --- | --- | --- | --- |
@@ -26,7 +27,7 @@ web target groups, `/triage/submit-story` to triage, and everything else (`/inta
 
 ## ECR
 
-One repository for each image: `iverify-backoffice`, `iverify-backoffice-web`, `iverify-triage`. The workflow
+One repository for each image: `iverify-backoffice-api`, `iverify-backoffice-web`, `iverify-backoffice-triage`. The workflow
 **Build images** (`.github/workflows/build-images.yml`, started by hand) builds the three and pushes them with the tag
 you give it. Use a version tag (or the commit) and put that tag in `compose.env` or the task definitions; `latest` is
 fine to try things and nothing more.
@@ -63,10 +64,17 @@ files sent with website tips in the same bucket, under `<prefix>triage/`.
 
 - The role (instance role, or ECS task role) needs `s3:GetObject`, `s3:PutObject` and `s3:DeleteObject` on the bucket's
   objects, and `s3:ListBucket` on the bucket.
-- The people who work on intakes open a tip's files by their address, so those files must be readable. Triage puts
-  `public-read` on them (`S3_OBJECT_ACL`), which only works when the bucket allows ACLs. For a bucket with ACLs switched
-  off (the AWS default for new buckets) set `S3_OBJECT_ACL=` to nothing and allow reading of `<prefix>triage/*` in the
-  bucket policy instead. If the files are served through CloudFront, set `S3_PUBLIC_BASE_URL` to its address.
+- The people who work on intakes open a tip's files by their address, so those files must be readable. New buckets have
+  ACLs switched off, so `S3_OBJECT_ACL` is empty by default and reading of `<prefix>triage/*` is allowed in the bucket
+  policy instead (this needs the bucket's "block public policy" settings off; the other two blocks stay on):
+
+  ```json
+  { "Version": "2012-10-17", "Statement": [{ "Effect": "Allow", "Principal": "*", "Action": "s3:GetObject",
+    "Resource": "arn:aws:s3:::<bucket>/<prefix>triage/*" }] }
+  ```
+
+  Set `S3_OBJECT_ACL=public-read` only for a bucket that allows ACLs. If the files are served through CloudFront, set
+  `S3_PUBLIC_BASE_URL` to its address.
 - Story pictures and evidence files are not public: the back office serves them to signed-in users.
 
 ## Production on ECS
