@@ -2,6 +2,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
@@ -13,6 +14,11 @@ import {
  * others, each with a base language it inherits every text from until a text is edited.
  */
 @Entity({ name: 'languages' })
+// Only one language can be the default: a unique index over just the rows where isDefault is true
+@Index('UQ_LANGUAGES_DEFAULT', ['isDefault'], {
+  unique: true,
+  where: '"isDefault"',
+})
 export class Language {
   @PrimaryGeneratedColumn('uuid')
   id: string;
