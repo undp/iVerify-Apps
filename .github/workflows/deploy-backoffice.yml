@@ -1,0 +1,156 @@
+name: Deploy back office
+
+on:
+  push:
+    branches:
+      - back-office
+      - back-office-deployment
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-backoffice
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  AWS_REGION: us-east-1
+  APP_DIR: /home/ec2-user/iverify
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build the apps
+        run: |
+          npx nx build backoffice --configuration=production
+          npx nx build backoffice-web
+          npx nx build triage
+
+      - name: Pick the image tag
+        id: tag
+        run: echo "tag=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.BACKOFFICE_AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Log in to ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push the images
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          echo "::add-mask::${REGISTRY%%.*}"
+          for pair in backoffice:iverify-backoffice-api backoffice-web:iverify-backoffice-web triage:iverify-backoffice-triage; do
+            app="${pair%%:*}"
+            repository="${pair#*:}"
+            docker build -t "$REGISTRY/$repository:$TAG" -f "apps/$app/Dockerfile" .
+            docker push "$REGISTRY/$repository:$TAG"
+          done
+
+  deploy:
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.BACKOFFICE_EC2_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.BACKOFFICE_EC2_KNOWN_HOSTS }}
+          EC2_HOST: ${{ secrets.BACKOFFICE_EC2_HOST }}
+          EC2_USER: ${{ secrets.BACKOFFICE_EC2_USER }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host server
+            HostName $EC2_HOST
+            User $EC2_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+          EOF
+
+      - name: Copy the stack files
+        run: |
+          ssh server "mkdir -p $APP_DIR/deploy/nginx"
+          scp docker-compose.yml "server:$APP_DIR/docker-compose.yml"
+          scp deploy/nginx/edge.conf "server:$APP_DIR/deploy/nginx/edge.conf"
+
+      - name: Start the new images
+        env:
+          TAG: ${{ needs.images.outputs.tag }}
+        run: |
+          ssh server bash -s -- "$TAG" "$APP_DIR" "$AWS_REGION" <<'REMOTE'
+          set -euo pipefail
+          tag="$1"
+          cd "$2"
+          region="$3"
+          env_file=deploy/compose.env
+          compose="docker compose --env-file $env_file"
+
+          for key in BACKOFFICE_IMAGE_TAG BACKOFFICE_WEB_IMAGE_TAG TRIAGE_IMAGE_TAG; do
+            sed -i "s|^$key=.*|$key=$tag|" "$env_file"
+          done
+
+          registry=$(grep '^ECR_REGISTRY=' "$env_file" | cut -d= -f2-)
+          aws ecr get-login-password --region "$region" | docker login --username AWS --password-stdin "$registry"
+          $compose pull --quiet
+          $compose up -d --no-build --remove-orphans
+          docker logout "$registry" > /dev/null
+
+          for attempt in $(seq 1 36); do
+            unhealthy=""
+            for service in backoffice backoffice-web triage; do
+              id=$($compose ps -q "$service")
+              status=$(docker inspect -f '{{.State.Health.Status}}' "$id" 2>/dev/null || echo missing)
+              [ "$status" = healthy ] || unhealthy="$unhealthy $service=$status"
+            done
+            [ -z "$unhealthy" ] && break
+            if [ "$attempt" = 36 ]; then
+              echo "::error::Not healthy after 3 minutes:$unhealthy"
+              $compose ps
+              $compose logs --tail 80 backoffice triage backoffice-web
+              exit 1
+            fi
+            sleep 5
+          done
+
+          curl -fsS http://localhost/health
+          echo
+          $compose ps
+          docker image prune -f > /dev/null
+          REMOTE
+
+      - name: Check the public address
+        env:
+          EC2_HOST: ${{ secrets.BACKOFFICE_EC2_HOST }}
+        run: curl -fsS "http://$EC2_HOST/health"
+
+      - name: Remove the SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
