@@ -332,6 +332,19 @@ export class IntakeService {
     return this.get(intake.id);
   }
 
+  /**
+   * When the newest intake of a channel was received, or null when the channel has none. The radio import asks for it
+   * so it goes on from where it stopped.
+   */
+  async latestReceivedAt(channel: string): Promise<Date | null> {
+    const latest = await this.intakes.findOne({
+      where: { channel: channel.trim().toLowerCase() },
+      order: { receivedAt: 'DESC' },
+      select: { id: true, receivedAt: true },
+    });
+    return latest?.receivedAt ?? null;
+  }
+
   private findByReference(channel: string, externalReference: string) {
     return this.intakes.findOne({ where: { channel, externalReference } });
   }

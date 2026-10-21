@@ -58,7 +58,8 @@ export class AppController {
     try {
       return await this.appService.createItemFromWp(url, content, files, email);
     } catch (e) {
-      return new HttpException(e.message, 500);
+      // Thrown, not returned: a tip that was not kept has to look like a failure to whoever sent it
+      throw new HttpException(e.message, e.status >= 400 && e.status < 600 ? e.status : 500);
     }
   }
 

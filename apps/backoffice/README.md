@@ -235,6 +235,15 @@ forwards their addresses.
 - **No sign-in.** Only triage calls it, from inside the same private network, so the route has no token and is
   not limited per IP address (all of triage shares one). **The load balancer must never route `/intake-requests`
   to the internet.**
+- **`GET /intake-requests/latest?channel=radio`** answers `{ receivedAt }`, when the newest intake of that channel was
+  received (`null` if there is none). Triage's radio import asks it, so it goes on from where it stopped. The same
+  private network rule applies.
+- **Triage settings.** Triage sends here when `BACKOFFICE_URL` is set (for example `http://backoffice:3336`), or when
+  `INTAKE_TARGET=backoffice`; with neither it still sends to Meedan Check, for countries that have not cut over. A
+  website tip becomes a `website` intake (the files are kept in the bucket under `triage/` and sent as addresses), a
+  radio post a `radio` intake with a reference made from the post, so repeats make no second intake. What the back
+  office refuses (a bad address, nothing to check) comes back to the sender as the same error, and a back office that
+  cannot be reached is tried three times and then answered with 502. The radio category is not sent: an intake has none.
 - **Retries.** A request with a `channel` and `externalReference` already seen answers `200` with the intake created
   the first time and `created: false`, also when copies arrive at the same moment (a unique key decides).
 - **Intake ID.** `INTAKE-<year>-<number>`, numbered from 0001 each year, with no upper limit (the 10000th is INTAKE-2026-10000) by a counter that is incremented in the same

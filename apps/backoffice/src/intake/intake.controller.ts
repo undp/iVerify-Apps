@@ -1,4 +1,13 @@
-import { Body, Controller, HttpCode, Post, Res } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Post,
+  Query,
+  Res,
+} from '@nestjs/common';
 import { Type } from 'class-transformer';
 import {
   IsArray,
@@ -83,5 +92,20 @@ export class IntakeController {
       state: intake.state,
       created,
     };
+  }
+
+  /**
+   * When the newest intake of a channel was received (`{ receivedAt: null }` when there is none). The same private
+   * network rule applies as for the route above.
+   */
+  @Public()
+  @SkipRateLimit()
+  @Get('latest')
+  async latest(@Query('channel') channel?: string) {
+    if (!channel?.trim()) {
+      throw new BadRequestException('A channel is required');
+    }
+    const receivedAt = await this.intakes.latestReceivedAt(channel);
+    return { receivedAt: receivedAt ? receivedAt.toISOString() : null };
   }
 }

@@ -248,6 +248,18 @@ describe('IntakeService', () => {
   });
 
   describe('get', () => {
+    it('says when the newest intake of a channel was received, or null', async () => {
+      const when = new Date('2026-10-01T08:00:00Z');
+      repo.findOne.mockResolvedValueOnce({ id: 'i1', receivedAt: when });
+      await expect(service.latestReceivedAt(' Radio ')).resolves.toEqual(when);
+      expect(repo.findOne.mock.calls.at(-1)?.[0]).toMatchObject({
+        where: { channel: 'radio' },
+        order: { receivedAt: 'DESC' },
+      });
+      repo.findOne.mockResolvedValueOnce(null);
+      await expect(service.latestReceivedAt('radio')).resolves.toBeNull();
+    });
+
     it('finds by database ID, or by Intake ID in any case', async () => {
       await service.get('0b0e2e6e-0000-4000-8000-000000000000');
       expect(repo.findOne).toHaveBeenLastCalledWith({

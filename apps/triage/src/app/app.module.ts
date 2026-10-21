@@ -11,6 +11,8 @@ import { CronService } from './cron.service';
 import { UnitedwaveClientModule } from '@iverify/unitedwave-client';
 import { TranslateService } from './TranslateService/TranslateService';
 import { AuthModule } from '@iverify/auth';
+import { S3Module } from '@iverify/s3';
+import { BackofficeIntakeClient } from './backoffice/backoffice-intake.client';
 import { AuthService } from '@iverify/auth';
 @Module({
   imports: [
@@ -18,9 +20,10 @@ import { AuthService } from '@iverify/auth';
     MeedanCheckClientModule,
     UnitedwaveClientModule,
     ScheduleModule.forRoot(),
-    AuthModule
+    AuthModule,
+    S3Module
   ],
   controllers: [AppController],
-  providers: [AppService, TriageConfig, CronService, TranslateService, AuthService],
+  providers: [AppService, TriageConfig, CronService, TranslateService, AuthService, BackofficeIntakeClient],
 })
 export class AppModule {}
