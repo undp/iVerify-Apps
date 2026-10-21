@@ -153,6 +153,7 @@ export interface StoryView {
   intakes: Intake[];
   intakeChecklist: ChecklistLine[];
   reviewChecklist: ChecklistLine[];
+  finalChecklist: ChecklistLine[];
   /** Only filled in when one story is asked for, not in lists */
   lastRemark: StoryRemark | null;
   /** When the Research step was last saved; only filled in when one story is asked for */
@@ -779,7 +780,7 @@ export class StoriesService {
     }
     const items = await this.criteria.list('review');
     const rows = await this.stories.manager.find(StoryReviewCheck, {
-      where: { storyId: story.id },
+      where: { storyId: story.id, kind: 'review' },
     });
     const ticked = new Set(
       rows
@@ -987,25 +988,47 @@ export class StoriesService {
     ticks: ChecklistTick[],
     by: Caller,
   ): Promise<StoryView> {
+    return this.setChecks(id, ticks, by, 'review');
+  }
+
+  /** Final approval: ticks (or unticks) items of the final quality check. Items not sent stay as they are. */
+  async setFinalChecks(
+    id: string,
+    ticks: ChecklistTick[],
+    by: Caller,
+  ): Promise<StoryView> {
+    return this.setChecks(id, ticks, by, 'final');
+  }
+
+  private async setChecks(
+    id: string,
+    ticks: ChecklistTick[],
+    by: Caller,
+    kind: 'review' | 'final',
+  ): Promise<StoryView> {
     const story = await this.getEntity(id);
     this.assertWorkable(story);
-    if (story.status !== 'ready_for_review') {
+    const expected = kind === 'review' ? 'ready_for_review' : 'final_approval';
+    if (story.status !== expected) {
       throw new ConflictException(
-        'The review checklist is filled in while the story is in review',
+        kind === 'review'
+          ? 'The review checklist is filled in while the story is in review'
+          : 'The final quality check is filled in while the story is in final approval',
       );
     }
 
-    const items = await this.criteria.list('review');
+    const items = await this.criteria.list(kind);
     const known = new Set(items.map((item) => item.criterion.id));
     this.assertTicks(ticks, known);
     const sent = new Map(ticks.map((tick) => [tick.criterionId, tick.checked]));
 
     const existing = await this.stories.manager.find(StoryReviewCheck, {
-      where: { storyId: story.id },
+      where: { storyId: story.id, kind },
     });
     const old = new Map(existing.map((row) => [row.criterionId, row.checked]));
     const lines = items.map((item, position) => ({
       storyId: story.id,
+      kind,
       position,
       criterionId: item.criterion.id,
       text: item.text,
@@ -1029,7 +1052,8 @@ export class StoriesService {
       await this.audit.record(
         {
           by,
-          action: 'story.review_checked',
+          action:
+            kind === 'review' ? 'story.review_checked' : 'story.final_checked',
           entityType: 'story',
           entityId: story.id,
           changes: {
@@ -1044,6 +1068,26 @@ export class StoriesService {
       );
     });
     return this.get(story.id);
+  }
+
+  /** Throws unless every item of the final quality check is ticked. */
+  async assertFinalCheckDone(storyId: string): Promise<void> {
+    const items = await this.criteria.list('final');
+    if (!items.length) return;
+    const rows = await this.stories.manager.find(StoryReviewCheck, {
+      where: { storyId, kind: 'final' },
+    });
+    const ticked = new Set(
+      rows
+        .filter((row) => row.checked && row.criterionId)
+        .map((r) => r.criterionId),
+    );
+    const left = items.filter((item) => !ticked.has(item.criterion.id));
+    if (left.length) {
+      throw new BadRequestException(
+        `Tick every item of the final quality check before publishing (${left.length} left)`,
+      );
+    }
   }
 
   /** Moves a story that is not published to Archived Stories. Nothing is deleted. */
@@ -1170,8 +1214,9 @@ export class StoriesService {
   }
 
   /**
-   * A story can be edited until it is archived or taken off the site. A Published story can be
-   * edited too, and sent again to bring the public item up to date.
+   * A story is written while it is Pending or In Progress. Once it is with the editor, in final approval,
+   * published or taken off the site, it is read only until it is moved back (a published story first has
+   * to be unpublished).
    */
   private assertEditable(story: Story): void {
     if (story.archivedAt) {
@@ -1179,9 +1224,14 @@ export class StoriesService {
         `${story.storyId} is archived. Restore it first`,
       );
     }
-    if (story.status === 'unpublished') {
+    if (story.status === 'published') {
       throw new ConflictException(
-        `${story.storyId} is unpublished. Move it back to an earlier status to edit it`,
+        `${story.storyId} is published. Unpublish it before changing it`,
+      );
+    }
+    if (story.status !== 'pending' && story.status !== 'in_progress') {
+      throw new ConflictException(
+        `${story.storyId} is ${statusLabel(story.status)} and cannot be edited. Move it back to In Progress to change it`,
       );
     }
   }
@@ -1398,7 +1448,11 @@ export class StoriesService {
         .sort((a, b) => a.position - b.position)
         .map(({ text, checked }) => ({ text, checked })),
       reviewChecklist: reviewChecks
-        .filter((row) => row.storyId === story.id)
+        .filter((row) => row.storyId === story.id && row.kind === 'review')
+        .sort((a, b) => a.position - b.position)
+        .map(({ text, checked }) => ({ text, checked })),
+      finalChecklist: reviewChecks
+        .filter((row) => row.storyId === story.id && row.kind === 'final')
         .sort((a, b) => a.position - b.position)
         .map(({ text, checked }) => ({ text, checked })),
       lastRemark: detail ? lastRemarkOf(historyOf(events[index])) : null,

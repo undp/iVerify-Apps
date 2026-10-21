@@ -132,8 +132,17 @@ export function DraftProvider({
     [actions.save, base, draft, t, toast],
   );
 
-  const editable =
-    can('story.edit') && !story.archivedAt && story.status !== 'UNPUBLISHED';
+  const lockedBy = story.archivedAt
+    ? null
+    : ((
+        {
+          READY_FOR_REVIEW: 'review',
+          FINAL_APPROVAL: 'final',
+          PUBLISHED: 'published',
+          UNPUBLISHED: 'unpublished',
+        } as const
+      )[story.status as string] ?? null);
+  const editable = can('story.edit') && !story.archivedAt && lockedBy === null;
 
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
@@ -151,9 +160,19 @@ export function DraftProvider({
       dirty,
       saving: actions.save.isPending,
       editable,
+      lockedBy,
       save,
     }),
-    [story, draft, setField, dirty, actions.save.isPending, editable, save],
+    [
+      story,
+      draft,
+      setField,
+      dirty,
+      actions.save.isPending,
+      editable,
+      lockedBy,
+      save,
+    ],
   );
 
   return (

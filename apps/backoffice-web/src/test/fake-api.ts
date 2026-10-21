@@ -189,6 +189,7 @@ export const state = {
   calls: [] as { name: string; variables: unknown }[],
   /** Ticked review criteria by story ID, and what happened to each story, oldest first */
   ticks: {} as Record<string, string[]>,
+  finalTicks: {} as Record<string, string[]>,
   history: {} as Record<
     string,
     {
@@ -425,6 +426,7 @@ export function resetFakeApi() {
   state.calls = [];
   state.failNext = null;
   state.ticks = {};
+  state.finalTicks = {};
   state.history = {};
   state.publishingConfigured = true;
   state.intakes = [
@@ -506,6 +508,22 @@ const REVIEW_CRITERIA = [
     position: 2,
   },
   { id: 'r3', text: 'The wording is clear and neutral', position: 3 },
+];
+
+const FINAL_CRITERIA = [
+  { id: 'f1', text: 'Verdict is supported by the evidence', position: 1 },
+  {
+    id: 'f2',
+    text: 'Headline, summary and verdict say the same thing',
+    position: 2,
+  },
+  {
+    id: 'f3',
+    text: 'Images are cleared for use and have alt text',
+    position: 3,
+  },
+  { id: 'f4', text: 'No spelling errors or broken links', position: 4 },
+  { id: 'f5', text: 'Meta cards and share text look right', position: 5 },
 ];
 
 const nameOf = (operation: Operation): string =>
@@ -594,6 +612,10 @@ function detailOf(found: FakeStory) {
     reviewChecklist: REVIEW_CRITERIA.map((c) => ({
       text: c.text,
       checked: ticked.includes(c.id),
+    })),
+    finalChecklist: FINAL_CRITERIA.map((c) => ({
+      text: c.text,
+      checked: (state.finalTicks[found.id] ?? []).includes(c.id),
     })),
     lastRemark: null,
     publication: found.publication ?? null,
@@ -722,7 +744,12 @@ export async function fakeExecute(
       return { assignableUsers: PEOPLE };
     case 'Criteria':
       return {
-        criteria: v.kind === 'INTAKE' ? INTAKE_CRITERIA : REVIEW_CRITERIA,
+        criteria:
+          v.kind === 'INTAKE'
+            ? INTAKE_CRITERIA
+            : v.kind === 'FINAL'
+              ? FINAL_CRITERIA
+              : REVIEW_CRITERIA,
       };
     case 'Stories': {
       const f = v.filter ?? {};
@@ -868,6 +895,13 @@ export async function fakeExecute(
         .filter((c: { checked: boolean }) => c.checked)
         .map((c: { criterionId: string }) => c.criterionId);
       return { setStoryReviewChecks: { id: found.id, reviewChecklist: [] } };
+    }
+    case 'SetStoryFinalChecks': {
+      const found = find(v.id);
+      state.finalTicks[found.id] = v.checks
+        .filter((c: { checked: boolean }) => c.checked)
+        .map((c: { criterionId: string }) => c.criterionId);
+      return { setStoryFinalChecks: { id: found.id, finalChecklist: [] } };
     }
     case 'SetStoryVerdict': {
       const found = find(v.id);

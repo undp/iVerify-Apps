@@ -230,9 +230,10 @@ type Criterion {
 }
 
 """
-INTAKE is the checklist shown when an intake is admitted; REVIEW is the editorial review checklist
+INTAKE is the checklist shown when an intake is admitted; REVIEW is the editorial review checklist; FINAL is the final quality check before publishing
 """
 enum CriterionKind {
+  FINAL
   INTAKE
   REVIEW
 }
@@ -470,6 +471,7 @@ type Mutation {
   retryStoryPublication(id: ID!): Story!
   setDefaultLanguage(id: ID!): Language!
   setStoryAspectRatio(input: SetAspectRatioInput!): StorySettings!
+  setStoryFinalChecks(checks: [ChecklistTickInput!]!, id: ID!): Story!
   setStoryReviewChecks(checks: [ChecklistTickInput!]!, id: ID!): Story!
   setStoryVerdict(id: ID!, verdictId: ID): Story!
   setTiplineBotPaused(paused: Boolean!): TiplineSettings!
@@ -667,6 +669,9 @@ type Story {
   """
   evidence: [StoryReference!]!
   evidenceAndReferences: String!
+
+  """The final quality check as ticked in final approval"""
+  finalChecklist: [ChecklistLine!]!
   id: ID!
 
   """Step 2: describes the picture for people who cannot see it"""

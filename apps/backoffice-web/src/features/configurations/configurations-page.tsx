@@ -14,13 +14,14 @@ const TABS = [
   'categories',
   'intake',
   'review',
+  'final',
   'languages',
   'story',
   'tipline',
 ] as const;
 type TabKey = (typeof TABS)[number];
 
-/** Settings / Configurations: the lists the portal uses, in seven tabs. The open tab is in the address (`?tab=`). */
+/** Settings / Configurations: the lists the portal uses, in eight tabs. The open tab is in the address (`?tab=`). */
 export function ConfigurationsPage() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
@@ -34,6 +35,7 @@ export function ConfigurationsPage() {
     categories: <CategoriesTab />,
     intake: <CriteriaTab kind="intake" />,
     review: <CriteriaTab kind="review" />,
+    final: <CriteriaTab kind="final" />,
     languages: <LanguagesTab />,
     story: <StoryTab />,
     tipline: <TiplineTab />,

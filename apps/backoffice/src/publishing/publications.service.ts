@@ -111,6 +111,7 @@ export class PublicationsService
         `Fill in the following before publishing: ${missing.join(', ')}`,
       );
     }
+    await this.stories.assertFinalCheckDone(story.id);
     await this.enqueue(story, 'publish', null, by);
     return this.stories.get(story.id);
   }

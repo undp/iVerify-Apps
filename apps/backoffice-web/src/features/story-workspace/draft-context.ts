@@ -22,8 +22,13 @@ export interface DraftContextValue {
   setField: <K extends keyof Draft>(field: K, value: Draft[K]) => void;
   dirty: boolean;
   saving: boolean;
-  /** Whether the person may change the texts: they may edit stories, and the story is not archived or unpublished */
+  /**
+   * Whether the person may change the texts: they may edit stories, and the story is still being written (Pending or
+   * In Progress), not with the editor, in final approval, published or taken off the site
+   */
   editable: boolean;
+  /** Why the story is read only because of where it is in the workflow, if it is */
+  lockedBy: 'review' | 'final' | 'published' | 'unpublished' | null;
   /**
    * Saves what changed; resolves to whether it was saved (or there was nothing to save). `instead` gives fields that
    * were just changed and are not in the form yet, for a change that has to be saved at the moment it is made.

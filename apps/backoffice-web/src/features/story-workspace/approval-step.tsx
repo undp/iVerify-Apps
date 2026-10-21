@@ -1,4 +1,4 @@
-import { CornerUpLeft, Pencil } from 'lucide-react';
+import { CornerUpLeft } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -22,9 +22,8 @@ import {
   StoryPreview,
   WebsiteCardPreview,
 } from './story-previews';
+import { useChecklist } from './use-checklist';
 import { usePreviewData } from './use-preview-data';
-
-const CHECKS = 5;
 
 /** Step 4, Final approval and publishing: the last quality check, the previews, and the publish button. */
 function FinalApproval() {
@@ -37,17 +36,27 @@ function FinalApproval() {
   const verdicts = useVerdicts();
   const data = usePreviewData(story, facts);
   const base = `/stories/${story.storyId}`;
-  const [checked, setChecked] = useState<boolean[]>(Array(CHECKS).fill(false));
   const [confirming, setConfirming] = useState(false);
   const [returning, setReturning] = useState(false);
-  const done = checked.filter(Boolean).length;
-  const all = done === CHECKS;
   const verdict = verdicts.data?.find((item) => item.id === story.verdictId);
   const atThisStep =
     lower(story.status) === 'final_approval' && !story.archivedAt;
   // Taken off the website: its text cannot be changed until it is returned, and publishing it again returns it first
   const takenOff = story.status === 'UNPUBLISHED';
   const mayPublish = atThisStep && can('story.publish');
+  const {
+    items,
+    ticks,
+    count: done,
+    total: CHECKS,
+    all,
+    saving,
+    tick,
+  } = useChecklist(
+    'FINAL',
+    story.finalChecklist,
+    actions.setFinalChecks.mutateAsync,
+  );
 
   return (
     <>
@@ -114,23 +123,7 @@ function FinalApproval() {
                 </div>
               )}
             </Card>
-            <StoryPreview
-              data={data}
-              action={
-                can('story.edit') &&
-                !takenOff && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="gap-1.5"
-                    onClick={() => navigate(`${base}/writing`)}
-                  >
-                    <Pencil aria-hidden="true" className="size-3" />
-                    {t('story.approval.editContent')}
-                  </Button>
-                )
-              }
-            />
+            <StoryPreview data={data} />
             <WebsiteCardPreview data={data} />
             <MetaCardPreviews data={data} />
           </>
@@ -146,7 +139,7 @@ function FinalApproval() {
                   <span>
                     {t('story.checked', { count: done, total: CHECKS })}
                   </span>
-                  <span>{Math.round((done / CHECKS) * 100)}%</span>
+                  <span>{CHECKS ? Math.round((done / CHECKS) * 100) : 0}%</span>
                 </div>
                 <ProgressBar
                   value={done}
@@ -155,17 +148,13 @@ function FinalApproval() {
                 />
               </div>
               <div className="flex flex-col gap-3">
-                {checked.map((value, index) => (
+                {items.map((criterion) => (
                   <Checkbox
-                    key={index}
-                    label={t(`story.approval.checks.${index}`)}
-                    checked={value}
+                    key={criterion.id}
+                    label={criterion.text}
+                    checked={!!ticks[criterion.id]}
                     disabled={!mayPublish}
-                    onCheckedChange={(next) =>
-                      setChecked((all) =>
-                        all.map((current, i) => (i === index ? next : current)),
-                      )
-                    }
+                    onCheckedChange={(next) => tick(criterion.id, next)}
                     className="text-[13px]"
                   />
                 ))}
@@ -203,7 +192,7 @@ function FinalApproval() {
                 )
               )}
               <Button
-                disabled={!all || configured.data === false}
+                disabled={!all || saving > 0 || configured.data === false}
                 onClick={() => setConfirming(true)}
               >
                 {t('story.approval.publish')}

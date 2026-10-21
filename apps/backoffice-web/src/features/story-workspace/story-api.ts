@@ -79,6 +79,10 @@ const StoryDocument = graphql(`
         text
         checked
       }
+      finalChecklist {
+        text
+        checked
+      }
       lastRemark {
         at
         byName
@@ -170,6 +174,18 @@ const ReviewChecksDocument = graphql(`
     setStoryReviewChecks(id: $id, checks: $checks) {
       id
       reviewChecklist {
+        text
+        checked
+      }
+    }
+  }
+`);
+
+const FinalChecksDocument = graphql(`
+  mutation SetStoryFinalChecks($id: ID!, $checks: [ChecklistTickInput!]!) {
+    setStoryFinalChecks(id: $id, checks: $checks) {
+      id
+      finalChecklist {
         text
         checked
       }
@@ -334,6 +350,12 @@ export function useStoryActions(id: string) {
     setChecks: useMutation({
       mutationFn: (checks: { criterionId: string; checked: boolean }[]) =>
         execute(ReviewChecksDocument, { id, checks }),
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: ['story'] }),
+      onError: failed,
+    }),
+    setFinalChecks: useMutation({
+      mutationFn: (checks: { criterionId: string; checked: boolean }[]) =>
+        execute(FinalChecksDocument, { id, checks }),
       onSuccess: () => queryClient.invalidateQueries({ queryKey: ['story'] }),
       onError: failed,
     }),

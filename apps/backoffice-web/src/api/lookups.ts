@@ -91,7 +91,7 @@ export function useAssignableUsers({
  * The criteria in the project's own language, whatever the interface language is: a story records the text of each
  * ticked item as it read then, so the ticks are matched to the items by this text.
  */
-export function useDefaultCriteria(kind: 'INTAKE' | 'REVIEW') {
+export function useDefaultCriteria(kind: 'INTAKE' | 'REVIEW' | 'FINAL') {
   return useQuery({
     queryKey: ['criteria', kind, 'default'],
     queryFn: async () => (await execute(CriteriaQuery, { kind })).criteria,
@@ -99,7 +99,7 @@ export function useDefaultCriteria(kind: 'INTAKE' | 'REVIEW') {
   });
 }
 
-export function useCriteria(kind: 'INTAKE' | 'REVIEW') {
+export function useCriteria(kind: 'INTAKE' | 'REVIEW' | 'FINAL') {
   const languageCode = useLanguageCode();
   return useQuery({
     queryKey: ['criteria', kind, languageCode],

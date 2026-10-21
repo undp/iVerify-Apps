@@ -371,6 +371,11 @@ export class StoryType extends StorySummaryType {
   })
   reviewChecklist: ChecklistLineType[];
 
+  @Field(() => [ChecklistLineType], {
+    description: 'The final quality check as ticked in final approval',
+  })
+  finalChecklist: ChecklistLineType[];
+
   @Field(() => StoryRemarkType, {
     nullable: true,
     description:
@@ -448,6 +453,7 @@ export const toStoryType = (view: StoryView): StoryType => ({
   ),
   intakeChecklist: view.intakeChecklist,
   reviewChecklist: view.reviewChecklist,
+  finalChecklist: view.finalChecklist,
   researchSavedAt: view.researchSavedAt,
   lastRemark: view.lastRemark && {
     ...view.lastRemark,

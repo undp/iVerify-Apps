@@ -7,12 +7,12 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
-export const CRITERION_KINDS = ['intake', 'review'] as const;
+export const CRITERION_KINDS = ['intake', 'review', 'final'] as const;
 export type CriterionKind = (typeof CRITERION_KINDS)[number];
 
 /**
- * One item of a checklist: the intake checklist shown when an intake is admitted, or the review
- * checklist of the editorial review step. Its text is a translation of entity type "criterion".
+ * One item of a checklist: the intake checklist shown when an intake is admitted, the review
+ * checklist of the editorial review step, or the final quality check before publishing. Its text is a translation of entity type "criterion".
  */
 @Entity({ name: 'criteria' })
 @Index(['kind', 'position'])

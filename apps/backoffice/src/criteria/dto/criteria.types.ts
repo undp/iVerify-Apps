@@ -23,11 +23,12 @@ import { CRITERION_LIMITS, CriterionView } from '../criteria.service';
 export enum CriterionKindEnum {
   INTAKE = 'intake',
   REVIEW = 'review',
+  FINAL = 'final',
 }
 registerEnumType(CriterionKindEnum, {
   name: 'CriterionKind',
   description:
-    'INTAKE is the checklist shown when an intake is admitted; REVIEW is the editorial review checklist',
+    'INTAKE is the checklist shown when an intake is admitted; REVIEW is the editorial review checklist; FINAL is the final quality check before publishing',
 });
 
 @ObjectType('CriterionTranslation')

@@ -28,6 +28,24 @@ export function StepGrid({
   );
 }
 
+/** Says why a step cannot be changed: where the story is in its workflow, and how to get it back. */
+export function LockedNotice({
+  reason,
+}: {
+  reason: 'review' | 'final' | 'published' | 'unpublished' | null;
+}) {
+  const { t } = useTranslation();
+  if (!reason) return null;
+  return (
+    <p
+      role="status"
+      className="rounded-xl border border-line bg-surface p-4 text-sm leading-6 text-text"
+    >
+      {t(`story.locked.${reason}`)}
+    </p>
+  );
+}
+
 /** The step's own heading and the line that says what to do in it. */
 export function StepIntro({
   title,

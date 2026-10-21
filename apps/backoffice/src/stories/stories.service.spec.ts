@@ -1208,17 +1208,27 @@ describe('StoriesService', () => {
   });
 
   describe('editing a story that is on the site', () => {
-    it('lets a Published story be edited, so that it can be sent again', async () => {
+    it('does not let a Published story be edited until it is unpublished', async () => {
       stored = story({ status: 'published', claim: 'Old' });
-      await service.update(STORY, { claim: 'New' }, by);
-      expect(changeData().claim).toBe('New');
+      await expect(service.update(STORY, { claim: 'New' }, by)).rejects.toThrow(
+        /published\. Unpublish it/,
+      );
     });
 
     it('does not let an Unpublished story be edited until it is moved back', async () => {
       stored = story({ status: 'unpublished' });
       await expect(service.update(STORY, { claim: 'New' }, by)).rejects.toThrow(
-        /unpublished\. Move it back to an earlier status/,
+        /cannot be edited\. Move it back/,
       );
+    });
+
+    it('does not let a story be edited while it is in review or final approval', async () => {
+      for (const status of ['ready_for_review', 'final_approval'] as const) {
+        stored = story({ status });
+        await expect(
+          service.update(STORY, { claim: 'New' }, by),
+        ).rejects.toThrow(/cannot be edited/);
+      }
     });
 
     it('still refuses an archived story, whatever its status', async () => {
@@ -1470,6 +1480,52 @@ describe('StoriesService', () => {
       await expect(
         service.setReviewChecks('11111111-1111-4111-8111-111111111111', [], by),
       ).rejects.toThrow(/while the story is in review/);
+    });
+  });
+
+  describe('the final quality check', () => {
+    const ID = '11111111-1111-4111-8111-111111111111';
+    beforeEach(() => {
+      stored = story({ status: 'final_approval' });
+    });
+
+    it('records the ticks of the final list and audits them', async () => {
+      await service.setFinalChecks(
+        ID,
+        [{ criterionId: 'c1', checked: true }],
+        by,
+      );
+      expect(criteria.list).toHaveBeenCalledWith('final');
+      expect(action()).toMatchObject({
+        action: 'story.final_checked',
+        changes: { ticked: '1 of 2', changed: { 'Public interest?': true } },
+      });
+    });
+
+    it('is only filled in during final approval', async () => {
+      stored = story({ status: 'ready_for_review' });
+      await expect(service.setFinalChecks(ID, [], by)).rejects.toThrow(
+        /while the story is in final approval/,
+      );
+    });
+
+    it('stops publishing until every item is ticked', async () => {
+      manager.find.mockResolvedValue([
+        { criterionId: 'c1', checked: true },
+      ] as StoryReviewCheck[]);
+      await expect(service.assertFinalCheckDone(ID)).rejects.toThrow(
+        /final quality check before publishing \(1 left\)/,
+      );
+      manager.find.mockResolvedValue([
+        { criterionId: 'c1', checked: true },
+        { criterionId: 'c2', checked: true },
+      ] as StoryReviewCheck[]);
+      await expect(service.assertFinalCheckDone(ID)).resolves.toBeUndefined();
+    });
+
+    it('asks for nothing when the admins left the list empty', async () => {
+      criteria.list.mockResolvedValue([]);
+      await expect(service.assertFinalCheckDone(ID)).resolves.toBeUndefined();
     });
   });
 

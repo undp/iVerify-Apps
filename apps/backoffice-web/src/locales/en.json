@@ -504,20 +504,13 @@
     },
     "approval": {
       "title": "Final approval and publishing",
-      "intro": "Do a last quality check. Correct small errors yourself, or return the story for corrections. When it is ready, publish it to the iVerify website.",
+      "intro": "Do a last quality check. If something is wrong, return the story for corrections. When it is ready, publish it to the iVerify website.",
       "confirmedByEditor": "Confirmed by editor",
       "givenBy": "Given by {{name}}",
       "confirmedBy": "Confirmed by {{name}}",
       "editContent": "Edit content",
       "checkTitle": "Final quality check",
       "checkHint": "Check each one before you publish.",
-      "checks": [
-        "Verdict is supported by the evidence",
-        "Headline, summary and verdict say the same thing",
-        "Images are cleared for use and have alt text",
-        "No spelling errors or broken links",
-        "Meta cards and share text look right"
-      ],
       "return": "Return for corrections",
       "returned": "The story was returned for corrections",
       "completeFirst": "Complete the quality check to publish",
@@ -642,6 +635,12 @@
       "title": "Unpublish story",
       "body": "The story is taken off the website and moves to Unpublished. Say why: the remark is kept with the story.",
       "queued": "The story is being taken off the website"
+    },
+    "locked": {
+      "review": "This story is with the editor, so it cannot be changed here. Send it back from the editorial review to edit it.",
+      "final": "This story is in final approval, so it cannot be changed here. Return it for corrections to edit it.",
+      "published": "This story is published. Unpublish it before changing anything.",
+      "unpublished": "This story was taken off the website. Return it for corrections to edit it."
     }
   },
   "users": {
@@ -794,7 +793,8 @@
       "review": "Editorial review criteria",
       "languages": "Languages",
       "story": "Story",
-      "tipline": "Tipline"
+      "tipline": "Tipline",
+      "final": "Final quality check"
     },
     "edit": "Edit",
     "remove": "Remove",
@@ -938,6 +938,17 @@
       "noStorage": "There is no place to keep pictures yet, so the thumbnail cannot be changed.",
       "width": "Width",
       "height": "Height"
+    },
+    "final": {
+      "title": "Final quality check",
+      "hint": "What is checked once more before a story is published.",
+      "add": "Add Criteria",
+      "addTitle": "Add Final Quality Check Criteria",
+      "editTitle": "Edit Final Quality Check Criteria",
+      "saved": "The final check criterion was saved",
+      "translateIntro": "Translate this criterion for each language on the website. Empty fields fall back to English.",
+      "removeTitle": "Remove Final Quality Check Criteria",
+      "removed": "The final check criterion was removed"
     }
   },
   "errors": {
@@ -1078,5 +1089,10 @@
     "imageHint": "The picture the claim came with.",
     "useFrame": "Use this frame",
     "useImage": "Use this image"
+  },
+  "account": {
+    "menu": "Account menu",
+    "profile": "Profile",
+    "logout": "Log out"
   }
 }

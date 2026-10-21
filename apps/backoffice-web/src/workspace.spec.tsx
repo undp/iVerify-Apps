@@ -1,4 +1,10 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GraphqlError } from './graphql/transport';
 import {
@@ -392,6 +398,39 @@ describe('Research', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['READY_FOR_REVIEW', 'This story is with the editor'],
+    ['FINAL_APPROVAL', 'This story is in final approval'],
+    ['PUBLISHED', 'This story is published. Unpublish it'],
+    ['UNPUBLISHED', 'This story was taken off the website'],
+  ])(
+    'cannot be changed in the research or the writing while the story is %s',
+    async (status, notice) => {
+      given({ status });
+      open(`/stories/${ID}/research`);
+      const notes = await screen.findByRole('textbox', {
+        name: 'Research notes',
+      });
+      expect(notes).toHaveAttribute('contenteditable', 'false');
+      expect(await screen.findByText(new RegExp(notice))).toBeInTheDocument();
+      expect(button('Save draft')).toBeDisabled();
+      cleanup();
+      open(`/stories/${ID}/writing`);
+      expect(await screen.findByText(new RegExp(notice))).toBeInTheDocument();
+      expect(await screen.findByLabelText(/^Claim/)).toBeDisabled();
+      expect(button('Save draft')).toBeDisabled();
+    },
+  );
+
+  it('can be changed while it is in progress, with no notice', async () => {
+    given({ status: 'IN_PROGRESS' });
+    open(`/stories/${ID}/writing`);
+    expect(await screen.findByLabelText(/^Claim/)).toBeEnabled();
+    expect(
+      screen.queryByText(/Unpublish it|Send it back|Return it for corrections/),
+    ).not.toBeInTheDocument();
+  });
+
   it('is read only for someone who may not edit', async () => {
     given();
     open(`/stories/${ID}/research`, ['story.view']);
@@ -701,9 +740,10 @@ describe('Final approval and publishing', () => {
       name: 'Publish to website',
     });
     expect(publish).toBeDisabled();
-    for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box);
+    for (const box of await screen.findAllByRole('checkbox'))
+      fireEvent.click(box);
     expect(screen.getByText('5 of 5 checked')).toBeInTheDocument();
-    expect(publish).toBeEnabled();
+    await waitFor(() => expect(publish).toBeEnabled());
     fireEvent.click(publish);
     const dialog = await screen.findByRole('dialog', {
       name: 'Publish fact-check',
@@ -722,6 +762,33 @@ describe('Final approval and publishing', () => {
     expect(called('PublishStory')[0].variables).toEqual({ id: 's9' });
   });
 
+  it('keeps the ticks of the final check on the story', async () => {
+    ready();
+    open(`/stories/${ID}/approval`);
+    const boxes = await screen.findAllByRole('checkbox');
+    expect(boxes).toHaveLength(5);
+    fireEvent.click(boxes[1]);
+    await waitFor(() => expect(called('SetStoryFinalChecks')).toHaveLength(1));
+    const sent = (
+      called('SetStoryFinalChecks')[0].variables as {
+        checks: { criterionId: string; checked: boolean }[];
+      }
+    ).checks;
+    expect(
+      sent.filter((tick) => tick.checked).map((t) => t.criterionId),
+    ).toEqual(['f2']);
+    expect(await screen.findByText('1 of 5 checked')).toBeInTheDocument();
+  });
+
+  it('does not offer to edit the content from the final approval', async () => {
+    ready();
+    open(`/stories/${ID}/approval`);
+    await screen.findByText('Story preview');
+    expect(
+      screen.queryByRole('button', { name: 'Edit content' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('cannot publish when no website is set up', async () => {
     ready();
     state.publishingConfigured = false;
@@ -729,7 +796,8 @@ describe('Final approval and publishing', () => {
     expect(
       await screen.findByText('No website is set up to publish to'),
     ).toBeInTheDocument();
-    for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box);
+    for (const box of await screen.findAllByRole('checkbox'))
+      fireEvent.click(box);
     expect(button('Publish to website')).toBeDisabled();
   });
 
@@ -948,7 +1016,13 @@ describe('after publishing', () => {
       screen.queryByRole('button', { name: 'Edit content' }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Archive' })).toBeInTheDocument();
-    for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box);
+    for (const box of await screen.findAllByRole('checkbox'))
+      fireEvent.click(box);
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Publish to website' }),
+      ).toBeEnabled(),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Publish to website' }));
     const dialog = await screen.findByRole('dialog', {
       name: 'Publish fact-check',

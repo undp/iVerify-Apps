@@ -6,6 +6,7 @@ import { FormField } from '../../components/form-field';
 import { RichTextEditor } from '../../components/rich-text-editor';
 import { useDraft } from './draft-context';
 import {
+  LockedNotice,
   StepFooter,
   StepGrid,
   StepIntro,
@@ -17,7 +18,8 @@ import { useStoryContext } from './story-context';
 export function ResearchStep() {
   const { t } = useTranslation();
   const { story, facts } = useStoryContext();
-  const { draft, setField, editable, save, saving, dirty } = useDraft();
+  const { draft, setField, editable, lockedBy, save, saving, dirty } =
+    useDraft();
   const navigate = useNavigate();
 
   return (
@@ -25,6 +27,7 @@ export function ResearchStep() {
       <StepIntro title={t('story.research.title')}>
         {t('story.research.intro')}
       </StepIntro>
+      <LockedNotice reason={lockedBy} />
       <StepGrid
         main={
           <>

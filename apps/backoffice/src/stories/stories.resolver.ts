@@ -185,6 +185,18 @@ export class StoriesResolver {
     return toStoryType(await this.stories.setReviewChecks(id, checks, by));
   }
 
+  /** Ticks items of the final quality check; items not sent stay as they were. */
+  @RequirePermissions('story.publish')
+  @Mutation(() => StoryType)
+  async setStoryFinalChecks(
+    @Args('id', { type: () => ID }) id: string,
+    @Args('checks', { type: () => [ChecklistTickInput] })
+    checks: ChecklistTickInput[],
+    @CurrentCaller() by: Caller,
+  ) {
+    return toStoryType(await this.stories.setFinalChecks(id, checks, by));
+  }
+
   /** To Archived Stories. Nothing is deleted. */
   @RequirePermissions('story.archive')
   @Mutation(() => StoryType)

@@ -26,10 +26,14 @@ import {
 } from './configurations-api';
 import { useTranslationLanguages } from './translation-languages';
 
-export type CriteriaKind = 'intake' | 'review';
+export type CriteriaKind = 'intake' | 'review' | 'final';
 
 const apiKind = (kind: CriteriaKind) =>
-  kind === 'intake' ? ('INTAKE' as const) : ('REVIEW' as const);
+  kind === 'intake'
+    ? ('INTAKE' as const)
+    : kind === 'final'
+      ? ('FINAL' as const)
+      : ('REVIEW' as const);
 
 function CriterionDialog({
   kind,

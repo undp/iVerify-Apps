@@ -17,7 +17,7 @@ import { useDraft } from './draft-context';
 import { ClaimFrameDialog } from './claim-frame-dialog';
 import { claimMediaOf } from './evidence';
 import { EvidenceList } from './evidence-list';
-import { StepFooter, StepGrid, StepIntro } from './step-parts';
+import { LockedNotice, StepFooter, StepGrid, StepIntro } from './step-parts';
 import { lower, useStoryActions } from './story-api';
 import {
   removeStoryPicture,
@@ -32,7 +32,8 @@ const plain = (html: string) => html.replace(/<[^>]*>/g, '').trim();
 /** Step 2, Writing the report: headline, picture, claim, summary and justification, and the evidence to cite. */
 export function WritingStep() {
   const { t } = useTranslation();
-  const { story, draft, setField, editable, save, saving, dirty } = useDraft();
+  const { story, draft, setField, editable, lockedBy, save, saving, dirty } =
+    useDraft();
   const { can } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
@@ -81,6 +82,7 @@ export function WritingStep() {
       <StepIntro title={t('story.writing.title')}>
         {t('story.writing.intro')}
       </StepIntro>
+      <LockedNotice reason={lockedBy} />
       <StepGrid
         main={
           <>

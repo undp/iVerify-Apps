@@ -36,6 +36,21 @@ describe('Configurations', () => {
   });
 });
 
+describe('Final quality check criteria', () => {
+  it('has its own tab, like the other two checklists', async () => {
+    open('/settings/configurations?tab=final');
+    await heading('Configurations');
+    expect(
+      await screen.findByText(
+        'What is checked once more before a story is published.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Add Criteria' }),
+    ).toBeInTheDocument();
+  });
+});
+
 describe('Languages', () => {
   it('lists them with the default marked, and no way to remove the built-in ones', async () => {
     open('/settings/configurations?tab=languages');

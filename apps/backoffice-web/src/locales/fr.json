@@ -504,20 +504,13 @@
     },
     "approval": {
       "title": "Approbation finale et publication",
-      "intro": "Faites un dernier contrôle qualité. Corrigez vous-même les petites erreurs ou renvoyez le dossier pour corrections. Quand il est prêt, publiez-le sur le site iVerify.",
+      "intro": "Faites un dernier contrôle qualité. Si quelque chose ne va pas, renvoyez le dossier pour corrections. Quand il est prêt, publiez-le sur le site iVerify.",
       "confirmedByEditor": "Confirmé par l'éditeur",
       "givenBy": "Donné par {{name}}",
       "confirmedBy": "Confirmé par {{name}}",
       "editContent": "Modifier le contenu",
       "checkTitle": "Contrôle qualité final",
       "checkHint": "Cochez chaque point avant de publier.",
-      "checks": [
-        "Le verdict est étayé par les preuves",
-        "Le titre, le résumé et le verdict disent la même chose",
-        "Les images sont libres de droits et ont un texte alternatif",
-        "Aucune faute d'orthographe ni lien cassé",
-        "Les cartes de partage et le texte de partage sont corrects"
-      ],
       "return": "Renvoyer pour corrections",
       "returned": "Le dossier a été renvoyé pour corrections",
       "completeFirst": "Terminez le contrôle qualité pour publier",
@@ -642,6 +635,12 @@
       "title": "Dépublier le dossier",
       "body": "Le dossier est retiré du site et passe dans Dépublié. Dites pourquoi : la remarque est conservée avec le dossier.",
       "queued": "Le dossier est en cours de retrait du site"
+    },
+    "locked": {
+      "review": "Ce dossier est chez l’éditeur : il ne peut pas être modifié ici. Renvoyez-le depuis la relecture éditoriale pour le modifier.",
+      "final": "Ce dossier est en approbation finale : il ne peut pas être modifié ici. Renvoyez-le pour corrections pour le modifier.",
+      "published": "Ce dossier est publié. Dépubliez-le avant de modifier quoi que ce soit.",
+      "unpublished": "Ce dossier a été retiré du site. Renvoyez-le pour corrections pour le modifier."
     }
   },
   "users": {
@@ -795,7 +794,8 @@
       "review": "Critères de relecture",
       "languages": "Langues",
       "story": "Dossier",
-      "tipline": "Ligne d’alerte"
+      "tipline": "Ligne d’alerte",
+      "final": "Contrôle qualité final"
     },
     "edit": "Modifier",
     "remove": "Retirer",
@@ -940,6 +940,17 @@
       "noStorage": "Il n’y a pas encore d’endroit où conserver les images, la vignette ne peut donc pas être changée.",
       "width": "Largeur",
       "height": "Hauteur"
+    },
+    "final": {
+      "title": "Contrôle qualité final",
+      "hint": "Ce qui est vérifié une dernière fois avant la publication d’un dossier.",
+      "add": "Ajouter un critère",
+      "addTitle": "Ajouter un critère du contrôle final",
+      "editTitle": "Modifier le critère du contrôle final",
+      "saved": "Le critère du contrôle final a été enregistré",
+      "translateIntro": "Traduisez ce critère pour chaque langue du site. Les champs vides reprennent l’anglais.",
+      "removeTitle": "Retirer le critère du contrôle final",
+      "removed": "Le critère du contrôle final a été retiré"
     }
   },
   "errors": {
@@ -1080,5 +1091,10 @@
     "imageHint": "L’image qui accompagnait l’affirmation.",
     "useFrame": "Utiliser cette image",
     "useImage": "Utiliser cette image"
+  },
+  "account": {
+    "menu": "Menu du compte",
+    "profile": "Profil",
+    "logout": "Se déconnecter"
   }
 }

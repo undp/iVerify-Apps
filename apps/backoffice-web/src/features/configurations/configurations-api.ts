@@ -22,7 +22,7 @@ export type VerdictItem = AdminVerdictsQuery['verdicts'][number];
 export type CategoryItem = AdminCategoriesQuery['categories'][number];
 export type CriterionItem = AdminCriteriaQuery['criteria'][number];
 export type StorySettings = StorySettingsQuery['storySettings'];
-export type CriterionKind = 'INTAKE' | 'REVIEW';
+export type CriterionKind = 'INTAKE' | 'REVIEW' | 'FINAL';
 
 /** What a text is in each language: what is written for it, or `null` to fall back to the base language's. */
 export type Texts = Record<

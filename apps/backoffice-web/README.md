@@ -108,6 +108,11 @@ Evidence is a list of references (type, date, title, link, notes and an optional
 can cite them as [1]. "Use frame from claim" makes the picture of the story from a photo or video the claim came with. Archiving
 takes an optional reason, and the approval step says who gave the verdict.
 
+The final quality check is the third checklist of the Configurations (like the intake and review ones) and is ticked in
+step 4; publishing waits for every item. Research and Writing are editable only while the story is Pending or In Progress:
+in review, in final approval, published or taken off the site their fields are read only, with a note saying why and how to
+get the story back. The person in the top bar opens a menu with Profile and Log out.
+
 What the API cannot give yet, and the screens leave out until it can: how many social accounts a story was shared on, the
 sender's trust score, and the length of an attachment.
 

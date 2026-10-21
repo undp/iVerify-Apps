@@ -97,6 +97,7 @@ describe('PublicationsService', () => {
     };
     stories = {
       get: jest.fn(() => Promise.resolve({ story: stored })),
+      assertFinalCheckDone: jest.fn().mockResolvedValue(undefined),
       markPublished: jest.fn().mockResolvedValue({}),
       markUnpublished: jest.fn().mockResolvedValue({}),
     };
@@ -142,6 +143,16 @@ describe('PublicationsService', () => {
   };
 
   describe('asking to publish', () => {
+    it('does not queue the story until the final quality check is done', async () => {
+      stories.assertFinalCheckDone.mockRejectedValue(
+        new BadRequestException('Tick every item of the final quality check'),
+      );
+      await expect(service.requestPublish(STORY, by)).rejects.toThrow(
+        /final quality check/,
+      );
+      expect(manager.save).not.toHaveBeenCalled();
+    });
+
     it('queues the story and credits the person', async () => {
       await service.requestPublish('STORY-2026-001', by);
 

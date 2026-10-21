@@ -48,7 +48,7 @@ export class IntakeChecklistResult {
   checked: boolean;
 }
 
-/** The same for the review criteria ticked on a story in editorial review. */
+/** The same for the review criteria ticked on a story in editorial review, and the final quality check before publishing. */
 @Entity({ name: 'story_review_checks' })
 @Unique(['storyId', 'criterionId'])
 export class StoryReviewCheck {
@@ -58,6 +58,10 @@ export class StoryReviewCheck {
   @Index()
   @Column({ type: 'uuid' })
   storyId: string;
+
+  /** Which checklist it belongs to: the editorial review or the final quality check */
+  @Column({ type: 'varchar', length: 20, default: 'review' })
+  kind: 'review' | 'final';
 
   @ManyToOne(() => Story, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'storyId' })

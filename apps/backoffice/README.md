@@ -33,7 +33,7 @@ src/
   languages/   the languages and their base-language chains
   translations/ per-language texts of configurable records, and the lookup that falls back through the chain
   verdicts/    the verdict list (icon, colour, order, translated name and description)
-  criteria/    the intake and review checklists
+  criteria/    the intake, review and final quality check checklists
   categories/  the topics stories are filed under
   media/       a story's picture and the default thumbnail, and the shape they are cropped to
   storage/     where files are kept (an S3 bucket); nothing else knows it is S3
@@ -193,7 +193,7 @@ permissions and how many users have each; also readable with `user.manage`, to c
 
 ## Languages and configurations
 
-Everything an admin can configure and that users read in their own language (verdicts, the two checklists, later
+Everything an admin can configure and that users read in their own language (verdicts, the three checklists, later
 categories) keeps its texts in one `translations` table: one row per language, record and field. Writing needs
 `config.manage`; reading needs only a signed-in user, except `languages`, which is public so the sign-in screen can
 offer a choice.
@@ -217,7 +217,7 @@ offer a choice.
   The verdict's `iconUrl` (null while there is none) is the public `GET /verdicts/:id/icon?v=...` route, served with
   `nosniff` and a sandboxing content security policy, and cached for a year because the address changes with the icon.
   Uploads and removals are audited (`verdict.icon_changed`, `verdict.icon_removed`).
-- **Checklists.** `criteria(kind: INTAKE | REVIEW)` returns one checklist; each has five delivered items. Same
+- **Checklists.** `criteria(kind: INTAKE | REVIEW | FINAL)` returns one checklist; each has five delivered items. Same
   operations as verdicts, with the order kept per checklist. Text is up to 300 characters.
 - **Audit.** `language.*`, `verdict.*` and `criterion.*` events are written in the same transaction as the change. Text
   changes record language, field, old and new text; saving the same values again, or the same order, records nothing.
@@ -306,6 +306,12 @@ true` for Archived Stories), `storyCounts`, `story(id)` (with `lastRemark`) and 
   Ready for Review. **Approve** (`approveStoryReview`, `story.review`) moves it to Final Approval, and the server refuses
   unless **every review checklist item is ticked** and the required fields are still filled in. Whether a verdict is
   also required is not decided yet (the client has to say): `APPROVAL_REQUIRES_VERDICT` in `story-workflow.ts` switches it on.
+- **Final quality check**: `setStoryFinalChecks` (`story.publish`) ticks the `FINAL` checklist while the story is in Final
+  Approval, and `finalChecklist` on the story says what is ticked. `publishStory` is refused until every item is ticked (an
+  empty list asks for nothing). The ticks are kept in the same table as the review ticks, told apart by `kind`.
+- **Who can change what**: a story is written (`updateStory`, pictures, evidence files) only while it is Pending or In
+  Progress. With the editor, in Final Approval, Published or Unpublished it is read only until it is moved back, and a
+  Published story has to be unpublished first.
 - **Shifting left** (`moveStoryBack(id, toStatus, remark)`): always needs a **remark**. The moves allowed are In Progress
   → Pending (takes the assignee off), Ready for Review → In Progress, Final Approval → Ready for Review or In Progress, and
   Unpublished → Pending, In Progress, Ready for Review or Final Approval. A Published story has to be unpublished first.

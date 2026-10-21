@@ -504,20 +504,13 @@
     },
     "approval": {
       "title": "Aprobación final y publicación",
-      "intro": "Haga una última comprobación de calidad. Corrija usted mismo los errores pequeños o devuelva la historia para correcciones. Cuando esté lista, publíquela en el sitio web de iVerify.",
+      "intro": "Haga una última comprobación de calidad. Si algo no está bien, devuelva la historia para correcciones. Cuando esté lista, publíquela en el sitio web de iVerify.",
       "confirmedByEditor": "Confirmado por el editor",
       "givenBy": "Dado por {{name}}",
       "confirmedBy": "Confirmado por {{name}}",
       "editContent": "Editar contenido",
       "checkTitle": "Control de calidad final",
       "checkHint": "Marque cada punto antes de publicar.",
-      "checks": [
-        "El veredicto está respaldado por las pruebas",
-        "El titular, el resumen y el veredicto dicen lo mismo",
-        "Las imágenes tienen permiso de uso y texto alternativo",
-        "Sin errores de ortografía ni enlaces rotos",
-        "Las tarjetas de vista previa y el texto para compartir son correctos"
-      ],
       "return": "Devolver para correcciones",
       "returned": "La historia se devolvió para correcciones",
       "completeFirst": "Complete el control de calidad para publicar",
@@ -642,6 +635,12 @@
       "title": "Despublicar la historia",
       "body": "La historia se retira del sitio web y pasa a Despublicadas. Diga por qué: la observación se guarda con la historia.",
       "queued": "La historia se está retirando del sitio web"
+    },
+    "locked": {
+      "review": "Esta historia está con el editor, así que no se puede cambiar aquí. Devuélvala desde la revisión editorial para editarla.",
+      "final": "Esta historia está en aprobación final, así que no se puede cambiar aquí. Devuélvala para correcciones para editarla.",
+      "published": "Esta historia está publicada. Despublíquela antes de cambiar nada.",
+      "unpublished": "Esta historia se retiró del sitio web. Devuélvala para correcciones para editarla."
     }
   },
   "users": {
@@ -795,7 +794,8 @@
       "review": "Criterios de revisión editorial",
       "languages": "Idiomas",
       "story": "Historia",
-      "tipline": "Línea de denuncia"
+      "tipline": "Línea de denuncia",
+      "final": "Control de calidad final"
     },
     "edit": "Editar",
     "remove": "Quitar",
@@ -940,6 +940,17 @@
       "noStorage": "Todavía no hay dónde guardar imágenes, así que la miniatura no se puede cambiar.",
       "width": "Ancho",
       "height": "Alto"
+    },
+    "final": {
+      "title": "Control de calidad final",
+      "hint": "Lo que se comprueba una vez más antes de publicar una historia.",
+      "add": "Añadir criterio",
+      "addTitle": "Añadir criterio del control final",
+      "editTitle": "Editar criterio del control final",
+      "saved": "El criterio del control final se guardó",
+      "translateIntro": "Traduzca este criterio para cada idioma del sitio web. Los campos vacíos usan el inglés.",
+      "removeTitle": "Quitar criterio del control final",
+      "removed": "El criterio del control final se quitó"
     }
   },
   "errors": {
@@ -1080,5 +1091,10 @@
     "imageHint": "La imagen con la que llegó la afirmación.",
     "useFrame": "Usar este fotograma",
     "useImage": "Usar esta imagen"
+  },
+  "account": {
+    "menu": "Menú de la cuenta",
+    "profile": "Perfil",
+    "logout": "Cerrar sesión"
   }
 }
