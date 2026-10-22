@@ -24,7 +24,7 @@ services:
     logging: *logging
 
   backoffice:
-    image: ${ECR_REGISTRY:?Set ECR_REGISTRY in deploy/compose.env}/iverify-backoffice-api:${BACKOFFICE_IMAGE_TAG:-latest}
+    image: ${ECR_REGISTRY:?Set ECR_REGISTRY in deploy/compose.env}/iverify-backoffice-api:${BACKOFFICE_IMAGE_TAG:-v3}
     build:
       context: .
       dockerfile: apps/backoffice/Dockerfile
@@ -72,7 +72,7 @@ services:
     logging: *logging
 
   triage:
-    image: ${ECR_REGISTRY}/iverify-backoffice-triage:${TRIAGE_IMAGE_TAG:-latest}
+    image: ${ECR_REGISTRY}/iverify-backoffice-triage:${TRIAGE_IMAGE_TAG:-v3}
     build:
       context: .
       dockerfile: apps/triage/Dockerfile
@@ -102,7 +102,7 @@ services:
     logging: *logging
 
   backoffice-web:
-    image: ${ECR_REGISTRY}/iverify-backoffice-web:${BACKOFFICE_WEB_IMAGE_TAG:-latest}
+    image: ${ECR_REGISTRY}/iverify-backoffice-web:${BACKOFFICE_WEB_IMAGE_TAG:-v3}
     build:
       context: .
       dockerfile: apps/backoffice-web/Dockerfile

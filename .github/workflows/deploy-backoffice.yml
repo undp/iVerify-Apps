@@ -18,13 +18,12 @@ permissions:
 env:
   AWS_REGION: us-east-1
   APP_DIR: /home/ec2-user/iverify
+  IMAGE_TAG: v3
 
 jobs:
   images:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    outputs:
-      tag: ${{ steps.tag.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
 
@@ -41,10 +40,6 @@ jobs:
           npx nx build backoffice-web
           npx nx build triage
 
-      - name: Pick the image tag
-        id: tag
-        run: echo "tag=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
-
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.BACKOFFICE_AWS_ROLE_ARN }}
@@ -57,14 +52,13 @@ jobs:
       - name: Build and push the images
         env:
           REGISTRY: ${{ steps.ecr.outputs.registry }}
-          TAG: ${{ steps.tag.outputs.tag }}
         run: |
           echo "::add-mask::${REGISTRY%%.*}"
           for pair in backoffice:iverify-backoffice-api backoffice-web:iverify-backoffice-web triage:iverify-backoffice-triage; do
             app="${pair%%:*}"
             repository="${pair#*:}"
-            docker build -t "$REGISTRY/$repository:$TAG" -f "apps/$app/Dockerfile" .
-            docker push "$REGISTRY/$repository:$TAG"
+            docker build -t "$REGISTRY/$repository:$IMAGE_TAG" -f "apps/$app/Dockerfile" .
+            docker push "$REGISTRY/$repository:$IMAGE_TAG"
           done
 
   deploy:
@@ -102,21 +96,14 @@ jobs:
           scp deploy/nginx/edge.conf deploy/nginx/edge-https.conf.template "server:$APP_DIR/deploy/nginx/"
 
       - name: Start the new images
-        env:
-          TAG: ${{ needs.images.outputs.tag }}
         run: |
-          ssh server bash -s -- "$TAG" "$APP_DIR" "$AWS_REGION" <<'REMOTE'
+          ssh server bash -s -- "$APP_DIR" "$AWS_REGION" <<'REMOTE'
           set -euo pipefail
-          tag="$1"
-          cd "$2"
-          region="$3"
+          cd "$1"
+          region="$2"
           env_file=deploy/compose.env
           compose="docker compose --env-file $env_file -f docker-compose.yml -f docker-compose.https.yml"
           domain=$(grep '^PUBLIC_DOMAIN=' "$env_file" | cut -d= -f2-)
-
-          for key in BACKOFFICE_IMAGE_TAG BACKOFFICE_WEB_IMAGE_TAG TRIAGE_IMAGE_TAG; do
-            sed -i "s|^$key=.*|$key=$tag|" "$env_file"
-          done
 
           registry=$(grep '^ECR_REGISTRY=' "$env_file" | cut -d= -f2-)
           aws ecr get-login-password --region "$region" | docker login --username AWS --password-stdin "$registry"
