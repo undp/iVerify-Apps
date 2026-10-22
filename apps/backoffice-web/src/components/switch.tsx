@@ -1,6 +1,6 @@
 import { cx } from './cx';
 
-/** An on/off switch (design: "Pause the bot"): a track with a knob, announced as a switch with its state. */
+/** An on/off switch (design: the tipline's on/off switches): a track with a knob, announced as a switch with its state. */
 export function Switch({
   checked,
   onCheckedChange,

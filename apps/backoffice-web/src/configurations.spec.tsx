@@ -528,22 +528,56 @@ describe('Tipline', () => {
       within(dialog).getByText('WHATSAPP_ACCESS_TOKEN'),
     ).toBeInTheDocument();
     expect(
-      within(dialog).getByText('/tipline/whatsapp/webhook'),
+      within(dialog).getByText('/triage/tipline/whatsapp/webhook'),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/where the triage service is deployed/),
     ).toBeInTheDocument();
   });
 
-  it('pauses the bot and takes the pause off', async () => {
+  it('switches the WhatsApp bot off and on again', async () => {
     tipline();
-    const pause = await screen.findByRole('switch', { name: 'Pause the bot' });
-    await waitFor(() => expect(pause).toBeEnabled());
-    fireEvent.click(pause);
-    await waitFor(() => expect(pause).toHaveAttribute('aria-checked', 'true'));
-    expect(called('SetTiplineBotPaused')[0].variables).toEqual({
-      paused: true,
+    const whatsapp = await screen.findByRole('switch', {
+      name: 'Take claims through WhatsApp',
     });
-    expect(await screen.findByText('Paused')).toBeInTheDocument();
-    fireEvent.click(pause);
-    await waitFor(() => expect(pause).toHaveAttribute('aria-checked', 'false'));
+    await waitFor(() => expect(whatsapp).toBeEnabled());
+    expect(whatsapp).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(whatsapp);
+    await waitFor(() =>
+      expect(whatsapp).toHaveAttribute('aria-checked', 'false'),
+    );
+    expect(called('SetTiplineChannelEnabled')[0].variables).toEqual({
+      channel: 'WHATSAPP',
+      enabled: false,
+    });
+    expect(await screen.findByText('Switched off')).toBeInTheDocument();
+    fireEvent.click(whatsapp);
+    await waitFor(() =>
+      expect(whatsapp).toHaveAttribute('aria-checked', 'true'),
+    );
+  });
+
+  it('cannot switch Messenger on while it has no bot, and says when triage last checked', async () => {
+    tipline();
+    const messenger = await screen.findByRole('switch', {
+      name: 'Take claims through Messenger',
+    });
+    expect(messenger).toBeDisabled();
+    expect(messenger).toHaveAttribute('aria-checked', 'false');
+    expect(
+      screen.getByText(/There is no Messenger bot yet/),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText(/^Checked by the triage service /),
+    ).toBeInTheDocument();
+  });
+
+  it('says when triage has not checked WhatsApp yet', async () => {
+    state.tiplineWhatsapp = { ...state.tiplineWhatsapp, checkedAt: null };
+    tipline();
+    expect(
+      await screen.findByText('Not checked by the triage service yet'),
+    ).toBeInTheDocument();
   });
 
   it('lists the menu, adds an option that answers with a text, and puts it in order', async () => {

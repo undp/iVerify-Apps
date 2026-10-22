@@ -991,27 +991,24 @@
       "connectedNumber": "Connected number",
       "botStatus": "Bot status",
       "botActive": "Active (Automated Intake)",
-      "botPaused": "Paused",
       "details": "Configured details below",
       "notConnected": "Not connected",
-      "notSetUp": "WhatsApp is not set up yet. Its access token and number are set where the back office is deployed.",
-      "dialogTitle": "WhatsApp tipline"
+      "notSetUp": "WhatsApp is not set up yet. Its access token and number are set where the triage service is deployed.",
+      "dialogTitle": "WhatsApp tipline",
+      "botOff": "Switched off"
     },
     "setup": {
       "title": "Set up WhatsApp",
-      "intro": "Create a Meta app with WhatsApp, then set these four values where the back office is deployed (they are never shown or saved here):",
-      "webhook": "In the Meta app, set the webhook to the public address of the back office followed by this path, with the verify token above, and subscribe to messages:",
-      "restart": "Restart the back office after setting them, then check again here."
+      "intro": "Create a Meta app with WhatsApp, then set these four values where the triage service is deployed (they are never shown or saved here):",
+      "webhook": "In the Meta app, set the webhook to the public address of the triage service followed by this path, with the verify token above, and subscribe to messages:",
+      "restart": "Restart the triage service after setting them. It checks the number within a few minutes, and the result shows here."
     },
     "messenger": {
       "hint": "Connect an official Facebook Page to receive fact-checking requests and automated messages directly in your Messenger inbox.",
       "notConnected": "Not connected",
       "requirements": "Learn requirements",
-      "unavailable": "Connecting Messenger is not available yet."
-    },
-    "pause": {
-      "title": "Pause the bot",
-      "hint": "When paused, the bot will send the \"Inactive bot\" message to any user interacting with the tipline. No other messages will be sent. The tipline will not be deactivated."
+      "unavailable": "Connecting Messenger is not available yet.",
+      "noBot": "There is no Messenger bot yet, so it cannot be switched on."
     },
     "menu": {
       "title": "Main Menu",
@@ -1079,7 +1076,13 @@
           "hint": "Sent to anyone who writes while the bot is paused."
         }
       }
-    }
+    },
+    "enabled": {
+      "label": "Take claims through {{platform}}",
+      "hint": "When switched off, the bot sends the \"Inactive bot\" message to anyone who writes to it and takes no claims. The number stays connected."
+    },
+    "checkedAt": "Checked by the triage service {{when}}",
+    "neverChecked": "Not checked by the triage service yet"
   },
   "claimFrame": {
     "title": "Use the claim as the picture",

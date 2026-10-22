@@ -11,12 +11,14 @@ import { Skeleton } from '../../components/spinner';
 import { Switch } from '../../components/switch';
 import { TextField } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
+import { formatRelative } from '../../lib/format';
 import { TiplineMenu } from './tipline-menu';
 import { TiplineMessages } from './tipline-messages';
 import {
   useTiplineActions,
   useTiplineSettings,
   useTiplineWhatsapp,
+  type TiplineChannel,
   type TiplinePlatform,
 } from './tipline-api';
 
@@ -191,15 +193,60 @@ function SetupDialog({
   );
 }
 
-function WhatsAppCard() {
+/** Switches one channel's bot on or off; while off the bot only says it is not taking claims. */
+function ChannelSwitch({
+  channel,
+  platform,
+  hint,
+  unavailable = false,
+}: {
+  channel: TiplineChannel;
+  platform: string;
+  hint: string;
+  unavailable?: boolean;
+}) {
   const { t } = useTranslation();
+  const settings = useTiplineSettings();
+  const { setChannelEnabled } = useTiplineActions();
+  const id = `tipline-${channel.toLowerCase()}-enabled`;
+  const enabled =
+    channel === 'WHATSAPP'
+      ? settings.data?.whatsappEnabled
+      : settings.data?.messengerEnabled;
+
+  return (
+    <div className="flex items-start gap-3">
+      <Switch
+        checked={!!enabled}
+        disabled={unavailable || !settings.data || setChannelEnabled.isPending}
+        onCheckedChange={(next) =>
+          setChannelEnabled.mutate({ channel, enabled: next })
+        }
+        aria-labelledby={id}
+        aria-describedby={`${id}-hint`}
+      />
+      <div className="flex flex-col gap-1">
+        <b id={id} className="text-sm font-semibold">
+          {t('tipline.enabled.label', { platform })}
+        </b>
+        <p id={`${id}-hint`} className="text-[13px] leading-5 text-text-muted">
+          {hint}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function WhatsAppCard() {
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage ?? 'en';
   const settings = useTiplineSettings();
   const whatsapp = useTiplineWhatsapp();
   const { checkWhatsapp } = useTiplineActions();
   const [details, setDetails] = useState(false);
   const [setup, setSetup] = useState(false);
   const platform = whatsapp.data;
-  const paused = settings.data?.botPaused;
+  const enabled = settings.data?.whatsappEnabled;
 
   const badge = !platform ? (
     <Skeleton className="h-5 w-14" />
@@ -244,9 +291,9 @@ function WhatsAppCard() {
             {platform.displayPhoneNumber}
           </Row>
           <Row label={t('tipline.whatsapp.botStatus')}>
-            {paused ? (
+            {!enabled ? (
               <span className="text-warning">
-                {t('tipline.whatsapp.botPaused')}
+                {t('tipline.whatsapp.botOff')}
               </span>
             ) : (
               <span className="text-success">
@@ -264,6 +311,20 @@ function WhatsAppCard() {
           {t('tipline.whatsapp.notSetUp')}
         </p>
       ) : null}
+      {platform && (
+        <p className="text-xs text-text-subtle">
+          {platform.checkedAt
+            ? t('tipline.checkedAt', {
+                when: formatRelative(platform.checkedAt, language),
+              })
+            : t('tipline.neverChecked')}
+        </p>
+      )}
+      <ChannelSwitch
+        channel="WHATSAPP"
+        platform="WhatsApp"
+        hint={t('tipline.enabled.hint')}
+      />
       {platform && (
         <footer className="flex items-center justify-between border-t border-line pt-3 text-[13px]">
           {platform.online ? (
@@ -313,8 +374,6 @@ function WhatsAppCard() {
 function Platforms() {
   const { t } = useTranslation();
   const toast = useToast();
-  const settings = useTiplineSettings();
-  const { setPaused } = useTiplineActions();
 
   return (
     <section className="flex flex-col gap-6 rounded-xl border border-line bg-white p-6">
@@ -356,6 +415,12 @@ function Platforms() {
           <p className="text-[13px] leading-5 text-text-muted">
             {t('tipline.messenger.hint')}
           </p>
+          <ChannelSwitch
+            channel="MESSENGER"
+            platform="Messenger"
+            hint={t('tipline.messenger.noBot')}
+            unavailable
+          />
           <footer className="flex items-center justify-between border-t border-line pt-3 text-[13px]">
             <span className="text-text-subtle">
               {t('tipline.messenger.notConnected')}
@@ -370,34 +435,14 @@ function Platforms() {
           </footer>
         </article>
       </div>
-      <div className="flex items-start gap-3">
-        <Switch
-          checked={!!settings.data?.botPaused}
-          disabled={!settings.data || setPaused.isPending}
-          onCheckedChange={(paused) => setPaused.mutate(paused)}
-          aria-labelledby="tipline-pause"
-          aria-describedby="tipline-pause-hint"
-        />
-        <div className="flex flex-col gap-1">
-          <b id="tipline-pause" className="text-sm font-semibold">
-            {t('tipline.pause.title')}
-          </b>
-          <p
-            id="tipline-pause-hint"
-            className="text-[13px] leading-5 text-text-muted"
-          >
-            {t('tipline.pause.hint')}
-          </p>
-        </div>
-      </div>
     </section>
   );
 }
 
 /**
- * Configurations / Tipline: how the tipline is set up. Platforms shows whether WhatsApp works (its token and number
- * are set in the deployment) and can pause the bot; Main Menu is what the bot offers; Bot Content & Translations is
- * what it says.
+ * Configurations / Tipline: how the tipline is set up. The bots run in the triage service, which has the platform
+ * settings (token, number) and reads all of this. Platforms shows whether WhatsApp works, as triage last found it, and
+ * switches each channel's bot on or off; Main Menu is what the bot offers; Bot Content & Translations is what it says.
  */
 export function TiplineTab() {
   const { t } = useTranslation();

@@ -993,27 +993,24 @@
       "connectedNumber": "Número conectado",
       "botStatus": "Estado del bot",
       "botActive": "Activo (recepción automatizada)",
-      "botPaused": "En pausa",
       "details": "Detalles configurados abajo",
       "notConnected": "No conectado",
-      "notSetUp": "WhatsApp aún no está configurado. Su token de acceso y su número se definen donde se despliega el back-office.",
-      "dialogTitle": "Línea de denuncia de WhatsApp"
+      "notSetUp": "WhatsApp aún no está configurado. Su token de acceso y su número se definen donde está desplegado el servicio triage.",
+      "dialogTitle": "Línea de denuncia de WhatsApp",
+      "botOff": "Desactivado"
     },
     "setup": {
       "title": "Configurar WhatsApp",
-      "intro": "Cree una aplicación de Meta con WhatsApp y defina estos cuatro valores donde se despliega el back-office (nunca se muestran ni se guardan aquí):",
-      "webhook": "En la aplicación de Meta, ponga como webhook la dirección pública del back-office seguida de esta ruta, con el token de verificación de arriba, y suscríbase a los mensajes:",
-      "restart": "Reinicie el back-office después de definirlos y vuelva a comprobar aquí."
+      "intro": "Cree una aplicación de Meta con WhatsApp y defina estos cuatro valores donde está desplegado el servicio triage (nunca se muestran ni se guardan aquí):",
+      "webhook": "En la aplicación de Meta, defina el webhook con la dirección pública del servicio triage seguida de esta ruta, con el token de verificación de arriba, y suscríbase a los mensajes:",
+      "restart": "Reinicie el servicio triage después de definirlos. Comprueba el número en unos minutos y el resultado aparece aquí."
     },
     "messenger": {
       "hint": "Conecte una página oficial de Facebook para recibir solicitudes de verificación y mensajes automatizados directamente en su bandeja de Messenger.",
       "notConnected": "No conectado",
       "requirements": "Ver requisitos",
-      "unavailable": "Conectar Messenger aún no está disponible."
-    },
-    "pause": {
-      "title": "Pausar el bot",
-      "hint": "En pausa, el bot enviará el mensaje «Bot inactivo» a quien interactúe con la línea de denuncia. No se enviará ningún otro mensaje. La línea de denuncia no se desactivará."
+      "unavailable": "Conectar Messenger aún no está disponible.",
+      "noBot": "Todavía no hay un bot de Messenger, así que no se puede activar."
     },
     "menu": {
       "title": "Menú principal",
@@ -1081,7 +1078,13 @@
           "hint": "Se envía a quien escribe mientras el bot está en pausa."
         }
       }
-    }
+    },
+    "enabled": {
+      "label": "Recibir afirmaciones por {{platform}}",
+      "hint": "Desactivado, el bot envía el mensaje «Bot inactivo» a quien le escriba y no recibe afirmaciones. El número sigue conectado."
+    },
+    "checkedAt": "Comprobado por el servicio triage {{when}}",
+    "neverChecked": "Aún no comprobado por el servicio triage"
   },
   "claimFrame": {
     "title": "Usar la afirmación como imagen",

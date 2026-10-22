@@ -10,8 +10,12 @@ import { Caller } from '../common/caller';
 import { planReorder } from '../common/ordered-list';
 import {
   MENU_ITEM_KINDS,
+  MENU_LIMITS,
   MenuItemKind,
   TIPLINE_SETTINGS_ID,
+  TIPLINE_TEXTS,
+  TiplineChannel,
+  TiplineChannelStatus,
   TiplineMenuItem,
   TiplineMessage,
   TiplineSettings,
@@ -22,10 +26,9 @@ import {
   TextChange,
   TranslationsService,
 } from '../translations/translations.service';
-import { MENU_LIMITS, WhatsAppClient } from './whatsapp-client';
 
-const MENU_ENTITY = 'tipline_menu_item';
-const MESSAGE_ENTITY = 'tipline_message';
+const MENU_ENTITY = TIPLINE_TEXTS.menuItem;
+const MESSAGE_ENTITY = TIPLINE_TEXTS.message;
 
 /** The longest text of each part, and how many options the menu can have (the limits of a WhatsApp list). */
 export const TIPLINE_LIMITS = {
@@ -37,18 +40,24 @@ export const TIPLINE_LIMITS = {
   defaultMessage: 1000,
 };
 
-export interface TiplinePlatform {
-  /** The settings for WhatsApp are in the deployment */
-  configured: boolean;
-  /** Meta answered for the number with the token that is set */
-  online: boolean;
-  displayPhoneNumber: string | null;
-  verifiedName: string | null;
-  /** The address that opens a conversation with the tipline */
-  entryPoint: string | null;
-  /** Why it is not online, when it is configured and not online */
-  error: string | null;
+/** What triage last found out about a channel's account, and when; never checked yet when `checkedAt` is null. */
+export interface TiplinePlatform extends TiplineChannelStatus {
+  checkedAt: Date | null;
 }
+
+const NEVER_CHECKED: TiplineChannelStatus = {
+  configured: false,
+  online: false,
+  displayPhoneNumber: null,
+  verifiedName: null,
+  entryPoint: null,
+  error: null,
+};
+
+const ENABLED_FIELD = {
+  whatsapp: 'whatsappEnabled',
+  messenger: 'messengerEnabled',
+} as const satisfies Record<TiplineChannel, keyof TiplineSettings>;
 
 export interface MenuItemTexts {
   languageCode: string;
@@ -81,9 +90,9 @@ const menuChanges = (texts: MenuItemTexts[]): TextChange[] =>
   }));
 
 /**
- * What admins set for the tipline in Configurations: whether the bot is paused, the menu it offers and the
- * messages it sends. The settings for WhatsApp itself (token, number) are in the deployment, so this only reports
- * whether they work.
+ * What admins set for the tipline in Configurations: which channels are switched on, the menu the bots offer and the
+ * messages they send. The bots themselves run in the triage service, which has the platform settings (token, number)
+ * and reads all of this from the database; it records whether the number answers, which is reported here.
  */
 @Injectable()
 export class TiplineService {
@@ -96,12 +105,7 @@ export class TiplineService {
     private readonly messages: Repository<TiplineMessage>,
     private readonly translations: TranslationsService,
     private readonly audit: AuditService,
-    private readonly whatsapp: WhatsAppClient,
   ) {}
-
-  async isPaused(): Promise<boolean> {
-    return (await this.getSettings()).botPaused;
-  }
 
   async getSettings(): Promise<TiplineSettings> {
     const found = await this.settings.findOne({
@@ -110,27 +114,40 @@ export class TiplineService {
     return (
       found ??
       this.settings.save(
-        this.settings.create({ id: TIPLINE_SETTINGS_ID, botPaused: false }),
+        this.settings.create({
+          id: TIPLINE_SETTINGS_ID,
+          whatsappEnabled: true,
+          messengerEnabled: false,
+        }),
       )
     );
   }
 
-  async setPaused(paused: boolean, by: Caller): Promise<TiplineSettings> {
+  /** Switches a channel's bot on or off. While off, the bot only says it is not taking claims, and takes none. */
+  async setChannelEnabled(
+    channel: TiplineChannel,
+    enabled: boolean,
+    by: Caller,
+  ): Promise<TiplineSettings> {
+    const field = ENABLED_FIELD[channel];
+    if (!field) throw new BadRequestException('Unknown tipline channel');
     const current = await this.getSettings();
-    if (current.botPaused === paused) return current;
+    if (current[field] === enabled) return current;
     await this.settings.manager.transaction(async (manager) => {
       await manager.update(
         TiplineSettings,
         { id: TIPLINE_SETTINGS_ID },
-        { botPaused: paused },
+        { [field]: enabled },
       );
       await this.audit.record(
         {
           by,
-          action: paused ? 'tipline.bot_paused' : 'tipline.bot_resumed',
+          action: enabled
+            ? 'tipline.channel_enabled'
+            : 'tipline.channel_disabled',
           entityType: 'tipline',
           entityId: String(TIPLINE_SETTINGS_ID),
-          changes: { botPaused: [!paused, paused] },
+          changes: { channel, enabled: [!enabled, enabled] },
         },
         manager,
       );
@@ -138,39 +155,14 @@ export class TiplineService {
     return this.getSettings();
   }
 
-  /** Whether WhatsApp is set up and answers; asks Meta, so it can take a moment. */
+  /** Whether WhatsApp is set up and answers, as the triage service last found it. */
   async whatsappPlatform(): Promise<TiplinePlatform> {
-    if (!this.whatsapp.isConfigured()) {
-      return {
-        configured: false,
-        online: false,
-        displayPhoneNumber: null,
-        verifiedName: null,
-        entryPoint: null,
-        error: null,
-      };
-    }
-    try {
-      const account = await this.whatsapp.account();
-      const digits = account.displayPhoneNumber.replace(/\D/g, '');
-      return {
-        configured: true,
-        online: true,
-        displayPhoneNumber: account.displayPhoneNumber || null,
-        verifiedName: account.verifiedName || null,
-        entryPoint: digits ? `https://wa.me/${digits}` : null,
-        error: null,
-      };
-    } catch (error) {
-      return {
-        configured: true,
-        online: false,
-        displayPhoneNumber: null,
-        verifiedName: null,
-        entryPoint: null,
-        error: (error as Error).message,
-      };
-    }
+    const settings = await this.getSettings();
+    return {
+      ...NEVER_CHECKED,
+      ...(settings.whatsappStatus ?? {}),
+      checkedAt: settings.whatsappCheckedAt ?? null,
+    };
   }
 
   // ---- the menu
@@ -354,36 +346,6 @@ export class TiplineService {
       });
     }
     return (await this.messageViews([message]))[0];
-  }
-
-  /** The texts the bot needs, in one language (falling back to English). */
-  async botTexts(languageCode?: string): Promise<Record<string, string>> {
-    const messages = await this.messages.find();
-    const resolved = await this.translations.resolve(
-      MESSAGE_ENTITY,
-      messages.map((message) => message.id),
-      languageCode,
-    );
-    return Object.fromEntries(
-      messages.map((message) => [
-        message.key,
-        resolved.get(message.id)?.text ?? '',
-      ]),
-    );
-  }
-
-  /** The menu the bot offers, in one language. */
-  async botMenu(
-    languageCode?: string,
-  ): Promise<
-    { id: string; kind: MenuItemKind; label: string; reply: string }[]
-  > {
-    return (await this.listMenu(languageCode)).map((view) => ({
-      id: view.item.id,
-      kind: view.item.kind as MenuItemKind,
-      label: view.label,
-      reply: view.reply,
-    }));
   }
 
   private messageLimit(key: string): number {

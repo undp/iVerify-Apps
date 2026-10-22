@@ -1,3 +1,4 @@
+import type { TiplineChannelStatus } from '../tipline-rules';
 import {
   Column,
   CreateDateColumn,
@@ -7,7 +8,10 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
-/** The one row of tipline settings (Settings > Configurations > Tipline); its id is always 1. */
+/**
+ * The one row of tipline settings (Settings > Configurations > Tipline); its id is always 1. The bots run in the
+ * triage service, which reads this row (and the menu and messages) and writes the status columns.
+ */
 export const TIPLINE_SETTINGS_ID = 1;
 
 @Entity({ name: 'tipline_settings' })
@@ -15,9 +19,20 @@ export class TiplineSettings {
   @PrimaryColumn({ type: 'int' })
   id: number;
 
-  /** While true the bot answers every message with the "inactive" text and takes no claims */
+  /** While false the WhatsApp bot answers every message with the "inactive" text and takes no claims */
+  @Column({ type: 'boolean', default: true })
+  whatsappEnabled: boolean;
+
+  /** The same for Messenger, which has no bot yet */
   @Column({ type: 'boolean', default: false })
-  botPaused: boolean;
+  messengerEnabled: boolean;
+
+  /** What triage last found out about the WhatsApp number (a TiplineChannelStatus), null until it has checked */
+  @Column({ type: 'jsonb', nullable: true })
+  whatsappStatus: TiplineChannelStatus | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  whatsappCheckedAt: Date | null;
 
   @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt: Date;

@@ -1,8 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Caller } from '../common/caller';
-import { TiplineMenuItem } from '@iverify/backoffice-db';
+import { TiplineMenuItem, TiplineSettings } from '@iverify/backoffice-db';
 import { TiplineService } from './tipline.service';
-import { WhatsAppError } from './whatsapp-client';
 
 const by: Caller = {
   user: {
@@ -46,14 +45,19 @@ describe('TiplineService', () => {
     removeAll: jest.Mock;
   };
   let audit: { record: jest.Mock };
-  let whatsapp: { isConfigured: jest.Mock; account: jest.Mock };
   let stored: TiplineMenuItem[];
-  let paused: boolean;
+  let row: Partial<TiplineSettings>;
   let service: TiplineService;
 
   beforeEach(() => {
     stored = [item('a', 1), item('b', 2, 'reply')];
-    paused = false;
+    row = {
+      id: 1,
+      whatsappEnabled: true,
+      messengerEnabled: false,
+      whatsappStatus: null,
+      whatsappCheckedAt: null,
+    };
     manager = {
       update: jest.fn(),
       count: jest.fn().mockResolvedValue(2),
@@ -71,7 +75,7 @@ describe('TiplineService', () => {
       transaction: jest.fn((work: (m: object) => unknown) => work(manager)),
     };
     settings = {
-      findOne: jest.fn(() => Promise.resolve({ id: 1, botPaused: paused })),
+      findOne: jest.fn(() => Promise.resolve({ ...row })),
       save: jest.fn(),
       create: jest.fn(),
       manager: transaction,
@@ -112,49 +116,66 @@ describe('TiplineService', () => {
       removeAll: jest.fn(),
     };
     audit = { record: jest.fn() };
-    whatsapp = {
-      isConfigured: jest.fn().mockReturnValue(true),
-      account: jest.fn().mockResolvedValue({
-        displayPhoneNumber: '+232 30 968 702',
-        verifiedName: 'iVerify',
-      }),
-    };
     service = new TiplineService(
       settings as never,
       menu as never,
       messages as never,
       translations as never,
       audit as never,
-      whatsapp as never,
     );
   });
 
-  describe('the bot being paused', () => {
-    it('pauses and resumes, recording each, and does nothing when nothing changes', async () => {
-      await service.setPaused(true, by);
+  describe('the channels being switched on and off', () => {
+    it('switches a channel off and on, recording each, and does nothing when nothing changes', async () => {
+      await service.setChannelEnabled('whatsapp', false, by);
       expect(manager.update).toHaveBeenCalledWith(
         expect.anything(),
         { id: 1 },
-        { botPaused: true },
+        { whatsappEnabled: false },
       );
       expect(audit.record.mock.calls[0][0]).toMatchObject({
-        action: 'tipline.bot_paused',
+        action: 'tipline.channel_disabled',
+        changes: { channel: 'whatsapp', enabled: [true, false] },
       });
+
       manager.update.mockClear();
       audit.record.mockClear();
-      await service.setPaused(false, by);
+      await service.setChannelEnabled('messenger', true, by);
+      expect(manager.update).toHaveBeenCalledWith(
+        expect.anything(),
+        { id: 1 },
+        { messengerEnabled: true },
+      );
+      expect(audit.record.mock.calls[0][0]).toMatchObject({
+        action: 'tipline.channel_enabled',
+      });
+
+      manager.update.mockClear();
+      audit.record.mockClear();
+      await service.setChannelEnabled('whatsapp', true, by);
       expect(manager.update).not.toHaveBeenCalled();
       expect(audit.record).not.toHaveBeenCalled();
     });
 
-    it('says whether it is paused', async () => {
-      paused = true;
-      await expect(service.isPaused()).resolves.toBe(true);
+    it('refuses a channel it does not know', async () => {
+      await expect(
+        service.setChannelEnabled('telegram' as never, true, by),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 
   describe('the WhatsApp platform', () => {
-    it('is online, with the number and the address that opens a conversation', async () => {
+    it('is what the triage service last recorded, with when it checked', async () => {
+      const checkedAt = new Date('2026-10-22T09:00:00Z');
+      row.whatsappStatus = {
+        configured: true,
+        online: true,
+        displayPhoneNumber: '+232 30 968 702',
+        verifiedName: 'iVerify',
+        entryPoint: 'https://wa.me/23230968702',
+        error: null,
+      };
+      row.whatsappCheckedAt = checkedAt;
       await expect(service.whatsappPlatform()).resolves.toEqual({
         configured: true,
         online: true,
@@ -162,28 +183,20 @@ describe('TiplineService', () => {
         verifiedName: 'iVerify',
         entryPoint: 'https://wa.me/23230968702',
         error: null,
+        checkedAt,
       });
     });
 
-    it('says why it is not online when Meta refuses', async () => {
-      whatsapp.account.mockRejectedValue(
-        new WhatsAppError('Invalid OAuth access token', 401),
-      );
-      await expect(service.whatsappPlatform()).resolves.toMatchObject({
-        configured: true,
-        online: false,
-        error: 'Invalid OAuth access token',
-      });
-    });
-
-    it('asks Meta nothing when it is not set up', async () => {
-      whatsapp.isConfigured.mockReturnValue(false);
-      await expect(service.whatsappPlatform()).resolves.toMatchObject({
+    it('is not set up and never checked until triage has looked', async () => {
+      await expect(service.whatsappPlatform()).resolves.toEqual({
         configured: false,
         online: false,
+        displayPhoneNumber: null,
+        verifiedName: null,
+        entryPoint: null,
         error: null,
+        checkedAt: null,
       });
-      expect(whatsapp.account).not.toHaveBeenCalled();
     });
   });
 
@@ -316,18 +329,6 @@ describe('TiplineService', () => {
       await expect(
         service.updateMessage('zzz', [{ languageCode: 'en', text: 'x' }], by),
       ).rejects.toBeInstanceOf(NotFoundException);
-    });
-
-    it('gives the bot the texts by key', async () => {
-      await expect(service.botTexts('fr')).resolves.toEqual({
-        welcome: 'text w',
-        inactive: 'text i',
-      });
-      expect(translations.resolve).toHaveBeenCalledWith(
-        'tipline_message',
-        ['w', 'i'],
-        'fr',
-      );
     });
   });
 });

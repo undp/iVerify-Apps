@@ -474,7 +474,7 @@ type Mutation {
   setStoryFinalChecks(checks: [ChecklistTickInput!]!, id: ID!): Story!
   setStoryReviewChecks(checks: [ChecklistTickInput!]!, id: ID!): Story!
   setStoryVerdict(id: ID!, verdictId: ID): Story!
-  setTiplineBotPaused(paused: Boolean!): TiplineSettings!
+  setTiplineChannelEnabled(channel: TiplineChannel!, enabled: Boolean!): TiplineSettings!
   setUserActive(id: ID!, isActive: Boolean!): User!
   submitStoryForReview(id: ID!): Story!
   unpublishStory(id: ID!, remark: String!): Story!
@@ -936,6 +936,12 @@ type StorySummary {
   version: Int!
 }
 
+"""A tipline channel whose bot can be switched on and off"""
+enum TiplineChannel {
+  MESSENGER
+  WHATSAPP
+}
+
 type TiplineMenuItem {
   id: ID!
   kind: TiplineMenuKind!
@@ -1007,7 +1013,12 @@ type TiplineMessageTranslation {
 }
 
 type TiplinePlatform {
-  """The WhatsApp settings (token, number, secrets) are in the deployment"""
+  """
+  When the triage service last checked the number; null when it never has
+  """
+  checkedAt: DateTime
+
+  """The triage service has the WhatsApp settings (token, number, secrets)"""
   configured: Boolean!
   displayPhoneNumber: String
 
@@ -1022,14 +1033,19 @@ type TiplinePlatform {
   verifiedName: String
 
   """
-  The path of the webhook, to put after the public address of the back office in the Meta app
+  The path of the webhook, to put after the public address of the triage service in the Meta app
   """
   webhookPath: String!
 }
 
 type TiplineSettings {
-  """While true the bot only says it is not taking claims, and takes none"""
-  botPaused: Boolean!
+  """The same for Messenger, which has no bot yet"""
+  messengerEnabled: Boolean!
+
+  """
+  While false the WhatsApp bot only says it is not taking claims, and takes none
+  """
+  whatsappEnabled: Boolean!
 }
 
 input UpdateCategoryInput {

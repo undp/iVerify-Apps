@@ -25,3 +25,5 @@ export { ENTITIES } from './lib/entities';
 export { MIGRATIONS } from './lib/migrations';
 export * from './lib/constraint-naming.strategy';
 export * from './lib/typeorm.config';
+export * from './lib/tipline-media';
+export * from './lib/tipline-rules';

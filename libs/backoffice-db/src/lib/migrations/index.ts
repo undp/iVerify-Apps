@@ -20,6 +20,8 @@ import { AddDefaultLanguage1792137000000 } from './1792137000000-AddDefaultLangu
 import { AddTipline1792138000000 } from './1792138000000-AddTipline';
 import { AddEvidenceItemsAndArchiveReason1792139000000 } from './1792139000000-AddEvidenceItemsAndArchiveReason';
 import { AddFinalCheck1792140000000 } from './1792140000000-AddFinalCheck';
+import { SwitchTiplineChannels1792141000000 } from './1792141000000-SwitchTiplineChannels';
+import { CreateTriageRole1792142000000 } from './1792142000000-CreateTriageRole';
 
 /** Every migration, oldest first. Add new ones to this list. */
 export const MIGRATIONS: (new () => MigrationInterface)[] = [
@@ -44,4 +46,6 @@ export const MIGRATIONS: (new () => MigrationInterface)[] = [
   AddTipline1792138000000,
   AddEvidenceItemsAndArchiveReason1792139000000,
   AddFinalCheck1792140000000,
+  SwitchTiplineChannels1792141000000,
+  CreateTriageRole1792142000000,
 ];

@@ -382,34 +382,3 @@ describe('request body limit', () => {
     ).not.toThrow();
   });
 });
-
-describe('tipline settings', () => {
-  const whatsapp = {
-    WHATSAPP_ACCESS_TOKEN: 'token',
-    WHATSAPP_PHONE_NUMBER_ID: '1055',
-    WHATSAPP_VERIFY_TOKEN: 'verify',
-    WHATSAPP_APP_SECRET: 'secret',
-  };
-
-  it('accepts WhatsApp being set up completely, or not at all', () => {
-    expect(() => validateEnv({ ...validEnv, ...whatsapp })).not.toThrow();
-    expect(() => validateEnv(validEnv)).not.toThrow();
-  });
-
-  it('refuses a half set up WhatsApp, naming all four settings', () => {
-    expect(() =>
-      validateEnv({ ...validEnv, WHATSAPP_ACCESS_TOKEN: 'token' }),
-    ).toThrow(
-      /WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_VERIFY_TOKEN, WHATSAPP_APP_SECRET must all be set/,
-    );
-  });
-
-  it('refuses an API version that is not one, and an address that is not a web address', () => {
-    expect(() =>
-      validateEnv({ ...validEnv, ...whatsapp, WHATSAPP_API_VERSION: '21' }),
-    ).toThrow(/WHATSAPP_API_VERSION must look like v21.0/);
-    expect(() =>
-      validateEnv({ ...validEnv, ...whatsapp, WHATSAPP_GRAPH_URL: 'ftp://x' }),
-    ).toThrow(/WHATSAPP_GRAPH_URL must be a web address/);
-  });
-});

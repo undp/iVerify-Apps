@@ -35,14 +35,23 @@ registerEnumType(TiplineMenuKindEnum, {
     'SUBMIT_CLAIM asks the person for their claim; REPLY answers with a fixed text',
 });
 
-/** Where Meta is told to send what people write to the number. */
-export const WHATSAPP_WEBHOOK_PATH = '/tipline/whatsapp/webhook';
+export enum TiplineChannelEnum {
+  WHATSAPP = 'whatsapp',
+  MESSENGER = 'messenger',
+}
+registerEnumType(TiplineChannelEnum, {
+  name: 'TiplineChannel',
+  description: 'A tipline channel whose bot can be switched on and off',
+});
+
+/** Where Meta is told to send what people write to the number: the triage service, which runs the bots. */
+export const WHATSAPP_WEBHOOK_PATH = '/triage/tipline/whatsapp/webhook';
 
 @ObjectType('TiplinePlatform')
 export class TiplinePlatformType {
   @Field({
     description:
-      'The WhatsApp settings (token, number, secrets) are in the deployment',
+      'The triage service has the WhatsApp settings (token, number, secrets)',
   })
   configured: boolean;
 
@@ -69,9 +78,16 @@ export class TiplinePlatformType {
   })
   error: string | null;
 
+  @Field(() => Date, {
+    nullable: true,
+    description:
+      'When the triage service last checked the number; null when it never has',
+  })
+  checkedAt: Date | null;
+
   @Field({
     description:
-      'The path of the webhook, to put after the public address of the back office in the Meta app',
+      'The path of the webhook, to put after the public address of the triage service in the Meta app',
   })
   webhookPath: string;
 }
@@ -87,9 +103,14 @@ export const toPlatformType = (
 export class TiplineSettingsType {
   @Field({
     description:
-      'While true the bot only says it is not taking claims, and takes none',
+      'While false the WhatsApp bot only says it is not taking claims, and takes none',
   })
-  botPaused: boolean;
+  whatsappEnabled: boolean;
+
+  @Field({
+    description: 'The same for Messenger, which has no bot yet',
+  })
+  messengerEnabled: boolean;
 }
 
 @ObjectType('TiplineMenuTranslation')

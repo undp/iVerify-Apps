@@ -993,27 +993,24 @@
       "connectedNumber": "Numéro connecté",
       "botStatus": "État du bot",
       "botActive": "Actif (réception automatisée)",
-      "botPaused": "En pause",
       "details": "Détails configurés ci-dessous",
       "notConnected": "Non connecté",
-      "notSetUp": "WhatsApp n’est pas encore configuré. Son jeton d’accès et son numéro sont définis là où le back-office est déployé.",
-      "dialogTitle": "Ligne d’alerte WhatsApp"
+      "notSetUp": "WhatsApp n’est pas encore configuré. Son jeton d’accès et son numéro sont définis là où le service triage est déployé.",
+      "dialogTitle": "Ligne d’alerte WhatsApp",
+      "botOff": "Désactivé"
     },
     "setup": {
       "title": "Configurer WhatsApp",
-      "intro": "Créez une application Meta avec WhatsApp, puis définissez ces quatre valeurs là où le back-office est déployé (elles ne sont jamais affichées ni enregistrées ici) :",
-      "webhook": "Dans l’application Meta, définissez le webhook sur l’adresse publique du back-office suivie de ce chemin, avec le jeton de vérification ci-dessus, et abonnez-vous aux messages :",
-      "restart": "Redémarrez le back-office après les avoir définies, puis vérifiez à nouveau ici."
+      "intro": "Créez une application Meta avec WhatsApp, puis définissez ces quatre valeurs là où le service triage est déployé (elles ne sont jamais affichées ni enregistrées ici) :",
+      "webhook": "Dans l’application Meta, définissez le webhook sur l’adresse publique du service triage suivie de ce chemin, avec le jeton de vérification ci-dessus, et abonnez-vous aux messages :",
+      "restart": "Redémarrez le service triage après les avoir définies. Il vérifie le numéro en quelques minutes, et le résultat s’affiche ici."
     },
     "messenger": {
       "hint": "Connectez une page Facebook officielle pour recevoir les demandes de vérification et les messages automatisés directement dans votre boîte Messenger.",
       "notConnected": "Non connecté",
       "requirements": "Voir les exigences",
-      "unavailable": "La connexion de Messenger n’est pas encore disponible."
-    },
-    "pause": {
-      "title": "Mettre le bot en pause",
-      "hint": "En pause, le bot enverra le message « Bot inactif » à toute personne qui interagit avec la ligne d’alerte. Aucun autre message ne sera envoyé. La ligne d’alerte ne sera pas désactivée."
+      "unavailable": "La connexion de Messenger n’est pas encore disponible.",
+      "noBot": "Il n’y a pas encore de bot Messenger : il ne peut pas être activé."
     },
     "menu": {
       "title": "Menu principal",
@@ -1081,7 +1078,13 @@
           "hint": "Envoyé à toute personne qui écrit pendant que le bot est en pause."
         }
       }
-    }
+    },
+    "enabled": {
+      "label": "Recevoir les affirmations via {{platform}}",
+      "hint": "Désactivé, le bot envoie le message « Bot inactif » à toute personne qui lui écrit et ne reçoit aucune affirmation. Le numéro reste connecté."
+    },
+    "checkedAt": "Vérifié par le service triage {{when}}",
+    "neverChecked": "Pas encore vérifié par le service triage"
   },
   "claimFrame": {
     "title": "Utiliser l’affirmation comme image",

@@ -19,11 +19,13 @@ export type TiplineMenuItem = TiplineMenuQuery['tiplineMenu'][number];
 export type TiplineMessage = TiplineMessagesQuery['tiplineMessages'][number];
 export type TiplinePlatform = TiplineWhatsappQuery['tiplineWhatsapp'];
 export type MenuKind = 'SUBMIT_CLAIM' | 'REPLY';
+export type TiplineChannel = 'WHATSAPP' | 'MESSENGER';
 
 const TiplineSettingsDocument = graphql(`
   query TiplineSettings {
     tiplineSettings {
-      botPaused
+      whatsappEnabled
+      messengerEnabled
     }
   }
 `);
@@ -37,6 +39,7 @@ const TiplineWhatsappDocument = graphql(`
       verifiedName
       entryPoint
       error
+      checkedAt
       webhookPath
     }
   }
@@ -76,10 +79,14 @@ const TiplineMessagesDocument = graphql(`
   }
 `);
 
-const SetBotPausedDocument = graphql(`
-  mutation SetTiplineBotPaused($paused: Boolean!) {
-    setTiplineBotPaused(paused: $paused) {
-      botPaused
+const SetChannelEnabledDocument = graphql(`
+  mutation SetTiplineChannelEnabled(
+    $channel: TiplineChannel!
+    $enabled: Boolean!
+  ) {
+    setTiplineChannelEnabled(channel: $channel, enabled: $enabled) {
+      whatsappEnabled
+      messengerEnabled
     }
   }
 `);
@@ -133,7 +140,7 @@ export function useTiplineSettings() {
   });
 }
 
-/** Whether WhatsApp works. The API asks Meta for it, so it is read once in a while, and again on request. */
+/** Whether WhatsApp works, as the triage service (which runs the bots) last found it; it checks every few minutes. */
 export function useTiplineWhatsapp() {
   return useQuery({
     queryKey: ['tipline', 'whatsapp'],
@@ -179,9 +186,9 @@ export function useTiplineActions() {
   const failed = (error: unknown) => toast.error(describeError(error, t));
 
   return {
-    setPaused: useMutation({
-      mutationFn: (paused: boolean) =>
-        execute(SetBotPausedDocument, { paused }),
+    setChannelEnabled: useMutation({
+      mutationFn: (input: { channel: TiplineChannel; enabled: boolean }) =>
+        execute(SetChannelEnabledDocument, input),
       onSuccess: () => refresh(queryClient, ['settings']),
       onError: failed,
     }),
@@ -212,7 +219,7 @@ export function useTiplineActions() {
       }) => execute(UpdateMessageDocument, { input }),
       onSuccess: () => refresh(queryClient, ['messages']),
     }),
-    /** Asks again whether WhatsApp works */
+    /** Reads again what the triage service last found out about WhatsApp */
     checkWhatsapp: () => refresh(queryClient, ['whatsapp']),
   };
 }

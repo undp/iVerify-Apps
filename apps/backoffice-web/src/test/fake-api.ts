@@ -169,9 +169,11 @@ export const state = {
     verifiedName: 'iVerify',
     entryPoint: 'https://wa.me/23230968702',
     error: null as string | null,
-    webhookPath: '/tipline/whatsapp/webhook',
+    checkedAt: '2026-10-22T09:00:00.000Z' as string | null,
+    webhookPath: '/triage/tipline/whatsapp/webhook',
   },
-  botPaused: false,
+  whatsappEnabled: true,
+  messengerEnabled: false,
   languages: [] as FakeLanguage[],
   verdictItems: [] as FakeConfigItem[],
   categoryItems: [] as FakeConfigItem[],
@@ -206,7 +208,8 @@ export const state = {
 };
 
 export function resetFakeApi() {
-  state.botPaused = false;
+  state.whatsappEnabled = true;
+  state.messengerEnabled = false;
   state.tiplineWhatsapp = {
     configured: true,
     online: true,
@@ -214,7 +217,8 @@ export function resetFakeApi() {
     verifiedName: 'iVerify',
     entryPoint: 'https://wa.me/23230968702',
     error: null,
-    webhookPath: '/tipline/whatsapp/webhook',
+    checkedAt: '2026-10-22T09:00:00.000Z',
+    webhookPath: '/triage/tipline/whatsapp/webhook',
   };
   state.tiplineMenu = [
     {
@@ -1336,12 +1340,23 @@ export async function fakeExecute(
       };
     }
     case 'TiplineSettings':
-      return { tiplineSettings: { botPaused: state.botPaused } };
+      return {
+        tiplineSettings: {
+          whatsappEnabled: state.whatsappEnabled,
+          messengerEnabled: state.messengerEnabled,
+        },
+      };
     case 'TiplineWhatsapp':
       return { tiplineWhatsapp: state.tiplineWhatsapp };
-    case 'SetTiplineBotPaused':
-      state.botPaused = v.paused;
-      return { setTiplineBotPaused: { botPaused: state.botPaused } };
+    case 'SetTiplineChannelEnabled':
+      if (v.channel === 'WHATSAPP') state.whatsappEnabled = v.enabled;
+      else state.messengerEnabled = v.enabled;
+      return {
+        setTiplineChannelEnabled: {
+          whatsappEnabled: state.whatsappEnabled,
+          messengerEnabled: state.messengerEnabled,
+        },
+      };
     case 'TiplineMenu':
       return {
         tiplineMenu: state.tiplineMenu.map((item, index) => ({

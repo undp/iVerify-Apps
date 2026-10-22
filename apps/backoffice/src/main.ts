@@ -6,11 +6,7 @@ import { AppModule } from './app.module';
 import { AppConfig } from './config/configuration';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(
-    AppModule,
-    // The tipline webhook is signed over the exact bytes Meta sent, which the signature check needs
-    { rawBody: true },
-  );
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const config = app.get<ConfigService<AppConfig, true>>(ConfigService);
 
   app.useGlobalPipes(

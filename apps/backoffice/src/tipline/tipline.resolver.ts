@@ -2,8 +2,10 @@ import { ParseUUIDPipe } from '@nestjs/common';
 import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Caller } from '../common/caller';
 import { CurrentCaller, RequirePermissions } from '../common/decorators';
+import { TiplineSettings } from '@iverify/backoffice-db';
 import {
   CreateTiplineMenuItemInput,
+  TiplineChannelEnum,
   TiplineMenuItemType,
   TiplineMessageType,
   TiplinePlatformType,
@@ -24,22 +26,26 @@ export class TiplineResolver {
 
   @Query(() => TiplineSettingsType)
   async tiplineSettings(): Promise<TiplineSettingsType> {
-    return { botPaused: await this.tipline.isPaused() };
+    return toSettingsType(await this.tipline.getSettings());
   }
 
-  /** Whether WhatsApp is set up and answers. It asks Meta, so it is a query of its own. */
+  /** Whether WhatsApp is set up and answers, as the triage service last checked. */
   @Query(() => TiplinePlatformType)
   async tiplineWhatsapp(): Promise<TiplinePlatformType> {
     return toPlatformType(await this.tipline.whatsappPlatform());
   }
 
+  /** Switches a channel's bot on or off. */
   @Mutation(() => TiplineSettingsType)
-  async setTiplineBotPaused(
-    @Args('paused') paused: boolean,
+  async setTiplineChannelEnabled(
+    @Args('channel', { type: () => TiplineChannelEnum })
+    channel: TiplineChannelEnum,
+    @Args('enabled') enabled: boolean,
     @CurrentCaller() by: Caller,
   ): Promise<TiplineSettingsType> {
-    const settings = await this.tipline.setPaused(paused, by);
-    return { botPaused: settings.botPaused };
+    return toSettingsType(
+      await this.tipline.setChannelEnabled(channel, enabled, by),
+    );
   }
 
   @Query(() => [TiplineMenuItemType], { name: 'tiplineMenu' })
@@ -103,3 +109,8 @@ export class TiplineResolver {
     );
   }
 }
+
+const toSettingsType = (settings: TiplineSettings): TiplineSettingsType => ({
+  whatsappEnabled: settings.whatsappEnabled,
+  messengerEnabled: settings.messengerEnabled,
+});
