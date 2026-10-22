@@ -91,9 +91,10 @@ jobs:
 
       - name: Copy the stack files
         run: |
-          ssh server "mkdir -p $APP_DIR/deploy/nginx"
-          scp docker-compose.yml docker-compose.https.yml "server:$APP_DIR/"
-          scp deploy/nginx/edge.conf deploy/nginx/edge-https.conf.template "server:$APP_DIR/deploy/nginx/"
+          ssh server "mkdir -p $APP_DIR/deploy/nginx $APP_DIR/deploy/wordpress"
+          scp docker-compose.yml docker-compose.https.yml docker-compose.wordpress.yml "server:$APP_DIR/"
+          scp deploy/nginx/edge.conf deploy/nginx/edge-https.conf.template deploy/nginx/wordpress.conf.template "server:$APP_DIR/deploy/nginx/"
+          scp deploy/wordpress/php.ini "server:$APP_DIR/deploy/wordpress/"
 
       - name: Start the new images
         run: |
@@ -102,7 +103,7 @@ jobs:
           cd "$1"
           region="$2"
           env_file=deploy/compose.env
-          compose="docker compose --env-file $env_file -f docker-compose.yml -f docker-compose.https.yml"
+          compose="docker compose --env-file $env_file -f docker-compose.yml -f docker-compose.https.yml -f docker-compose.wordpress.yml"
           domain=$(grep '^PUBLIC_DOMAIN=' "$env_file" | cut -d= -f2-)
 
           registry=$(grep '^ECR_REGISTRY=' "$env_file" | cut -d= -f2-)
@@ -114,7 +115,7 @@ jobs:
 
           for attempt in $(seq 1 36); do
             unhealthy=""
-            for service in backoffice backoffice-web triage; do
+            for service in backoffice backoffice-web triage wordpress-db wordpress; do
               id=$($compose ps -q "$service")
               status=$(docker inspect -f '{{.State.Health.Status}}' "$id" 2>/dev/null || echo missing)
               [ "$status" = healthy ] || unhealthy="$unhealthy $service=$status"

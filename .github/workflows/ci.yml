@@ -154,9 +154,13 @@ jobs:
           S3_BUCKET: ci-bucket
           TRIAGE_API_KEY: ci
           PUBLIC_DOMAIN: backoffice.example.org
+          WORDPRESS_DOMAIN: wordpress.example.org
+          WORDPRESS_DB_PASSWORD: ci
+          WORDPRESS_DB_ROOT_PASSWORD: ci
         run: |
           docker compose config --quiet
           docker compose -f docker-compose.yml -f docker-compose.https.yml config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.https.yml -f docker-compose.wordpress.yml config --quiet
 
       - name: Show the backoffice log
         if: failure()

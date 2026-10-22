@@ -1,0 +1,51 @@
+limit_req_zone $binary_remote_addr zone=wordpress_login:10m rate=10r/m;
+
+server {
+    listen 80;
+    server_name ${WORDPRESS_DOMAIN};
+    server_tokens off;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        return 301 https://${WORDPRESS_DOMAIN}$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${WORDPRESS_DOMAIN};
+    server_tokens off;
+
+    ssl_certificate     /etc/letsencrypt/live/${WORDPRESS_DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${WORDPRESS_DOMAIN}/privkey.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+
+    client_max_body_size        32m;
+    client_header_buffer_size   1k;
+    large_client_header_buffers 4 8k;
+
+    set $wordpress http://wordpress:80;
+
+    proxy_set_header Host              $host;
+    proxy_set_header X-Real-IP         $remote_addr;
+    proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_read_timeout 120s;
+
+    location = /xmlrpc.php {
+        return 403;
+    }
+
+    location = /wp-login.php {
+        limit_req zone=wordpress_login burst=5 nodelay;
+        proxy_pass $wordpress;
+    }
+
+    location / {
+        proxy_pass $wordpress;
+    }
+}
