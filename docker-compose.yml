@@ -10,8 +10,9 @@
 # To build the images here instead of pulling them: `npx nx build backoffice backoffice-web triage` and then
 # `docker compose --env-file deploy/compose.env build`.
 #
-# Only the edge proxy is published. The back office, triage and the database are reached inside the compose network, which
-# is what keeps POST /intake-requests (it has no sign-in) away from the internet.
+# Only the edge proxy is published. The back office, triage and the database are reached inside the compose network.
+# Triage writes intakes straight into the back office's database, as the restricted `triage` role that the back office's
+# migrations make (TRIAGE_DATABASE_PASSWORD gives it its login), so the database must never be published.
 # The previous triage + publisher stack is in docker-compose.legacy.yml.
 name: iverify
 
@@ -75,10 +76,8 @@ services:
       MAIL_USER: ${MAIL_USER:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-}
-      WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
-      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
-      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
-      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      # The migrations make the role triage connects with; this switches on its login (the same password goes to triage)
+      TRIAGE_DATABASE_PASSWORD: ${TRIAGE_DATABASE_PASSWORD:?Set TRIAGE_DATABASE_PASSWORD in deploy/compose.env}
       SUBSCRIBE_API_KEY: ${SUBSCRIBE_API_KEY:-}
       # Real S3. On EC2 the instance role gives the access; leave the two keys empty then.
       S3_BUCKET: ${S3_BUCKET:?Set S3_BUCKET in deploy/compose.env}
@@ -95,18 +94,25 @@ services:
       dockerfile: apps/triage/Dockerfile
     restart: unless-stopped
     depends_on:
-      - backoffice
+      # The back office makes the tables when it starts, and triage writes to them
+      backoffice:
+        condition: service_healthy
     expose:
       - '3335'
     environment:
       PORT: '3335'
-      # Triage hands everything it receives to the back office, over the compose network
+      # Triage records what it receives in the back office's database, as the restricted triage role
       INTAKE_TARGET: backoffice
-      BACKOFFICE_URL: http://backoffice:3336
+      DATABASE_HOST: postgres
+      DATABASE_PORT: '5432'
+      DATABASE_USER: triage
+      DATABASE_PASSWORD: ${TRIAGE_DATABASE_PASSWORD}
+      DATABASE_NAME: ${DATABASE_NAME:-iverify_backoffice}
       # What website tips are sent with
       API_KEY: ${TRIAGE_API_KEY:?Set TRIAGE_API_KEY in deploy/compose.env}
       SECRET_ENV: ${TRIAGE_SECRET:-}
-      # Files sent with a tip are kept in the same bucket as the back office's, under triage/
+      # The same bucket and prefix as the back office: files from the website form go under triage/ (public, unless
+      # S3_OBJECT_ACL says otherwise), files sent to the tipline under tipline/ (private; staff see them through the back office)
       S3_BUCKET: ${S3_BUCKET}
       S3_REGION: ${S3_REGION:-us-east-1}
       S3_KEY_PREFIX: ${S3_KEY_PREFIX:-}
@@ -114,6 +120,11 @@ services:
       S3_PUBLIC_BASE_URL: ${S3_PUBLIC_BASE_URL:-}
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      # The WhatsApp tipline bot runs here: all four, or none
+      WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
       # The radio import (off unless a country uses it)
       ENABLE_RADIO_MESSAGE: ${ENABLE_RADIO_MESSAGE:-false}
       UW_API_URL: ${UW_API_URL:-}
@@ -133,7 +144,7 @@ services:
     logging: *logging
 
   # The one address people and the outside world use: the web app, the API paths that are meant to be public, and the
-  # website's tip form. See deploy/nginx/edge.conf. For HTTPS put a load balancer or CloudFront in front of it.
+  # website's tip form and Meta's WhatsApp webhook. See deploy/nginx/edge.conf. For HTTPS put a load balancer or CloudFront in front of it.
   edge:
     image: nginx:1.27-alpine
     restart: unless-stopped

@@ -1,6 +1,8 @@
 {
   "family": "iverify-triage",
-  "requiresCompatibilities": ["FARGATE"],
+  "requiresCompatibilities": [
+    "FARGATE"
+  ],
   "networkMode": "awsvpc",
   "cpu": "256",
   "memory": "512",
@@ -11,19 +13,87 @@
       "name": "triage",
       "image": "<ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/iverify-triage:<TAG>",
       "essential": true,
-      "portMappings": [{ "containerPort": 3335, "protocol": "tcp" }],
+      "portMappings": [
+        {
+          "containerPort": 3335,
+          "protocol": "tcp"
+        }
+      ],
       "environment": [
-        { "name": "PORT", "value": "3335" },
-        { "name": "INTAKE_TARGET", "value": "backoffice" },
-        { "name": "BACKOFFICE_URL", "value": "http://backoffice.<PRIVATE_NAMESPACE>:3336" },
-        { "name": "S3_BUCKET", "value": "<BUCKET>" },
-        { "name": "S3_REGION", "value": "<REGION>" },
-        { "name": "S3_KEY_PREFIX", "value": "" },
-        { "name": "S3_OBJECT_ACL", "value": "public-read" },
-        { "name": "ENABLE_RADIO_MESSAGE", "value": "false" }
+        {
+          "name": "PORT",
+          "value": "3335"
+        },
+        {
+          "name": "INTAKE_TARGET",
+          "value": "backoffice"
+        },
+        {
+          "name": "S3_BUCKET",
+          "value": "<BUCKET>"
+        },
+        {
+          "name": "S3_REGION",
+          "value": "<REGION>"
+        },
+        {
+          "name": "S3_KEY_PREFIX",
+          "value": ""
+        },
+        {
+          "name": "S3_OBJECT_ACL",
+          "value": "public-read"
+        },
+        {
+          "name": "ENABLE_RADIO_MESSAGE",
+          "value": "false"
+        },
+        {
+          "name": "DATABASE_HOST",
+          "value": "<DATABASE_HOST>"
+        },
+        {
+          "name": "DATABASE_PORT",
+          "value": "5432"
+        },
+        {
+          "name": "DATABASE_USER",
+          "value": "triage"
+        },
+        {
+          "name": "DATABASE_NAME",
+          "value": "iverify_backoffice"
+        },
+        {
+          "name": "WHATSAPP_API_VERSION",
+          "value": "v21.0"
+        }
       ],
       "secrets": [
-        { "name": "API_KEY", "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/iverify/triage/API_KEY" }
+        {
+          "name": "API_KEY",
+          "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/iverify/triage/API_KEY"
+        },
+        {
+          "name": "DATABASE_PASSWORD",
+          "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/iverify/triage/DATABASE_PASSWORD"
+        },
+        {
+          "name": "WHATSAPP_ACCESS_TOKEN",
+          "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/iverify/triage/WHATSAPP_ACCESS_TOKEN"
+        },
+        {
+          "name": "WHATSAPP_PHONE_NUMBER_ID",
+          "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/iverify/triage/WHATSAPP_PHONE_NUMBER_ID"
+        },
+        {
+          "name": "WHATSAPP_VERIFY_TOKEN",
+          "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/iverify/triage/WHATSAPP_VERIFY_TOKEN"
+        },
+        {
+          "name": "WHATSAPP_APP_SECRET",
+          "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/iverify/triage/WHATSAPP_APP_SECRET"
+        }
       ],
       "logConfiguration": {
         "logDriver": "awslogs",

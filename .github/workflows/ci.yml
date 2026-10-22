@@ -130,12 +130,15 @@ jobs:
           echo "$response"
           echo "$response" | grep -q '"roleName":"Admin"'
 
-      - name: Build the triage image and check that it starts
-        # Triage hands what it receives to the back office; the image must start with its packages as installed
+      - name: Build the triage image and check that it starts, and records a tip
+        # Triage writes intakes into the back office's database as the triage role (the migrations above made it and
+        # switched its login on); the smoke database was migrated by the backoffice container
         run: |
           docker build -f apps/triage/Dockerfile -t triage-ci .
           docker run -d --name triage --network host \
-            -e PORT=3335 -e INTAKE_TARGET=backoffice -e BACKOFFICE_URL=http://localhost:3336 \
+            -e PORT=3335 -e INTAKE_TARGET=backoffice \
+            -e DATABASE_HOST -e DATABASE_PORT -e DATABASE_NAME=iverify_smoke \
+            -e DATABASE_USER=triage -e DATABASE_PASSWORD=$TRIAGE_DATABASE_PASSWORD \
             -e API_KEY=ci-key -e S3_BUCKET=ci-bucket \
             triage-ci
           for attempt in $(seq 1 30); do
@@ -144,7 +147,7 @@ jobs:
             if [ "$attempt" = 30 ]; then echo "::error::Triage did not start"; docker logs triage; exit 1; fi
             sleep 2
           done
-          # A tip is passed on to the back office, which answers with the intake it made
+          # A tip is recorded as an intake, and triage answers with it
           response=$(curl -fsS -X POST http://localhost:3335/triage/submit-story \
             -H 'x-api-key: ci-key' -H 'content-type: application/json' \
             -d '{"content":"Is this true?","url":"https://example.org/ci"}')
@@ -159,8 +162,11 @@ jobs:
           JWT_REFRESH_SECRET: ci-refresh-secret-9876543210-ponmlkjihgfedcba
           S3_BUCKET: ci-bucket
           TRIAGE_API_KEY: ci
+          TRIAGE_DATABASE_PASSWORD: ci-triage-password-0123456789
         run: docker compose config --quiet
 
-      - name: Show the backoffice log
+      - name: Show the logs
         if: failure()
-        run: docker logs backoffice || true
+        run: |
+          docker logs backoffice || true
+          docker logs triage || true
