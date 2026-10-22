@@ -7,7 +7,7 @@ import { CategoriesService } from '../categories/categories.service';
 import { Caller } from '../common/caller';
 import { IdCountersService } from '../common/id-counters.service';
 import { AppConfig } from '../config/configuration';
-import { Story, STORY_STATUSES } from '../database/entities/story.entity';
+import { Story, STORY_STATUSES } from '@iverify/backoffice-db';
 import {
   cleanTags,
   formatStoryId,

@@ -21,7 +21,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { User } from '../../database/entities/user.entity';
+import { User } from '@iverify/backoffice-db';
 import { StoryHistoryEntry } from '../story-history';
 import { JsonScalar } from '../../common/json.scalar';
 import { EVIDENCE_LIMITS, EvidenceKind, evidenceOf } from '../evidence';

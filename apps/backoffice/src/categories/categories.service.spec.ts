@@ -1,6 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Caller } from '../common/caller';
-import { Category } from '../database/entities/category.entity';
+import { Category } from '@iverify/backoffice-db';
 import { CategoriesService } from './categories.service';
 
 const A = '11111111-1111-4111-8111-111111111111';

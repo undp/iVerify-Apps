@@ -9,7 +9,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Page, PageInput, pageWindow } from '../common/paging';
 import { AppConfig } from '../config/configuration';
-import { SecurityEvent } from '../database/entities/security-event.entity';
+import { SecurityEvent } from '@iverify/backoffice-db';
 
 const PURGE_EVERY_MS = 60 * 60 * 1000;
 

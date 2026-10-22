@@ -1,5 +1,5 @@
 import { Permission } from '../common/permissions';
-import { Story, StoryStatus } from '../database/entities/story.entity';
+import { Story, StoryStatus } from '@iverify/backoffice-db';
 
 /**
  * The life of a story, forwards: Pending → In Progress (someone is assigned) → Ready for Review (the

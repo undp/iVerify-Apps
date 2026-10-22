@@ -12,7 +12,7 @@ import {
   PERMISSIONS,
   PROTECTED_PERMISSIONS,
 } from '../common/permissions';
-import { Role } from '../database/entities/role.entity';
+import { Role } from '@iverify/backoffice-db';
 import { UsersService } from '../users/users.service';
 import { RolesService } from './roles.service';
 

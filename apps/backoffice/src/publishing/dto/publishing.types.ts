@@ -1,5 +1,5 @@
 import { Field, ObjectType, registerEnumType } from '@nestjs/graphql';
-import { Publication } from '../../database/entities/publication.entity';
+import { Publication } from '@iverify/backoffice-db';
 
 export enum PublicationActionEnum {
   PUBLISH = 'publish',

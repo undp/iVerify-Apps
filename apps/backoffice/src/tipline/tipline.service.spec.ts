@@ -1,6 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Caller } from '../common/caller';
-import { TiplineMenuItem } from '../database/entities/tipline.entity';
+import { TiplineMenuItem } from '@iverify/backoffice-db';
 import { TiplineService } from './tipline.service';
 import { WhatsAppError } from './whatsapp-client';
 

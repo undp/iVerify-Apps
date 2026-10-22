@@ -1,6 +1,6 @@
 import { LocalCredentialsVerifier } from './credentials-verifier';
 import { PasswordService } from './password.service';
-import { User } from '../database/entities/user.entity';
+import { User } from '@iverify/backoffice-db';
 
 describe('LocalCredentialsVerifier', () => {
   const passwords = new PasswordService();

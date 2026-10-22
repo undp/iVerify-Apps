@@ -15,8 +15,7 @@ import {
   Permission,
   PROTECTED_PERMISSIONS,
 } from '../common/permissions';
-import { Story } from '../database/entities/story.entity';
-import { User } from '../database/entities/user.entity';
+import { Story, User } from '@iverify/backoffice-db';
 import { LoginAttemptsService } from '../rate-limit/login-attempts.service';
 import { RolesService } from '../roles/roles.service';
 

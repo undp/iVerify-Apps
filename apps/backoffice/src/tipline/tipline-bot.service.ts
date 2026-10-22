@@ -4,7 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AppConfig } from '../config/configuration';
-import { TiplineConversation } from '../database/entities/tipline.entity';
+import { TiplineConversation } from '@iverify/backoffice-db';
 import { IntakeService } from '../intake/intake.service';
 import { LanguagesService } from '../languages/languages.service';
 import { ObjectStorage } from '../storage/object-storage';

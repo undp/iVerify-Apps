@@ -7,7 +7,7 @@ import {
   IsUUID,
   MaxLength,
 } from 'class-validator';
-import { Language } from '../../database/entities/language.entity';
+import { Language } from '@iverify/backoffice-db';
 import { MAX_LANGUAGE_NAME_LENGTH } from '../languages.service';
 
 const trim = ({ value }: { value: unknown }) =>

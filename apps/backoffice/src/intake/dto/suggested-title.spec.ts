@@ -1,4 +1,4 @@
-import { Intake } from '../../database/entities/intake.entity';
+import { Intake } from '@iverify/backoffice-db';
 import { suggestedTitle } from './intake.types';
 
 const intake = (overrides: Partial<Intake>): Intake =>

@@ -1,5 +1,5 @@
 import { AuthUser } from '../common/auth-user';
-import { User } from '../database/entities/user.entity';
+import { User } from '@iverify/backoffice-db';
 
 export const toAuthUser = (user: User): AuthUser => ({
   id: user.id,

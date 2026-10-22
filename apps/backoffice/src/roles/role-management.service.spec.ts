@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Caller } from '../common/caller';
-import { Role } from '../database/entities/role.entity';
+import { Role } from '@iverify/backoffice-db';
 import { RoleManagementService } from './role-management.service';
 
 const buildRole = (overrides: Partial<Role> = {}): Role =>

@@ -12,11 +12,7 @@ import { Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { Caller } from '../common/caller';
 import { AppConfig } from '../config/configuration';
-import {
-  Publication,
-  PublicationAction,
-} from '../database/entities/publication.entity';
-import { Story } from '../database/entities/story.entity';
+import { Publication, PublicationAction, Story } from '@iverify/backoffice-db';
 import { StoriesService, StoryView } from '../stories/stories.service';
 import { missingReportFields, statusLabel } from '../stories/story-workflow';
 import { ContentPublisher, PublishingError } from './content-publisher';

@@ -17,7 +17,7 @@ import {
   MaxLength,
   ValidateNested,
 } from 'class-validator';
-import { CriterionKind } from '../../database/entities/criterion.entity';
+import { CriterionKind } from '@iverify/backoffice-db';
 import { CRITERION_LIMITS, CriterionView } from '../criteria.service';
 
 export enum CriterionKindEnum {

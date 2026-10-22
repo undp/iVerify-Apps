@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
-import { RefreshToken } from '../database/entities/refresh-token.entity';
+import { RefreshToken } from '@iverify/backoffice-db';
 
 /** Owns the refresh token records. Other features revoke sessions through this service. */
 @Injectable()

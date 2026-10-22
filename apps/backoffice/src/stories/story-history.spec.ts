@@ -1,4 +1,4 @@
-import { AuditEvent } from '../database/entities/audit-event.entity';
+import { AuditEvent } from '@iverify/backoffice-db';
 import { historyOf, lastRemarkOf, toHistoryEntry } from './story-history';
 
 const event = (

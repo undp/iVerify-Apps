@@ -12,7 +12,7 @@ import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
 } from '../../auth/dto/auth.types';
-import { User } from '../../database/entities/user.entity';
+import { User } from '@iverify/backoffice-db';
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;

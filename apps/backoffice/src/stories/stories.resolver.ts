@@ -1,5 +1,5 @@
 import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { StoryStatus } from '../database/entities/story.entity';
+import { StoryStatus } from '@iverify/backoffice-db';
 import { AuthUser } from '../common/auth-user';
 import { Caller } from '../common/caller';
 import {

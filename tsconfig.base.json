@@ -23,6 +23,7 @@
       "@iverify/auth": ["./libs/auth/src/index.ts"],
       "@iverify/common": ["./libs/common/src/index.ts"],
       "@iverify/email": ["./libs/email/src/index.ts"],
+      "@iverify/backoffice-db": ["./libs/backoffice-db/src/index.ts"],
       "@iverify/iverify-common": ["./libs/iverify-common/src/index.ts"],
       "@iverify/meedan-check-client": [
         "./libs/meedan-check-client/src/index.ts"

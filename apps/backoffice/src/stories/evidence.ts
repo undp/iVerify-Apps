@@ -1,26 +1,15 @@
 import { BadRequestException } from '@nestjs/common';
 
-export const EVIDENCE_KINDS = ['media', 'document', 'source'] as const;
-export type EvidenceKind = (typeof EVIDENCE_KINDS)[number];
+import {
+  EVIDENCE_KINDS,
+  type EvidenceFile,
+  type EvidenceItem,
+  type EvidenceKind,
+} from '@iverify/backoffice-db';
 
-/** A file kept for a reference (a photo or a video of the evidence). */
-export interface EvidenceFile {
-  name: string;
-  mimeType: string;
-  size: number;
-}
-
-/** One reference of a story: what it is, where it is, and how it bears on the claim. The justification cites it as [n]. */
-export interface EvidenceItem {
-  id: string;
-  kind: EvidenceKind;
-  title: string;
-  /** When it was observed or published, as the fact-checker wrote it ("14 Aug 2019") */
-  observed: string;
-  link: string;
-  notes: string;
-  file: EvidenceFile | null;
-}
+// The shape lives with the entity that stores it
+export { EVIDENCE_KINDS };
+export type { EvidenceFile, EvidenceItem, EvidenceKind };
 
 /** What the screen sends for a reference. The file is not part of it: it is sent on its own. */
 export interface EvidenceInput {

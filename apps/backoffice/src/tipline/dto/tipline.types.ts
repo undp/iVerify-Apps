@@ -17,7 +17,7 @@ import {
   MaxLength,
   ValidateNested,
 } from 'class-validator';
-import { MenuItemKind } from '../../database/entities/tipline.entity';
+import { MenuItemKind } from '@iverify/backoffice-db';
 import {
   MenuItemView,
   MessageView,

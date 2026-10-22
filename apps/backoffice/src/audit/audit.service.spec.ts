@@ -1,5 +1,5 @@
 import { Caller } from '../common/caller';
-import { AuditEvent } from '../database/entities/audit-event.entity';
+import { AuditEvent } from '@iverify/backoffice-db';
 import { AuditService } from './audit.service';
 
 const by: Caller = {

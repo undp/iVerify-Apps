@@ -9,8 +9,7 @@ import { AuditService } from '../audit/audit.service';
 import { Caller } from '../common/caller';
 import { planReorder } from '../common/ordered-list';
 import { isUuid } from '../common/uuid';
-import { Story } from '../database/entities/story.entity';
-import { Category } from '../database/entities/category.entity';
+import { Category, Story } from '@iverify/backoffice-db';
 import {
   diffTexts,
   LanguageTexts,

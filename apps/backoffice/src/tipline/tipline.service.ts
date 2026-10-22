@@ -15,7 +15,7 @@ import {
   TiplineMenuItem,
   TiplineMessage,
   TiplineSettings,
-} from '../database/entities/tipline.entity';
+} from '@iverify/backoffice-db';
 import {
   diffTexts,
   LanguageTexts,

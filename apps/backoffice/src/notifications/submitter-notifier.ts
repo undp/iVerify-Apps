@@ -4,8 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { AppConfig } from '../config/configuration';
-import { Intake } from '../database/entities/intake.entity';
-import { Story } from '../database/entities/story.entity';
+import { Intake, Story } from '@iverify/backoffice-db';
 import { MailService } from '../mail/mail.service';
 import { submitterEmail } from './email-templates';
 

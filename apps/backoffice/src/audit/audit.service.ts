@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
 import { Caller } from '../common/caller';
 import { Page, PageInput, pageWindow } from '../common/paging';
-import { AuditEvent } from '../database/entities/audit-event.entity';
+import { AuditEvent } from '@iverify/backoffice-db';
 
 export interface AuditInput {
   /** Who did it; null when the system did, for example creating the first Admin at start-up */

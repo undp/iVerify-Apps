@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { CategoriesService } from '../categories/categories.service';
 import { AppConfig } from '../config/configuration';
-import { Story } from '../database/entities/story.entity';
+import { Story } from '@iverify/backoffice-db';
 import { MediaService } from '../media/media.service';
 import { VerdictsService } from '../verdicts/verdicts.service';
 import { StorageError } from '../storage/object-storage';

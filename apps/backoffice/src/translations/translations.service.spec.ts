@@ -1,6 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { Language } from '../database/entities/language.entity';
-import { Translation } from '../database/entities/translation.entity';
+import { Language, Translation } from '@iverify/backoffice-db';
 import { diffTexts, TranslationsService } from './translations.service';
 
 const lang = (id: string, code: string, baseLanguageId: string | null) =>

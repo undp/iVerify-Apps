@@ -1,7 +1,6 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Caller } from '../common/caller';
-import { Publication } from '../database/entities/publication.entity';
-import { Story } from '../database/entities/story.entity';
+import { Publication, Story } from '@iverify/backoffice-db';
 import { PublishingError } from './content-publisher';
 import {
   PublicationsService,

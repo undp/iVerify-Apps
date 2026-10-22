@@ -1,12 +1,23 @@
 import { DataSourceOptions } from 'typeorm';
-import { AppConfig } from '../config/configuration';
 import { ConstraintNamingStrategy } from './constraint-naming.strategy';
 import { ENTITIES } from './entities';
 import { MIGRATIONS } from './migrations';
 
-/** Connection settings shared by the app and the TypeORM CLI. */
+/** Where the backoffice's database is, and who connects to it. */
+export interface DatabaseSettings {
+  host: string;
+  port: number;
+  user: string;
+  password: string;
+  name: string;
+}
+
+/**
+ * Connection settings shared by the backoffice, the TypeORM CLI and the triage service. Only the backoffice runs the
+ * migrations; the others connect to the schema it made.
+ */
 export function buildDataSourceOptions(
-  database: AppConfig['database'],
+  database: DatabaseSettings,
 ): DataSourceOptions {
   return {
     type: 'postgres',

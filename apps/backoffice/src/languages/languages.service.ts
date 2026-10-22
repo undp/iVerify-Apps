@@ -8,7 +8,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { Caller } from '../common/caller';
-import { Language } from '../database/entities/language.entity';
+import { Language } from '@iverify/backoffice-db';
 
 export const ENGLISH = 'en';
 export const LANGUAGE_CODE_PATTERN = /^[a-z]{2,3}(-[a-z0-9]{2,8}){0,2}$/;

@@ -1,8 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, In, Repository } from 'typeorm';
-import { Language } from '../database/entities/language.entity';
-import { Translation } from '../database/entities/translation.entity';
+import { Language, Translation } from '@iverify/backoffice-db';
 import { ENGLISH, LanguagesService } from '../languages/languages.service';
 
 /** The texts of one language for one record: a field is missing when the language has not written it. */

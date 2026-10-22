@@ -1,8 +1,7 @@
 import { Field, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
 import { IsDate, IsOptional, IsString, MaxLength } from 'class-validator';
 import { JsonScalar } from '../../common/json.scalar';
-import { AuditEvent } from '../../database/entities/audit-event.entity';
-import { SecurityEvent } from '../../database/entities/security-event.entity';
+import { AuditEvent, SecurityEvent } from '@iverify/backoffice-db';
 
 @ObjectType('AuditEvent')
 export class AuditEventType {

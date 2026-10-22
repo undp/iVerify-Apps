@@ -11,24 +11,23 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, In, Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../common/auth-user';
-import { Publication } from '../database/entities/publication.entity';
+import {
+  AuditEvent,
+  Intake,
+  IntakeChecklistResult,
+  Publication,
+  Story,
+  STORY_STATUSES,
+  StoryReviewCheck,
+  StoryStatus,
+  User,
+} from '@iverify/backoffice-db';
 import { Caller } from '../common/caller';
 import { IdCountersService } from '../common/id-counters.service';
 import { isUuid } from '../common/uuid';
 import { Page, PageInput, pageWindow } from '../common/paging';
 import { CategoriesService } from '../categories/categories.service';
 import { CriteriaService } from '../criteria/criteria.service';
-import {
-  IntakeChecklistResult,
-  StoryReviewCheck,
-} from '../database/entities/checklist-result.entity';
-import { Intake } from '../database/entities/intake.entity';
-import {
-  Story,
-  STORY_STATUSES,
-  StoryStatus,
-} from '../database/entities/story.entity';
-import { User } from '../database/entities/user.entity';
 import { IntakeService } from '../intake/intake.service';
 import { ObjectStorage } from '../storage/object-storage';
 import {
@@ -40,7 +39,6 @@ import {
   evidenceOf,
 } from './evidence';
 import { UsersService } from '../users/users.service';
-import { AuditEvent } from '../database/entities/audit-event.entity';
 import { VerdictsService } from '../verdicts/verdicts.service';
 import {
   APPROVAL_REQUIRES_VERDICT,

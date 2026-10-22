@@ -6,11 +6,11 @@ import {
 } from '@nestjs/common';
 import { Caller } from '../common/caller';
 import {
+  Intake,
   IntakeChecklistResult,
+  Story,
   StoryReviewCheck,
-} from '../database/entities/checklist-result.entity';
-import { Intake } from '../database/entities/intake.entity';
-import { Story } from '../database/entities/story.entity';
+} from '@iverify/backoffice-db';
 import { cleanTags, StoriesService } from './stories.service';
 import { toHistoryEntry } from './story-history';
 

@@ -1,4 +1,4 @@
-import type { EvidenceItem } from '../../stories/evidence';
+import type { EvidenceItem } from './evidence-item';
 import {
   Column,
   CreateDateColumn,

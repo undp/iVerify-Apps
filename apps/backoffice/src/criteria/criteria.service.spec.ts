@@ -1,6 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Caller } from '../common/caller';
-import { Criterion } from '../database/entities/criterion.entity';
+import { Criterion } from '@iverify/backoffice-db';
 import { CriteriaService } from './criteria.service';
 
 const item = (

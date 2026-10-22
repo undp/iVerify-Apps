@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Caller } from '../common/caller';
-import { Language } from '../database/entities/language.entity';
+import { Language } from '@iverify/backoffice-db';
 import { LanguagesService } from './languages.service';
 
 const language = (overrides: Partial<Language>): Language =>

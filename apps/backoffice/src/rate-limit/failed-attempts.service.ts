@@ -8,7 +8,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { createHash } from 'node:crypto';
 import { Repository } from 'typeorm';
 import { FailureLimit } from '../config/configuration';
-import { FailedAttempt } from '../database/entities/failed-attempt.entity';
+import { FailedAttempt } from '@iverify/backoffice-db';
 
 const PURGE_EVERY_MS = 60 * 60 * 1000;
 

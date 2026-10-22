@@ -12,12 +12,12 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { Caller } from '../common/caller';
-import { Story } from '../database/entities/story.entity';
-import { StoryImage } from '../database/entities/story-image.entity';
 import {
+  Story,
   STORY_SETTINGS_ID,
+  StoryImage,
   StorySettings,
-} from '../database/entities/story-settings.entity';
+} from '@iverify/backoffice-db';
 import { StoriesService } from '../stories/stories.service';
 import { ObjectStorage, StorageError } from '../storage/object-storage';
 import { RemoteImageFetcher } from './remote-image';

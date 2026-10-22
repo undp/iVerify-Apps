@@ -1,4 +1,4 @@
-import { Story } from '../database/entities/story.entity';
+import { Story } from '@iverify/backoffice-db';
 import { StorageError } from '../storage/object-storage';
 import { PublishableBuilder } from './publishable-builder';
 

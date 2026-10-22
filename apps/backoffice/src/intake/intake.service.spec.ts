@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Caller } from '../common/caller';
-import { Intake } from '../database/entities/intake.entity';
+import { Intake } from '@iverify/backoffice-db';
 import { formatIntakeId, IntakeService } from './intake.service';
 
 const intake = (overrides: Partial<Intake> = {}): Intake =>

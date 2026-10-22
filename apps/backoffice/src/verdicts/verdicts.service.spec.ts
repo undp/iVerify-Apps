@@ -1,6 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Caller } from '../common/caller';
-import { Verdict } from '../database/entities/verdict.entity';
+import { Verdict } from '@iverify/backoffice-db';
 import { VerdictsService } from './verdicts.service';
 
 const verdict = (

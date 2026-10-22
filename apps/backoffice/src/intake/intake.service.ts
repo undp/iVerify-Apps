@@ -11,7 +11,7 @@ import { Caller } from '../common/caller';
 import { IdCountersService } from '../common/id-counters.service';
 import { isUuid } from '../common/uuid';
 import { Page, PageInput, pageWindow } from '../common/paging';
-import { Intake, IntakeState } from '../database/entities/intake.entity';
+import { Intake, IntakeState } from '@iverify/backoffice-db';
 import { normaliseUrl } from './url-normaliser';
 
 export const INTAKE_LIMITS = {

@@ -10,7 +10,7 @@ import { Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { Caller } from '../common/caller';
 import { planReorder } from '../common/ordered-list';
-import { Verdict } from '../database/entities/verdict.entity';
+import { Verdict } from '@iverify/backoffice-db';
 import {
   diffTexts,
   LanguageTexts,

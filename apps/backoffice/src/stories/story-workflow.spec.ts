@@ -1,5 +1,5 @@
 import { PERMISSIONS } from '../common/permissions';
-import { STORY_STATUSES, StoryStatus } from '../database/entities/story.entity';
+import { STORY_STATUSES, StoryStatus } from '@iverify/backoffice-db';
 import {
   canMoveBack,
   missingReportFields,

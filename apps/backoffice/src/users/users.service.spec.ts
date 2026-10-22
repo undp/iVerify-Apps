@@ -1,6 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Caller } from '../common/caller';
-import { User } from '../database/entities/user.entity';
+import { User } from '@iverify/backoffice-db';
 import { UsersService } from './users.service';
 
 const role = (permissions: string[], id = 'role-1') => ({

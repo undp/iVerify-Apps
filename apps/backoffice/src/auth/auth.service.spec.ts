@@ -3,7 +3,7 @@ import { TooManyRequestsError } from '../rate-limit/too-many-requests.error';
 import { AuthService } from './auth.service';
 import { CredentialsVerifier } from './credentials-verifier';
 import { TokenService } from './token.service';
-import { User } from '../database/entities/user.entity';
+import { User } from '@iverify/backoffice-db';
 
 const buildUser = (overrides: Partial<User> = {}): User =>
   ({

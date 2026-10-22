@@ -9,7 +9,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { AppConfig } from '../config/configuration';
-import { DigestRun } from '../database/entities/digest-run.entity';
+import { DigestRun } from '@iverify/backoffice-db';
 import { MailService } from '../mail/mail.service';
 import { DigestSource } from './digest-source';
 import { digestEmail } from './email-templates';

@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.app.json",
+  "//": "For the TypeORM CLI (npm run db:*): it also covers the entities and migrations in libs/backoffice-db, so tsx compiles their decorators the way TypeORM needs",
+  "include": ["src/**/*.ts", "../../libs/backoffice-db/src/**/*.ts"],
+  "exclude": ["**/*.spec.ts", "**/*.db-spec.ts"]
+}

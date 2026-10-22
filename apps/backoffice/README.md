@@ -24,7 +24,7 @@ modules of their own.
 src/
   main.ts, app.module.ts
   config/      environment loading and validation
-  database/    entities/ and migrations/ for the whole app, connection settings, CLI data source
+  database/    the data source for the TypeORM CLI (the entities and migrations are in libs/backoffice-db)
   common/      @Public, @RequirePermissions, @CurrentUser, AuthUser, the permission list, GraphQL setup
   health/      GET /health and the health query
   auth/        login, refresh, logout, me; token and password services; the global guards; start-up seeding
@@ -81,8 +81,8 @@ docker run -p 3336:3336 --env-file .env.backoffice backoffice
 4. build the backoffice image, start it on a new database and check that `/health` answers and the first Admin can
    sign in.
 
-When a change to an entity fails step 3, run `npm run db:migration:generate -- apps/backoffice/src/database/migrations/<Name>`
-and add the new class to `src/database/migrations/index.ts`. `main` is deployed by `deployment-main.yml`, which does
+When a change to an entity fails step 3, run `npm run db:migration:generate -- libs/backoffice-db/src/lib/migrations/<Name>`
+and add the new class to `libs/backoffice-db/src/lib/migrations/index.ts`. `main` is deployed by `deployment-main.yml`, which does
 not build the backoffice yet.
 
 ## Database
@@ -92,9 +92,9 @@ not build the backoffice yet.
 | `npm run db:migration:generate -- <path/to/Name>`  | Writes a migration from the entity changes |
 | `npm run db:migrate` / `npm run db:migrate:revert` | Runs or reverts migrations by hand         |
 
-Entities live in `src/database/entities` and are listed in `entities/index.ts`. New migrations go in
-`src/database/migrations` and must be added to the list in `migrations/index.ts`
-(the app is bundled, so both are listed explicitly).
+The data layer is the shared library `libs/backoffice-db` (`@iverify/backoffice-db`): every entity (`src/lib/entities`,
+listed in `entities/index.ts`), every migration (`src/lib/migrations`, listed in `migrations/index.ts`; the app is
+bundled, so both are listed explicitly), the naming strategy and the connection settings.
 
 ## Auth
 

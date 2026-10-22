@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
 import { DEFAULT_ROLES } from './default-roles';
 import { Permission } from '../common/permissions';
-import { Role } from '../database/entities/role.entity';
+import { Role } from '@iverify/backoffice-db';
 
 @Injectable()
 export class RolesService {

@@ -4,10 +4,7 @@ import { Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { Caller } from '../common/caller';
 import { planReorder } from '../common/ordered-list';
-import {
-  Criterion,
-  CriterionKind,
-} from '../database/entities/criterion.entity';
+import { Criterion, CriterionKind } from '@iverify/backoffice-db';
 import {
   diffTexts,
   LanguageTexts,
