@@ -39,10 +39,10 @@ src/
   storage/     where files are kept (an S3 bucket); nothing else knows it is S3
   mail/        sending email over SMTP
   notifications/ the emails the platform sends: to the person who sent a claim in, and the daily digest
-  tipline/     the WhatsApp tipline: the webhook, the bot, and its menu and messages
+  tipline/     the tipline settings (channel switches, menu, messages, status) and the files people sent
   publishing/  sending stories to the public site and taking them off: the queue, the worker, the publication state
   wordpress/   the WordPress bridge: everything that is specific to WordPress
-  intake/      intakes received from the triage service, their list, similar submissions, rejection and restore
+  intake/      the intakes triage writes to the database: their list, similar submissions, rejection and restore
   stories/     admitting an intake into a story, assignment, the report, review, verdict, archive
 ```
 
@@ -92,9 +92,19 @@ not build the backoffice yet.
 | `npm run db:migration:generate -- <path/to/Name>`  | Writes a migration from the entity changes |
 | `npm run db:migrate` / `npm run db:migrate:revert` | Runs or reverts migrations by hand         |
 
-The data layer is the shared library `libs/backoffice-db` (`@iverify/backoffice-db`): every entity (`src/lib/entities`,
-listed in `entities/index.ts`), every migration (`src/lib/migrations`, listed in `migrations/index.ts`; the app is
-bundled, so both are listed explicitly), the naming strategy and the connection settings.
+The data layer is the shared library **`libs/backoffice-db`** (`@iverify/backoffice-db`), because the triage service
+writes to the same tables: every entity (`src/lib/entities`, listed in `entities/index.ts`), every migration
+(`src/lib/migrations`, listed in `migrations/index.ts`; the apps are bundled, so both are listed explicitly), the
+naming strategy and the connection settings. **Only the backoffice runs the migrations**; triage connects to the schema
+they made. A migration that changes a table triage uses must keep the library's intake recorder and tipline store
+working, which `npx nx run backoffice-db:test-db` checks against a migrated database (CI runs it).
+
+**The triage role.** The migrations make the PostgreSQL role triage connects with (`triage`), without a login, and
+grant it only what it needs. They grant it in the same migrations as the tables, so a change that gives triage a new
+table or column grants it there too. Each deployment then switches the login on, once, with the password from its
+secrets: `ALTER ROLE triage LOGIN PASSWORD '...'`. Locally, set `TRIAGE_DATABASE_PASSWORD` before the migrations
+run and they do it. Making a role needs `CREATEROLE`: where the backoffice's database user does not have it, make the
+role first as a user who does (`CREATE ROLE triage NOLOGIN`), and the migration only grants.
 
 ## Auth
 
@@ -225,29 +235,18 @@ offer a choice.
 
 ## Intake
 
-Everything that arrives (website form, radio, later the tiplines) comes through the **triage service**, which turns
-it into one request and sends it here instead of to Meedan Check. Triage keeps storing attached files itself and
-forwards their addresses.
+Everything that arrives (the website form, the radio import, the WhatsApp tipline) comes in through the **triage
+service**, which writes each submission **straight into this database** as an intake. The back office has no route
+that creates intakes: it lists them and decides them. The rules for recording one (the checks, the Intake ID, retries)
+are the `IntakeRecorder` in `libs/backoffice-db`, which triage uses with the same entities; this app runs the
+migrations. See `apps/triage/README.md` for the triage side.
 
-- **`POST /intake-requests`** creates an intake. JSON body: `channel` (required; lower case name such as `website`,
-  `radio`, `whatsapp`), and at least one of `url`, `content`, `attachmentUrls`; optionally `title`, `email`,
-  `externalReference` and `receivedAt`. It answers `201 { id, intakeId, state, created: true }`.
-- **No sign-in.** Only triage calls it, from inside the same private network, so the route has no token and is
-  not limited per IP address (all of triage shares one). **The load balancer must never route `/intake-requests`
-  to the internet.**
-- **`GET /intake-requests/latest?channel=radio`** answers `{ receivedAt }`, when the newest intake of that channel was
-  received (`null` if there is none). Triage's radio import asks it, so it goes on from where it stopped. The same
-  private network rule applies.
-- **Triage settings.** Triage sends here when `BACKOFFICE_URL` is set (for example `http://backoffice:3336`), or when
-  `INTAKE_TARGET=backoffice`; with neither it still sends to Meedan Check, for countries that have not cut over. A
-  website tip becomes a `website` intake (the files are kept in the bucket under `triage/` and sent as addresses), a
-  radio post a `radio` intake with a reference made from the post, so repeats make no second intake. What the back
-  office refuses (a bad address, nothing to check) comes back to the sender as the same error, and a back office that
-  cannot be reached is tried three times and then answered with 502. The radio category is not sent: an intake has none.
-- **Retries.** A request with a `channel` and `externalReference` already seen answers `200` with the intake created
-  the first time and `created: false`, also when copies arrive at the same moment (a unique key decides).
-- **Intake ID.** `INTAKE-<year>-<number>`, numbered from 0001 each year, with no upper limit (the 10000th is INTAKE-2026-10000) by a counter that is incremented in the same
-  transaction as the insert, so numbers are never repeated and refused requests use none.
+- **What an intake holds.** The `channel` (lower case, such as `website`, `radio`, `whatsapp`), at least one of a link,
+  some text or attachments, and optionally a title, the sender's email, an external reference and when it was received.
+- **Retries.** A submission with a `channel` and external reference already recorded gives back the intake made the first
+  time, also when copies arrive at the same moment (a unique key decides).
+- **Intake ID.** `INTAKE-<year>-<number>`, numbered from 0001 each year, with no upper limit (the 10000th is
+  INTAKE-2026-10000), by a counter incremented in the same transaction as the insert, so numbers are never repeated.
 - **Reading.** `intakes(filter, page)` (state NEW / ADMITTED / REJECTED, channel, search, received from and until;
   newest first), `intake(id)` (database ID or Intake ID) and `similarIntakes(id)` need `intake.view`. The sender's
   email is returned only to users with `intake.view_contact` (Admin and Supervisor by default).
@@ -468,58 +467,29 @@ subscriber list (`SUBSCRIBE_API_KEY=testkey`) and the posts the digest reads.
 
 ## Tipline (WhatsApp)
 
-The tipline is the WhatsApp number people write to with a claim. Messages come in through Meta's WhatsApp Cloud API,
-and every claim becomes an intake with the channel `whatsapp`, so it is admitted or rejected like any other.
+The tipline is the WhatsApp number people write to with a claim. The **bot runs in the triage service**: Meta's webhook,
+the WhatsApp settings (token, number, secrets) and the replies are all there (see `apps/triage/README.md`). Every claim
+becomes an intake with the channel `whatsapp`, so it is admitted or rejected like any other.
 
-**Setting it up.** Create a Meta app with WhatsApp and a system user, then set (all four, or none; the app refuses to
-start with some of them) where the back office is deployed:
+What the back office keeps is what admins set, which triage reads from this database:
 
-| Setting                    | What it is                                                                            |
-| -------------------------- | ------------------------------------------------------------------------------------- |
-| `WHATSAPP_ACCESS_TOKEN`    | The permanent token of the system user                                                |
-| `WHATSAPP_PHONE_NUMBER_ID` | The ID of the business phone number (not the number)                                  |
-| `WHATSAPP_VERIFY_TOKEN`    | A word of your choosing that Meta sends when it checks the webhook address            |
-| `WHATSAPP_APP_SECRET`      | The Meta app's secret; every message is signed with it                                |
-| `WHATSAPP_API_VERSION`     | Optional, `v21.0` by default                                                          |
-| `WHATSAPP_GRAPH_URL`       | Optional, `https://graph.facebook.com`; only changed to try things against a stand-in |
+- **A switch per channel** (`tiplineSettings`, `setTiplineChannelEnabled(channel, enabled)`). While WhatsApp is switched
+  off, the bot only sends the "inactive" message and takes no claims. Messenger has a switch too but no bot yet, so it
+  stays off. Each change is audited (`tipline.channel_enabled`, `tipline.channel_disabled`).
+- **The menu** (`tiplineMenu`, `createTiplineMenuItem`, `updateTiplineMenuItem`, `deleteTiplineMenuItem`,
+  `reorderTiplineMenu`; at most 10 options, labels of at most 24 characters, as WhatsApp lists allow) and **the bot's
+  messages** (`tiplineMessages`, `updateTiplineMessage`). Menu labels and messages are translations like the verdict
+  names: written in English, optionally in the other languages, falling back to their base language. A fresh install
+  starts with a welcome text, a menu of "Submit a claim" and "About this tipline", and the usual messages in English.
+- **The status** (`tiplineWhatsapp`): whether the number answers, as triage last found it (it checks every five
+  minutes and records it in `tipline_settings`), with `checkedAt`; never checked when triage has not looked yet.
+  `webhookPath` is the path to give Meta after the public address of triage.
 
-In the Meta app, give the webhook the public address of the back office followed by `/tipline/whatsapp/webhook`, with
-the verify token, and subscribe to `messages`. The tokens are never shown, returned or saved by the API; Configurations
+All of it needs `config.manage` (Configurations > Tipline).
 
-> Tipline only shows whether they work (it asks Meta for the number, so it says why when it cannot).
-
-**The webhook.** `GET /tipline/whatsapp/webhook` answers Meta's check when the verify token matches. `POST` takes the
-messages: it has no sign-in, so the `X-Hub-Signature-256` header (an HMAC of the exact body with the app secret) is what
-makes a call believable, and an unsigned or wrongly signed call gets 401 and nothing is read. A believed call is always
-answered 200, so Meta does not send the same messages again; a message that cannot be dealt with is logged and does not
-stop the others. Raw bodies are kept for the signature (`rawBody: true`).
-
-**The bot.** A person who writes is welcomed with the menu (a WhatsApp list). "Submit a claim" asks for the claim and the
-next message becomes the intake; an option that replies sends its fixed text. A message that is a file, or has a link in
-it, is taken as a claim at once. The claim is thanked once: the WhatsApp message ID is the intake's external reference,
-so Meta sending a message again changes nothing. While the bot is paused it only sends the "inactive" message and takes
-nothing. The bot answers in the default language of the system.
-
-**What is kept.** The intake holds the text, the first link and a reference to any file; never the phone number. People
-are known to the bot by a hash of their number (table `tipline_conversations`, only their place in the conversation).
-Files are downloaded from Meta and kept in storage under `tipline/<message id>`, up to 16 MB; the intake refers to them
-as `/tipline/media/<message id>`, which `GET /tipline/media/:id` serves to users with `intake.view`. Without storage the
-claim is still taken, with a note that the file could not be saved.
-
-**Configuring it** (permission `config.manage`, all in Configurations > Tipline): `tiplineSettings` and
-`setTiplineBotPaused`, `tiplineWhatsapp` (the status), the menu (`tiplineMenu`, `createTiplineMenuItem`,
-`updateTiplineMenuItem`, `deleteTiplineMenuItem`, `reorderTiplineMenu`; at most 10 options, labels of at most 24
-characters, as WhatsApp lists allow) and the bot's messages (`tiplineMessages`, `updateTiplineMessage`). Menu labels and
-messages are translations like the verdict names: written in English, optionally in the other languages, falling back to
-their base language. A fresh install starts with a welcome text, a menu of "Submit a claim" and "About this tipline", and
-the usual messages in English.
-
-**Trying it without Meta:** `node apps/backoffice/tools/mock-whatsapp.mjs` starts a stand-in for the Graph API on port
-4040 (see the top of the file for the settings to start the back office with). `POST /send-to-webhook?url=...&secret=...`
-signs a body and sends it to the webhook as Meta would, and `GET /sent` shows what the bot answered.
-
-Not built: Messenger, replies in the person's own language (the bot uses the default one), the person choosing a language,
-and WhatsApp templates (replies are sent straight away, inside the 24 hours WhatsApp allows for free replies).
+**Files people sent.** Triage keeps them in this deployment's bucket under `tipline/<message id>` (with the same
+`S3_KEY_PREFIX`), privately; an intake refers to them as `/tipline/media/<message id>`, which `GET /tipline/media/:id`
+serves here to users with `intake.view`. **Triage and the back office must use the same bucket and key prefix.**
 
 ## Importing stories from Meedan Check
 

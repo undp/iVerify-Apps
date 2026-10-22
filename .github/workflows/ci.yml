@@ -47,6 +47,8 @@ jobs:
       JWT_ACCESS_SECRET: ci-access-secret-0123456789-abcdefghijklmnop
       JWT_REFRESH_SECRET: ci-refresh-secret-9876543210-ponmlkjihgfedcba
       PGPASSWORD: iverify
+      # Lets the migrations switch on the triage role's login, so the stores are also tested as that role
+      TRIAGE_DATABASE_PASSWORD: ci-triage-password-0123456789
 
     steps:
       - uses: actions/checkout@v4
@@ -74,6 +76,10 @@ jobs:
 
       - name: Apply the database migrations to an empty database
         run: npm run db:migrate
+
+      - name: Check how triage records intakes, against the migrated database
+        # libs/backoffice-db's intake recorder and tipline store, against the tables the migrations made
+        run: npx nx run backoffice-db:test-db
 
       - name: Check the migrations match the entities
         run: |

@@ -9,6 +9,10 @@
       "options": {
         "passWithNoTests": true
       }
+    },
+    "test-db": {
+      "command": "jest --config libs/backoffice-db/jest.db.config.js",
+      "cache": false
     }
   }
 }

@@ -13,8 +13,7 @@ import {
   IsString,
   MaxLength,
 } from 'class-validator';
-import { Intake } from '@iverify/backoffice-db';
-import { INTAKE_LIMITS } from '../intake.service';
+import { Intake, INTAKE_LIMITS } from '@iverify/backoffice-db';
 
 export enum IntakeStateEnum {
   NEW = 'new',
