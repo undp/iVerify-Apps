@@ -6,7 +6,9 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { deleteAvatar, uploadAvatar } from '../api/avatar-files';
 import { execute } from '../graphql/execute';
+import { squarePicture } from '../lib/square-picture';
 import { applyAccountLanguage } from '../i18n';
 import { GraphqlError, post } from '../graphql/transport';
 import {
@@ -144,6 +146,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const changeAvatar = useCallback<AuthContextValue['changeAvatar']>(
+    async (photo) => {
+      await uploadAvatar(await squarePicture(photo));
+      setUser((await execute(MeQuery)).me);
+    },
+    [],
+  );
+
+  const removeAvatar = useCallback<
+    AuthContextValue['removeAvatar']
+  >(async () => {
+    await deleteAvatar();
+    setUser((await execute(MeQuery)).me);
+  }, []);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       status,
@@ -152,9 +169,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut,
       changePassword,
       updateProfile,
+      changeAvatar,
+      removeAvatar,
       can: (permission) => !!user?.permissions.includes(permission),
     }),
-    [status, user, signIn, signOut, changePassword, updateProfile],
+    [
+      status,
+      user,
+      signIn,
+      signOut,
+      changePassword,
+      updateProfile,
+      changeAvatar,
+      removeAvatar,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

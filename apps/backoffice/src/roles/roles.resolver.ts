@@ -23,8 +23,11 @@ export class RolesResolver {
   /** The roles with their permissions, for the permission grid and for choosing a role when editing a user. */
   @RequireAnyPermission('user.manage', 'role.manage')
   @Query(() => [RoleType], { name: 'roles' })
-  async listRoles() {
-    return (await this.roles.list()).map(toRoleType);
+  async listRoles(
+    @Args('languageCode', { type: () => String, nullable: true })
+    languageCode?: string,
+  ) {
+    return (await this.roles.list(languageCode)).map(toRoleType);
   }
 
   /** Every permission the system knows, in the order the grid should show them. */

@@ -100,6 +100,13 @@ export class AuthUserType {
   })
   language: string | null;
 
+  @Field(() => String, {
+    nullable: true,
+    description:
+      "Where the person's picture is read (relative to the API address); null when they have none",
+  })
+  avatarUrl?: string | null;
+
   @Field()
   mustChangePassword: boolean;
 }

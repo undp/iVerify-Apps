@@ -31,6 +31,8 @@ const context = (
   signOut: vi.fn(async () => undefined),
   changePassword: vi.fn(async () => undefined),
   updateProfile: vi.fn(async () => undefined),
+  changeAvatar: vi.fn(async () => undefined),
+  removeAvatar: vi.fn(async () => undefined),
   can: () => false,
   ...overrides,
 });
@@ -259,6 +261,57 @@ describe('ProfilePage', () => {
     expect(screen.getAllByText('Kwame Mensah').length).toBeGreaterThan(0);
     expect(screen.getAllByText('kwame@example.org').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Fact-checker').length).toBeGreaterThan(0);
+  });
+
+  it('offers to add a photo when there is none, and sends the one that is chosen', async () => {
+    const value = context({ status: 'signedIn', user: PERSON });
+    renderPage(<ProfilePage />, value);
+    expect(
+      screen.getByRole('button', { name: 'Add a photo' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Remove photo' }),
+    ).not.toBeInTheDocument();
+    const photo = new File(['x'], 'me.png', { type: 'image/png' });
+    fireEvent.change(screen.getByLabelText('Choose a photo'), {
+      target: { files: [photo] },
+    });
+    await waitFor(() => expect(value.changeAvatar).toHaveBeenCalledWith(photo));
+    expect(await screen.findByText('Your photo was saved')).toBeInTheDocument();
+  });
+
+  it('offers to replace or remove the photo that is there', async () => {
+    const value = context({
+      status: 'signedIn',
+      user: { ...PERSON, avatarUrl: '/users/1/avatar?v=1' },
+    });
+    renderPage(<ProfilePage />, value);
+    expect(
+      screen.getByRole('button', { name: 'Replace photo' }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove photo' }));
+    await waitFor(() => expect(value.removeAvatar).toHaveBeenCalledTimes(1));
+    expect(
+      await screen.findByText('Your photo was removed'),
+    ).toBeInTheDocument();
+  });
+
+  it('says why when the photo could not be kept', async () => {
+    const value = context({
+      status: 'signedIn',
+      user: PERSON,
+      changeAvatar: vi.fn(async () => {
+        throw new GraphqlError(
+          'The picture must be at most 512 KB',
+          'BAD_REQUEST',
+        );
+      }),
+    });
+    renderPage(<ProfilePage />, value);
+    fireEvent.change(screen.getByLabelText('Choose a photo'), {
+      target: { files: [new File(['x'], 'big.png', { type: 'image/png' })] },
+    });
+    expect(await screen.findByText(/at most 512 KB/)).toBeInTheDocument();
   });
 
   it('keeps Save for the language off until the language is changed', () => {

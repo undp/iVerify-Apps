@@ -366,6 +366,75 @@ describe('UsersService', () => {
     });
   });
 
+  describe('the picture', () => {
+    const png = Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47]),
+      Buffer.alloc(20),
+    ]);
+
+    it('keeps a picture the person sent and records it', async () => {
+      await service.setAvatar('user-1', png, 'image/png', by);
+      expect(manager.update).toHaveBeenCalledWith(
+        User,
+        { id: 'user-1' },
+        {
+          avatarData: png,
+          avatarMimeType: 'image/png',
+          avatarUpdatedAt: expect.any(Date),
+        },
+      );
+      expect(recorded().event).toMatchObject({
+        action: 'user.avatar_changed',
+        entityId: 'user-1',
+        changes: { type: 'image/png', size: png.length },
+      });
+    });
+
+    it('refuses something that is not an image, and keeps nothing', async () => {
+      await expect(
+        service.setAvatar('user-1', Buffer.from('hello'), 'text/plain', by),
+      ).rejects.toThrow(/PNG, JPEG or WebP/);
+      expect(manager.update).not.toHaveBeenCalled();
+    });
+
+    it('takes the picture away, and does nothing when there is none', async () => {
+      await service.removeAvatar('user-1', by);
+      expect(manager.update).not.toHaveBeenCalled();
+
+      repository.findOne.mockResolvedValue(
+        buildUser({ avatarUpdatedAt: new Date() }),
+      );
+      await service.removeAvatar('user-1', by);
+      expect(manager.update).toHaveBeenCalledWith(
+        User,
+        { id: 'user-1' },
+        { avatarData: null, avatarMimeType: null, avatarUpdatedAt: null },
+      );
+      expect(recorded().event.action).toBe('user.avatar_removed');
+    });
+
+    it('reads the picture for the route that serves it, or says there is none', async () => {
+      const qb = repository.createQueryBuilder() as Record<string, jest.Mock>;
+      qb.addSelect = jest.fn().mockReturnThis();
+      qb.getOne = jest.fn().mockResolvedValue(null);
+      await expect(service.getAvatar('user-1')).rejects.toThrow(
+        NotFoundException,
+      );
+
+      const updatedAt = new Date();
+      qb.getOne.mockResolvedValue({
+        avatarData: png,
+        avatarMimeType: 'image/png',
+        avatarUpdatedAt: updatedAt,
+      });
+      await expect(service.getAvatar('user-1')).resolves.toEqual({
+        data: png,
+        mimeType: 'image/png',
+        updatedAt,
+      });
+    });
+  });
+
   describe('updateProfile', () => {
     it('changes the name and the language, and records both under the person', async () => {
       await service.updateProfile(

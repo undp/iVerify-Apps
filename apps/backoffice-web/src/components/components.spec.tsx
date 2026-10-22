@@ -8,6 +8,7 @@ import {
 import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
+import { presetRange, toDateString } from '../lib/date-range';
 import {
   Button,
   Checkbox,
@@ -223,8 +224,14 @@ describe('Pagination', () => {
 });
 
 describe('DateRangeField', () => {
-  function Harness({ onChange }: { onChange: (v: unknown) => void }) {
-    const [value, setValue] = useState({ from: '', to: '' });
+  function Harness({
+    onChange,
+    initial = { from: '', to: '' },
+  }: {
+    onChange: (v: unknown) => void;
+    initial?: { from: string; to: string };
+  }) {
+    const [value, setValue] = useState(initial);
     return (
       <DateRangeField
         value={value}
@@ -235,24 +242,105 @@ describe('DateRangeField', () => {
       />
     );
   }
+  const open = () =>
+    fireEvent.click(
+      screen.getByRole('button', { name: /Any time|–|From|Until/ }),
+    );
+  const day = (n: number) =>
+    within(screen.getByRole('grid'))
+      .getAllByRole('button')
+      .find((button) => button.textContent === String(n)) as HTMLElement;
+  const thisMonth = (n: number) => {
+    const now = new Date();
+    return toDateString(new Date(now.getFullYear(), now.getMonth(), n));
+  };
 
-  it('reports a date only once it is a whole valid date', () => {
+  it('says Any time until a period is chosen, and opens shortcuts beside a calendar', () => {
+    render(<Harness onChange={() => undefined} />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    open();
+    const picker = screen.getByRole('dialog', { name: 'Choose a period' });
+    for (const name of [
+      'Last day',
+      'Last week',
+      'Last 2 weeks',
+      'Last month',
+    ]) {
+      expect(within(picker).getByRole('button', { name })).toBeInTheDocument();
+    }
+    expect(within(picker).getByRole('grid')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/YYYY-MM-DD/)).not.toBeInTheDocument();
+  });
+
+  it('sets a period that ends today from a shortcut, and closes', () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);
-    const from = screen.getByLabelText('From (YYYY-MM-DD)');
-    fireEvent.change(from, { target: { value: '2026-06' } });
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Last week' }));
+    expect(onChange).toHaveBeenLastCalledWith(presetRange('week'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // the shortcut is shown as chosen when it is opened again
+    fireEvent.click(screen.getByRole('button', { name: /–/ }));
+    expect(screen.getByRole('button', { name: 'Last week' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('makes a period from two clicks on the calendar, whichever comes first', () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    open();
+    fireEvent.click(day(20));
+    expect(screen.getByText(/Pick the last day/)).toBeInTheDocument();
     expect(onChange).not.toHaveBeenCalled();
-    fireEvent.change(from, { target: { value: '2026-06-25' } });
-    expect(onChange).toHaveBeenLastCalledWith({ from: '2026-06-25', to: '' });
-    fireEvent.change(from, { target: { value: '' } });
+    fireEvent.click(day(5));
+    expect(onChange).toHaveBeenLastCalledWith({
+      from: thisMonth(5),
+      to: thisMonth(20),
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('moves between months, and a period can span them', () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    open();
+    fireEvent.click(day(28));
+    fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
+    fireEvent.click(day(3));
+    const now = new Date();
+    expect(onChange).toHaveBeenLastCalledWith({
+      from: thisMonth(28),
+      to: toDateString(new Date(now.getFullYear(), now.getMonth() + 1, 3)),
+    });
+  });
+
+  it('clears the period with Any time', () => {
+    const onChange = vi.fn();
+    render(
+      <Harness
+        onChange={onChange}
+        initial={{ from: '2026-06-01', to: '2026-06-30' }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /–/ }));
+    // it opens on the month the period starts in
+    expect(screen.getByRole('grid', { name: /June 2026/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Any time' }));
     expect(onChange).toHaveBeenLastCalledWith({ from: '', to: '' });
   });
 
-  it('marks text that is not a date', () => {
-    render(<Harness onChange={() => undefined} />);
-    const to = screen.getByLabelText('To (YYYY-MM-DD)');
-    fireEvent.change(to, { target: { value: '2026-13-45' } });
-    expect(to).toHaveAttribute('aria-invalid', 'true');
+  it('closes on Escape and when something else is clicked, without changing the period', () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    open();
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    open();
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
   });
 });
 

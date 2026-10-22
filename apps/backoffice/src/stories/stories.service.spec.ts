@@ -96,6 +96,7 @@ describe('StoriesService', () => {
   let users: Record<string, jest.Mock>;
   let counters: { next: jest.Mock };
   let audit: { record: jest.Mock; forEntity: jest.Mock };
+  let inbox: { notify: jest.Mock };
   let storage: {
     isConfigured: jest.Mock;
     put: jest.Mock;
@@ -235,6 +236,7 @@ describe('StoriesService', () => {
       get: jest.fn().mockResolvedValue(null),
       delete: jest.fn().mockResolvedValue(undefined),
     };
+    inbox = { notify: jest.fn().mockResolvedValue(undefined) };
     service = new StoriesService(
       repo as never,
       intakes as never,
@@ -245,6 +247,7 @@ describe('StoriesService', () => {
       counters as never,
       audit as never,
       storage as never,
+      inbox as never,
     );
   });
 
@@ -535,6 +538,25 @@ describe('StoriesService', () => {
       expect(listQuery.andWhere).toHaveBeenCalledWith(
         'story.categoryId = :categoryId',
         { categoryId: CATEGORY },
+      );
+    });
+  });
+
+  describe('list by tipline', () => {
+    it('filters by the channel of the intakes the story was made from, in any case', async () => {
+      await service.list({ channel: ' WhatsApp ' });
+      expect(listQuery.andWhere).toHaveBeenCalledWith(
+        expect.stringContaining('FROM intakes i WHERE i."storyId" = story.id'),
+        { channel: 'whatsapp' },
+      );
+    });
+
+    it('does not filter when the channel is blank', async () => {
+      listQuery.andWhere.mockClear();
+      await service.list({ channel: '  ' });
+      expect(listQuery.andWhere).not.toHaveBeenCalledWith(
+        expect.stringContaining('intakes'),
+        expect.anything(),
       );
     });
   });
@@ -854,6 +876,129 @@ describe('StoriesService', () => {
           by,
         ),
       ).rejects.toThrow(/tag must be at most 50/);
+    });
+  });
+
+  describe('notifications', () => {
+    const FIONA = '22222222-2222-4222-8222-222222222222';
+    const person = (id: string, permissions: string[], over: object = {}) => ({
+      id,
+      name: id,
+      isActive: true,
+      role: { name: 'Role', permissions },
+      ...over,
+    });
+
+    it('tells the person a story is given to, and nobody when they gave it to themselves', async () => {
+      stored = story({ status: 'pending' });
+      await service.assign(STORY, FIONA, by);
+      expect(inbox.notify).toHaveBeenCalledWith([FIONA], 'story_assigned', {
+        storyNumber: 'STORY-2026-001',
+        storyTitle: 'A claim',
+        byName: 'Supervisor',
+      });
+
+      inbox.notify.mockClear();
+      stored = story({ status: 'pending' });
+      const herself = { ...by, user: { ...by.user, id: FIONA } };
+      await service.assign(STORY, FIONA, herself);
+      expect(inbox.notify).toHaveBeenCalledWith(
+        [],
+        'story_assigned',
+        expect.anything(),
+      );
+    });
+
+    it('tells the active reviewers, not the person who submitted, when a story is ready for review', async () => {
+      users.findAll.mockResolvedValue([
+        person('sup-1', ['story.review']),
+        person('ed-1', ['story.review']),
+        person('ed-off', ['story.review'], { isActive: false }),
+        person('fc-1', ['story.edit']),
+      ]);
+      stored = story({ claim: 'The claim', ratingJustification: 'Because' });
+      await service.submitForReview(STORY, by);
+      expect(inbox.notify).toHaveBeenCalledWith(
+        ['ed-1'],
+        'story_ready_for_review',
+        expect.objectContaining({ storyNumber: 'STORY-2026-001' }),
+      );
+    });
+
+    it('tells the people who can publish when the review is passed', async () => {
+      users.findAll.mockResolvedValue([
+        person('sup-1', ['story.publish']),
+        person('sup-2', ['story.publish']),
+        person('ed-1', ['story.review']),
+      ]);
+      stored = story({
+        status: 'ready_for_review',
+        claim: 'The claim',
+        ratingJustification: 'Because',
+        verdictId: 'v1',
+      });
+      manager.find.mockResolvedValue([
+        { criterionId: 'c1', checked: true },
+        { criterionId: 'c2', checked: true },
+      ]);
+      await service.approveReview(STORY, by);
+      expect(inbox.notify).toHaveBeenCalledWith(
+        ['sup-2'],
+        'story_final_approval',
+        expect.anything(),
+      );
+    });
+
+    it('tells the assignee why a story came back, and not when they did it themselves', async () => {
+      stored = story({ status: 'ready_for_review', assigneeId: FIONA });
+      await service.moveBack(
+        STORY,
+        'in_progress',
+        ' Needs sources ',
+        caller('story.review'),
+      );
+      expect(inbox.notify).toHaveBeenCalledWith([FIONA], 'story_returned', {
+        storyNumber: 'STORY-2026-001',
+        storyTitle: 'A claim',
+        byName: 'Supervisor',
+        remark: 'Needs sources',
+        toStatus: 'in_progress',
+      });
+
+      inbox.notify.mockClear();
+      stored = story({ status: 'ready_for_review', assigneeId: 'sup-1' });
+      await service.moveBack(
+        STORY,
+        'in_progress',
+        'Mine',
+        caller('story.review'),
+      );
+      expect(inbox.notify).not.toHaveBeenCalled();
+    });
+
+    it('tells the assignee when the story is published or taken off the site', async () => {
+      stored = story({ status: 'final_approval', assigneeId: FIONA });
+      await service.markPublished(STORY, null);
+      expect(inbox.notify).toHaveBeenCalledWith(
+        [FIONA],
+        'story_published',
+        expect.objectContaining({ byName: null }),
+      );
+
+      inbox.notify.mockClear();
+      stored = story({ status: 'published', assigneeId: FIONA });
+      await service.markUnpublished(STORY, 'Wrong verdict', caller());
+      expect(inbox.notify).toHaveBeenCalledWith(
+        [FIONA],
+        'story_unpublished',
+        expect.objectContaining({ remark: 'Wrong verdict' }),
+      );
+    });
+
+    it('does not let a notification that cannot be made stop the work', async () => {
+      inbox.notify.mockRejectedValue(new Error('the inbox is down'));
+      stored = story({ status: 'pending' });
+      await expect(service.assign(STORY, FIONA, by)).resolves.toBeDefined();
     });
   });
 

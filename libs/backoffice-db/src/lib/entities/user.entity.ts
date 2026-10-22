@@ -37,6 +37,17 @@ export class User {
   @Column({ type: 'varchar', length: 10, nullable: true })
   language: string | null;
 
+  /** The picture the person uploaded (PNG, JPEG or WebP); not loaded unless asked for */
+  @Column({ type: 'bytea', nullable: true, select: false })
+  avatarData: Buffer | null;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  avatarMimeType: string | null;
+
+  /** When the picture was last set; also tells browsers when to fetch it again */
+  @Column({ type: 'timestamptz', nullable: true })
+  avatarUpdatedAt: Date | null;
+
   @Column({ type: 'uuid' })
   roleId: string;
 

@@ -4,6 +4,8 @@ export interface DefaultRole {
   key: string;
   name: string;
   description: string;
+  /** The name and description in the other delivered languages (English is `name` and `description`) */
+  texts: Record<'fr' | 'es', { name: string; description: string }>;
   permissions: Permission[];
 }
 
@@ -17,6 +19,18 @@ export const DEFAULT_ROLES: DefaultRole[] = [
     name: 'Admin',
     description:
       'Full control, including users, roles, configuration and unpublishing',
+    texts: {
+      fr: {
+        name: 'Administrateur',
+        description:
+          'Contrôle total, y compris les utilisateurs, les rôles, la configuration et le retrait de publication',
+      },
+      es: {
+        name: 'Administrador',
+        description:
+          'Control total, incluidos usuarios, roles, configuración y retirada de publicaciones',
+      },
+    },
     permissions: [...PERMISSIONS],
   },
   {
@@ -24,6 +38,18 @@ export const DEFAULT_ROLES: DefaultRole[] = [
     name: 'Supervisor',
     description:
       'Admits intakes, assigns stories, gives final approval and publishes',
+    texts: {
+      fr: {
+        name: 'Superviseur',
+        description:
+          'Admet les soumissions, attribue les dossiers, donne l’approbation finale et publie',
+      },
+      es: {
+        name: 'Supervisor',
+        description:
+          'Admite entradas, asigna historias, da la aprobación final y publica',
+      },
+    },
     permissions: [
       'intake.view',
       'intake.manage',
@@ -42,6 +68,16 @@ export const DEFAULT_ROLES: DefaultRole[] = [
     key: 'EDITOR',
     name: 'Editor',
     description: 'Reviews stories and sets the verdict',
+    texts: {
+      fr: {
+        name: 'Éditeur',
+        description: 'Relit les dossiers et fixe le verdict',
+      },
+      es: {
+        name: 'Editor',
+        description: 'Revisa las historias y fija el veredicto',
+      },
+    },
     permissions: [
       'intake.view',
       'story.view',
@@ -55,6 +91,16 @@ export const DEFAULT_ROLES: DefaultRole[] = [
     key: 'FACT_CHECKER',
     name: 'Fact-Checker',
     description: 'Researches claims and writes the report',
+    texts: {
+      fr: {
+        name: 'Vérificateur',
+        description: 'Enquête sur les affirmations et rédige le rapport',
+      },
+      es: {
+        name: 'Verificador',
+        description: 'Investiga las afirmaciones y redacta el informe',
+      },
+    },
     permissions: ['story.view', 'story.edit'],
   },
 ];

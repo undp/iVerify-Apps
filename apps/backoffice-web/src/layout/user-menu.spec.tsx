@@ -26,6 +26,8 @@ const open = (signOut = vi.fn(async () => undefined)) => {
     signOut,
     changePassword: async () => undefined,
     updateProfile: async () => undefined,
+    changeAvatar: async () => undefined,
+    removeAvatar: async () => undefined,
     can: () => true,
   };
   render(

@@ -80,6 +80,11 @@ type AuthPayload {
 }
 
 type AuthUser {
+  """
+  Where the person's picture is read (relative to the API address); null when they have none
+  """
+  avatarUrl: String
+
   """Member since: when the account was made"""
   createdAt: DateTime!
   email: String!
@@ -189,6 +194,9 @@ input CreateRoleInput {
   key: String!
   name: String!
   permissions: [String!]!
+
+  """The name and description in other languages"""
+  translations: [RoleTextInput!]
 }
 
 input CreateTiplineMenuItemInput {
@@ -457,6 +465,8 @@ type Mutation {
   importStories(input: ImportStoriesInput!): [StoryImportResult!]!
   login(input: LoginInput!): AuthPayload!
   logout(refreshToken: String!): Boolean!
+  markAllNotificationsRead: Boolean!
+  markNotificationRead(id: ID!): Boolean!
   moveStoryBack(id: ID!, remark: String!, toStatus: StoryStatus!): Story!
   publishStory(id: ID!): Story!
   refreshTokens(refreshToken: String!): AuthPayload!
@@ -488,6 +498,38 @@ type Mutation {
   updateTiplineMessage(input: UpdateTiplineMessageInput!): TiplineMessage!
   updateUser(input: UpdateUserInput!): User!
   updateVerdict(input: UpdateVerdictInput!): Verdict!
+}
+
+type Notification {
+  """Who did it"""
+  byName: String
+  createdAt: DateTime!
+  id: ID!
+
+  """
+  What happened: story_assigned, story_ready_for_review, story_final_approval, story_returned, story_published or story_unpublished
+  """
+  kind: String!
+
+  """When it was read; null while it is new"""
+  readAt: DateTime
+
+  """The remark that came with it"""
+  remark: String
+
+  """The Story ID, such as STORY-2026-014"""
+  storyNumber: String
+  storyTitle: String
+
+  """The status the story was moved to"""
+  toStatus: String
+}
+
+type NotificationsPage {
+  items: [Notification!]!
+
+  """How many have not been read, among all of them"""
+  unreadCount: Int!
 }
 
 input PageInput {
@@ -577,9 +619,10 @@ type Query {
   intakes(filter: IntakeFilterInput, page: PageInput): IntakePage!
   languages: [Language!]!
   me: AuthUser!
+  myNotifications(limit: Int): NotificationsPage!
   permissions: [Permission!]!
   publishingStatus: PublishingStatus!
-  roles: [Role!]!
+  roles(languageCode: String): [Role!]!
   securityEvents(filter: SecurityEventFilter, page: PageInput): SecurityEventPage!
   similarIntakes(id: ID!): [Intake!]!
   stories(filter: StoryFilterInput, page: PageInput): StoryPage!
@@ -597,6 +640,7 @@ type Query {
 }
 
 type Role {
+  """The description in the language asked for"""
   description: String
   id: ID!
 
@@ -604,11 +648,40 @@ type Role {
   A fixed identifier in capitals, such as FACT_CHECKER; it cannot be changed
   """
   key: String!
+
+  """The name in the language asked for"""
   name: String!
   permissions: [String!]!
 
+  """Every language, for the admin form"""
+  translations: [RoleTranslation!]!
+
   """How many users have this role"""
   userCount: Int!
+}
+
+input RoleTextInput {
+  description: String
+  languageCode: String!
+
+  """
+  Leave out to keep it; send null or empty to go back to the inherited text. English is the role's own name.
+  """
+  name: String
+}
+
+type RoleTranslation {
+  description: String!
+  descriptionInherited: Boolean!
+  languageCode: String!
+
+  """The name in this language, or the one inherited from its base language"""
+  name: String!
+
+  """
+  True when this language has not written the name and uses its base language's
+  """
+  nameInherited: Boolean!
 }
 
 type SecurityEvent {
@@ -757,6 +830,11 @@ input StoryFilterInput {
   archived: Boolean
   assigneeId: ID
   categoryId: ID
+
+  """
+  The tipline the story came through: website, radio, whatsapp, messenger (by the channel of its intakes)
+  """
+  channel: String
 
   """Created from (when the story was admitted)"""
   from: DateTime
@@ -1080,6 +1158,11 @@ input UpdateRoleInput {
 
   """The complete list of permissions the role should have afterwards"""
   permissions: [String!]
+
+  """
+  The name and description in other languages; only the languages and fields that are sent are changed
+  """
+  translations: [RoleTextInput!]
 }
 
 input UpdateStoryInput {
@@ -1137,6 +1220,8 @@ input UpdateVerdictInput {
 }
 
 type User {
+  """Where the person's picture is read; null when they have none"""
+  avatarUrl: String
   createdAt: DateTime!
   email: String!
   id: ID!

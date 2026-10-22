@@ -21,8 +21,8 @@ the stack runs on ECS:
 
 - `/` the web app
 - `/graphql`, `/health` (back office)
-- `/stories/…`, `/settings/stories/…`, `/verdicts/…` (pictures, evidence files, icons) and `/tipline/media/…` (the files people
-  sent to the tipline, for signed-in staff) (back office)
+- `/stories/…`, `/settings/stories/…`, `/verdicts/…` (pictures, evidence files, icons), `/users/<id>/avatar` (people's pictures) and
+  `/tipline/media/…` (the files people sent to the tipline, for signed-in staff) (back office)
 - `POST /triage/submit-story` (the website's tip form) and `/triage/tipline/whatsapp/webhook` (Meta's webhook) (triage)
 
 Everything else gets the web app or a 404. Triage's `get-token` and Swagger routes must not be routed.

@@ -20,9 +20,10 @@ export function PasswordStrength({ password }: { password: string }) {
         {[1, 2, 3, 4].map((bar) => (
           <span
             key={bar}
+            // One background only: with two of them on a bar, the one that comes later in the stylesheet wins
             className={cx(
-              'h-1 flex-1 rounded-full bg-slate-200 transition-colors',
-              bar <= bars && barColour[bars],
+              'h-1 flex-1 rounded-full transition-colors',
+              bar <= bars ? barColour[bars] : 'bg-slate-200',
             )}
           />
         ))}

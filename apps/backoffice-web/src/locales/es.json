@@ -21,9 +21,6 @@
     "errorBody": "No se pudo mostrar esta pantalla. Inténtelo de nuevo y avise a un administrador si sigue ocurriendo.",
     "tryAgain": "Reintentar",
     "characters": "{{count}} / {{max}}",
-    "dateFrom": "Desde (AAAA-MM-DD)",
-    "dateTo": "Hasta (AAAA-MM-DD)",
-    "datePlaceholder": "AAAA-MM-DD",
     "breadcrumb": "Ruta de navegación",
     "steps": "Pasos",
     "cancel": "Cancelar",
@@ -32,7 +29,23 @@
     "preview": "Vista previa",
     "reorder": "Reordenar",
     "file": "Archivo",
-    "sentToTipline": "Enviado a la línea de denuncia"
+    "sentToTipline": "Enviado a la línea de denuncia",
+    "period": {
+      "choose": "Elegir un período",
+      "anyTime": "Cualquier fecha",
+      "since": "Desde el {{date}}",
+      "until": "Hasta el {{date}}",
+      "pickFirst": "Elija el primer día del período.",
+      "pickLast": "Desde el {{date}}. Elija el último día.",
+      "previousMonth": "Mes anterior",
+      "nextMonth": "Mes siguiente",
+      "presets": {
+        "day": "Último día",
+        "week": "Última semana",
+        "twoWeeks": "Últimas 2 semanas",
+        "month": "Último mes"
+      }
+    }
   },
   "language": {
     "label": "Idioma de la interfaz",
@@ -162,7 +175,14 @@
     "edit": "Editar",
     "nameSaved": "Nombre guardado",
     "memberSince": "Miembro desde",
-    "lastChanged": "Último cambio el {{date}}."
+    "lastChanged": "Último cambio el {{date}}.",
+    "addPhoto": "Añadir una foto",
+    "replacePhoto": "Cambiar la foto",
+    "removePhoto": "Quitar la foto",
+    "choosePhoto": "Elegir una foto",
+    "photoSaved": "Su foto se guardó",
+    "photoRemoved": "Su foto se quitó",
+    "photoHint": "Se usa un cuadrado del centro de la foto. PNG, JPEG o WebP."
   },
   "editor": {
     "toolbar": "Formato",
@@ -303,7 +323,9 @@
       "allAssignees": "Todos los responsables",
       "period": "Período",
       "status": "Estado",
-      "allStatuses": "Todos los estados"
+      "allStatuses": "Todos los estados",
+      "tipline": "Línea de denuncia",
+      "allTiplines": "Todas las líneas"
     },
     "columns": {
       "id": "Identificador",
@@ -743,8 +765,17 @@
       "keyTaken": "Ya existe un rol con esta clave.",
       "name": "Nombre del rol",
       "english": "Inglés",
-      "nameRequired": "Escriba el nombre en inglés."
-    }
+      "nameRequired": "Escriba el nombre en inglés.",
+      "editTitle": "Editar rol",
+      "keyFixed": "La clave queda fija una vez creado el rol.",
+      "description": "Descripción",
+      "translateIntro": "Traduzca el nombre y la descripción de este rol para cada idioma. Los campos vacíos usan el inglés.",
+      "languageName": "Nombre en {{language}}",
+      "languageDescription": "Descripción en {{language}}"
+    },
+    "edit": "Editar",
+    "editRole": "Editar {{name}}",
+    "saved": "{{name}} se guardó"
   },
   "permissions": {
     "title": "Permisos de los roles",
@@ -1099,5 +1130,25 @@
     "menu": "Menú de la cuenta",
     "profile": "Perfil",
     "logout": "Cerrar sesión"
+  },
+  "notifications": {
+    "title": "Notificaciones",
+    "open": "Notificaciones",
+    "openUnread_one": "Notificaciones, {{count}} sin leer",
+    "openUnread_many": "Notificaciones, {{count}} sin leer",
+    "openUnread_other": "Notificaciones, {{count}} sin leer",
+    "markAll": "Marcar todo como leído",
+    "empty": "No tiene nada pendiente.",
+    "unread": "sin leer",
+    "someone": "Alguien",
+    "kinds": {
+      "story_assigned": "{{by}} le asignó {{story}}: {{title}}",
+      "story_ready_for_review": "{{story}} está lista para revisión: {{title}}",
+      "story_final_approval": "{{story}} pasó la revisión y espera la aprobación final: {{title}}",
+      "story_returned": "{{by}} devolvió {{story}} a «{{status}}»: «{{remark}}»",
+      "story_published": "{{story}} está publicada: {{title}}",
+      "story_unpublished": "{{story}} se retiró del sitio web: «{{remark}}»",
+      "unknown": "Algo pasó con una historia"
+    }
   }
 }

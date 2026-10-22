@@ -22,6 +22,8 @@ import { AddEvidenceItemsAndArchiveReason1792139000000 } from './1792139000000-A
 import { AddFinalCheck1792140000000 } from './1792140000000-AddFinalCheck';
 import { SwitchTiplineChannels1792141000000 } from './1792141000000-SwitchTiplineChannels';
 import { CreateTriageRole1792142000000 } from './1792142000000-CreateTriageRole';
+import { AddUserAvatarsAndNotifications1792143000000 } from './1792143000000-AddUserAvatarsAndNotifications';
+import { SeedRoleTranslations1792144000000 } from './1792144000000-SeedRoleTranslations';
 
 /** Every migration, oldest first. Add new ones to this list. */
 export const MIGRATIONS: (new () => MigrationInterface)[] = [
@@ -48,4 +50,6 @@ export const MIGRATIONS: (new () => MigrationInterface)[] = [
   AddFinalCheck1792140000000,
   SwitchTiplineChannels1792141000000,
   CreateTriageRole1792142000000,
+  AddUserAvatarsAndNotifications1792143000000,
+  SeedRoleTranslations1792144000000,
 ];

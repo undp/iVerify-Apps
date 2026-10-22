@@ -6,6 +6,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { auditProviders } from './audit/audit.providers';
 import { authProviders } from './auth/auth.providers';
+import { inboxProviders } from './inbox/inbox.providers';
 import { criteriaProviders } from './criteria/criteria.providers';
 import { buildGraphqlOptions } from './common/graphql.options';
 import configuration, { AppConfig, validateEnv } from './config/configuration';
@@ -30,7 +31,7 @@ import {
 } from './tipline/tipline.providers';
 import { publishingProviders } from './publishing/publishing.providers';
 import { wordpressProviders } from './wordpress/wordpress.providers';
-import { usersProviders } from './users/users.providers';
+import { usersControllers, usersProviders } from './users/users.providers';
 import {
   verdictsControllers,
   verdictsProviders,
@@ -72,6 +73,7 @@ import {
     ...mediaControllers,
     ...storiesControllers,
     ...tiplineControllers,
+    ...usersControllers,
   ],
   providers: [
     ...healthProviders,
@@ -80,6 +82,7 @@ import {
     ...rateLimitProviders,
     ...authProviders,
     ...usersProviders,
+    ...inboxProviders,
     ...rolesProviders,
     ...languagesProviders,
     ...verdictsProviders,

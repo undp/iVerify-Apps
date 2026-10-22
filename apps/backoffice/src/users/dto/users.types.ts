@@ -13,6 +13,7 @@ import {
   MIN_PASSWORD_LENGTH,
 } from '../../auth/dto/auth.types';
 import { User } from '@iverify/backoffice-db';
+import { avatarUrlOf } from '../avatar';
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
@@ -43,6 +44,12 @@ export class UserType {
   })
   mustChangePassword: boolean;
 
+  @Field(() => String, {
+    nullable: true,
+    description: "Where the person's picture is read; null when they have none",
+  })
+  avatarUrl?: string | null;
+
   @Field(() => Date, { nullable: true })
   lastLoginAt: Date | null;
 
@@ -70,6 +77,7 @@ export const toUserType = (user: User): UserType => ({
   roleId: user.roleId,
   roleName: user.role.name,
   isActive: user.isActive,
+  avatarUrl: avatarUrlOf(user),
   mustChangePassword: user.mustChangePassword,
   lastLoginAt: user.lastLoginAt,
   createdAt: user.createdAt,

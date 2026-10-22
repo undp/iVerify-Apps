@@ -139,6 +139,7 @@ export function UsersPage() {
                   <div className="flex items-center gap-3">
                     <Avatar
                       name={person.name}
+                      src={person.avatarUrl}
                       muted={stateOf(person) === 'deactivated'}
                     />
                     <div className="flex flex-col">
@@ -155,7 +156,12 @@ export function UsersPage() {
               {
                 key: 'role',
                 header: t('users.columns.role'),
-                cell: (person) => <Chip>{person.roleName}</Chip>,
+                cell: (person) => (
+                  <Chip>
+                    {roles.data?.find((item) => item.id === person.roleId)
+                      ?.name ?? person.roleName}
+                  </Chip>
+                ),
               },
               {
                 key: 'state',

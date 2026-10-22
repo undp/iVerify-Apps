@@ -1,3 +1,4 @@
+import { useProtectedFile } from '../api/protected-file';
 import { cx } from './cx';
 
 const initialsOf = (name: string): string =>
@@ -12,17 +13,38 @@ const sizes = {
   sm: 'size-9 text-xs',
   lg: 'size-20 text-3xl font-medium',
 };
+const boxes = { sm: 'size-9', lg: 'size-20' };
 
-/** A person's initials in a light-blue circle; `muted` is the grey one of a deactivated account. */
+/**
+ * A person's picture in a circle, or their initials in a light-blue one while they have none (or while it loads);
+ * `muted` is the grey one of a deactivated account. The picture is an address on this API, which needs the sign-in.
+ */
 export function Avatar({
   name,
   size = 'sm',
   muted = false,
+  src,
 }: {
   name: string;
   size?: keyof typeof sizes;
   muted?: boolean;
+  /** Where the person's picture is read (`avatarUrl`), if they have one */
+  src?: string | null;
 }) {
+  const picture = useProtectedFile(src ?? null);
+  if (picture) {
+    return (
+      <img
+        src={picture.url}
+        alt=""
+        className={cx(
+          'shrink-0 rounded-full object-cover',
+          boxes[size],
+          muted && 'opacity-60 grayscale',
+        )}
+      />
+    );
+  }
   return (
     <span
       aria-hidden="true"

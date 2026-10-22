@@ -1,22 +1,72 @@
 import { Field, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayUnique,
   IsArray,
   IsIn,
   IsNotEmpty,
   IsOptional,
+  IsString,
   IsUUID,
   Matches,
   MaxLength,
+  ValidateNested,
 } from 'class-validator';
 import { PERMISSIONS } from '../../common/permissions';
-import { RoleWithUserCount } from '../role-management.service';
+import { ROLE_LIMITS, RoleWithUserCount } from '../role-management.service';
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
 const PERMISSION_NAMES: readonly string[] = PERMISSIONS;
+
+@ObjectType('RoleTranslation')
+export class RoleTranslationType {
+  @Field()
+  languageCode: string;
+
+  @Field({
+    description:
+      'The name in this language, or the one inherited from its base language',
+  })
+  name: string;
+
+  @Field()
+  description: string;
+
+  @Field({
+    description:
+      "True when this language has not written the name and uses its base language's",
+  })
+  nameInherited: boolean;
+
+  @Field()
+  descriptionInherited: boolean;
+}
+
+@InputType()
+export class RoleTextInput {
+  @Field()
+  @IsString()
+  @MaxLength(35)
+  languageCode: string;
+
+  @Field(() => String, {
+    nullable: true,
+    description:
+      "Leave out to keep it; send null or empty to go back to the inherited text. English is the role's own name.",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(ROLE_LIMITS.name)
+  name?: string | null;
+
+  @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(ROLE_LIMITS.description)
+  description?: string | null;
+}
 
 @ObjectType('Role')
 export class RoleType {
@@ -29,10 +79,13 @@ export class RoleType {
   })
   key: string;
 
-  @Field()
+  @Field({ description: 'The name in the language asked for' })
   name: string;
 
-  @Field(() => String, { nullable: true })
+  @Field(() => String, {
+    nullable: true,
+    description: 'The description in the language asked for',
+  })
   description: string | null;
 
   @Field(() => [String])
@@ -40,18 +93,33 @@ export class RoleType {
 
   @Field(() => Int, { description: 'How many users have this role' })
   userCount: number;
+
+  @Field(() => [RoleTranslationType], {
+    description: 'Every language, for the admin form',
+  })
+  translations: RoleTranslationType[];
 }
 
 export const toRoleType = ({
   role,
   userCount,
+  name,
+  description,
+  translations,
 }: RoleWithUserCount): RoleType => ({
   id: role.id,
   key: role.key,
-  name: role.name,
-  description: role.description,
+  name,
+  description,
   permissions: role.permissions,
   userCount,
+  translations: translations.map((language) => ({
+    languageCode: language.languageCode,
+    name: language.texts.name ?? '',
+    description: language.texts.description ?? '',
+    nameInherited: language.inherited.name ?? false,
+    descriptionInherited: language.inherited.description ?? false,
+  })),
 });
 
 @ObjectType('Permission')
@@ -98,6 +166,16 @@ export class CreateRoleInput {
   @ArrayUnique()
   @IsIn(PERMISSION_NAMES, { each: true })
   permissions: string[];
+
+  @Field(() => [RoleTextInput], {
+    nullable: true,
+    description: 'The name and description in other languages',
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => RoleTextInput)
+  translations?: RoleTextInput[];
 }
 
 @InputType()
@@ -131,4 +209,15 @@ export class UpdateRoleInput {
   @ArrayUnique()
   @IsIn(PERMISSION_NAMES, { each: true })
   permissions?: string[];
+
+  @Field(() => [RoleTextInput], {
+    nullable: true,
+    description:
+      'The name and description in other languages; only the languages and fields that are sent are changed',
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => RoleTextInput)
+  translations?: RoleTextInput[];
 }

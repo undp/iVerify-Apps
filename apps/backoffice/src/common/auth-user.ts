@@ -14,6 +14,8 @@ export interface AuthUser {
   passwordChangedAt?: Date | null;
   /** The language the interface opens in, if the person chose one */
   language?: string | null;
+  /** Where the person's picture is read, or null when they have none */
+  avatarUrl?: string | null;
   /** While true, only changing the password (and signing out) is allowed */
   mustChangePassword: boolean;
 }

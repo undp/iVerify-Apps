@@ -45,6 +45,8 @@ export const openApp = (path: string, permissions = ALL) => {
     signOut: vi.fn(),
     changePassword: vi.fn(),
     updateProfile: vi.fn(),
+    changeAvatar: vi.fn(),
+    removeAvatar: vi.fn(),
     can: (permission) => permissions.includes(permission),
   };
   const router = createMemoryRouter(routes, { initialEntries: [path] });

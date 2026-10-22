@@ -22,6 +22,8 @@ import { QueryError } from '../../components/query-error';
 import { Select } from '../../components/select';
 import { VerdictLabel } from '../../components/verdict-badge';
 import { useListState } from '../../hooks/use-list-state';
+import { CHANNELS } from '../intake/intake-api';
+import { useChannelLabel } from '../intake/use-channel-label';
 import {
   statusOf,
   useStories,
@@ -42,8 +44,8 @@ const STATUSES: StoryStatus[] = [
  * The list the Stories and the Archived stories screens share. Stories has an assignee filter and a drop-down in
  * each row to give the story to someone (for those who may); the archive has neither and a row menu with Restore
  * instead.
- * Filters: search, status and category in the first row; assignee and the time period (when the story was
- * created) in the second.
+ * Filters: search, status, category, the tipline the story came through, the assignee and the time period (when the
+ * story was created).
  */
 export function StoryList({
   archived,
@@ -58,16 +60,19 @@ export function StoryList({
     q: '',
     status: '',
     category: '',
+    channel: '',
     assignee: '',
     from: '',
     to: '',
   });
-  const { q, status, category, assignee, from, to } = list.filters;
+  const { q, status, category, channel, assignee, from, to } = list.filters;
+  const channelLabel = useChannelLabel();
   const stories = useStories({
     archived,
     search: q,
     status: status as StoryStatus | '',
     categoryId: category,
+    channel,
     assigneeId: assignee,
     from,
     to,
@@ -215,6 +220,20 @@ export function StoryList({
                 options={(categories.data ?? []).map((item) => ({
                   value: item.id,
                   label: item.name,
+                }))}
+              />
+            )}
+          </FormField>
+          <FormField label={t('stories.filters.tipline')} className="w-60">
+            {(control) => (
+              <Select
+                {...control}
+                value={channel}
+                onValueChange={(value) => list.setFilter('channel', value)}
+                emptyLabel={t('stories.filters.allTiplines')}
+                options={CHANNELS.map((name) => ({
+                  value: name,
+                  label: channelLabel(name),
                 }))}
               />
             )}

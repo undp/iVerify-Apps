@@ -1,4 +1,4 @@
-import { Plus, Trash2, UserPlus } from 'lucide-react';
+import { Pencil, Plus, Trash2, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -11,52 +11,92 @@ import { Dialog } from '../../components/dialog';
 import { FormField } from '../../components/form-field';
 import { PageHeader } from '../../components/page-header';
 import { QueryError } from '../../components/query-error';
-import { TextField } from '../../components/text-field';
+import { Textarea, TextField } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
+import { DialogTabs, TranslationBlocks } from '../configurations/config-parts';
+import {
+  nameDraftOf,
+  nameTranslationsOf,
+  type NameDraft,
+} from '../configurations/translation-drafts';
+import { useTranslationLanguages } from '../configurations/translation-languages';
 import { useRoleActions, useRoles, type RoleItem } from './users-api';
 
 const KEY = /^[A-Z][A-Z0-9_]*$/;
 
-function AddRoleDialog({
+/** Adds a role, or (with `role`) changes its name and description and the translations of them. */
+function RoleDialog({
   open,
+  role,
   roles,
   onClose,
 }: {
   open: boolean;
+  role: RoleItem | null;
   roles: RoleItem[];
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   const toast = useToast();
-  const { create } = useRoleActions();
+  const languages = useTranslationLanguages();
+  const { create, update } = useRoleActions();
+  const [tab, setTab] = useState('details');
   const [key, setKey] = useState('');
-  const [name, setName] = useState('');
+  const [draft, setDraft] = useState<NameDraft>(nameDraftOf(undefined));
   const [errors, setErrors] = useState<{ key?: string; name?: boolean }>({});
+  const [seen, setSeen] = useState<string | null>(null);
+  const saving = create.isPending || update.isPending;
 
-  const close = () => {
-    setKey('');
-    setName('');
-    setErrors({});
-    onClose();
-  };
+  const opened = open ? (role?.id ?? 'new') : null;
+  if (opened !== seen) {
+    setSeen(opened);
+    if (opened) {
+      setKey(role?.key ?? '');
+      setDraft(nameDraftOf(role?.translations));
+      setTab('details');
+      setErrors({});
+    }
+  }
+
   const submit = async () => {
     const next = {
-      key: !KEY.test(key)
-        ? t('roles.dialog.keyInvalid')
-        : roles.some((role) => role.key === key)
-          ? t('roles.dialog.keyTaken')
-          : undefined,
-      name: !name.trim(),
+      key: role
+        ? undefined
+        : !KEY.test(key)
+          ? t('roles.dialog.keyInvalid')
+          : roles.some((other) => other.key === key)
+            ? t('roles.dialog.keyTaken')
+            : undefined,
+      name: !draft.name.trim(),
     };
     setErrors(next);
-    if (next.key || next.name) return;
+    if (next.key || next.name) {
+      setTab('details');
+      return;
+    }
+    // English is the role's own name and description; the other languages follow
+    const translations = nameTranslationsOf(draft, languages).filter(
+      (texts) => texts.languageCode !== 'en',
+    );
     try {
-      await create.mutateAsync({
-        key,
-        name: name.trim(),
-        permissions: [],
-      });
-      close();
+      if (role) {
+        await update.mutateAsync({
+          id: role.id,
+          name: draft.name.trim(),
+          description: draft.description.trim() || null,
+          translations,
+        });
+        toast.success(t('roles.saved', { name: draft.name.trim() }));
+      } else {
+        await create.mutateAsync({
+          key,
+          name: draft.name.trim(),
+          description: draft.description.trim() || null,
+          permissions: [],
+          translations,
+        });
+      }
+      onClose();
     } catch (error) {
       toast.error(describeError(error, t));
     }
@@ -65,56 +105,104 @@ function AddRoleDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => !next && !create.isPending && close()}
-      locked={create.isPending}
+      onOpenChange={(next) => !next && !saving && onClose()}
+      locked={saving}
       size="lg"
-      title={t('roles.dialog.title')}
-      icon={<UserPlus />}
+      title={t(role ? 'roles.dialog.editTitle' : 'roles.dialog.title')}
+      icon={role ? <Pencil /> : <UserPlus />}
       footer={
         <>
-          <Button
-            variant="secondary"
-            disabled={create.isPending}
-            onClick={close}
-          >
+          <Button variant="secondary" disabled={saving} onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button loading={create.isPending} onClick={() => void submit()}>
-            {t('roles.add')}
+          <Button loading={saving} onClick={() => void submit()}>
+            {t(role ? 'config.saveChanges' : 'roles.add')}
           </Button>
         </>
       }
     >
-      <div className="flex flex-col gap-5">
-        <FormField
-          label={t('roles.dialog.key')}
-          hint={t('roles.dialog.keyHint')}
-          error={errors.key}
-        >
-          {(control) => (
-            <TextField
-              {...control}
-              placeholder="SOCIAL_MEDIA_EDITOR"
-              value={key}
-              maxLength={50}
-              onChange={(event) => setKey(event.target.value.toUpperCase())}
-            />
-          )}
-        </FormField>
-        <FormField
-          label={t('roles.dialog.name')}
-          error={errors.name ? t('roles.dialog.nameRequired') : undefined}
-        >
-          {(control) => (
-            <TextField
-              {...control}
-              value={name}
-              maxLength={100}
-              onChange={(event) => setName(event.target.value)}
-            />
-          )}
-        </FormField>
-      </div>
+      <DialogTabs
+        tab={tab}
+        onTab={setTab}
+        details={
+          <div className="flex flex-col gap-5">
+            <FormField
+              label={t('roles.dialog.key')}
+              hint={t(role ? 'roles.dialog.keyFixed' : 'roles.dialog.keyHint')}
+              error={errors.key}
+            >
+              {(control) => (
+                <TextField
+                  {...control}
+                  placeholder="SOCIAL_MEDIA_EDITOR"
+                  value={key}
+                  maxLength={50}
+                  disabled={!!role}
+                  onChange={(event) => setKey(event.target.value.toUpperCase())}
+                />
+              )}
+            </FormField>
+            <FormField
+              label={t('roles.dialog.name')}
+              error={errors.name ? t('roles.dialog.nameRequired') : undefined}
+            >
+              {(control) => (
+                <TextField
+                  {...control}
+                  value={draft.name}
+                  maxLength={100}
+                  onChange={(event) => {
+                    setDraft((d) => ({ ...d, name: event.target.value }));
+                    setErrors((e) => ({ ...e, name: false }));
+                  }}
+                />
+              )}
+            </FormField>
+            <FormField label={t('roles.dialog.description')}>
+              {(control) => (
+                <Textarea
+                  {...control}
+                  rows={3}
+                  maxLength={255}
+                  value={draft.description}
+                  onChange={(event) =>
+                    setDraft((d) => ({ ...d, description: event.target.value }))
+                  }
+                />
+              )}
+            </FormField>
+          </div>
+        }
+        language={
+          <TranslationBlocks
+            intro={t('roles.dialog.translateIntro')}
+            languages={languages}
+            fields={[
+              {
+                key: 'name',
+                label: (language) =>
+                  t('roles.dialog.languageName', { language }),
+              },
+              {
+                key: 'description',
+                label: (language) =>
+                  t('roles.dialog.languageDescription', { language }),
+                multiline: true,
+              },
+            ]}
+            values={draft.translations}
+            onChange={(code, field, value) =>
+              setDraft((d) => ({
+                ...d,
+                translations: {
+                  ...d.translations,
+                  [code]: { ...d.translations[code], [field]: value },
+                },
+              }))
+            }
+          />
+        }
+      />
     </Dialog>
   );
 }
@@ -124,7 +212,7 @@ export function RolesPage() {
   const { t } = useTranslation();
   const roles = useRoles();
   const { remove } = useRoleActions();
-  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<RoleItem | 'new' | null>(null);
   const [deleting, setDeleting] = useState<RoleItem | null>(null);
 
   return (
@@ -134,7 +222,7 @@ export function RolesPage() {
         title={t('roles.title')}
         description={t('roles.description')}
         action={
-          <Button className="gap-2" onClick={() => setAdding(true)}>
+          <Button className="gap-2" onClick={() => setEditing('new')}>
             <Plus aria-hidden="true" className="size-4" />
             {t('roles.add')}
           </Button>
@@ -179,19 +267,31 @@ export function RolesPage() {
             {
               key: 'action',
               header: t('roles.columns.action'),
-              className: 'w-32 text-right',
+              className: 'w-56 text-right',
               cell: (role) => (
-                <Button
-                  variant="dangerOutline"
-                  size="sm"
-                  className="gap-1.5"
-                  disabled={role.userCount > 0}
-                  aria-label={t('roles.deleteRole', { name: role.name })}
-                  onClick={() => setDeleting(role)}
-                >
-                  <Trash2 aria-hidden="true" className="size-3.5" />
-                  {t('roles.delete')}
-                </Button>
+                <div className="flex justify-end gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="gap-1.5"
+                    aria-label={t('roles.editRole', { name: role.name })}
+                    onClick={() => setEditing(role)}
+                  >
+                    <Pencil aria-hidden="true" className="size-3.5" />
+                    {t('roles.edit')}
+                  </Button>
+                  <Button
+                    variant="dangerOutline"
+                    size="sm"
+                    className="gap-1.5"
+                    disabled={role.userCount > 0}
+                    aria-label={t('roles.deleteRole', { name: role.name })}
+                    onClick={() => setDeleting(role)}
+                  >
+                    <Trash2 aria-hidden="true" className="size-3.5" />
+                    {t('roles.delete')}
+                  </Button>
+                </div>
               ),
             },
           ]}
@@ -206,10 +306,11 @@ export function RolesPage() {
         </span>
         {t('roles.note')}
       </p>
-      <AddRoleDialog
-        open={adding}
+      <RoleDialog
+        open={editing !== null}
+        role={editing === 'new' ? null : editing}
         roles={roles.data ?? []}
-        onClose={() => setAdding(false)}
+        onClose={() => setEditing(null)}
       />
       <ConfirmDialog
         open={!!deleting}

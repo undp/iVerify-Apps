@@ -25,6 +25,7 @@ import {
 } from './tipline.entity';
 import { Translation } from './translation.entity';
 import { User } from './user.entity';
+import { UserNotification } from './user-notification.entity';
 import { Verdict } from './verdict.entity';
 
 /** Every entity, listed explicitly because the app is bundled with webpack. Add new ones here. */
@@ -53,4 +54,5 @@ export const ENTITIES = [
   TiplineMenuItem,
   TiplineMessage,
   TiplineConversation,
+  UserNotification,
 ];

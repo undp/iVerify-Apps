@@ -55,6 +55,8 @@ export interface FakeStory {
     notes?: string;
     file?: { name: string; mimeType: string; size: number } | null;
   }[];
+  /** The tiplines the story's intakes came through; website when not set */
+  channels?: string[];
   verdictSetByName?: string | null;
   archivedReason?: string | null;
   attachmentUrls?: string[];
@@ -113,6 +115,7 @@ export interface FakeUser {
   createdAt: string;
   passwordChangedAt: string | null;
   openStories: number;
+  avatarUrl?: string | null;
 }
 
 export interface FakeRole {
@@ -121,6 +124,20 @@ export interface FakeRole {
   name: string;
   description: string | null;
   permissions: string[];
+  /** What is written in each language but English */
+  translations?: Record<string, { name?: string; description?: string }>;
+}
+
+export interface FakeNotification {
+  id: string;
+  kind: string;
+  storyNumber: string | null;
+  storyTitle: string | null;
+  byName: string | null;
+  remark: string | null;
+  toStatus: string | null;
+  createdAt: string;
+  readAt: string | null;
 }
 
 export interface FakeLanguage {
@@ -186,6 +203,7 @@ export const state = {
   },
   users: [] as FakeUser[],
   roles: [] as FakeRole[],
+  notifications: [] as FakeNotification[],
   intakes: [] as FakeIntake[],
   stories: [] as FakeStory[],
   calls: [] as { name: string; variables: unknown }[],
@@ -428,6 +446,7 @@ export function resetFakeApi() {
     }),
   ];
   state.calls = [];
+  state.notifications = [];
   state.failNext = null;
   state.ticks = {};
   state.finalTicks = {};
@@ -459,6 +478,7 @@ export function resetFakeApi() {
       categoryId: 'c2',
       verdictId: 'v1',
       status: 'FINAL_APPROVAL',
+      channels: ['whatsapp'],
     }),
     makeStory(3, { status: 'PUBLISHED', verdictId: 'v2' }),
     makeStory(4, {
@@ -763,6 +783,7 @@ export async function fakeExecute(
           !!s.archivedAt === !!f.archived &&
           (!f.categoryId || s.categoryId === f.categoryId) &&
           (!f.assigneeId || s.assignee?.id === f.assigneeId) &&
+          (!f.channel || (s.channels ?? ['website']).includes(f.channel)) &&
           (!f.status ||
             s.status === f.status ||
             (f.status === 'FINAL_APPROVAL' && s.status === 'UNPUBLISHED')) &&
@@ -984,18 +1005,40 @@ export async function fakeExecute(
       return {
         users: state.users.map((user) => ({
           ...user,
+          avatarUrl: user.avatarUrl ?? null,
           roleName:
             state.roles.find((role) => role.id === user.roleId)?.name ?? '',
         })),
       };
-    case 'Roles':
+    case 'Roles': {
+      const language = String(v.languageCode ?? 'en');
       return {
         roles: state.roles.map((role) => ({
           ...role,
+          name: role.translations?.[language]?.name || role.name,
+          description:
+            role.translations?.[language]?.description ||
+            role.description ||
+            null,
           userCount: state.users.filter((user) => user.roleId === role.id)
             .length,
+          translations: state.languages.map((item) => {
+            const own =
+              item.code === 'en' ? undefined : role.translations?.[item.code];
+            return {
+              languageCode: item.code,
+              name: item.code === 'en' ? role.name : (own?.name ?? role.name),
+              nameInherited: item.code !== 'en' && !own?.name,
+              description:
+                item.code === 'en'
+                  ? (role.description ?? '')
+                  : (own?.description ?? role.description ?? ''),
+              descriptionInherited: item.code !== 'en' && !own?.description,
+            };
+          }),
         })),
       };
+    }
     case 'Permissions':
       return { permissions: [] };
     case 'CreateUser': {
@@ -1081,7 +1124,7 @@ export async function fakeExecute(
       };
     }
     case 'CreateRole': {
-      const { key, name, permissions } = v.input;
+      const { key, name, permissions, description, translations } = v.input;
       if (state.roles.some((role) => role.key === key)) {
         throw new GraphqlError(
           'A role with this key already exists',
@@ -1092,8 +1135,23 @@ export async function fakeExecute(
         id: `r${state.roles.length + 1}`,
         key,
         name,
-        description: null,
+        description: description ?? null,
         permissions,
+        translations: Object.fromEntries(
+          (translations ?? []).map(
+            (item: {
+              languageCode: string;
+              name?: string;
+              description?: string;
+            }) => [
+              item.languageCode,
+              {
+                name: item.name ?? undefined,
+                description: item.description ?? undefined,
+              },
+            ],
+          ),
+        ),
       };
       state.roles.push(created);
       return { createRole: { id: created.id, key, name } };
@@ -1103,7 +1161,19 @@ export async function fakeExecute(
         state.roles.find((role) => role.id === v.input.id),
         'Role not found',
       );
-      found.permissions = v.input.permissions;
+      if (v.input.permissions) found.permissions = v.input.permissions;
+      if (v.input.name !== undefined) found.name = v.input.name;
+      if (v.input.description !== undefined)
+        found.description = v.input.description;
+      for (const item of v.input.translations ?? []) {
+        found.translations = {
+          ...found.translations,
+          [item.languageCode]: {
+            name: item.name ?? undefined,
+            description: item.description ?? undefined,
+          },
+        };
+      }
       return {
         updateRole: {
           id: found.id,
@@ -1118,6 +1188,24 @@ export async function fakeExecute(
       state.roles = state.roles.filter((role) => role.id !== v.id);
       return { deleteRole: true };
     }
+    case 'MyNotifications':
+      return {
+        myNotifications: {
+          unreadCount: state.notifications.filter((item) => !item.readAt)
+            .length,
+          items: state.notifications,
+        },
+      };
+    case 'MarkNotificationRead': {
+      const found = state.notifications.find((item) => item.id === v.id);
+      if (found) found.readAt = new Date().toISOString();
+      return { markNotificationRead: true };
+    }
+    case 'MarkAllNotificationsRead':
+      for (const item of state.notifications) {
+        item.readAt ??= new Date().toISOString();
+      }
+      return { markAllNotificationsRead: true };
     case 'Languages':
       return { languages: state.languages };
     case 'CreateLanguage': {

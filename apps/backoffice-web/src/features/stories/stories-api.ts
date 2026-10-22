@@ -94,6 +94,8 @@ export interface StoryFilters {
   status: StoryStatus | '';
   categoryId: string;
   assigneeId: string;
+  /** The tipline the story came through (website, whatsapp, ...), or '' for every one */
+  channel?: string;
   /** YYYY-MM-DD, or '' */
   from: string;
   to: string;
@@ -120,6 +122,7 @@ export function useStories(filters: StoryFilters) {
             updatedFirst: filters.updatedFirst || undefined,
             categoryId: filters.categoryId || undefined,
             assigneeId: filters.assigneeId || undefined,
+            channel: filters.channel || undefined,
           },
           page: {
             limit: filters.pageSize,

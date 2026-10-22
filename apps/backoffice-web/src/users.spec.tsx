@@ -248,7 +248,17 @@ describe('User roles', () => {
       await screen.findByText('The role Translator was added'),
     ).toBeInTheDocument();
     expect(called('CreateRole')[0].variables).toEqual({
-      input: { key: 'TRANSLATOR', name: 'Translator', permissions: [] },
+      input: {
+        key: 'TRANSLATOR',
+        name: 'Translator',
+        description: null,
+        permissions: [],
+        translations: [
+          { languageCode: 'fr', name: null, description: null },
+          { languageCode: 'es', name: null, description: null },
+          { languageCode: 'pt-cv', name: null, description: null },
+        ],
+      },
     });
     const remove = await screen.findByRole('button', {
       name: 'Delete the role Translator',
@@ -263,6 +273,84 @@ describe('User roles', () => {
     expect(
       await screen.findByText('The role Translator was deleted'),
     ).toBeInTheDocument();
+  });
+
+  it('asks for the roles in the interface language', async () => {
+    open('/settings/roles');
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(called('Roles')[0].variables).toEqual({ languageCode: 'en' });
+  });
+
+  it('shows the name a role has in the interface language', async () => {
+    state.roles[0].translations = { en: { name: 'Should not be used' } };
+    state.roles[1].translations = { en: { name: 'Chef' } };
+    open('/settings/roles');
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(within(rows()[1]).getByText('Chef')).toBeInTheDocument();
+  });
+
+  it('edits a role: its name and description, and the name in another language, and keeps the key', async () => {
+    open('/settings/roles');
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    const first = state.roles[0];
+    fireEvent.click(screen.getByRole('button', { name: `Edit ${first.name}` }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit Role' });
+    const key = within(dialog).getByLabelText('Role key');
+    expect(key).toHaveValue(first.key);
+    expect(key).toBeDisabled();
+    fireEvent.change(within(dialog).getByLabelText('Role name'), {
+      target: { value: 'Chief Admin' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Description'), {
+      target: { value: 'Looks after everything' },
+    });
+    fireEvent.mouseDown(
+      within(dialog).getByRole('tab', { name: 'Language support' }),
+    );
+    fireEvent.change(await within(dialog).findByLabelText(/Name in Français/), {
+      target: { value: 'Chef administrateur' },
+    });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Save changes' }),
+    );
+    expect(
+      await screen.findByText('Chief Admin was saved'),
+    ).toBeInTheDocument();
+    expect(called('UpdateRole')[0].variables).toEqual({
+      input: {
+        id: first.id,
+        name: 'Chief Admin',
+        description: 'Looks after everything',
+        translations: [
+          {
+            languageCode: 'fr',
+            name: 'Chef administrateur',
+            description: null,
+          },
+          { languageCode: 'es', name: null, description: null },
+          { languageCode: 'pt-cv', name: null, description: null },
+        ],
+      },
+    });
+  });
+
+  it('refuses a role with no name when editing, and goes to the tab that has the problem', async () => {
+    open('/settings/roles');
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    fireEvent.click(
+      screen.getByRole('button', { name: `Edit ${state.roles[0].name}` }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Edit Role' });
+    fireEvent.change(within(dialog).getByLabelText('Role name'), {
+      target: { value: '  ' },
+    });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Save changes' }),
+    );
+    expect(
+      await within(dialog).findByText('Enter the English name.'),
+    ).toBeInTheDocument();
+    expect(called('UpdateRole')).toHaveLength(0);
   });
 
   it('refuses a key that is not in capitals or is already used', async () => {

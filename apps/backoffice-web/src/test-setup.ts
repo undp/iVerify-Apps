@@ -3,8 +3,10 @@ import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
 import './i18n';
 
-// Screens load their code and their data before they show: give a query for what is shown time to find it
-configure({ asyncUtilTimeout: 5000 });
+// Screens load their code and their data before they show: give a query for what is shown time to find it. The first
+// screen with the editor in it can take several seconds to load when the machine is busy (CI runs every project's tests at
+// once), so this is generous: it only costs time when something is really wrong.
+configure({ asyncUtilTimeout: 15000 });
 
 afterEach(() => cleanup());
 

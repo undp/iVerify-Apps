@@ -424,6 +424,27 @@ describe('Story settings', () => {
     );
   });
 
+  it('cuts the picture of the example card to the chosen shape too, not only the big preview', async () => {
+    open('/settings/configurations?tab=story');
+    await screen.findByRole('button', { name: 'Save changes' });
+    const card = screen.getByTestId('card-picture');
+    expect(card.getAttribute('style')).toContain('16 / 9');
+    fireEvent.click(screen.getByRole('radio', { name: /4:3/ }));
+    expect(screen.getByTestId('card-picture').getAttribute('style')).toContain(
+      '4 / 3',
+    );
+    fireEvent.click(screen.getByRole('radio', { name: /Custom/ }));
+    fireEvent.change(screen.getByLabelText('Width'), {
+      target: { value: '5' },
+    });
+    fireEvent.change(screen.getByLabelText('Height'), {
+      target: { value: '2' },
+    });
+    expect(screen.getByTestId('card-picture').getAttribute('style')).toContain(
+      '5 / 2',
+    );
+  });
+
   it('keeps 1.91:1 as 191 to 100 and takes a ratio of its own', async () => {
     open('/settings/configurations?tab=story');
     await screen.findByRole('button', { name: 'Save changes' });

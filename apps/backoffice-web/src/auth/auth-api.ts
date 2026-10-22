@@ -11,6 +11,7 @@ export const LoginMutation = graphql(`
         name
         roleName
         roleDescription
+        avatarUrl
         permissions
         mustChangePassword
         createdAt
@@ -32,6 +33,7 @@ export const RefreshMutation = graphql(`
         name
         roleName
         roleDescription
+        avatarUrl
         permissions
         mustChangePassword
         createdAt
@@ -53,6 +55,7 @@ export const ChangePasswordMutation = graphql(`
         name
         roleName
         roleDescription
+        avatarUrl
         permissions
         mustChangePassword
         createdAt
@@ -77,6 +80,7 @@ export const MeQuery = graphql(`
       name
       roleName
       roleDescription
+      avatarUrl
       permissions
       mustChangePassword
       createdAt
@@ -94,6 +98,7 @@ export const UpdateMyProfileMutation = graphql(`
       name
       roleName
       roleDescription
+      avatarUrl
       permissions
       mustChangePassword
       createdAt

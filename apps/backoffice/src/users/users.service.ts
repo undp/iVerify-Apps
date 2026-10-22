@@ -17,6 +17,7 @@ import {
 } from '../common/permissions';
 import { Story, User } from '@iverify/backoffice-db';
 import { LoginAttemptsService } from '../rate-limit/login-attempts.service';
+import { avatarUrlOf, checkAvatar } from './avatar';
 import { RolesService } from '../roles/roles.service';
 
 export interface CreateUserData {
@@ -241,6 +242,81 @@ export class UsersService {
       );
     });
     return this.getById(id);
+  }
+
+  /** Keeps the person's own picture. Only PNG, JPEG and WebP images up to 512 KB are accepted. */
+  async setAvatar(
+    id: string,
+    data: Buffer,
+    mimeType: string,
+    by: Caller,
+  ): Promise<User> {
+    const type = checkAvatar(data, mimeType);
+    await this.getById(id);
+    await this.users.manager.transaction(async (manager) => {
+      await manager.update(
+        User,
+        { id },
+        { avatarData: data, avatarMimeType: type, avatarUpdatedAt: new Date() },
+      );
+      await this.audit.record(
+        {
+          by,
+          action: 'user.avatar_changed',
+          entityType: 'user',
+          entityId: id,
+          changes: { type, size: data.length },
+        },
+        manager,
+      );
+    });
+    return this.getById(id);
+  }
+
+  async removeAvatar(id: string, by: Caller): Promise<User> {
+    const user = await this.getById(id);
+    if (!user.avatarUpdatedAt) return user;
+    await this.users.manager.transaction(async (manager) => {
+      await manager.update(
+        User,
+        { id },
+        { avatarData: null, avatarMimeType: null, avatarUpdatedAt: null },
+      );
+      await this.audit.record(
+        {
+          by,
+          action: 'user.avatar_removed',
+          entityType: 'user',
+          entityId: id,
+          changes: {},
+        },
+        manager,
+      );
+    });
+    return this.getById(id);
+  }
+
+  /** The picture as stored, for the route that serves it. */
+  async getAvatar(
+    id: string,
+  ): Promise<{ data: Buffer; mimeType: string; updatedAt: Date }> {
+    const user = await this.users
+      .createQueryBuilder('user')
+      .addSelect('user.avatarData')
+      .where('user.id = :id', { id })
+      .getOne();
+    if (!user?.avatarData || !user.avatarMimeType || !user.avatarUpdatedAt) {
+      throw new NotFoundException('This person has no picture');
+    }
+    return {
+      data: user.avatarData,
+      mimeType: user.avatarMimeType,
+      updatedAt: user.avatarUpdatedAt,
+    };
+  }
+
+  avatarUrlOf(user: User): string | null {
+    return avatarUrlOf(user);
   }
 
   async update(id: string, changes: UserChanges, by: Caller): Promise<User> {

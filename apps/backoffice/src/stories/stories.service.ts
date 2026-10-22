@@ -28,6 +28,7 @@ import { isUuid } from '../common/uuid';
 import { Page, PageInput, pageWindow } from '../common/paging';
 import { CategoriesService } from '../categories/categories.service';
 import { CriteriaService } from '../criteria/criteria.service';
+import { InboxService, NotificationKind } from '../inbox/inbox.service';
 import { IntakeService } from '../intake/intake.service';
 import { ObjectStorage } from '../storage/object-storage';
 import {
@@ -127,6 +128,8 @@ export interface StoryFilter {
   assigneeId?: string;
   verdictId?: string;
   categoryId?: string;
+  /** Stories made from an intake of this channel (the tipline it came through: website, radio, whatsapp, ...) */
+  channel?: string;
   tag?: string;
   /** Matches the Story ID, title, claim and tags */
   search?: string;
@@ -202,6 +205,7 @@ export class StoriesService {
     private readonly counters: IdCountersService,
     private readonly audit: AuditService,
     private readonly storage: ObjectStorage,
+    private readonly inbox: InboxService,
   ) {}
 
   /**
@@ -332,6 +336,12 @@ export class StoriesService {
       query.andWhere('story.categoryId = :categoryId', {
         categoryId: filter.categoryId,
       });
+    }
+    if (filter.channel?.trim()) {
+      query.andWhere(
+        'EXISTS (SELECT 1 FROM intakes i WHERE i."storyId" = story.id AND i.channel = :channel)',
+        { channel: filter.channel.trim().toLowerCase() },
+      );
     }
     if (filter.from) {
       query.andWhere('story.createdAt >= :from', { from: filter.from });
@@ -469,6 +479,12 @@ export class StoriesService {
         manager,
       );
     });
+    await this.tell(
+      'story_assigned',
+      story,
+      user.id === by.user.id ? [] : [user.id],
+      by,
+    );
     return this.get(story.id);
   }
 
@@ -752,6 +768,12 @@ export class StoriesService {
         manager,
       );
     });
+    await this.tell(
+      'story_ready_for_review',
+      story,
+      this.peopleWith('story.review', by.user.id),
+      by,
+    );
     return this.get(story.id);
   }
 
@@ -813,6 +835,12 @@ export class StoriesService {
         manager,
       );
     });
+    await this.tell(
+      'story_final_approval',
+      story,
+      this.peopleWith('story.publish', by.user.id),
+      by,
+    );
     return this.get(story.id);
   }
 
@@ -875,6 +903,13 @@ export class StoriesService {
         manager,
       );
     });
+    // The person who had the story is told why it came back (not when they sent it back themselves)
+    if (story.assigneeId && story.assigneeId !== by.user.id) {
+      await this.tell('story_returned', story, [story.assigneeId], by, {
+        remark: text,
+        toStatus: to,
+      });
+    }
     return this.get(story.id);
   }
 
@@ -1088,6 +1123,41 @@ export class StoriesService {
     }
   }
 
+  /** Active people whose role holds the permission, other than the one who just acted. */
+  private async peopleWith(
+    permission: string,
+    except: string | undefined,
+  ): Promise<string[]> {
+    return (await this.users.findAll())
+      .filter(
+        (user) =>
+          user.isActive &&
+          user.id !== except &&
+          user.role.permissions.includes(permission),
+      )
+      .map((user) => user.id);
+  }
+
+  /** Tells people what happened to a story. Never gets in the way of the work: a failure is only logged. */
+  private async tell(
+    kind: NotificationKind,
+    story: Story,
+    recipients: string[] | Promise<string[]>,
+    by: Caller | null,
+    extra: { remark?: string | null; toStatus?: string | null } = {},
+  ): Promise<void> {
+    try {
+      await this.inbox.notify(await recipients, kind, {
+        storyNumber: story.storyId,
+        storyTitle: story.title,
+        byName: by?.user.name ?? null,
+        ...extra,
+      });
+    } catch {
+      // the inbox logs its own failures; looking up who to tell must not fail the work either
+    }
+  }
+
   /** Moves a story that is not published to Archived Stories. Nothing is deleted. */
   async archive(
     id: string,
@@ -1293,6 +1363,17 @@ export class StoriesService {
         manager,
       );
     });
+    const told =
+      move.to === 'published'
+        ? 'story_published'
+        : move.to === 'unpublished'
+          ? 'story_unpublished'
+          : null;
+    if (told && story.assigneeId && story.assigneeId !== by?.user.id) {
+      await this.tell(told, story, [story.assigneeId], by, {
+        remark: move.remark ?? null,
+      });
+    }
     return this.get(story.id);
   }
 

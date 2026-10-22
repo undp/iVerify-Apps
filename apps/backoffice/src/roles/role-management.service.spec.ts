@@ -45,6 +45,13 @@ describe('RoleManagementService', () => {
     countActiveWithPermission: jest.Mock;
   };
   let audit: { record: jest.Mock };
+  let translations: {
+    resolve: jest.Mock;
+    forAdmin: jest.Mock;
+    ownTexts: jest.Mock;
+    apply: jest.Mock;
+    removeAll: jest.Mock;
+  };
   let manager: object;
   let service: RoleManagementService;
 
@@ -77,10 +84,18 @@ describe('RoleManagementService', () => {
       countActiveWithPermission: jest.fn().mockResolvedValue(1),
     };
     audit = { record: jest.fn() };
+    translations = {
+      resolve: jest.fn().mockResolvedValue(new Map()),
+      forAdmin: jest.fn().mockResolvedValue(new Map()),
+      ownTexts: jest.fn().mockResolvedValue({}),
+      apply: jest.fn().mockResolvedValue(undefined),
+      removeAll: jest.fn().mockResolvedValue(undefined),
+    };
     service = new RoleManagementService(
       roles as never,
       users as never,
       audit as never,
+      translations as never,
     );
   });
 
@@ -98,6 +113,155 @@ describe('RoleManagementService', () => {
         ['A', 3],
         ['B', 0],
       ]);
+    });
+  });
+
+  describe('languages', () => {
+    it('shows the name and description as the language asked for them, and the English ones where it has none', async () => {
+      roles.findAll.mockResolvedValue([
+        buildRole({
+          id: 'a',
+          name: 'Supervisor',
+          description: 'Admits intakes',
+        }),
+        buildRole({ id: 'b', name: 'Editor', description: 'Reviews' }),
+      ]);
+      translations.resolve.mockResolvedValue(
+        new Map([
+          ['a', { name: 'Superviseur', description: 'Admet les soumissions' }],
+          ['b', {}],
+        ]),
+      );
+
+      const result = await service.list('fr');
+
+      expect(translations.resolve).toHaveBeenCalledWith(
+        'role',
+        ['a', 'b'],
+        'fr',
+      );
+      expect(result.map((row) => [row.name, row.description])).toEqual([
+        ['Superviseur', 'Admet les soumissions'],
+        ['Editor', 'Reviews'],
+      ]);
+    });
+
+    it('gives the admin form every language, with English taken from the role itself', async () => {
+      roles.findAll.mockResolvedValue([
+        buildRole({
+          id: 'a',
+          name: 'Supervisor',
+          description: 'Admits intakes',
+        }),
+      ]);
+      translations.forAdmin.mockResolvedValue(
+        new Map([
+          [
+            'a',
+            [
+              {
+                languageCode: 'en',
+                texts: {},
+                inherited: { name: true, description: true },
+              },
+              {
+                languageCode: 'fr',
+                texts: { name: 'Superviseur', description: '' },
+                inherited: { name: false, description: true },
+              },
+            ],
+          ],
+        ]),
+      );
+
+      const [row] = await service.list();
+
+      expect(row.translations[0]).toMatchObject({
+        languageCode: 'en',
+        texts: { name: 'Supervisor', description: 'Admits intakes' },
+        inherited: { name: false, description: false },
+      });
+      expect(row.translations[1].texts.name).toBe('Superviseur');
+    });
+
+    it('keeps the English texts and the other languages when a role is created', async () => {
+      await service.create(
+        {
+          key: 'TRANSLATOR',
+          name: 'Translator',
+          description: 'Translates',
+          permissions: [],
+          translations: [
+            { languageCode: 'fr', name: 'Traducteur' },
+            { languageCode: 'EN', name: 'ignored: English is the role itself' },
+          ],
+        },
+        by,
+      );
+
+      const [, id, changes, options, usedManager] =
+        translations.apply.mock.calls[0];
+      expect(id).toBe('new-role');
+      expect(changes).toEqual([
+        {
+          languageCode: 'en',
+          fields: { name: 'Translator', description: 'Translates' },
+        },
+        {
+          languageCode: 'fr',
+          fields: { name: 'Traducteur', description: undefined },
+        },
+      ]);
+      expect(options.requiredInEnglish).toEqual(['name']);
+      expect(usedManager).toBe(manager);
+    });
+
+    it('saves only the texts that really changed, and follows a renamed English name', async () => {
+      translations.ownTexts.mockResolvedValue({ fr: { name: 'Éditeur' } });
+
+      await service.update(
+        'role-1',
+        {
+          name: 'Chief Editor',
+          translations: [
+            { languageCode: 'fr', name: 'Éditeur' },
+            { languageCode: 'es', name: 'Editor jefe' },
+          ],
+        },
+        by,
+      );
+
+      const changes = translations.apply.mock.calls[0][2];
+      expect(changes).toEqual([
+        { languageCode: 'en', fields: { name: 'Chief Editor' } },
+        { languageCode: 'es', fields: { name: 'Editor jefe' } },
+      ]);
+      expect(audit.record.mock.calls[0][0].changes.texts).toEqual({
+        es: { name: [null, 'Editor jefe'] },
+      });
+    });
+
+    it('records a change of texts alone, without touching the role', async () => {
+      await service.update(
+        'role-1',
+        { translations: [{ languageCode: 'fr', description: 'Relit' }] },
+        by,
+      );
+      expect(roles.update).toHaveBeenCalledWith(
+        'role-1',
+        { name: undefined, description: undefined, permissions: undefined },
+        manager,
+      );
+      expect(translations.apply).toHaveBeenCalledTimes(1);
+    });
+
+    it('removes the texts when the role is deleted', async () => {
+      await service.remove('role-1', by);
+      expect(translations.removeAll).toHaveBeenCalledWith(
+        'role',
+        'role-1',
+        manager,
+      );
     });
   });
 

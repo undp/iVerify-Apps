@@ -14,6 +14,13 @@ import { execute } from '../../graphql/execute';
 export type UserItem = UsersQuery['users'][number];
 export type RoleItem = RolesQuery['roles'][number];
 
+/** The texts of a role in one language; `null` goes back to the text of its base language. */
+export interface RoleTexts {
+  languageCode: string;
+  name?: string | null;
+  description?: string | null;
+}
+
 /** What a person is to the screens: not able to sign in, still on the temporary password, or in use. */
 export type UserState = 'active' | 'invited' | 'deactivated';
 
@@ -34,6 +41,7 @@ const UsersDocument = graphql(`
       name
       roleId
       roleName
+      avatarUrl
       isActive
       mustChangePassword
       lastLoginAt
@@ -45,14 +53,21 @@ const UsersDocument = graphql(`
 `);
 
 const RolesDocument = graphql(`
-  query Roles {
-    roles {
+  query Roles($languageCode: String) {
+    roles(languageCode: $languageCode) {
       id
       key
       name
       description
       permissions
       userCount
+      translations {
+        languageCode
+        name
+        nameInherited
+        description
+        descriptionInherited
+      }
     }
   }
 `);
@@ -143,10 +158,13 @@ export function useUsers() {
   });
 }
 
+/** The roles, named in the interface language where the admins wrote the names in it. */
 export function useRoles() {
+  const { i18n } = useTranslation();
+  const languageCode = i18n.resolvedLanguage ?? 'en';
   return useQuery({
-    queryKey: ['roles'],
-    queryFn: async () => (await execute(RolesDocument)).roles,
+    queryKey: ['roles', languageCode],
+    queryFn: async () => (await execute(RolesDocument, { languageCode })).roles,
   });
 }
 
@@ -225,16 +243,26 @@ export function useRoleActions() {
     );
 
   const create = useMutation({
-    mutationFn: (input: { key: string; name: string; permissions: string[] }) =>
-      execute(CreateRoleDocument, { input }),
+    mutationFn: (input: {
+      key: string;
+      name: string;
+      description?: string | null;
+      permissions: string[];
+      translations?: RoleTexts[];
+    }) => execute(CreateRoleDocument, { input }),
     onSuccess: async (data) => {
       toast.success(t('roles.added', { name: data.createRole.name }));
       await refresh();
     },
   });
   const update = useMutation({
-    mutationFn: (input: { id: string; permissions: string[] }) =>
-      execute(UpdateRoleDocument, { input }),
+    mutationFn: (input: {
+      id: string;
+      name?: string;
+      description?: string | null;
+      permissions?: string[];
+      translations?: RoleTexts[];
+    }) => execute(UpdateRoleDocument, { input }),
     onSuccess: refresh,
   });
   const remove = useMutation({

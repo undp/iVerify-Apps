@@ -96,6 +96,30 @@ export class RolesService {
       .getOne();
   }
 
+  /** The names and descriptions of the new roles in the delivered languages (English is the role's own). */
+  private async seedTexts(manager: EntityManager, created: Role[]) {
+    const languages: { id: string; code: string }[] = await manager.query(
+      `SELECT "id", "code" FROM "languages" WHERE "code" IN ('en', 'fr', 'es')`,
+    );
+    for (const role of created) {
+      const defaults = DEFAULT_ROLES.find((item) => item.key === role.key);
+      if (!defaults) continue;
+      for (const language of languages) {
+        const texts =
+          language.code === 'en'
+            ? { name: defaults.name, description: defaults.description }
+            : defaults.texts[language.code as 'fr' | 'es'];
+        for (const field of ['name', 'description'] as const) {
+          await manager.query(
+            `INSERT INTO "translations" ("languageId", "entityType", "entityId", "field", "value") VALUES ($1, 'role', $2, $3, $4)
+             ON CONFLICT ("languageId", "entityType", "entityId", "field") DO NOTHING`,
+            [language.id, role.id, field, texts[field]],
+          );
+        }
+      }
+    }
+  }
+
   /**
    * Creates the default roles on a fresh install, when there are no roles at all. After that the
    * roles belong to the admins, so a default role that was renamed or removed is never brought back.
@@ -111,11 +135,12 @@ export class RolesService {
 
       // Made together they would all get the time the transaction started; a millisecond apart they list in this order
       const first = Date.now();
-      await roles.save(
-        DEFAULT_ROLES.map((defaults, index) =>
+      const created = await roles.save(
+        DEFAULT_ROLES.map(({ texts, ...defaults }, index) =>
           roles.create({ ...defaults, createdAt: new Date(first + index) }),
         ),
       );
+      await this.seedTexts(manager, created);
       this.logger.log(
         `Created the default roles: ${DEFAULT_ROLES.map((role) => role.name).join(', ')}`,
       );

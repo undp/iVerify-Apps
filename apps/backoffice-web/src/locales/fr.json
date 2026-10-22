@@ -21,9 +21,6 @@
     "errorBody": "Cet écran n'a pas pu être affiché. Réessayez et prévenez un administrateur si le problème persiste.",
     "tryAgain": "Réessayer",
     "characters": "{{count}} / {{max}}",
-    "dateFrom": "Du (AAAA-MM-JJ)",
-    "dateTo": "Au (AAAA-MM-JJ)",
-    "datePlaceholder": "AAAA-MM-JJ",
     "breadcrumb": "Fil d'Ariane",
     "steps": "Étapes",
     "cancel": "Annuler",
@@ -32,7 +29,23 @@
     "preview": "Aperçu",
     "reorder": "Réorganiser",
     "file": "Fichier",
-    "sentToTipline": "Envoyé à la ligne d’alerte"
+    "sentToTipline": "Envoyé à la ligne d’alerte",
+    "period": {
+      "choose": "Choisir une période",
+      "anyTime": "Toute période",
+      "since": "Depuis le {{date}}",
+      "until": "Jusqu’au {{date}}",
+      "pickFirst": "Choisissez le premier jour de la période.",
+      "pickLast": "Depuis le {{date}}. Choisissez le dernier jour.",
+      "previousMonth": "Mois précédent",
+      "nextMonth": "Mois suivant",
+      "presets": {
+        "day": "Dernier jour",
+        "week": "Dernière semaine",
+        "twoWeeks": "2 dernières semaines",
+        "month": "Dernier mois"
+      }
+    }
   },
   "language": {
     "label": "Langue de l'interface",
@@ -162,7 +175,14 @@
     "edit": "Modifier",
     "nameSaved": "Nom enregistré",
     "memberSince": "Membre depuis",
-    "lastChanged": "Dernière modification le {{date}}."
+    "lastChanged": "Dernière modification le {{date}}.",
+    "addPhoto": "Ajouter une photo",
+    "replacePhoto": "Remplacer la photo",
+    "removePhoto": "Retirer la photo",
+    "choosePhoto": "Choisir une photo",
+    "photoSaved": "Votre photo a été enregistrée",
+    "photoRemoved": "Votre photo a été retirée",
+    "photoHint": "Un carré pris au centre de la photo est utilisé. PNG, JPEG ou WebP."
   },
   "editor": {
     "toolbar": "Mise en forme",
@@ -303,7 +323,9 @@
       "allAssignees": "Tous les responsables",
       "period": "Période",
       "status": "Statut",
-      "allStatuses": "Tous les statuts"
+      "allStatuses": "Tous les statuts",
+      "tipline": "Ligne de signalement",
+      "allTiplines": "Toutes les lignes"
     },
     "columns": {
       "id": "Identifiant",
@@ -743,8 +765,17 @@
       "keyTaken": "Un rôle avec cette clé existe déjà.",
       "name": "Nom du rôle",
       "english": "Anglais",
-      "nameRequired": "Saisissez le nom en anglais."
-    }
+      "nameRequired": "Saisissez le nom en anglais.",
+      "editTitle": "Modifier le rôle",
+      "keyFixed": "La clé est fixée une fois le rôle créé.",
+      "description": "Description",
+      "translateIntro": "Traduisez le nom et la description de ce rôle pour chaque langue. Les champs vides reprennent l’anglais.",
+      "languageName": "Nom en {{language}}",
+      "languageDescription": "Description en {{language}}"
+    },
+    "edit": "Modifier",
+    "editRole": "Modifier {{name}}",
+    "saved": "{{name}} a été enregistré"
   },
   "permissions": {
     "title": "Permissions des rôles",
@@ -1099,5 +1130,25 @@
     "menu": "Menu du compte",
     "profile": "Profil",
     "logout": "Se déconnecter"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "open": "Notifications",
+    "openUnread_one": "Notifications, {{count}} non lue",
+    "openUnread_many": "Notifications, {{count}} non lues",
+    "openUnread_other": "Notifications, {{count}} non lues",
+    "markAll": "Tout marquer comme lu",
+    "empty": "Vous êtes à jour.",
+    "unread": "non lue",
+    "someone": "Quelqu’un",
+    "kinds": {
+      "story_assigned": "{{by}} vous a confié {{story}} : {{title}}",
+      "story_ready_for_review": "{{story}} est prêt pour la relecture : {{title}}",
+      "story_final_approval": "{{story}} a passé la relecture et attend l’approbation finale : {{title}}",
+      "story_returned": "{{by}} a renvoyé {{story}} à l’étape « {{status}} » : « {{remark}} »",
+      "story_published": "{{story}} est publié : {{title}}",
+      "story_unpublished": "{{story}} a été retiré du site : « {{remark}} »",
+      "unknown": "Il s’est passé quelque chose sur un dossier"
+    }
   }
 }

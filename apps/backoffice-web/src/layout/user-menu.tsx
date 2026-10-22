@@ -20,7 +20,7 @@ export function UserMenu() {
         aria-label={t('account.menu')}
         className="flex items-center gap-3 rounded-lg p-1 text-left outline-none hover:bg-surface focus-visible:ring-2 focus-visible:ring-primary data-[state=open]:bg-surface"
       >
-        <Avatar name={user.name} />
+        <Avatar name={user.name} src={user.avatarUrl} />
         <span className="flex flex-col text-ink-soft">
           <span className="text-sm leading-5 font-semibold">{user.name}</span>
           <span className="text-xs leading-4">{user.roleName}</span>

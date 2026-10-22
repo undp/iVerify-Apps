@@ -20,6 +20,7 @@ export * from './lib/entities/story.entity';
 export * from './lib/entities/tipline.entity';
 export * from './lib/entities/translation.entity';
 export * from './lib/entities/user.entity';
+export * from './lib/entities/user-notification.entity';
 export * from './lib/entities/verdict.entity';
 export { ENTITIES } from './lib/entities';
 export { MIGRATIONS } from './lib/migrations';

@@ -1,6 +1,7 @@
 import { Provider } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { AuthResolver } from './auth.resolver';
+import { AuthUserFieldsResolver } from './auth-user-fields.resolver';
 import { AuthService } from './auth.service';
 import { BootstrapService } from './bootstrap.service';
 import {
@@ -17,6 +18,7 @@ import { TokenService } from './token.service';
 export const authProviders: Provider[] = [
   AuthService,
   AuthResolver,
+  AuthUserFieldsResolver,
   PasswordService,
   TokenService,
   RefreshTokensService,

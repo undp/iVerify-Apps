@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GraphqlError } from './graphql/transport';
+import { presetRange } from './lib/date-range';
 import { resetFakeApi, state } from './test/fake-api';
 import { heading, openApp as open } from './test/render-app';
 
@@ -344,15 +345,16 @@ describe('Stories', () => {
     });
   });
 
-  it('filters by status and by time period through the API, all on one row', async () => {
+  it('filters by status, tipline and time period through the API, all on one row', async () => {
     open('/stories');
     await waitFor(() => expect(rows()).toHaveLength(3));
     const row = screen.getByLabelText('Search').closest('.flex-wrap');
     for (const field of [
       screen.getByRole('combobox', { name: 'Status' }),
       screen.getByRole('combobox', { name: 'Category' }),
+      screen.getByRole('combobox', { name: 'Tipline' }),
       screen.getByRole('combobox', { name: 'Assignee' }),
-      screen.getByLabelText('From (YYYY-MM-DD)'),
+      screen.getByRole('button', { name: 'Time Period' }),
     ]) {
       expect(row).toContainElement(field);
     }
@@ -362,13 +364,42 @@ describe('Stories', () => {
         filter: { archived: false, status: 'PENDING' },
       }),
     );
-    fireEvent.change(screen.getByLabelText('From (YYYY-MM-DD)'), {
-      target: { value: '2026-06-25' },
+  });
+
+  it('filters by the tipline a story came through', async () => {
+    open('/stories');
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    await choose(screen.getByRole('combobox', { name: 'Tipline' }), 'WhatsApp');
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(called('Stories').at(-1)?.variables).toMatchObject({
+      filter: { archived: false, channel: 'whatsapp' },
     });
+    expect(within(rows()[0]).getByText('STORY-2026-002')).toBeInTheDocument();
+    await choose(
+      screen.getByRole('combobox', { name: 'Tipline' }),
+      'All tiplines',
+    );
+    await waitFor(() => expect(rows()).toHaveLength(3));
+  });
+
+  it('picks the time period from shortcuts or the calendar', async () => {
+    open('/stories');
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    fireEvent.click(screen.getByRole('button', { name: 'Time Period' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Last 2 weeks' }));
+    const { from, to } = presetRange('twoWeeks');
     await waitFor(() =>
       expect(called('Stories').at(-1)?.variables).toMatchObject({
-        filter: { from: '2026-06-25T00:00:00.000Z' },
+        filter: { from: `${from}T00:00:00.000Z`, to: `${to}T23:59:59.999Z` },
       }),
+    );
+    // and back to any time
+    fireEvent.click(screen.getByRole('button', { name: 'Time Period' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Any time' }));
+    await waitFor(() =>
+      expect(
+        called('Stories').at(-1)?.variables as { filter: { from?: string } },
+      ).toMatchObject({ filter: { from: undefined } }),
     );
   });
 

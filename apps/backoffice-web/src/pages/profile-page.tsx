@@ -1,5 +1,5 @@
-import { Pencil } from 'lucide-react';
-import { useState } from 'react';
+import { Camera, Pencil, Trash2 } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/auth-context';
 import { PasswordForm } from '../auth/password-form';
@@ -37,7 +37,7 @@ function Row({
  */
 export function ProfilePage() {
   const { t, i18n } = useTranslation();
-  const { user, updateProfile } = useAuth();
+  const { user, updateProfile, changeAvatar, removeAvatar } = useAuth();
   const toast = useToast();
   const current = (i18n.resolvedLanguage ?? 'en') as Language;
   const [language, setChosen] = useState<Language>(current);
@@ -59,6 +59,20 @@ export function ProfilePage() {
     }
   };
   const [forgot, setForgot] = useState(false);
+  const photo = useRef<HTMLInputElement>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+
+  const withPhoto = async (work: () => Promise<void>, done: string) => {
+    setPhotoBusy(true);
+    try {
+      await work();
+      toast.success(done);
+    } catch (error) {
+      toast.error(describeError(error, t));
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
 
   if (!user) return null;
 
@@ -95,7 +109,7 @@ export function ProfilePage() {
           )}
         </div>
         <div className="flex items-center gap-6">
-          <Avatar name={user.name} size="lg" />
+          <Avatar name={user.name} size="lg" src={user.avatarUrl} />
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-3">
               <p className="text-xl font-semibold text-ink-soft">{user.name}</p>
@@ -104,6 +118,52 @@ export function ProfilePage() {
               </Chip>
             </div>
             <p className="text-[15px] text-text">{user.email}</p>
+            <div className="mt-1 flex flex-wrap items-center gap-3">
+              <input
+                ref={photo}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
+                aria-label={t('profile.choosePhoto')}
+                onChange={(event) => {
+                  const chosen = event.target.files?.[0];
+                  event.target.value = '';
+                  if (chosen) {
+                    void withPhoto(
+                      () => changeAvatar(chosen),
+                      t('profile.photoSaved'),
+                    );
+                  }
+                }}
+              />
+              <Button
+                variant="secondary"
+                size="sm"
+                className="gap-2"
+                loading={photoBusy}
+                onClick={() => photo.current?.click()}
+              >
+                <Camera aria-hidden="true" className="size-3.5" />
+                {user.avatarUrl
+                  ? t('profile.replacePhoto')
+                  : t('profile.addPhoto')}
+              </Button>
+              {user.avatarUrl && (
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="gap-1.5 text-danger"
+                  disabled={photoBusy}
+                  onClick={() =>
+                    void withPhoto(removeAvatar, t('profile.photoRemoved'))
+                  }
+                >
+                  <Trash2 aria-hidden="true" className="size-3.5" />
+                  {t('profile.removePhoto')}
+                </Button>
+              )}
+            </div>
+            <p className="text-xs text-text-muted">{t('profile.photoHint')}</p>
           </div>
         </div>
         <dl className="flex flex-col gap-4">

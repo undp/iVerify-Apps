@@ -551,6 +551,16 @@ export class StoryFilterInput {
   @IsUUID()
   categoryId?: string;
 
+  @Field(() => String, {
+    nullable: true,
+    description:
+      'The tipline the story came through: website, radio, whatsapp, messenger (by the channel of its intakes)',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  channel?: string;
+
   @Field(() => String, { nullable: true })
   @IsOptional()
   @IsString()

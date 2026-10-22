@@ -129,6 +129,12 @@ Admins (the `user.manage` permission) manage users through GraphQL: `users`, `us
 - **Lock-out guard.** Deactivating the last active user who can manage users, or moving them to a role that cannot,
   is refused. Deactivating or resetting a user also ends their sessions.
 - **Default roles** are created once, on a fresh install, and then belong to the admins: renamed or removed roles are not brought back.
+- **A person's picture.** Anyone signed in sends their own as the body of `PUT /users/me/avatar` (PNG, JPEG or WebP up to
+  512 KB, with its type as Content-Type; the first bytes must match the type, and an SVG is refused), and takes it away with
+  `DELETE /users/me/avatar`. `avatarUrl` on `me`, `AuthUser` and the users list is the address of the picture
+  (`/users/<id>/avatar?v=<time>`, a new address for each new picture), which `GET` serves to anyone signed in, never to the
+  public. It is kept in the database, like verdict icons. The web app cuts a photo to a square of at most 256 pixels before
+  it sends it, so a picture is a few kilobytes.
 
 ## Rate limiting
 
@@ -196,6 +202,12 @@ permissions and how many users have each; also readable with `user.manage`, to c
 
 - Role names are unique, ignoring upper and lower case. `updateRole` takes the complete list of permissions the role
   should have afterwards. Unknown or repeated permissions are refused.
+- **Role names in other languages.** `name` and `description` of a role are its English texts (names stay unique); the other
+  languages are kept like those of verdicts. `createRole` and `updateRole` take `translations` (`languageCode`, `name`,
+  `description`; null or empty goes back to the base language's text), `roles(languageCode)` gives the names and
+  descriptions as that language shows them (English where it has none) and each role lists every language's texts for the
+  admin form. `me` gives the signed-in person's own role in the language kept on their account. The four delivered roles come
+  with French and Spanish names.
 - Changes apply at once: permissions are read from the role on every request, so no one has to sign in again.
 - **Lock-out guard.** A change is refused when it would leave no active user holding `user.manage` or `role.manage`
   through any role. This covers taking the permission out of a role, moving or deactivating the last holder, and
@@ -298,6 +310,8 @@ story that is not Published can be archived, and restoring returns it to exactly
 - **Reading** needs `story.view`: `stories(filter, page)` (status, assignee, verdict, category, tag, search; `archived:
 true` for Archived Stories), `storyCounts`, `story(id)` (with `lastRemark`) and `storyHistory(id)`.
   Without `story.view_all` a person sees, counts and may edit only the stories assigned to them (others are "not found"); `from`/`to` filter by when the story was created, and a `FINAL_APPROVAL` status filter also lists stories taken off the website.
+- **Filters.** `stories(filter)` also takes `channel`, the tipline a story came through (the channel of the intakes it was made
+  from: `website`, `radio`, `whatsapp`, ...; not case sensitive).
 - **Assign** (`assignStory`, `story.assign`): the user must be active and hold `story.edit` (`assignableUsers` lists them);
   a Pending story becomes In Progress.
 - **Write** (`updateStory`, `story.edit`): title, category, research notes, the report fields (claim, subtitle, rating
@@ -490,6 +504,24 @@ All of it needs `config.manage` (Configurations > Tipline).
 **Files people sent.** Triage keeps them in this deployment's bucket under `tipline/<message id>` (with the same
 `S3_KEY_PREFIX`), privately; an intake refers to them as `/tipline/media/<message id>`, which `GET /tipline/media/:id`
 serves here to users with `intake.view`. **Triage and the back office must use the same bucket and key prefix.**
+
+## Notifications (in the back office)
+
+The bell in the top bar. People are told, in the back office, what happens to the stories they work on and what waits for
+them. The story workflow makes them and never depends on them: one that cannot be saved is only logged.
+
+| Kind | Who is told | When |
+| --- | --- | --- |
+| `story_assigned` | the person the story is given to | `assignStory` (not when they gave it to themselves) |
+| `story_ready_for_review` | active people whose role holds `story.review`, except the one who submitted | `submitStoryForReview` |
+| `story_final_approval` | active people whose role holds `story.publish`, except the one who approved | `approveStoryReview` |
+| `story_returned` | the assignee, with the remark and the status it went back to | `moveStoryBack` (not when they did it themselves) |
+| `story_published`, `story_unpublished` | the assignee (with the remark for unpublishing) | the publishing worker |
+
+`myNotifications(limit)` gives the signed-in person's newest first (30 by default, 100 at most) with `unreadCount`;
+`markNotificationRead(id)` and `markAllNotificationsRead` change only their own. A notification keeps what happened and its
+facts (`kind`, story number and title, who, remark), and the screen words it in the person's language. Those older than
+90 days are removed when new ones are made for the same people. There is no push: the web app looks every minute.
 
 ## Importing stories from Meedan Check
 

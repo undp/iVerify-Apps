@@ -21,9 +21,6 @@
     "errorBody": "This screen could not be shown. Try again, and tell an administrator if it keeps happening.",
     "tryAgain": "Try again",
     "characters": "{{count}} / {{max}}",
-    "dateFrom": "From (YYYY-MM-DD)",
-    "dateTo": "To (YYYY-MM-DD)",
-    "datePlaceholder": "YYYY-MM-DD",
     "breadcrumb": "Breadcrumb",
     "steps": "Steps",
     "cancel": "Cancel",
@@ -32,7 +29,23 @@
     "preview": "Preview",
     "reorder": "Reorder",
     "file": "File",
-    "sentToTipline": "Sent to the tipline"
+    "sentToTipline": "Sent to the tipline",
+    "period": {
+      "choose": "Choose a period",
+      "anyTime": "Any time",
+      "since": "From {{date}}",
+      "until": "Until {{date}}",
+      "pickFirst": "Pick the first day of the period.",
+      "pickLast": "From {{date}}. Pick the last day.",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "presets": {
+        "day": "Last day",
+        "week": "Last week",
+        "twoWeeks": "Last 2 weeks",
+        "month": "Last month"
+      }
+    }
   },
   "language": {
     "label": "Interface language",
@@ -162,7 +175,14 @@
     "edit": "Edit",
     "nameSaved": "Name saved",
     "memberSince": "Member since",
-    "lastChanged": "Last changed {{date}}."
+    "lastChanged": "Last changed {{date}}.",
+    "addPhoto": "Add a photo",
+    "replacePhoto": "Replace photo",
+    "removePhoto": "Remove photo",
+    "choosePhoto": "Choose a photo",
+    "photoSaved": "Your photo was saved",
+    "photoRemoved": "Your photo was removed",
+    "photoHint": "A square from the middle of the photo is used. PNG, JPEG or WebP."
   },
   "editor": {
     "toolbar": "Formatting",
@@ -303,7 +323,9 @@
       "allAssignees": "All assignees",
       "period": "Time Period",
       "status": "Status",
-      "allStatuses": "All statuses"
+      "allStatuses": "All statuses",
+      "tipline": "Tipline",
+      "allTiplines": "All tiplines"
     },
     "columns": {
       "id": "Story ID",
@@ -742,8 +764,17 @@
       "keyTaken": "A role with this key exists.",
       "name": "Role name",
       "english": "English",
-      "nameRequired": "Enter the English name."
-    }
+      "nameRequired": "Enter the English name.",
+      "editTitle": "Edit Role",
+      "keyFixed": "The key is fixed once the role is made.",
+      "description": "Description",
+      "translateIntro": "Translate the name and description of this role for each language. Empty fields fall back to English.",
+      "languageName": "Name in {{language}}",
+      "languageDescription": "Description in {{language}}"
+    },
+    "edit": "Edit",
+    "editRole": "Edit {{name}}",
+    "saved": "{{name}} was saved"
   },
   "permissions": {
     "title": "Role permissions",
@@ -1097,5 +1128,25 @@
     "menu": "Account menu",
     "profile": "Profile",
     "logout": "Log out"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "open": "Notifications",
+    "openUnread_one": "Notifications, {{count}} unread",
+    "openUnread_many": "Notifications, {{count}} unread",
+    "openUnread_other": "Notifications, {{count}} unread",
+    "markAll": "Mark all as read",
+    "empty": "You are all caught up.",
+    "unread": "unread",
+    "someone": "Someone",
+    "kinds": {
+      "story_assigned": "{{by}} gave you {{story}}: {{title}}",
+      "story_ready_for_review": "{{story}} is ready for review: {{title}}",
+      "story_final_approval": "{{story}} passed the review and waits for final approval: {{title}}",
+      "story_returned": "{{by}} sent {{story}} back to {{status}}: “{{remark}}”",
+      "story_published": "{{story}} is published: {{title}}",
+      "story_unpublished": "{{story}} was taken off the website: “{{remark}}”",
+      "unknown": "Something happened to a story"
+    }
   }
 }

@@ -57,14 +57,17 @@ function Preview({
   height,
   picture,
   className,
+  testId,
 }: {
   width: number;
   height: number;
   picture: string | null;
   className?: string;
+  testId?: string;
 }) {
   return (
     <div
+      data-testid={testId}
       className={cx(
         'flex items-center justify-center overflow-hidden bg-slate-100 bg-[repeating-linear-gradient(135deg,transparent_0_9px,rgb(226_232_240/0.8)_9px_10px)]',
         className,
@@ -284,7 +287,12 @@ function StoryForm({
             className="rounded-xl border border-line"
           />
           <div className="w-3/4 overflow-hidden rounded-lg border border-line bg-white">
-            <Preview width={16} height={9} picture={picture} />
+            <Preview
+              width={valid ? width : 16}
+              height={valid ? height : 9}
+              picture={picture}
+              testId="card-picture"
+            />
             <div className="flex flex-col gap-0.5 p-4">
               <span className="text-[10px] font-semibold tracking-wider text-text-subtle uppercase">
                 {t('config.story.card')}

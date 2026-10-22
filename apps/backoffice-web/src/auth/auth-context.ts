@@ -7,6 +7,8 @@ export interface AuthUser {
   name: string;
   roleName: string;
   roleDescription?: string | null;
+  /** Where the person's picture is read, or null when they have none */
+  avatarUrl?: string | null;
   permissions: string[];
   /** A temporary password has to be replaced before anything else can be done */
   mustChangePassword: boolean;
@@ -36,6 +38,9 @@ export interface AuthContextValue {
    */
   changePassword(currentPassword: string, newPassword: string): Promise<void>;
   /** Changes the person's own name or language; `language: null` goes back to the default. */
+  /** Sets the person's picture from a photo they chose: cut to a square and made small first. */
+  changeAvatar(photo: File): Promise<void>;
+  removeAvatar(): Promise<void>;
   updateProfile(changes: {
     name?: string;
     language?: string | null;

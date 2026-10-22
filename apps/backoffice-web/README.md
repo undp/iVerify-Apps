@@ -157,14 +157,29 @@ image from the repository root after `npx nx build backoffice-web`.
 Users shows what the API knows (state is worked out from it: deactivated, invited while the temporary password has not
 been used, otherwise active; open stories; last login, or "Invite sent"). Add user makes the temporary password in the
 box, so the admin sees it before adding the person, and sends it; Reset password shows the new one once. User roles lists
-the roles with their fixed key; a role is added with a key and an English name (translated role names are not in the
-API), and its permissions are set in Role permissions.
+the roles with their fixed key; a role is added or edited with a key (fixed once made), a name and a description, with a
+Language support tab for the other languages, and its permissions are set in Role permissions. Role names show in the
+interface language everywhere (the lists and the grid; the top bar and the profile show the person's own role in the language
+kept on their account).
 
 The permission grid has one column per capability of the design and each stands for permissions of the API
 (`features/users/permission-columns.ts`): a column is ticked when the role holds all of them, and changing it adds or
 removes all of them, leaving the rest alone. Permissions with no column (API keys, the logs, importing stories,
 configuration) are not changed from the grid. "Unowned records visibility" is `story.view_all`: without it a person
 sees, and can edit, only the stories assigned to them.
+
+## Profile picture, notifications and the period picker
+
+- **Picture.** Profile has Add / Replace / Remove photo. A chosen photo is cut to a square from its middle and brought down to
+  256 pixels in the browser (WebP, or JPEG where the browser cannot make WebP) before it is sent. The picture is an address on
+  the API that needs the sign-in, so it is fetched with the access token and shown from a local address
+  (`useProtectedFile`), in the top bar, on Profile and in the users list; initials show while there is none.
+- **Notifications.** The bell in the top bar counts what is unread (looks again every minute) and lists the latest; choosing
+  one opens its story and marks it read, and "Mark all as read" clears the count.
+- **Period.** The time period filter of Stories and Intake is a button that opens shortcuts (last day, last week, last two
+  weeks, last month; each ends today) beside a calendar: two clicks make a period, "Any time" clears it. Dates are kept as
+  YYYY-MM-DD in the person's own time zone (`lib/date-range.ts`).
+- **Stories** can also be filtered by tipline, the channel the story's intake came through.
 
 ## Dashboard period
 
