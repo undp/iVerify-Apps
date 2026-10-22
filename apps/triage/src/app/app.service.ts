@@ -1,10 +1,11 @@
 import { createHash, randomUUID } from 'crypto';
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { UnitedwaveClientService } from '@iverify/unitedwave-client';
 import { MeedanCheckClientService } from '@iverify/meedan-check-client';
 import { S3Service } from '@iverify/s3';
 import { TriageConfig } from './config';
-import { BackofficeIntakeClient } from './backoffice/backoffice-intake.client';
+import { IntakeRequest, IntakeValidationError } from '@iverify/backoffice-db';
+import { BackofficeStores } from './backoffice/backoffice-stores';
 import { TranslateService } from './TranslateService/TranslateService';
 
 const RadioFilterConvert = {
@@ -25,7 +26,7 @@ export class AppService {
     private checkClient: MeedanCheckClientService,
     private config: TriageConfig,
     private translate: TranslateService,
-    private backoffice: BackofficeIntakeClient,
+    private backoffice: BackofficeStores,
     private s3: S3Service
     ){}
 
@@ -75,7 +76,7 @@ export class AppService {
        if (!isDuplicate) {
         if (this.toBackoffice) {
           try {
-            await this.backoffice.submit(this.radioRequest(post, title));
+            await this.backoffice.intakes.receive(this.radioRequest(post, title));
             createdItems = [...createdItems, post];
             createdPosts = [...createdPosts, post];
           } catch (error) {
@@ -124,12 +125,12 @@ export class AppService {
 
   /** The same, from the time the back office received its newest radio intake. */
   private async latestRadioStartInBackoffice(): Promise<string | undefined> {
-    const latest = await this.backoffice.latestReceivedAt('radio');
+    const latest = await this.backoffice.intakes.latestReceivedAt('radio');
     return latest ? this.unitedwaveClient.formatDate(latest) : undefined;
   }
 
   /** A radio post as an intake. The same post sent twice makes one intake, whatever the time it is sent again. */
-  private radioRequest(post, title: string) {
+  private radioRequest(post, title: string): IntakeRequest {
     const reported = post?.date_reported ? new Date(post.date_reported) : null;
     const reference = createHash('sha1')
       .update([post?.clip_url, post?.clip_name, post?.source_text, post?.date_reported].join('|'))
@@ -139,7 +140,7 @@ export class AppService {
       url: post?.clip_url || undefined,
       title,
       content: post?.source_text || undefined,
-      receivedAt: reported && !Number.isNaN(reported.getTime()) ? reported.toISOString() : undefined,
+      receivedAt: reported && !Number.isNaN(reported.getTime()) ? reported : undefined,
       externalReference: `radio:${reference}`,
     };
   }
@@ -154,8 +155,8 @@ export class AppService {
   }
 
   /**
-   * A tip from the website form. With the back office as target the files go to the bucket and their addresses are
-   * sent along with the text; the answer is the intake that was made.
+   * A tip from the website form. With the back office as target the files go to the bucket and the intake is written
+   * to its database with their addresses; the answer is the intake that was made (or found again, for a retry).
    */
   private async sendTipToBackoffice(url?: string, content?: string, files?: any, email?: string) {
     const attachmentUrls: string[] = [];
@@ -166,13 +167,21 @@ export class AppService {
         await this.s3.uploadFile(this.config.submissionsBucket, file.buffer, file.mimetype, key)
       );
     }
-    return this.backoffice.submit({
-      channel: 'website',
-      url: url?.trim() || undefined,
-      content: content?.trim() || undefined,
-      email: email?.trim() || undefined,
-      attachmentUrls: attachmentUrls.length ? attachmentUrls : undefined,
-    });
+    try {
+      const { intake, created } = await this.backoffice.intakes.receive({
+        channel: 'website',
+        url: url?.trim() || undefined,
+        content: content?.trim() || undefined,
+        email: email?.trim() || undefined,
+        attachmentUrls: attachmentUrls.length ? attachmentUrls : undefined,
+      });
+      this.logger.log(`${created ? 'Created' : 'Already had'} ${intake.intakeId} from the website`);
+      return { ...intake, created };
+    } catch (error) {
+      // What the sender got wrong is theirs to fix: answer 400 with the reason
+      if (error instanceof IntakeValidationError) throw new BadRequestException(error.message);
+      throw error;
+    }
   }
 
   async createItemFromWp(url?: string, content?: string, files?: any , email?: string){

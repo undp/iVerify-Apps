@@ -1,9 +1,9 @@
 /**
- * A stand-in for the WhatsApp Cloud API (the Meta Graph API), for trying the tipline without Meta.
+ * A stand-in for the WhatsApp Cloud API (the Meta Graph API), for trying the tipline bot in triage without Meta.
  *
- *   node apps/backoffice/tools/mock-whatsapp.mjs [port]                       (default 4040)
+ *   node apps/triage/tools/mock-whatsapp.mjs [port]                           (default 4040)
  *
- * Start the back office with
+ * Start triage with
  *   WHATSAPP_GRAPH_URL=http://localhost:4040 WHATSAPP_API_VERSION=v21.0 WHATSAPP_PHONE_NUMBER_ID=1055 \
  *   WHATSAPP_ACCESS_TOKEN=test-token WHATSAPP_VERIFY_TOKEN=verify-me WHATSAPP_APP_SECRET=app-secret
  *
@@ -12,10 +12,10 @@
  *   POST /v21.0/<phone number id>/messages     keeps the message that is sent to a person
  *   GET  /v21.0/<media id>                     the address of a file, which it serves under /files/<media id>
  * And what only it has, to look at what happened:
- *   GET    /sent                               every message the back office sent, oldest first
+ *   GET    /sent                               every message triage sent, oldest first
  *   DELETE /sent                               forgets them
  *   POST   /send-to-webhook?url=...&secret=... signs the JSON body it is given with the secret and posts it to the
- *                                              back office's webhook, as Meta would, and answers with the result
+ *                                              webhook in triage, as Meta would, and answers with the result
  */
 import { createHmac } from 'node:crypto';
 import { createServer } from 'node:http';

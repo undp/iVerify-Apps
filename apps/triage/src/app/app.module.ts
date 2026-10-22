@@ -12,7 +12,8 @@ import { UnitedwaveClientModule } from '@iverify/unitedwave-client';
 import { TranslateService } from './TranslateService/TranslateService';
 import { AuthModule } from '@iverify/auth';
 import { S3Module } from '@iverify/s3';
-import { BackofficeIntakeClient } from './backoffice/backoffice-intake.client';
+import { BackofficeStores } from './backoffice/backoffice-stores';
+import { tiplineControllers, tiplineProviders } from './tipline/tipline.providers';
 import { AuthService } from '@iverify/auth';
 @Module({
   imports: [
@@ -23,7 +24,15 @@ import { AuthService } from '@iverify/auth';
     AuthModule,
     S3Module
   ],
-  controllers: [AppController],
-  providers: [AppService, TriageConfig, CronService, TranslateService, AuthService, BackofficeIntakeClient],
+  controllers: [AppController, ...tiplineControllers],
+  providers: [
+    AppService,
+    TriageConfig,
+    CronService,
+    TranslateService,
+    AuthService,
+    BackofficeStores,
+    ...tiplineProviders,
+  ],
 })
 export class AppModule {}

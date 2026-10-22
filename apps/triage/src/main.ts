@@ -19,10 +19,14 @@ async function bootstrap() {
     };
     app = await NestFactory.create(AppModule, {
       httpsOptions,
+      rawBody: true,
     });
   } else {
-    app = await NestFactory.create(AppModule);
+    // The tipline webhook is signed over the exact bytes Meta sent, which the signature check needs
+    app = await NestFactory.create(AppModule, { rawBody: true });
   }
+  // Lets the connection to the back office's database close when the task is stopped
+  app.enableShutdownHooks();
   app.enableCors();
   const globalPrefix = 'triage';
   app.setGlobalPrefix(globalPrefix);

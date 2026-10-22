@@ -25,3 +25,38 @@ describe('S3Service.addressOf', () => {
     expect(address()).toBe('https://cdn.example.org/triage/a.jpg');
   });
 });
+
+describe('S3Service.uploadFile', () => {
+  const saved = { ...process.env };
+  afterEach(() => {
+    process.env = { ...saved };
+  });
+
+  const sentAcl = async (options?: { acl?: string | null }) => {
+    const service = new S3Service();
+    const send = jest.fn().mockResolvedValue({});
+    (service as unknown as { s3Client: { send: jest.Mock } }).s3Client = {
+      send,
+    };
+    await service.uploadFile(
+      'media',
+      Buffer.from('x'),
+      'image/png',
+      'a.png',
+      options,
+    );
+    return send.mock.calls[0][0].input.ACL;
+  };
+
+  it('puts the ACL of the deployment, public-read when none is set', async () => {
+    delete process.env.S3_OBJECT_ACL;
+    await expect(sentAcl()).resolves.toBe('public-read');
+    process.env.S3_OBJECT_ACL = 'bucket-owner-full-control';
+    await expect(sentAcl()).resolves.toBe('bucket-owner-full-control');
+  });
+
+  it('puts no ACL at all when the file must stay private', async () => {
+    delete process.env.S3_OBJECT_ACL;
+    await expect(sentAcl({ acl: null })).resolves.toBeUndefined();
+  });
+});

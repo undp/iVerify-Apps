@@ -36,13 +36,21 @@ export class S3Service {
     });
   }
 
+  /**
+   * Puts one file in the bucket and answers with its address. `options.acl` overrides S3_OBJECT_ACL for this file;
+   * `null` puts no ACL, so the file is as private as the bucket (for files that are only served behind a sign-in).
+   */
   async uploadFile(
     bucketName: string,
     buffer: Buffer,
     mimeType: string,
     fileKey: string,
+    options: { acl?: string | null } = {},
   ): Promise<string> {
-    const acl = process.env.S3_OBJECT_ACL ?? 'public-read';
+    const acl =
+      options.acl !== undefined
+        ? options.acl
+        : (process.env.S3_OBJECT_ACL ?? 'public-read');
     const commandInput: PutObjectCommandInput = {
       Bucket: bucketName,
       Key: fileKey,

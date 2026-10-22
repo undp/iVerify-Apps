@@ -1,3 +1,5 @@
+import { BadRequestException } from '@nestjs/common';
+import { IntakeValidationError } from '@iverify/backoffice-db';
 import { of } from 'rxjs';
 import { AppService } from './app.service';
 
@@ -13,7 +15,8 @@ describe('Triage AppService', () => {
     createItemFromRadio: jest.fn(),
   };
   const translate = { get: jest.fn() };
-  const backoffice = { submit: jest.fn(), latestReceivedAt: jest.fn() };
+  const intakes = { receive: jest.fn(), latestReceivedAt: jest.fn() };
+  const backoffice = { intakes };
   const s3 = { uploadFile: jest.fn() };
 
   const buildService = (config: Record<string, unknown>) =>
@@ -28,8 +31,8 @@ describe('Triage AppService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    backoffice.submit.mockResolvedValue({
-      intakeId: 'INTAKE-2026-0001',
+    intakes.receive.mockResolvedValue({
+      intake: { id: 'i1', intakeId: 'INTAKE-2026-0001', state: 'new' },
       created: true,
     });
     s3.uploadFile.mockImplementation(
@@ -63,8 +66,13 @@ describe('Triage AppService', () => {
         'sender@example.org',
       );
 
-      expect(result).toMatchObject({ intakeId: 'INTAKE-2026-0001' });
-      expect(backoffice.submit).toHaveBeenCalledWith({
+      expect(result).toEqual({
+        id: 'i1',
+        intakeId: 'INTAKE-2026-0001',
+        state: 'new',
+        created: true,
+      });
+      expect(intakes.receive).toHaveBeenCalledWith({
         channel: 'website',
         url: 'https://example.org/post',
         content: 'Is this true?',
@@ -93,7 +101,7 @@ describe('Triage AppService', () => {
       expect(bucket).toBe('media-bucket');
       expect(type).toBe('video/mp4');
       expect(key).toMatch(/^cv\/triage\/[0-9a-f-]{36}-myclip_1_.mp4$/);
-      const sent = backoffice.submit.mock.calls[0][0];
+      const sent = intakes.receive.mock.calls[0][0];
       expect(sent.url).toBeUndefined();
       expect(sent.attachmentUrls).toHaveLength(2);
       expect(sent.attachmentUrls[1]).toMatch(
@@ -112,11 +120,22 @@ describe('Triage AppService', () => {
           },
         ]),
       ).rejects.toThrow('Access denied');
-      expect(backoffice.submit).not.toHaveBeenCalled();
+      expect(intakes.receive).not.toHaveBeenCalled();
+    });
+
+    it('answers 400 with the reason when the submission cannot be recorded', async () => {
+      intakes.receive.mockRejectedValue(
+        new IntakeValidationError('The url must be a web address'),
+      );
+      await expect(
+        buildService(config).createItemFromWp('not a link', undefined),
+      ).rejects.toEqual(
+        new BadRequestException('The url must be a web address'),
+      );
     });
 
     it('goes on with the radio from the time of the newest radio intake', async () => {
-      backoffice.latestReceivedAt.mockResolvedValue(
+      intakes.latestReceivedAt.mockResolvedValue(
         new Date('2026-10-01T08:00:00Z'),
       );
       unitedwaveClient.getPostsCount.mockReturnValue(of(1));
@@ -134,11 +153,11 @@ describe('Triage AppService', () => {
       const created = await buildService(config).pullRadioMessages();
 
       expect(created).toBe(1);
-      expect(backoffice.latestReceivedAt).toHaveBeenCalledWith('radio');
+      expect(intakes.latestReceivedAt).toHaveBeenCalledWith('radio');
       expect(unitedwaveClient.getPostsCount).toHaveBeenCalledWith(
         'formatted 2026-10-01T08:00:00.000Z',
       );
-      const sent = backoffice.submit.mock.calls[0][0];
+      const sent = intakes.receive.mock.calls[0][0];
       expect(sent).toMatchObject({
         channel: 'radio',
         url: 'https://radio.example.org/clip.mp3',
@@ -146,20 +165,20 @@ describe('Triage AppService', () => {
         content: 'A claim on the radio',
       });
       expect(sent.externalReference).toMatch(/^radio:[0-9a-f]{40}$/);
-      expect(new Date(sent.receivedAt).getTime()).not.toBeNaN();
+      expect(sent.receivedAt).toBeInstanceOf(Date);
       expect(checkClient.createItemFromRadio).not.toHaveBeenCalled();
       expect(checkClient.getLatestMeedanReport).not.toHaveBeenCalled();
     });
 
     it('starts from the beginning when the back office has no radio intake yet', async () => {
-      backoffice.latestReceivedAt.mockResolvedValue(null);
+      intakes.latestReceivedAt.mockResolvedValue(null);
       unitedwaveClient.getPostsCount.mockReturnValue(of(0));
       await buildService(config).pullRadioMessages();
       expect(unitedwaveClient.getPostsCount).toHaveBeenCalledWith(undefined);
     });
 
     it('gives the same reference to the same post, so a repeat makes no second intake', async () => {
-      backoffice.latestReceivedAt.mockResolvedValue(null);
+      intakes.latestReceivedAt.mockResolvedValue(null);
       unitedwaveClient.getPostsCount.mockReturnValue(of(2));
       const post = {
         clip_url: 'u',
@@ -172,11 +191,11 @@ describe('Triage AppService', () => {
       const created = await buildService(config).pullRadioMessages();
       // the second is a duplicate within the same pull
       expect(created).toBe(1);
-      expect(backoffice.submit).toHaveBeenCalledTimes(1);
+      expect(intakes.receive).toHaveBeenCalledTimes(1);
     });
 
     it('does not stop the import when one post is refused', async () => {
-      backoffice.latestReceivedAt.mockResolvedValue(null);
+      intakes.latestReceivedAt.mockResolvedValue(null);
       unitedwaveClient.getPostsCount.mockReturnValue(of(2));
       unitedwaveClient.getPosts.mockResolvedValue([
         {
@@ -192,16 +211,16 @@ describe('Triage AppService', () => {
           filters: '',
         },
       ]);
-      backoffice.submit
+      intakes.receive
         .mockRejectedValueOnce(new Error('refused'))
         .mockResolvedValueOnce({ created: true });
       const created = await buildService(config).pullRadioMessages();
       expect(created).toBe(1);
-      expect(backoffice.submit).toHaveBeenCalledTimes(2);
+      expect(intakes.receive).toHaveBeenCalledTimes(2);
     });
 
     it('does nothing when it cannot find where it stopped', async () => {
-      backoffice.latestReceivedAt.mockRejectedValue(new Error('down'));
+      intakes.latestReceivedAt.mockRejectedValue(new Error('down'));
       await expect(
         buildService(config).pullRadioMessages(),
       ).resolves.toBeUndefined();
@@ -218,7 +237,7 @@ describe('Triage AppService', () => {
         'x',
       );
       expect(checkClient.createItemFromWp).toHaveBeenCalled();
-      expect(backoffice.submit).not.toHaveBeenCalled();
+      expect(intakes.receive).not.toHaveBeenCalled();
     });
   });
 });
