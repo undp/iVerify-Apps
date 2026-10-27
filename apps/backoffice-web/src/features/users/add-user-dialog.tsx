@@ -1,4 +1,4 @@
-import { Info, UserPlus } from 'lucide-react';
+import { Info, Mail, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { describeError } from '../../api/errors';
@@ -8,24 +8,26 @@ import { FormField } from '../../components/form-field';
 import { Select } from '../../components/select';
 import { TextField } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
-import { generatePassword } from './generate-password';
+import { type SentLink } from './invitation-link-dialog';
 import { useUserActions, type RoleItem, type UserItem } from './users-api';
 
 /**
- * Add New User (and, with `person`, Edit user: the same box without the password): full name, email, the role with
- * what it allows, and a temporary password the person is asked to replace the first time they sign in. The password
- * is made here so the admin sees it before adding the user and can pass it on.
+ * Add New User (and, with `person`, Edit user): full name, email and the role with what it allows. A new user is emailed a
+ * one-time link to choose their own password; nobody has to pass a password on.
  */
 export function UserDialog({
   open,
   person,
   roles,
   onClose,
+  onInvited,
 }: {
   open: boolean;
   person?: UserItem | null;
   roles: RoleItem[];
   onClose: () => void;
+  /** The new user was added and their link was sent, or could not be (then it is in the answer) */
+  onInvited?: (sent: SentLink) => void;
 }) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -35,7 +37,6 @@ export function UserDialog({
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [roleId, setRoleId] = useState('');
-  const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<{ name?: boolean; email?: boolean }>({});
   const [seen, setSeen] = useState<string | null>(null);
 
@@ -48,7 +49,6 @@ export function UserDialog({
       setName(person?.name ?? '');
       setEmail(person?.email ?? '');
       setRoleId(person?.roleId ?? fallbackRole);
-      setPassword(editing ? '' : generatePassword());
       setErrors({});
     }
   }
@@ -69,12 +69,12 @@ export function UserDialog({
           roleId: chosen.id,
         });
       } else {
-        await create.mutateAsync({
+        const { createUser } = await create.mutateAsync({
           name: name.trim(),
           email: email.trim(),
           roleId: chosen.id,
-          temporaryPassword: password,
         });
+        onInvited?.(createUser);
       }
       onClose();
     } catch (error) {
@@ -153,32 +153,10 @@ export function UserDialog({
           </p>
         </div>
         {!editing && (
-          <div className="flex flex-col gap-2">
-            <FormField
-              label={t('users.dialog.password')}
-              action={
-                <Button
-                  variant="link"
-                  className="text-xs"
-                  onClick={() => setPassword(generatePassword())}
-                >
-                  {t('users.dialog.generate')}
-                </Button>
-              }
-            >
-              {(control) => (
-                <TextField
-                  {...control}
-                  readOnly
-                  className="font-mono"
-                  value={password}
-                />
-              )}
-            </FormField>
-            <p className="rounded-md border border-line bg-surface px-3 py-2 text-[13px] leading-5 text-text-muted">
-              {t('users.dialog.passwordHint')}
-            </p>
-          </div>
+          <p className="flex items-start gap-2 rounded-md border border-line bg-surface px-3 py-2 text-[13px] leading-5 text-text-muted">
+            <Mail aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+            {t('users.dialog.inviteHint')}
+          </p>
         )}
       </div>
     </Dialog>

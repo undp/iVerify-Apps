@@ -41,7 +41,7 @@ design is also available as exported images (one per screen), which are the visu
 **Signing in.** The access token lives in memory; the refresh token is kept in `localStorage` when "Keep me signed in on
 this device" is ticked and in `sessionStorage` otherwise, so a reload keeps the person signed in. Requests that find the
 access token expired share one refresh (the API treats a refresh token used twice as theft). A refused refresh ends the
-session and sends the person to `/login`; being offline does not. A person with a temporary password can only reach
+session and sends the person to `/login`; being offline does not. The first Admin, who has a bootstrap password, can only reach
 `/change-password`.
 
 ## Component kit
@@ -62,7 +62,7 @@ calendar pop-up is not built yet.
 
 ## Sign-in and account screens
 
-`/login` (the form and the product panel), `/change-password` (where a temporary password is replaced; no navigation)
+`/login` (the form and the product panel), `/change-password` (where the bootstrap password is replaced; no navigation), `/invite/:token` (the one-time link in the invitation email: the person chooses a password and is signed in; a used, expired or unknown link says so)
 and `/profile` (details, language, password). The password form is shared (`src/auth/password-form.tsx`): the button
 waits for the four rules of the design and a matching confirmation, but the API only insists on the length (10 to 128
 characters), so the other three rules are advice. The change goes through `post`, not `execute`: a wrong current
@@ -154,9 +154,10 @@ image from the repository root after `npx nx build backoffice-web`.
 
 ## Users, roles and permissions
 
-Users shows what the API knows (state is worked out from it: deactivated, invited while the temporary password has not
-been used, otherwise active; open stories; last login, or "Invite sent"). Add user makes the temporary password in the
-box, so the admin sees it before adding the person, and sends it; Reset password shows the new one once. User roles lists
+Users shows what the API knows (state is worked out from it: deactivated, invited while the one-time link has not
+been used, otherwise active; open stories; last login, or "Invite sent" with when the link expires). Add user emails the person a
+link to choose their own password; when no email goes out the admin is shown the link once to pass on. Send password reset
+link (Resend invitation for someone who has not signed in yet) does the same. User roles lists
 the roles with their fixed key; a role is added or edited with a key (fixed once made), a name and a description, with a
 Language support tab for the other languages, and its permissions are set in Role permissions. Role names show in the
 interface language everywhere (the lists and the grid; the top bar and the profile show the person's own role in the language

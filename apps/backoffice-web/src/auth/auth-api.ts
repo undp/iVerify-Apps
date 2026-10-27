@@ -107,3 +107,39 @@ export const UpdateMyProfileMutation = graphql(`
     }
   }
 `);
+
+/** What the page behind the link in an invitation shows. Public: the secret in the link is what makes it the person's. */
+export const InvitationQuery = graphql(`
+  query Invitation($token: String!) {
+    invitation(token: $token) {
+      state
+      purpose
+      name
+      email
+      expiresAt
+    }
+  }
+`);
+
+/** Chooses the password with the one-time link, and signs the person in. */
+export const AcceptInvitationMutation = graphql(`
+  mutation AcceptInvitation($input: AcceptInvitationInput!) {
+    acceptInvitation(input: $input) {
+      accessToken
+      refreshToken
+      user {
+        id
+        email
+        name
+        roleName
+        roleDescription
+        avatarUrl
+        permissions
+        mustChangePassword
+        createdAt
+        passwordChangedAt
+        language
+      }
+    }
+  }
+`);

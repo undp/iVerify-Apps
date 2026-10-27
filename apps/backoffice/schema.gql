@@ -2,6 +2,14 @@
 # THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
 # ------------------------------------------------------
 
+input AcceptInvitationInput {
+  """The password the person chooses"""
+  password: String!
+
+  """The secret in the link"""
+  token: String!
+}
+
 input AdmitIntakeInput {
   """
   Other new intakes to admit into the same story, picked from the similar ones. None are attached automatically
@@ -210,9 +218,6 @@ input CreateUserInput {
   email: String!
   name: String!
   roleId: ID!
-
-  """The temporary password to hand over; one is made when it is left out"""
-  temporaryPassword: String
 }
 
 input CreateVerdictInput {
@@ -406,6 +411,26 @@ enum IntakeState {
   REJECTED
 }
 
+type InvitationInfo {
+  email: String
+  expiresAt: DateTime
+  name: String
+
+  """
+  invite for a new user, reset for a new password; only for a link that can be used
+  """
+  purpose: String
+  state: InvitationState!
+}
+
+"""Whether the link in an invitation can still be used"""
+enum InvitationState {
+  EXPIRED
+  UNKNOWN
+  USED
+  VALID
+}
+
 """Any JSON value"""
 scalar JSON
 
@@ -439,6 +464,7 @@ input LoginInput {
 }
 
 type Mutation {
+  acceptInvitation(input: AcceptInvitationInput!): AuthPayload!
   admitIntake(input: AdmitIntakeInput!): Story!
   approveStoryReview(id: ID!): Story!
   archiveStory(
@@ -454,7 +480,7 @@ type Mutation {
   createLanguage(input: CreateLanguageInput!): Language!
   createRole(input: CreateRoleInput!): Role!
   createTiplineMenuItem(input: CreateTiplineMenuItemInput!): TiplineMenuItem!
-  createUser(input: CreateUserInput!): UserWithTemporaryPassword!
+  createUser(input: CreateUserInput!): UserInvitation!
   createVerdict(input: CreateVerdictInput!): Verdict!
   deleteCategory(id: ID!): Boolean!
   deleteCriterion(id: ID!): Boolean!
@@ -475,7 +501,7 @@ type Mutation {
   reorderCriteria(ids: [ID!]!, kind: CriterionKind!): [Criterion!]!
   reorderTiplineMenu(ids: [ID!]!): [TiplineMenuItem!]!
   reorderVerdicts(ids: [ID!]!): [Verdict!]!
-  resetUserPassword(id: ID!): UserWithTemporaryPassword!
+  resetUserPassword(id: ID!): UserInvitation!
   restoreIntake(id: ID!): Intake!
   restoreStory(id: ID!): Story!
   retryStoryPublication(id: ID!): Story!
@@ -617,6 +643,7 @@ type Query {
   health: Health!
   intake(id: ID!): Intake!
   intakes(filter: IntakeFilterInput, page: PageInput): IntakePage!
+  invitation(token: String!): InvitationInfo!
   languages: [Language!]!
   me: AuthUser!
   myNotifications(limit: Int): NotificationsPage!
@@ -1225,6 +1252,11 @@ type User {
   createdAt: DateTime!
   email: String!
   id: ID!
+
+  """
+  When the link they were sent expires, while they have not used it; null once they have or when none was sent
+  """
+  invitationExpiresAt: DateTime
   isActive: Boolean!
   lastLoginAt: DateTime
 
@@ -1243,11 +1275,24 @@ type User {
   roleName: String!
 }
 
-type UserWithTemporaryPassword {
+type UserInvitation {
   """
-  Shown this once, for the admin to pass on. It is not stored and cannot be read again.
+  Whether the email with the link went out. It does not when email is not set up, or the mail server refused it.
   """
-  temporaryPassword: String!
+  emailSent: Boolean!
+
+  """When the link in the email stops working"""
+  expiresAt: DateTime!
+
+  """
+  Only when no email went out: the link, to pass on to the person. It is shown this once and is not stored.
+  """
+  link: String
+
+  """
+  invite for a new user (or one who has never signed in), reset for a person whose password was reset
+  """
+  purpose: String!
   user: User!
 }
 

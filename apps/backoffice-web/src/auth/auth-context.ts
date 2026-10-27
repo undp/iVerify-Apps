@@ -38,6 +38,8 @@ export interface AuthContextValue {
    */
   changePassword(currentPassword: string, newPassword: string): Promise<void>;
   /** Changes the person's own name or language; `language: null` goes back to the default. */
+  /** Chooses the password with the one-time link from an invitation, and signs the person in. */
+  acceptInvitation(token: string, password: string): Promise<AuthUser>;
   /** Sets the person's picture from a photo they chose: cut to a square and made small first. */
   changeAvatar(photo: File): Promise<void>;
   removeAvatar(): Promise<void>;

@@ -23,6 +23,7 @@ const open = (signOut = vi.fn(async () => undefined)) => {
     status: 'signedIn',
     user,
     signIn: async () => user,
+    acceptInvitation: async () => user,
     signOut,
     changePassword: async () => undefined,
     updateProfile: async () => undefined,

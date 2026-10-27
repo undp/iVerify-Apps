@@ -64,6 +64,8 @@ services:
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
       CORS_ORIGINS: ${PUBLIC_URL:-}
+      # The links in the invitation emails start with it
+      APP_URL: ${PUBLIC_URL:-}
       # One proxy (the edge) sits in front of it
       TRUST_PROXY_HOPS: '1'
       PUBLISHING_LANGUAGE: ${PUBLISHING_LANGUAGE:-en}

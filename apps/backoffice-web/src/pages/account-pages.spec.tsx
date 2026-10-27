@@ -28,6 +28,7 @@ const context = (
   status: 'signedOut',
   user: null,
   signIn: vi.fn(async () => PERSON),
+  acceptInvitation: vi.fn(async () => PERSON),
   signOut: vi.fn(async () => undefined),
   changePassword: vi.fn(async () => undefined),
   updateProfile: vi.fn(async () => undefined),

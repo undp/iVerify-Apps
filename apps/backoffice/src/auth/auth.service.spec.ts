@@ -26,6 +26,7 @@ describe('AuthService', () => {
     markLoggedIn: jest.Mock;
     setPassword: jest.Mock;
     findByEmail: jest.Mock;
+    getById: jest.Mock;
   };
   let passwords: { verify: jest.Mock; hash: jest.Mock };
   let tokens: jest.Mocked<
@@ -47,8 +48,10 @@ describe('AuthService', () => {
     clearLogin: jest.Mock;
     consumePasswordChange: jest.Mock;
     clearPasswordChange: jest.Mock;
+    clearForUser: jest.Mock;
   };
   let securityLog: { record: jest.Mock };
+  let invitations: { consume: jest.Mock };
   let changePassword: (
     userId: string,
     current: string,
@@ -63,6 +66,7 @@ describe('AuthService', () => {
       markLoggedIn: jest.fn(),
       setPassword: jest.fn(),
       findByEmail: jest.fn().mockResolvedValue(null),
+      getById: jest.fn().mockResolvedValue(user),
     };
     passwords = {
       verify: jest.fn().mockResolvedValue(true),
@@ -91,8 +95,10 @@ describe('AuthService', () => {
       clearLogin: jest.fn(),
       consumePasswordChange: jest.fn(),
       clearPasswordChange: jest.fn(),
+      clearForUser: jest.fn(),
     };
     securityLog = { record: jest.fn() };
+    invitations = { consume: jest.fn().mockResolvedValue(user) };
     service = new AuthService(
       credentials,
       users as never,
@@ -101,6 +107,7 @@ describe('AuthService', () => {
       refreshTokens as never,
       loginAttempts as never,
       securityLog as never,
+      invitations as never,
     );
     changePassword = (userId, current, next) =>
       service.changePassword(userId, current, next, '203.0.113.7');
@@ -266,6 +273,59 @@ describe('AuthService', () => {
         changePassword('user-1', 'wrong', 'a-brand-new-password'),
       ).rejects.toBeInstanceOf(UnauthorizedException);
       expect(loginAttempts.clearPasswordChange).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('acceptInvitation', () => {
+    const accept = () =>
+      service.acceptInvitation('the-secret', 'My own passw0rd!', '203.0.113.7');
+
+    it('uses the link up first, then sets the password the person chose and signs them in', async () => {
+      const result = await accept();
+
+      expect(invitations.consume).toHaveBeenCalledWith('the-secret');
+      expect(invitations.consume.mock.invocationCallOrder[0]).toBeLessThan(
+        users.setPassword.mock.invocationCallOrder[0],
+      );
+      expect(passwords.hash).toHaveBeenCalledWith('My own passw0rd!');
+      expect(users.setPassword).toHaveBeenCalledWith('user-1', 'new-hash', {
+        mustChangePassword: false,
+      });
+      expect(result).toMatchObject({
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+      });
+    });
+
+    it('ends every other session of the person and lifts any block on them', async () => {
+      await accept();
+      expect(refreshTokens.revokeAllForUser).toHaveBeenCalledWith('user-1');
+      expect(loginAttempts.clearForUser).toHaveBeenCalledWith(
+        user.email,
+        'user-1',
+      );
+      expect(users.markLoggedIn).toHaveBeenCalledWith('user-1');
+    });
+
+    it('records that the password was set and that they signed in by the link, never the secret', async () => {
+      await accept();
+      const events = securityLog.record.mock.calls.map(([event]) => event);
+      expect(events).toEqual([
+        expect.objectContaining({ type: 'password.changed', userId: 'user-1' }),
+        expect.objectContaining({
+          type: 'login.succeeded',
+          userId: 'user-1',
+          details: { via: 'invitation' },
+        }),
+      ]);
+      expect(JSON.stringify(events)).not.toContain('the-secret');
+    });
+
+    it('sets nothing when the link is no good', async () => {
+      invitations.consume.mockRejectedValue(new BadRequestException('expired'));
+      await expect(accept()).rejects.toBeInstanceOf(BadRequestException);
+      expect(users.setPassword).not.toHaveBeenCalled();
+      expect(tokens.signAccessToken).not.toHaveBeenCalled();
     });
   });
 

@@ -100,64 +100,40 @@ describe('UsersService', () => {
     );
   });
 
-  describe('createWithTemporaryPassword', () => {
+  describe('create', () => {
     const input = {
       email: ' New.User@Example.org ',
       name: 'New User',
       roleId: 'role-2',
     };
 
-    it('returns a generated password once and stores only its hash', async () => {
-      const { temporaryPassword } = await service.createWithTemporaryPassword(
-        input,
-        by,
-      );
-
-      expect(temporaryPassword).toHaveLength(16);
-      expect(passwords.hash).toHaveBeenCalledWith(temporaryPassword);
-      const stored = manager.create.mock.calls[0][1];
-      expect(stored.passwordHash).toBe('hashed');
-      expect(JSON.stringify(stored)).not.toContain(temporaryPassword);
-    });
-
-    it('marks the password as temporary so it has to be replaced at the first sign-in', async () => {
-      await service.createWithTemporaryPassword(input, by);
-
-      expect(manager.create.mock.calls[0][1]).toMatchObject({
-        mustChangePassword: true,
-      });
-    });
-
-    it('uses the password the admin was shown when one is given', async () => {
-      const result = await service.createWithTemporaryPassword(
-        { ...input, temporaryPassword: 'kP8#mQ2$vL9!' },
-        by,
-      );
-      expect(result.temporaryPassword).toBe('kP8#mQ2$vL9!');
-      expect(passwords.hash).toHaveBeenCalledWith('kP8#mQ2$vL9!');
-    });
-
     it('keeps the email in lower case without spaces', async () => {
-      await service.createWithTemporaryPassword(input, by);
+      await service.create(input, by);
 
       expect(manager.create.mock.calls[0][1].email).toBe(
         'new.user@example.org',
       );
     });
 
-    it('gives each user a different password', async () => {
-      const first = await service.createWithTemporaryPassword(input, by);
-      const second = await service.createWithTemporaryPassword(input, by);
+    it('can make a user with no password yet, who has to choose one with a link', async () => {
+      await service.create(
+        { ...input, passwordHash: null, mustChangePassword: true },
+        by,
+      );
 
-      expect(first.temporaryPassword).not.toBe(second.temporaryPassword);
+      expect(manager.create.mock.calls[0][1]).toMatchObject({
+        passwordHash: null,
+        passwordChangedAt: null,
+        mustChangePassword: true,
+      });
     });
 
     it('refuses an email that is already in use', async () => {
       repository.exists.mockResolvedValue(true);
 
-      await expect(
-        service.createWithTemporaryPassword(input, by),
-      ).rejects.toBeInstanceOf(ConflictException);
+      await expect(service.create(input, by)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
       expect(manager.save).not.toHaveBeenCalled();
       expect(audit.record).not.toHaveBeenCalled();
     });
@@ -165,19 +141,15 @@ describe('UsersService', () => {
     it('refuses a role that does not exist, before creating anything', async () => {
       roles.getById.mockRejectedValue(new NotFoundException());
 
-      await expect(
-        service.createWithTemporaryPassword(input, by),
-      ).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.create(input, by)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
       expect(manager.save).not.toHaveBeenCalled();
-      expect(passwords.hash).not.toHaveBeenCalled();
     });
 
     describe('audit log', () => {
       it('records who created the user, in the same transaction as the user', async () => {
-        const { temporaryPassword } = await service.createWithTemporaryPassword(
-          input,
-          by,
-        );
+        await service.create({ ...input, passwordHash: 'hashed' }, by);
 
         const { event, manager: usedManager } = recorded();
         expect(event).toMatchObject({
@@ -192,7 +164,6 @@ describe('UsersService', () => {
           },
         });
         expect(usedManager).toBe(manager);
-        expect(JSON.stringify(event)).not.toContain(temporaryPassword);
         expect(JSON.stringify(event)).not.toContain('hashed');
       });
 
@@ -210,47 +181,28 @@ describe('UsersService', () => {
     });
   });
 
-  describe('resetPassword', () => {
-    it('sets a new temporary password, flags it and ends all sessions', async () => {
-      const { temporaryPassword } = await service.resetPassword('user-1', by);
+  describe('invalidatePassword', () => {
+    it('makes the password stop working and asks for a new one', async () => {
+      await service.invalidatePassword('user-1', by);
 
-      expect(passwords.hash).toHaveBeenCalledWith(temporaryPassword);
       expect(manager.update).toHaveBeenCalledWith(
         User,
         { id: 'user-1' },
-        {
-          passwordHash: 'hashed',
-          passwordChangedAt: expect.any(Date),
-          mustChangePassword: true,
-        },
-      );
-      expect(refreshTokens.revokeAllForUser).toHaveBeenCalledWith('user-1');
-    });
-
-    it('lifts any rate limit block on the user', async () => {
-      repository.findOne.mockResolvedValue(
-        buildUser({ id: 'user-9', email: 'blocked@example.org' }),
-      );
-
-      await service.resetPassword('user-9', by);
-
-      expect(loginAttempts.clearForUser).toHaveBeenCalledWith(
-        'blocked@example.org',
-        'user-9',
+        { passwordHash: null, mustChangePassword: true },
       );
     });
 
     it('fails for a user who does not exist', async () => {
       repository.findOne.mockResolvedValue(null);
 
-      await expect(service.resetPassword('missing', by)).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
-      expect(passwords.hash).not.toHaveBeenCalled();
+      await expect(
+        service.invalidatePassword('missing', by),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(manager.update).not.toHaveBeenCalled();
     });
 
-    it('records the reset in the audit log with the same transaction, and never the password', async () => {
-      const { temporaryPassword } = await service.resetPassword('user-1', by);
+    it('records the reset in the audit log with the same transaction', async () => {
+      await service.invalidatePassword('user-1', by);
 
       const { event, manager: usedManager } = recorded();
       expect(event).toMatchObject({
@@ -260,8 +212,6 @@ describe('UsersService', () => {
         entityId: 'user-1',
       });
       expect(usedManager).toBe(manager);
-      expect(JSON.stringify(event)).not.toContain(temporaryPassword);
-      expect(JSON.stringify(event)).not.toContain('hashed');
     });
   });
 

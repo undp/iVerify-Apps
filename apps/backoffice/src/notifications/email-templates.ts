@@ -18,6 +18,17 @@ interface Texts {
     learnMore: string;
     thanks: string;
   };
+  account: {
+    inviteSubject: string;
+    inviteIntro: string;
+    resetSubject: string;
+    resetIntro: string;
+    action: string;
+    /** `{{days}}` is the number of days the link works */
+    expires: string;
+    oneUse: string;
+    ignore: string;
+  };
 }
 
 const TEXTS: Record<string, Texts> = {
@@ -43,6 +54,20 @@ const TEXTS: Record<string, Texts> = {
       thanks:
         'We thank you for your commitment to combating misinformation and invite you to share these results on your social networks to contribute to the dissemination of reliable information.',
     },
+    account: {
+      inviteSubject: 'Your iVerify Back Office account',
+      inviteIntro:
+        'An administrator has created an account for you on the iVerify Back Office. Use the link below to choose your password and sign in.',
+      resetSubject: 'Choose a new iVerify Back Office password',
+      resetIntro:
+        'An administrator has reset your iVerify Back Office password. Use the link below to choose a new one and sign in.',
+      action: 'Choose my password',
+      expires: 'The link works once and expires in {{days}} days.',
+      oneUse:
+        'After you have used it, sign in with your email address and the password you chose.',
+      ignore:
+        'If you were not expecting this email, you can ignore it: nothing happens until the link is used.',
+    },
   },
   fr: {
     greeting: 'Bonjour,',
@@ -66,6 +91,21 @@ const TEXTS: Record<string, Texts> = {
       thanks:
         'Nous vous remercions pour votre engagement dans la lutte contre la désinformation et vous invitons à partager ces résultats sur vos réseaux sociaux pour contribuer à la diffusion d’informations fiables.',
     },
+    account: {
+      inviteSubject: 'Votre compte iVerify Back Office',
+      inviteIntro:
+        'Un administrateur a créé un compte pour vous sur iVerify Back Office. Utilisez le lien ci-dessous pour choisir votre mot de passe et vous connecter.',
+      resetSubject: 'Choisissez un nouveau mot de passe iVerify Back Office',
+      resetIntro:
+        'Un administrateur a réinitialisé votre mot de passe iVerify Back Office. Utilisez le lien ci-dessous pour en choisir un nouveau et vous connecter.',
+      action: 'Choisir mon mot de passe',
+      expires:
+        'Le lien ne fonctionne qu’une fois et expire dans {{days}} jours.',
+      oneUse:
+        'Ensuite, connectez-vous avec votre adresse email et le mot de passe que vous avez choisi.',
+      ignore:
+        'Si vous n’attendiez pas cet email, vous pouvez l’ignorer : rien ne se passe tant que le lien n’est pas utilisé.',
+    },
   },
   es: {
     greeting: 'Hola,',
@@ -88,6 +128,20 @@ const TEXTS: Record<string, Texts> = {
       learnMore: 'Saber más...',
       thanks:
         'Agradecemos tu compromiso en la lucha contra la desinformación y te invitamos a compartir estos resultados en tus redes sociales para contribuir a la difusión de información confiable.',
+    },
+    account: {
+      inviteSubject: 'Su cuenta de iVerify Back Office',
+      inviteIntro:
+        'Un administrador ha creado una cuenta para usted en iVerify Back Office. Use el enlace de abajo para elegir su contraseña e iniciar sesión.',
+      resetSubject: 'Elija una nueva contraseña de iVerify Back Office',
+      resetIntro:
+        'Un administrador ha restablecido su contraseña de iVerify Back Office. Use el enlace de abajo para elegir una nueva e iniciar sesión.',
+      action: 'Elegir mi contraseña',
+      expires: 'El enlace funciona una sola vez y caduca en {{days}} días.',
+      oneUse:
+        'Después, inicie sesión con su correo electrónico y la contraseña que eligió.',
+      ignore:
+        'Si no esperaba este correo, puede ignorarlo: no pasa nada hasta que se use el enlace.',
     },
   },
 };
@@ -164,6 +218,48 @@ export function submitterEmail(input: {
   ].join('\n');
   return {
     subject: t.submitter.subject,
+    html: frame(input.language, body, t),
+    text,
+  };
+}
+
+/** The email that gives a person the one-time link to choose their password: a new user's first, or after an admin's reset. */
+export function accountLinkEmail(input: {
+  language: string;
+  purpose: 'invite' | 'reset';
+  name: string;
+  link: string;
+  days: number;
+}): Email {
+  const t = textsFor(input.language);
+  const link = safeLink(input.link);
+  const intro =
+    input.purpose === 'invite' ? t.account.inviteIntro : t.account.resetIntro;
+  const expires = t.account.expires.replace('{{days}}', String(input.days));
+  const body = `
+        <p>${escapeHtml(input.name)},</p>
+        <p>${escapeHtml(intro)}</p>
+        ${link ? `<p><a href="${escapeHtml(link)}" style="display:inline-block;background:#0066cc;color:#ffffff;padding:10px 18px;border-radius:6px;text-decoration:none;">${escapeHtml(t.account.action)}</a></p><p style="font-size:13px;color:#555555;word-break:break-all;">${escapeHtml(link)}</p>` : ''}
+        <p>${escapeHtml(expires)} ${escapeHtml(t.account.oneUse)}</p>
+        <p style="color:#777777;font-size:13px;">${escapeHtml(t.account.ignore)}</p>`;
+  const text = [
+    `${input.name},`,
+    '',
+    intro,
+    '',
+    link ?? '',
+    '',
+    `${expires} ${t.account.oneUse}`,
+    t.account.ignore,
+    '',
+    t.regards,
+    t.team,
+  ].join('\n');
+  return {
+    subject:
+      input.purpose === 'invite'
+        ? t.account.inviteSubject
+        : t.account.resetSubject,
     html: frame(input.language, body, t),
     text,
   };

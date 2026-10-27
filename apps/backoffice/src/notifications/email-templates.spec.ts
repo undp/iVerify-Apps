@@ -1,4 +1,9 @@
-import { digestEmail, submitterEmail, textsFor } from './email-templates';
+import {
+  accountLinkEmail,
+  digestEmail,
+  submitterEmail,
+  textsFor,
+} from './email-templates';
 
 describe('textsFor', () => {
   it('gives the wording of a language and of its regional forms', () => {
@@ -101,5 +106,50 @@ describe('digestEmail', () => {
     });
     expect(email.html).not.toContain('javascript:');
     expect(email.html).not.toContain('<img ');
+  });
+});
+
+describe('accountLinkEmail', () => {
+  const input = {
+    language: 'en',
+    purpose: 'invite' as const,
+    name: 'Fiona <Writer>',
+    link: 'https://backoffice.example.org/invite/abc123',
+    days: 7,
+  };
+
+  it('has the link as a button and as text, how long it works, and that it works once', () => {
+    const email = accountLinkEmail(input);
+    expect(email.subject).toBe('Your iVerify Back Office account');
+    expect(email.html).toContain(
+      'href="https://backoffice.example.org/invite/abc123"',
+    );
+    expect(email.html).toContain('Choose my password');
+    expect(email.text).toContain(
+      'https://backoffice.example.org/invite/abc123',
+    );
+    expect(email.text).toContain('The link works once and expires in 7 days.');
+  });
+
+  it('says a password was reset, in a reset', () => {
+    const email = accountLinkEmail({ ...input, purpose: 'reset' });
+    expect(email.subject).toBe('Choose a new iVerify Back Office password');
+    expect(email.text).toContain('has reset your iVerify Back Office password');
+  });
+
+  it('writes the name safely, and leaves out a link that is not a web address', () => {
+    const email = accountLinkEmail({ ...input, link: 'javascript:alert(1)' });
+    expect(email.html).toContain('Fiona &lt;Writer&gt;');
+    expect(email.html).not.toContain('javascript:');
+    expect(email.text).not.toContain('javascript:');
+  });
+
+  it('comes in French and Spanish', () => {
+    expect(accountLinkEmail({ ...input, language: 'fr' }).subject).toBe(
+      'Votre compte iVerify Back Office',
+    );
+    expect(accountLinkEmail({ ...input, language: 'es' }).text).toContain(
+      'caduca en 7 días',
+    );
   });
 });

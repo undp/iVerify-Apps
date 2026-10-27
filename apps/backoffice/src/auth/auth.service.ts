@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { User } from '@iverify/backoffice-db';
+import { InvitationsService } from '../users/invitations.service';
 import { UsersService } from '../users/users.service';
 import { AuthUser } from '../common/auth-user';
 import { toAuthUser } from './to-auth-user';
@@ -40,6 +41,7 @@ export class AuthService {
     private readonly refreshTokens: RefreshTokensService,
     private readonly loginAttempts: LoginAttemptsService,
     private readonly securityLog: SecurityLogService,
+    private readonly invitations: InvitationsService,
   ) {}
 
   /**
@@ -80,6 +82,36 @@ export class AuthService {
       details: user.mustChangePassword ? { mustChangePassword: true } : null,
     });
     return this.issueTokens(user);
+  }
+
+  /**
+   * Chooses the person's password with the one-time link they were sent, and signs them in. The link is used up first, so it
+   * cannot be used twice, and every other session of the person ends.
+   */
+  async acceptInvitation(
+    token: string,
+    password: string,
+    ip: string,
+  ): Promise<AuthResult> {
+    const user = await this.invitations.consume(token);
+    await this.users.setPassword(user.id, await this.passwords.hash(password), {
+      mustChangePassword: false,
+    });
+    await this.refreshTokens.revokeAllForUser(user.id);
+    await this.loginAttempts.clearForUser(user.email, user.id);
+    await this.users.markLoggedIn(user.id);
+    await this.securityLog.record({
+      type: 'password.changed',
+      userId: user.id,
+      ip,
+    });
+    await this.securityLog.record({
+      type: 'login.succeeded',
+      userId: user.id,
+      ip,
+      details: { via: 'invitation' },
+    });
+    return this.issueTokens(await this.users.getById(user.id));
   }
 
   /** Notes in the security log that a block has just begun; the refused attempts after it are not logged. */

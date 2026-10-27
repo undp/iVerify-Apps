@@ -121,11 +121,20 @@ role first as a user who does (`CREATE ROLE triage NOLOGIN`), and the migration 
 Admins (the `user.manage` permission) manage users through GraphQL: `users`, `user(id)`, `roles`, `createUser`,
 `updateUser`, `setUserActive` and `resetUserPassword`.
 
-- **Temporary passwords.** `createUser` and `resetUserPassword` generate a random 16 character password and return it
-  once in the response (`temporaryPassword`). Only its hash is stored, so it cannot be shown again; reset it to get a new one.
-- **First sign-in.** Such a user has `mustChangePassword: true`. Until they call `changePassword`, every call except
-  `me`, `changePassword` and `logout` fails with the error code `PASSWORD_CHANGE_REQUIRED`. Changing the password
-  ends all their other sessions and returns a fresh pair of tokens. The first Admin created from `BOOTSTRAP_ADMIN_*` is treated the same way.
+- **One-time links.** `createUser` makes a user with no password and sends them a link (`<APP_URL>/invite/<token>`) by email
+  to choose their own; `resetUserPassword` does the same for someone who has signed in before, and invalidates their
+  password and sessions until the link is used. The link works once and expires after `INVITATION_TTL_DAYS` (7 by default,
+  1 to 30). Only a hash of the secret is stored, and a newer link replaces an unused older one. `APP_URL` is the address
+  people reach the back office at (the first of `CORS_ORIGINS` when not set). When email is not set up, or the mail server
+  refuses it, `emailSent` is false and the `link` is returned to the admin once, to pass on; otherwise `link` is null.
+  `users` shows `invitationExpiresAt` for a link that is waiting.
+- **Using the link.** The public query `invitation(token)` says whether a link is `VALID`, `EXPIRED`, `USED` or `UNKNOWN` (and
+  whose it is, only when valid). The public mutation `acceptInvitation(token, password)` chooses the password, signs the
+  person in (tokens, as `login` does) and uses the link up; two requests at once cannot both succeed. Both are rate limited.
+  A deactivated user cannot be sent a link.
+- **First sign-in.** The first Admin created from `BOOTSTRAP_ADMIN_*` has `mustChangePassword: true`. Until they call
+  `changePassword`, every call except `me`, `changePassword` and `logout` fails with the error code
+  `PASSWORD_CHANGE_REQUIRED`. Changing the password ends all their other sessions and returns a fresh pair of tokens.
 - **Lock-out guard.** Deactivating the last active user who can manage users, or moving them to a role that cannot,
   is refused. Deactivating or resetting a user also ends their sessions.
 - **Default roles** are created once, on a fresh install, and then belong to the admins: renamed or removed roles are not brought back.
@@ -181,7 +190,7 @@ Two separate logs, because they differ in volume, privacy, how long they are kep
   Changes that do nothing (the same name again) are neither saved nor recorded, and a change the lock-out guard
   refuses leaves no record. The security log is written on a best-effort basis: if it cannot be written the
   request still goes ahead and the problem is logged.
-- **Never recorded:** passwords, temporary passwords, hashes and tokens. The text typed as the email in a failed
+- **Never recorded:** passwords, invitation links, hashes and tokens. The text typed as the email in a failed
   login is not stored either, since people sometimes type a password there: a failed login for an unknown email
   is recorded with no account, only the IP. A block is recorded once, when it starts, not for each refused attempt.
 - **Reading.** Both queries take an optional filter and `page: { limit, offset }` (up to 200, default 50), return the
@@ -510,13 +519,13 @@ serves here to users with `intake.view`. **Triage and the back office must use t
 The bell in the top bar. People are told, in the back office, what happens to the stories they work on and what waits for
 them. The story workflow makes them and never depends on them: one that cannot be saved is only logged.
 
-| Kind | Who is told | When |
-| --- | --- | --- |
-| `story_assigned` | the person the story is given to | `assignStory` (not when they gave it to themselves) |
-| `story_ready_for_review` | active people whose role holds `story.review`, except the one who submitted | `submitStoryForReview` |
-| `story_final_approval` | active people whose role holds `story.publish`, except the one who approved | `approveStoryReview` |
-| `story_returned` | the assignee, with the remark and the status it went back to | `moveStoryBack` (not when they did it themselves) |
-| `story_published`, `story_unpublished` | the assignee (with the remark for unpublishing) | the publishing worker |
+| Kind                                   | Who is told                                                                 | When                                                |
+| -------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------- |
+| `story_assigned`                       | the person the story is given to                                            | `assignStory` (not when they gave it to themselves) |
+| `story_ready_for_review`               | active people whose role holds `story.review`, except the one who submitted | `submitStoryForReview`                              |
+| `story_final_approval`                 | active people whose role holds `story.publish`, except the one who approved | `approveStoryReview`                                |
+| `story_returned`                       | the assignee, with the remark and the status it went back to                | `moveStoryBack` (not when they did it themselves)   |
+| `story_published`, `story_unpublished` | the assignee (with the remark for unpublishing)                             | the publishing worker                               |
 
 `myNotifications(limit)` gives the signed-in person's newest first (30 by default, 100 at most) with `unreadCount`;
 `markNotificationRead(id)` and `markAllNotificationsRead` change only their own. A notification keeps what happened and its

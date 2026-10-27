@@ -116,6 +116,7 @@ export interface FakeUser {
   passwordChangedAt: string | null;
   openStories: number;
   avatarUrl?: string | null;
+  invitationExpiresAt?: string | null;
 }
 
 export interface FakeRole {
@@ -204,6 +205,18 @@ export const state = {
   users: [] as FakeUser[],
   roles: [] as FakeRole[],
   notifications: [] as FakeNotification[],
+  /** Whether the back office can send email; without it the link of an invitation is given to the admin */
+  mailConfigured: true,
+  /** The links of invitations by their secret */
+  invitations: {} as Record<
+    string,
+    {
+      state: 'VALID' | 'EXPIRED' | 'USED' | 'UNKNOWN';
+      name?: string;
+      email?: string;
+      purpose?: string;
+    }
+  >,
   intakes: [] as FakeIntake[],
   stories: [] as FakeStory[],
   calls: [] as { name: string; variables: unknown }[],
@@ -436,6 +449,7 @@ export function resetFakeApi() {
       mustChangePassword: true,
       lastLoginAt: null,
       passwordChangedAt: '2026-10-01T09:00:00.000Z',
+      invitationExpiresAt: new Date(Date.now() + 3 * 86_400_000).toISOString(),
       openStories: 0,
     }),
     person(4, {
@@ -447,6 +461,8 @@ export function resetFakeApi() {
   ];
   state.calls = [];
   state.notifications = [];
+  state.mailConfigured = true;
+  state.invitations = {};
   state.failNext = null;
   state.ticks = {};
   state.finalTicks = {};
@@ -549,6 +565,17 @@ const FINAL_CRITERIA = [
   { id: 'f4', text: 'No spelling errors or broken links', position: 4 },
   { id: 'f5', text: 'Meta cards and share text look right', position: 5 },
 ];
+
+/** What the API answers when a link is sent: emailed, or (with no email set up) given back. */
+const sentLink = (user: FakeUser, purpose: string) => ({
+  purpose,
+  expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString(),
+  emailSent: state.mailConfigured,
+  link: state.mailConfigured
+    ? null
+    : 'http://localhost:5173/invite/secret-token',
+  user: { id: user.id, name: user.name, email: user.email },
+});
 
 const nameOf = (operation: Operation): string =>
   /(?:query|mutation)\s+(\w+)/.exec(operation.toString())?.[1] ?? '';
@@ -1006,6 +1033,7 @@ export async function fakeExecute(
         users: state.users.map((user) => ({
           ...user,
           avatarUrl: user.avatarUrl ?? null,
+          invitationExpiresAt: user.invitationExpiresAt ?? null,
           roleName:
             state.roles.find((role) => role.id === user.roleId)?.name ?? '',
         })),
@@ -1042,7 +1070,7 @@ export async function fakeExecute(
     case 'Permissions':
       return { permissions: [] };
     case 'CreateUser': {
-      const { name, email, roleId, temporaryPassword } = v.input;
+      const { name, email, roleId } = v.input;
       if (state.users.some((user) => user.email === email)) {
         throw new GraphqlError(
           'A user with this email already exists',
@@ -1060,14 +1088,12 @@ export async function fakeExecute(
         createdAt: new Date().toISOString(),
         passwordChangedAt: new Date().toISOString(),
         openStories: 0,
+        invitationExpiresAt: new Date(
+          Date.now() + 7 * 86_400_000,
+        ).toISOString(),
       };
       state.users.push(created);
-      return {
-        createUser: {
-          temporaryPassword: temporaryPassword ?? 'generated-1',
-          user: { id: created.id, name },
-        },
-      };
+      return { createUser: sentLink(created, 'invite') };
     }
     case 'UpdateUser': {
       const found = must(
@@ -1115,12 +1141,18 @@ export async function fakeExecute(
         state.users.find((user) => user.id === v.id),
         'User not found',
       );
+      if (!found.isActive) {
+        throw new GraphqlError(`${found.name} is deactivated`, 'BAD_REQUEST');
+      }
       found.mustChangePassword = true;
+      found.invitationExpiresAt = new Date(
+        Date.now() + 7 * 86_400_000,
+      ).toISOString();
       return {
-        resetUserPassword: {
-          temporaryPassword: 'Reset-Pass-123',
-          user: { id: found.id, name: found.name },
-        },
+        resetUserPassword: sentLink(
+          found,
+          found.lastLoginAt ? 'reset' : 'invite',
+        ),
       };
     }
     case 'CreateRole': {
@@ -1187,6 +1219,19 @@ export async function fakeExecute(
       if (held) throw new GraphqlError('The role still has users', 'CONFLICT');
       state.roles = state.roles.filter((role) => role.id !== v.id);
       return { deleteRole: true };
+    }
+    case 'Invitation': {
+      const found = state.invitations[v.token];
+      return {
+        invitation: {
+          state: found?.state ?? 'UNKNOWN',
+          purpose:
+            found?.state === 'VALID' ? (found.purpose ?? 'invite') : null,
+          name: found?.state === 'VALID' ? (found.name ?? null) : null,
+          email: found?.state === 'VALID' ? (found.email ?? null) : null,
+          expiresAt: null,
+        },
+      };
     }
     case 'MyNotifications':
       return {

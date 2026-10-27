@@ -15,24 +15,41 @@ import {
   CreateUserInput,
   toUserType,
   UpdateUserInput,
+  UserInvitationType,
   UserType,
-  UserWithTemporaryPasswordType,
 } from './dto/users.types';
-import { UsersService, UserWithTemporaryPassword } from './users.service';
+import { InvitationOutcome, InvitationsService } from './invitations.service';
+import { UsersService } from './users.service';
 
-const withPassword = ({
+const sent = ({
   user,
-  temporaryPassword,
-}: UserWithTemporaryPassword): UserWithTemporaryPasswordType => ({
+  purpose,
+  expiresAt,
+  emailSent,
+  link,
+}: InvitationOutcome): UserInvitationType => ({
   user: toUserType(user),
-  temporaryPassword,
+  purpose,
+  expiresAt,
+  emailSent,
+  link,
 });
 
 /** User management. Every operation needs the user.manage permission. */
 @Resolver(() => UserType)
 @RequirePermissions('user.manage')
 export class UsersResolver {
-  constructor(private readonly users: UsersService) {}
+  constructor(
+    private readonly users: UsersService,
+    private readonly invitations: InvitationsService,
+  ) {}
+
+  @ResolveField(() => Date, { nullable: true })
+  async invitationExpiresAt(@Parent() user: UserType): Promise<Date | null> {
+    return (
+      (await this.invitations.pendingExpiry([user.id])).get(user.id) ?? null
+    );
+  }
 
   @ResolveField(() => Int)
   openStories(@Parent() user: UserType): Promise<number> {
@@ -49,15 +66,16 @@ export class UsersResolver {
     return toUserType(await this.users.getById(id));
   }
 
-  /** Adds a user with a system-generated password, returned once, which they must change at first sign-in. */
-  @Mutation(() => UserWithTemporaryPasswordType)
+  /**
+   * Adds a user and emails them a one-time link to choose their own password (it works once and expires in 7 days). The
+   * link comes back in the answer only when no email went out.
+   */
+  @Mutation(() => UserInvitationType)
   async createUser(
     @Args('input') input: CreateUserInput,
     @CurrentCaller() by: Caller,
   ) {
-    return withPassword(
-      await this.users.createWithTemporaryPassword(input, by),
-    );
+    return sent(await this.invitations.invite(input, by));
   }
 
   @Mutation(() => UserType)
@@ -79,12 +97,15 @@ export class UsersResolver {
     return toUserType(await this.users.setActive(id, isActive, by));
   }
 
-  /** Gives the user a new system-generated password, returned once, and ends their sessions. */
-  @Mutation(() => UserWithTemporaryPasswordType)
+  /**
+   * Sends the user a new one-time link: their invitation again if they have never signed in, otherwise a password reset,
+   * which makes the current password stop working and ends their sessions.
+   */
+  @Mutation(() => UserInvitationType)
   async resetUserPassword(
     @Args('id', { type: () => ID }, ParseUUIDPipe) id: string,
     @CurrentCaller() by: Caller,
   ) {
-    return withPassword(await this.users.resetPassword(id, by));
+    return sent(await this.invitations.send(id, by));
   }
 }

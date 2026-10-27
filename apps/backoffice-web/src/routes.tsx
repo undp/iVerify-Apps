@@ -5,6 +5,7 @@ import { RequireAuth } from './auth/require-auth';
 import { devRoutes } from './dev-routes';
 import { AppShell } from './layout/app-shell';
 import { ChangePasswordPage } from './pages/change-password-page';
+import { InvitePage } from './pages/invite-page';
 import { LoginPage } from './pages/login-page';
 import { PlaceholderPage } from './pages/placeholder-page';
 import { ProfilePage } from './pages/profile-page';
@@ -37,6 +38,8 @@ const step = (
 
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
+  // The one-time link in the email that invites a new user, or after a password reset: open to anyone who has it
+  { path: '/invite/:token', element: <InvitePage /> },
   ...devRoutes,
   {
     // Shown while the first screen of a page load is being fetched, instead of the router's console warning

@@ -44,6 +44,7 @@ const UsersDocument = graphql(`
       avatarUrl
       isActive
       mustChangePassword
+      invitationExpiresAt
       lastLoginAt
       createdAt
       passwordChangedAt
@@ -85,10 +86,14 @@ const PermissionsDocument = graphql(`
 const CreateUserDocument = graphql(`
   mutation CreateUser($input: CreateUserInput!) {
     createUser(input: $input) {
-      temporaryPassword
+      purpose
+      expiresAt
+      emailSent
+      link
       user {
         id
         name
+        email
       }
     }
   }
@@ -116,10 +121,14 @@ const SetUserActiveDocument = graphql(`
 const ResetUserPasswordDocument = graphql(`
   mutation ResetUserPassword($id: ID!) {
     resetUserPassword(id: $id) {
-      temporaryPassword
+      purpose
+      expiresAt
+      emailSent
+      link
       user {
         id
         name
+        email
       }
     }
   }
@@ -192,18 +201,10 @@ export function useUserActions() {
   const failed = (error: unknown) => toast.error(describeError(error, t));
 
   const create = useMutation({
-    mutationFn: (input: {
-      name: string;
-      email: string;
-      roleId: string;
-      temporaryPassword: string;
-    }) => execute(CreateUserDocument, { input }),
-    onSuccess: async (data) => {
-      toast.success(
-        t('users.dialog.added', { name: data.createUser.user.name }),
-      );
-      await refreshUsers(queryClient);
-    },
+    mutationFn: (input: { name: string; email: string; roleId: string }) =>
+      execute(CreateUserDocument, { input }),
+    // The dialog tells the person what happened: the email went out, or here is the link
+    onSuccess: () => refreshUsers(queryClient),
   });
   const update = useMutation({
     mutationFn: (input: { id: string; name: string; roleId: string }) =>

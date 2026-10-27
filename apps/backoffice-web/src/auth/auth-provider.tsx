@@ -12,6 +12,7 @@ import { squarePicture } from '../lib/square-picture';
 import { applyAccountLanguage } from '../i18n';
 import { GraphqlError, post } from '../graphql/transport';
 import {
+  AcceptInvitationMutation,
   ChangePasswordMutation,
   LoginMutation,
   LogoutMutation,
@@ -91,6 +92,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [queryClient],
   );
 
+  const acceptInvitation = useCallback<AuthContextValue['acceptInvitation']>(
+    async (token, password) => {
+      const { acceptInvitation: accepted } = await post(
+        AcceptInvitationMutation,
+        { input: { token, password } },
+        null,
+      );
+      session.start(accepted, true);
+      queryClient.clear();
+      setUser(accepted.user);
+      applyAccountLanguage(accepted.user.language);
+      setStatus('signedIn');
+      return accepted.user;
+    },
+    [queryClient],
+  );
+
   const signOut = useCallback<AuthContextValue['signOut']>(async () => {
     const refreshToken = session.refreshToken();
     // Tell the API so the refresh token stops working; leave regardless of whether it could be told
@@ -166,6 +184,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       status,
       user,
       signIn,
+      acceptInvitation,
       signOut,
       changePassword,
       updateProfile,
@@ -177,6 +196,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       status,
       user,
       signIn,
+      acceptInvitation,
       signOut,
       changePassword,
       updateProfile,

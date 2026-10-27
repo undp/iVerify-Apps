@@ -14,10 +14,11 @@ import { PageHeader } from '../../components/page-header';
 import { Pagination } from '../../components/pagination';
 import { QueryError } from '../../components/query-error';
 import { Select } from '../../components/select';
+import { useToast } from '../../components/toast-context';
 import { pageOf, useListState } from '../../hooks/use-list-state';
 import { formatDate, formatDateTime, formatRelative } from '../../lib/format';
 import { UserDialog } from './add-user-dialog';
-import { TemporaryPasswordDialog } from './temporary-password-dialog';
+import { InvitationLinkDialog, type SentLink } from './invitation-link-dialog';
 import {
   stateOf,
   useRoles,
@@ -39,14 +40,33 @@ export function UsersPage() {
   const users = useUsers();
   const roles = useRoles();
   const { setActive, reset } = useUserActions();
+  const toast = useToast();
+
+  /** Tells the admin what happened to the link: it was emailed, or here it is. */
+  const linkSent = (sent: SentLink) => {
+    if (sent.emailSent) {
+      toast.success(
+        t(sent.purpose === 'reset' ? 'users.linkSent' : 'users.invited', {
+          name: sent.user.name,
+          email: sent.user.email,
+        }),
+      );
+    } else {
+      setHandOver(sent);
+    }
+  };
+  const sendLink = (person: UserItem) =>
+    reset.mutate(person.id, {
+      onSuccess: (data) => linkSent(data.resetUserPassword),
+    });
   const [dialog, setDialog] = useState<{ person: UserItem | null } | null>(
     null,
   );
   const [toggling, setToggling] = useState<UserItem | null>(null);
-  const [handOver, setHandOver] = useState<{
-    name: string;
-    password: string;
-  } | null>(null);
+  // The link to pass on, when the email with it could not go out
+  const [handOver, setHandOver] = useState<SentLink | null>(null);
+  // A person who has signed in before, who is about to lose their password until they use the link
+  const [resetting, setResetting] = useState<UserItem | null>(null);
   const list = useListState({ q: '', role: '', state: '' });
   const { q, role, state } = list.filters;
 
@@ -201,6 +221,16 @@ export function UsersPage() {
                               language,
                             ),
                           })}
+                          {' · '}
+                          {person.invitationExpiresAt &&
+                          new Date(person.invitationExpiresAt) > new Date()
+                            ? t('users.inviteExpires', {
+                                date: formatDate(
+                                  person.invitationExpiresAt,
+                                  language,
+                                ),
+                              })
+                            : t('users.inviteExpired')}
                         </span>
                       )}
                     </div>
@@ -219,19 +249,22 @@ export function UsersPage() {
                         icon: <Pencil />,
                         onSelect: () => setDialog({ person }),
                       },
-                      {
-                        label: t('users.menu.reset'),
-                        icon: <KeyRound />,
-                        onSelect: () =>
-                          reset.mutate(person.id, {
-                            onSuccess: (data) =>
-                              setHandOver({
-                                name: person.name,
-                                password:
-                                  data.resetUserPassword.temporaryPassword,
-                              }),
-                          }),
-                      },
+                      ...(person.isActive
+                        ? [
+                            {
+                              label: t(
+                                stateOf(person) === 'invited'
+                                  ? 'users.menu.resend'
+                                  : 'users.menu.reset',
+                              ),
+                              icon: <KeyRound />,
+                              onSelect: () =>
+                                stateOf(person) === 'invited'
+                                  ? sendLink(person)
+                                  : setResetting(person),
+                            },
+                          ]
+                        : []),
                       {
                         label: t(
                           person.isActive
@@ -262,11 +295,28 @@ export function UsersPage() {
         person={dialog?.person}
         roles={roles.data ?? []}
         onClose={() => setDialog(null)}
+        onInvited={linkSent}
       />
-      <TemporaryPasswordDialog
+      <InvitationLinkDialog
         result={handOver}
         onClose={() => setHandOver(null)}
       />
+      <ConfirmDialog
+        open={!!resetting}
+        title={t('users.resetConfirm.title')}
+        confirmLabel={t('users.resetConfirm.confirm')}
+        busy={reset.isPending}
+        onClose={() => setResetting(null)}
+        onConfirm={() => {
+          if (!resetting) return;
+          reset.mutate(resetting.id, {
+            onSuccess: (data) => linkSent(data.resetUserPassword),
+            onSettled: () => setResetting(null),
+          });
+        }}
+      >
+        {t('users.resetConfirm.body', { name: resetting?.name })}
+      </ConfirmDialog>
       <ConfirmDialog
         open={!!toggling}
         title={t(

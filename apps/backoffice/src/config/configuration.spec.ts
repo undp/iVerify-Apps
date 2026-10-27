@@ -382,3 +382,53 @@ describe('request body limit', () => {
     ).not.toThrow();
   });
 });
+
+describe('app address and invitation settings', () => {
+  it('accepts a web address and a number of days, or neither', () => {
+    expect(() => validateEnv(validEnv)).not.toThrow();
+    expect(() =>
+      validateEnv({
+        ...validEnv,
+        APP_URL: 'https://backoffice.example.org',
+        INVITATION_TTL_DAYS: '14',
+      }),
+    ).not.toThrow();
+  });
+
+  it('refuses an address that is not one, and days that make no sense', () => {
+    expect(() =>
+      validateEnv({ ...validEnv, APP_URL: 'backoffice.example.org' }),
+    ).toThrow(/APP_URL must be a web address/);
+    for (const days of ['0', '31', '2.5', 'soon']) {
+      expect(() =>
+        validateEnv({ ...validEnv, INVITATION_TTL_DAYS: days }),
+      ).toThrow(/INVITATION_TTL_DAYS/);
+    }
+  });
+
+  it('reads them with their defaults: 7 days, and the first allowed origin when there is no address', () => {
+    const saved = { ...process.env };
+    try {
+      delete process.env.APP_URL;
+      delete process.env.INVITATION_TTL_DAYS;
+      delete process.env.CORS_ORIGINS;
+      expect(configuration().app).toEqual({
+        publicUrl: undefined,
+        invitationTtlDays: 7,
+      });
+
+      process.env.CORS_ORIGINS =
+        'https://a.example.org/, https://b.example.org';
+      expect(configuration().app.publicUrl).toBe('https://a.example.org');
+
+      process.env.APP_URL = 'https://backoffice.example.org///';
+      process.env.INVITATION_TTL_DAYS = '14';
+      expect(configuration().app).toEqual({
+        publicUrl: 'https://backoffice.example.org',
+        invitationTtlDays: 14,
+      });
+    } finally {
+      process.env = saved;
+    }
+  });
+});

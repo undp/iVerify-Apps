@@ -24,6 +24,7 @@ import { SwitchTiplineChannels1792141000000 } from './1792141000000-SwitchTiplin
 import { CreateTriageRole1792142000000 } from './1792142000000-CreateTriageRole';
 import { AddUserAvatarsAndNotifications1792143000000 } from './1792143000000-AddUserAvatarsAndNotifications';
 import { SeedRoleTranslations1792144000000 } from './1792144000000-SeedRoleTranslations';
+import { AddUserInvitations1792145000000 } from './1792145000000-AddUserInvitations';
 
 /** Every migration, oldest first. Add new ones to this list. */
 export const MIGRATIONS: (new () => MigrationInterface)[] = [
@@ -52,4 +53,5 @@ export const MIGRATIONS: (new () => MigrationInterface)[] = [
   CreateTriageRole1792142000000,
   AddUserAvatarsAndNotifications1792143000000,
   SeedRoleTranslations1792144000000,
+  AddUserInvitations1792145000000,
 ];

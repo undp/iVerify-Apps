@@ -28,6 +28,7 @@ const renderSidebar = (permissions: string[], path = '/') => {
     status: 'signedIn',
     user,
     signIn: async () => user,
+    acceptInvitation: async () => user,
     signOut: async () => undefined,
     changePassword: async () => undefined,
     can: (permission) => permissions.includes(permission),

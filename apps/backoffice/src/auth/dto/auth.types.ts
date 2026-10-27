@@ -1,4 +1,9 @@
-import { Field, InputType, ObjectType } from '@nestjs/graphql';
+import {
+  Field,
+  InputType,
+  ObjectType,
+  registerEnumType,
+} from '@nestjs/graphql';
 import { Transform } from 'class-transformer';
 import {
   IsEmail,
@@ -109,6 +114,52 @@ export class AuthUserType {
 
   @Field()
   mustChangePassword: boolean;
+}
+
+export enum InvitationStateEnum {
+  VALID = 'valid',
+  EXPIRED = 'expired',
+  USED = 'used',
+  UNKNOWN = 'unknown',
+}
+registerEnumType(InvitationStateEnum, {
+  name: 'InvitationState',
+  description: 'Whether the link in an invitation can still be used',
+});
+
+@ObjectType('InvitationInfo')
+export class InvitationInfoType {
+  @Field(() => InvitationStateEnum)
+  state: InvitationStateEnum;
+
+  @Field(() => String, {
+    nullable: true,
+    description:
+      'invite for a new user, reset for a new password; only for a link that can be used',
+  })
+  purpose: string | null;
+
+  @Field(() => String, { nullable: true })
+  name: string | null;
+
+  @Field(() => String, { nullable: true })
+  email: string | null;
+
+  @Field(() => Date, { nullable: true })
+  expiresAt: Date | null;
+}
+
+@InputType()
+export class AcceptInvitationInput {
+  @Field({ description: 'The secret in the link' })
+  @IsNotEmpty()
+  @MaxLength(200)
+  token: string;
+
+  @Field({ description: 'The password the person chooses' })
+  @MinLength(MIN_PASSWORD_LENGTH)
+  @MaxLength(MAX_PASSWORD_LENGTH)
+  password: string;
 }
 
 @ObjectType('AuthPayload')

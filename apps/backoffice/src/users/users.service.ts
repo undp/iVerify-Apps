@@ -8,7 +8,6 @@ import { In, Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { PasswordService } from '../auth/password.service';
 import { RefreshTokensService } from '../auth/refresh-tokens.service';
-import { generateTemporaryPassword } from '../auth/temporary-password';
 import { Caller } from '../common/caller';
 import {
   lockoutMessage,
@@ -38,12 +37,6 @@ export interface ProfileChanges {
   name?: string;
   /** A language code, or null to follow the default */
   language?: string | null;
-}
-
-/** A user together with the password an admin has to hand over. The password is not kept anywhere. */
-export interface UserWithTemporaryPassword {
-  user: User;
-  temporaryPassword: string;
 }
 
 export const normaliseEmail = (email: string): string =>
@@ -125,54 +118,15 @@ export class UsersService {
   }
 
   /**
-   * Creates a user with a random password. The password is returned once, for the admin to pass on,
-   * and the user has to replace it at their first sign-in.
+   * Makes the current password stop working, for a password reset: the person can only get in with the link they are sent.
    */
-  async createWithTemporaryPassword(
-    data: {
-      email: string;
-      name: string;
-      roleId: string;
-      temporaryPassword?: string;
-    },
-    by: Caller,
-  ): Promise<UserWithTemporaryPassword> {
-    await this.roles.getById(data.roleId);
-
-    const { temporaryPassword: given, ...rest } = data;
-    const temporaryPassword = given ?? generateTemporaryPassword();
-    const user = await this.create(
-      {
-        ...rest,
-        passwordHash: await this.passwords.hash(temporaryPassword),
-        mustChangePassword: true,
-      },
-      by,
-    );
-    return { user, temporaryPassword };
-  }
-
-  /**
-   * Gives the user a new random password and ends their sessions. Same hand-over rules as a new user.
-   * Any rate limit block on the user is lifted, since they are about to sign in with a new password.
-   */
-  async resetPassword(
-    id: string,
-    by: Caller,
-  ): Promise<UserWithTemporaryPassword> {
+  async invalidatePassword(id: string, by: Caller): Promise<void> {
     const user = await this.getById(id);
-
-    const temporaryPassword = generateTemporaryPassword();
-    const passwordHash = await this.passwords.hash(temporaryPassword);
     await this.users.manager.transaction(async (manager) => {
       await manager.update(
         User,
         { id },
-        {
-          passwordHash,
-          passwordChangedAt: new Date(),
-          mustChangePassword: true,
-        },
+        { passwordHash: null, mustChangePassword: true },
       );
       await this.audit.record(
         {
@@ -185,9 +139,6 @@ export class UsersService {
         manager,
       );
     });
-    await this.refreshTokens.revokeAllForUser(id);
-    await this.loginAttempts.clearForUser(user.email, id);
-    return { user: await this.getById(id), temporaryPassword };
   }
 
   /** Used when people change their own password; that is a security event, not an audit one. */

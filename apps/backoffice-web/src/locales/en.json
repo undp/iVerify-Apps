@@ -86,7 +86,7 @@
     "submit": "Sign in",
     "copyright": "© {{year}} iVerify",
     "forgotTitle": "Forgot your password?",
-    "forgotBody": "Ask an administrator to reset it. They will give you a temporary password, which you replace with your own when you sign in.",
+    "forgotBody": "Ask an administrator to reset it. They will email you a one-time link to choose a new password.",
     "forgotClose": "Got it",
     "errors": {
       "invalid": "Invalid email or password.",
@@ -695,9 +695,10 @@
     },
     "menu": {
       "edit": "Edit",
-      "reset": "Reset password",
+      "reset": "Send password reset link",
       "deactivate": "Deactivate",
-      "activate": "Activate"
+      "activate": "Activate",
+      "resend": "Resend invitation"
     },
     "dialog": {
       "title": "Add New User",
@@ -709,14 +710,11 @@
       "emailInvalid": "Enter a valid email address.",
       "role": "Assign Role",
       "noDescription": "No description for this role.",
-      "password": "Temporary Password",
-      "generate": "Generate password",
-      "passwordHint": "Share this temporary password and email address with the user. They will be prompted to set a new password on first login.",
       "submit": "Add User",
       "added": "{{name}} was added",
-      "saved": "{{name}} was updated"
+      "saved": "{{name}} was updated",
+      "inviteHint": "The person is emailed a one-time link to choose their own password. It works once and expires after 7 days; nobody has to pass a password on."
     },
-    "resetDone": "A new temporary password was made for {{name}}",
     "toggled": "{{name}} was updated",
     "deactivate": {
       "title": "Deactivate user",
@@ -727,13 +725,23 @@
       "body": "{{name}} will be able to sign in again."
     },
     "inviteSent": "Invite sent {{date}}",
-    "reset": {
-      "title": "New temporary password",
-      "body": "{{name}} has a new temporary password and was signed out everywhere. Pass it on; they will be asked to choose their own at the next sign-in.",
+    "invited": "An invitation was emailed to {{email}}",
+    "linkSent": "A new link was emailed to {{email}}",
+    "inviteExpires": "link expires {{date}}",
+    "inviteExpired": "link expired",
+    "resetConfirm": {
+      "title": "Send a password reset link",
+      "body": "{{name}}’s current password stops working and they are signed out everywhere until they choose a new one with the link that is emailed to them.",
+      "confirm": "Send link"
+    },
+    "link": {
+      "title": "Pass this link on",
+      "body": "No email could be sent to {{name}} ({{email}}), so nobody has their link yet. Pass this one on yourself. It works once and expires on {{date}}.",
+      "label": "One-time link",
       "copy": "Copy",
-      "copied": "Password copied",
+      "copied": "Link copied",
       "done": "Done",
-      "hint": "This is the only time the password is shown. It is not stored and cannot be read again."
+      "hint": "This is the only time the link is shown. It is not stored and cannot be read again; send a new one if it is lost. Email is not set up, or the mail server refused it."
     }
   },
   "roles": {
@@ -1147,6 +1155,29 @@
       "story_published": "{{story}} is published: {{title}}",
       "story_unpublished": "{{story}} was taken off the website: “{{remark}}”",
       "unknown": "Something happened to a story"
+    }
+  },
+  "invite": {
+    "title": "Welcome, {{name}}",
+    "resetTitle": "Choose a new password",
+    "intro": "Choose the password you will sign in with. This link works once.",
+    "account": "Your email:",
+    "submit": "Set password and sign in",
+    "toSignIn": "Go to sign in",
+    "expired": {
+      "title": "This link has expired",
+      "body": "Links stop working after a few days. Ask an administrator to send you a new one."
+    },
+    "used": {
+      "title": "This link was already used",
+      "body": "A link works once. If you chose your password with it, sign in with your email and that password. Otherwise ask an administrator for a new link."
+    },
+    "unknown": {
+      "title": "This link is not valid",
+      "body": "Check that the whole address from the email was opened, or ask an administrator to send you a new link."
+    },
+    "errors": {
+      "other": "The password could not be set. The link may have expired or been used. Reload the page, or ask an administrator for a new link."
     }
   }
 }

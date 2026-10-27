@@ -86,7 +86,7 @@
     "submit": "Se connecter",
     "copyright": "© {{year}} iVerify",
     "forgotTitle": "Mot de passe oublié ?",
-    "forgotBody": "Demandez à un administrateur de le réinitialiser. Il vous donnera un mot de passe temporaire, que vous remplacerez par le vôtre à la connexion.",
+    "forgotBody": "Demandez à un administrateur de le réinitialiser. Il vous enverra par email un lien à usage unique pour choisir un nouveau mot de passe.",
     "forgotClose": "Compris",
     "errors": {
       "invalid": "Adresse e-mail ou mot de passe incorrect.",
@@ -695,9 +695,10 @@
     },
     "menu": {
       "edit": "Modifier",
-      "reset": "Réinitialiser le mot de passe",
+      "reset": "Envoyer un lien de réinitialisation",
       "deactivate": "Désactiver",
-      "activate": "Activer"
+      "activate": "Activer",
+      "resend": "Renvoyer l’invitation"
     },
     "dialog": {
       "title": "Ajouter un utilisateur",
@@ -709,14 +710,11 @@
       "emailInvalid": "Saisissez une adresse e-mail valide.",
       "role": "Attribuer un rôle",
       "noDescription": "Aucune description pour ce rôle.",
-      "password": "Mot de passe temporaire",
-      "generate": "Générer un mot de passe",
-      "passwordHint": "Communiquez ce mot de passe temporaire et cette adresse e-mail à la personne. Elle devra choisir un nouveau mot de passe à sa première connexion.",
       "submit": "Ajouter",
       "added": "{{name}} a été ajouté(e)",
-      "saved": "{{name}} a été mis(e) à jour"
+      "saved": "{{name}} a été mis(e) à jour",
+      "inviteHint": "La personne reçoit par email un lien à usage unique pour choisir son mot de passe. Il ne fonctionne qu’une fois et expire après 7 jours ; personne n’a à transmettre de mot de passe."
     },
-    "resetDone": "Un nouveau mot de passe temporaire a été créé pour {{name}}",
     "toggled": "{{name}} a été mis(e) à jour",
     "deactivate": {
       "title": "Désactiver l'utilisateur",
@@ -727,13 +725,23 @@
       "body": "{{name}} pourra de nouveau se connecter."
     },
     "inviteSent": "Invitation envoyée le {{date}}",
-    "reset": {
-      "title": "Nouveau mot de passe temporaire",
-      "body": "{{name}} a un nouveau mot de passe temporaire et a été déconnecté partout. Transmettez-le ; la personne devra choisir le sien à la prochaine connexion.",
+    "invited": "Une invitation a été envoyée à {{email}}",
+    "linkSent": "Un nouveau lien a été envoyé à {{email}}",
+    "inviteExpires": "le lien expire le {{date}}",
+    "inviteExpired": "lien expiré",
+    "resetConfirm": {
+      "title": "Envoyer un lien de réinitialisation",
+      "body": "Le mot de passe actuel de {{name}} cesse de fonctionner et la personne est déconnectée partout jusqu’à ce qu’elle en choisisse un nouveau avec le lien envoyé par email.",
+      "confirm": "Envoyer le lien"
+    },
+    "link": {
+      "title": "Transmettez ce lien",
+      "body": "Aucun email n’a pu être envoyé à {{name}} ({{email}}), personne n’a donc son lien. Transmettez celui-ci vous-même. Il ne fonctionne qu’une fois et expire le {{date}}.",
+      "label": "Lien à usage unique",
       "copy": "Copier",
-      "copied": "Mot de passe copié",
+      "copied": "Lien copié",
       "done": "Terminé",
-      "hint": "C’est la seule fois que le mot de passe est affiché. Il n’est pas conservé et ne peut plus être lu."
+      "hint": "C’est la seule fois que le lien est affiché. Il n’est pas conservé et ne peut plus être relu ; envoyez-en un nouveau s’il est perdu. L’envoi d’emails n’est pas configuré, ou le serveur de messagerie l’a refusé."
     }
   },
   "roles": {
@@ -1149,6 +1157,29 @@
       "story_published": "{{story}} est publié : {{title}}",
       "story_unpublished": "{{story}} a été retiré du site : « {{remark}} »",
       "unknown": "Il s’est passé quelque chose sur un dossier"
+    }
+  },
+  "invite": {
+    "title": "Bienvenue, {{name}}",
+    "resetTitle": "Choisissez un nouveau mot de passe",
+    "intro": "Choisissez le mot de passe avec lequel vous vous connecterez. Ce lien ne fonctionne qu’une fois.",
+    "account": "Votre email :",
+    "submit": "Définir le mot de passe et se connecter",
+    "toSignIn": "Aller à la connexion",
+    "expired": {
+      "title": "Ce lien a expiré",
+      "body": "Les liens cessent de fonctionner après quelques jours. Demandez à un administrateur de vous en envoyer un nouveau."
+    },
+    "used": {
+      "title": "Ce lien a déjà été utilisé",
+      "body": "Un lien ne fonctionne qu’une fois. Si vous avez choisi votre mot de passe avec lui, connectez-vous avec votre email et ce mot de passe. Sinon, demandez un nouveau lien à un administrateur."
+    },
+    "unknown": {
+      "title": "Ce lien n’est pas valide",
+      "body": "Vérifiez que l’adresse complète de l’email a bien été ouverte, ou demandez à un administrateur de vous envoyer un nouveau lien."
+    },
+    "errors": {
+      "other": "Le mot de passe n’a pas pu être défini. Le lien a peut-être expiré ou été utilisé. Rechargez la page, ou demandez un nouveau lien à un administrateur."
     }
   }
 }

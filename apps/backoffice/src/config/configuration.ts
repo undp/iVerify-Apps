@@ -16,6 +16,12 @@ export interface AppConfig {
   isProduction: boolean;
   port: number;
   corsOrigins: string[];
+  /** The address people reach the back office at, which the links in emails start with */
+  app: {
+    publicUrl?: string;
+    /** How long the link in an invitation (or a password reset) works, in days */
+    invitationTtlDays: number;
+  };
   /** The largest JSON request the API takes, in kilobytes (a page of stories to import is the biggest) */
   requestBodyLimitKb: number;
   /** Security log entries older than this are deleted; the audit log is kept */
@@ -241,6 +247,19 @@ export function validateEnv(
       );
     }
   }
+  if (env['APP_URL'] && !/^https?:\/\/\S+$/i.test(String(env['APP_URL']))) {
+    problems.push(
+      'APP_URL must be a web address, such as https://backoffice.example.org',
+    );
+  }
+  if (env['INVITATION_TTL_DAYS']) {
+    const days = Number(env['INVITATION_TTL_DAYS']);
+    if (!Number.isInteger(days) || days < 1 || days > 30) {
+      problems.push(
+        'INVITATION_TTL_DAYS must be a whole number of days from 1 to 30',
+      );
+    }
+  }
   if (env['MAIL_HOST'] && !env['MAIL_FROM']) {
     problems.push('MAIL_FROM is required when MAIL_HOST is set');
   }
@@ -322,6 +341,18 @@ export default (): AppConfig => {
       .split(',')
       .map((origin) => origin.trim())
       .filter(Boolean),
+    app: {
+      // Without APP_URL the first of the origins allowed to call the API is used: it is the web app in practice
+      publicUrl:
+        (
+          process.env.APP_URL ||
+          (process.env.CORS_ORIGINS || '').split(',')[0] ||
+          ''
+        )
+          .trim()
+          .replace(/\/+$/, '') || undefined,
+      invitationTtlDays: Number(process.env.INVITATION_TTL_DAYS) || 7,
+    },
     requestBodyLimitKb: Number(process.env.REQUEST_BODY_LIMIT_KB) || 2048,
     securityLogRetentionDays:
       Number(process.env.SECURITY_LOG_RETENTION_DAYS) || 180,

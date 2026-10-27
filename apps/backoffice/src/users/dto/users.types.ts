@@ -68,6 +68,13 @@ export class UserType {
       'Stories assigned to this user that are not archived or published yet',
   })
   openStories?: number;
+
+  @Field(() => Date, {
+    nullable: true,
+    description:
+      'When the link they were sent expires, while they have not used it; null once they have or when none was sent',
+  })
+  invitationExpiresAt?: Date | null;
 }
 
 export const toUserType = (user: User): UserType => ({
@@ -84,16 +91,32 @@ export const toUserType = (user: User): UserType => ({
   passwordChangedAt: user.passwordChangedAt ?? null,
 });
 
-@ObjectType('UserWithTemporaryPassword')
-export class UserWithTemporaryPasswordType {
+@ObjectType('UserInvitation')
+export class UserInvitationType {
   @Field(() => UserType)
   user: UserType;
 
   @Field({
     description:
-      'Shown this once, for the admin to pass on. It is not stored and cannot be read again.',
+      'invite for a new user (or one who has never signed in), reset for a person whose password was reset',
   })
-  temporaryPassword: string;
+  purpose: string;
+
+  @Field({ description: 'When the link in the email stops working' })
+  expiresAt: Date;
+
+  @Field({
+    description:
+      'Whether the email with the link went out. It does not when email is not set up, or the mail server refused it.',
+  })
+  emailSent: boolean;
+
+  @Field(() => String, {
+    nullable: true,
+    description:
+      'Only when no email went out: the link, to pass on to the person. It is shown this once and is not stored.',
+  })
+  link: string | null;
 }
 
 @InputType()
@@ -113,16 +136,6 @@ export class CreateUserInput {
   @Field(() => ID)
   @IsUUID()
   roleId: string;
-
-  @Field(() => String, {
-    nullable: true,
-    description:
-      'The temporary password to hand over; one is made when it is left out',
-  })
-  @IsOptional()
-  @MinLength(MIN_PASSWORD_LENGTH)
-  @MaxLength(MAX_PASSWORD_LENGTH)
-  temporaryPassword?: string;
 }
 
 @InputType()

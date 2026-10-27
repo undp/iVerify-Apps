@@ -86,7 +86,7 @@
     "submit": "Iniciar sesión",
     "copyright": "© {{year}} iVerify",
     "forgotTitle": "¿Olvidó su contraseña?",
-    "forgotBody": "Pida a un administrador que la restablezca. Le dará una contraseña temporal, que usted sustituirá por la suya al iniciar sesión.",
+    "forgotBody": "Pida a un administrador que la restablezca. Le enviará por correo un enlace de un solo uso para elegir una nueva contraseña.",
     "forgotClose": "Entendido",
     "errors": {
       "invalid": "Correo electrónico o contraseña incorrectos.",
@@ -695,9 +695,10 @@
     },
     "menu": {
       "edit": "Editar",
-      "reset": "Restablecer contraseña",
+      "reset": "Enviar enlace para restablecer la contraseña",
       "deactivate": "Desactivar",
-      "activate": "Activar"
+      "activate": "Activar",
+      "resend": "Reenviar la invitación"
     },
     "dialog": {
       "title": "Añadir usuario",
@@ -709,14 +710,11 @@
       "emailInvalid": "Escriba un correo electrónico válido.",
       "role": "Asignar rol",
       "noDescription": "No hay descripción para este rol.",
-      "password": "Contraseña temporal",
-      "generate": "Generar contraseña",
-      "passwordHint": "Comparta esta contraseña temporal y el correo electrónico con la persona. Se le pedirá que elija una contraseña nueva en su primer acceso.",
       "submit": "Añadir usuario",
       "added": "{{name}} fue añadido(a)",
-      "saved": "{{name}} fue actualizado(a)"
+      "saved": "{{name}} fue actualizado(a)",
+      "inviteHint": "La persona recibe por correo un enlace de un solo uso para elegir su contraseña. Funciona una vez y caduca a los 7 días; nadie tiene que pasar una contraseña."
     },
-    "resetDone": "Se creó una nueva contraseña temporal para {{name}}",
     "toggled": "{{name}} fue actualizado(a)",
     "deactivate": {
       "title": "Desactivar usuario",
@@ -727,13 +725,23 @@
       "body": "{{name}} podrá iniciar sesión de nuevo."
     },
     "inviteSent": "Invitación enviada el {{date}}",
-    "reset": {
-      "title": "Nueva contraseña temporal",
-      "body": "{{name}} tiene una nueva contraseña temporal y se cerró su sesión en todas partes. Entréguesela; se le pedirá elegir la suya en el próximo inicio de sesión.",
+    "invited": "Se envió una invitación a {{email}}",
+    "linkSent": "Se envió un nuevo enlace a {{email}}",
+    "inviteExpires": "el enlace caduca el {{date}}",
+    "inviteExpired": "enlace caducado",
+    "resetConfirm": {
+      "title": "Enviar un enlace para restablecer la contraseña",
+      "body": "La contraseña actual de {{name}} deja de funcionar y se cierra su sesión en todas partes hasta que elija una nueva con el enlace que recibe por correo.",
+      "confirm": "Enviar enlace"
+    },
+    "link": {
+      "title": "Pase este enlace",
+      "body": "No se pudo enviar un correo a {{name}} ({{email}}), así que nadie tiene aún su enlace. Pase este usted mismo. Funciona una vez y caduca el {{date}}.",
+      "label": "Enlace de un solo uso",
       "copy": "Copiar",
-      "copied": "Contraseña copiada",
-      "done": "Listo",
-      "hint": "Esta es la única vez que se muestra la contraseña. No se guarda y no se puede volver a leer."
+      "copied": "Enlace copiado",
+      "done": "Hecho",
+      "hint": "Esta es la única vez que se muestra el enlace. No se guarda y no se puede volver a leer; envíe uno nuevo si se pierde. El correo no está configurado, o el servidor de correo lo rechazó."
     }
   },
   "roles": {
@@ -1149,6 +1157,29 @@
       "story_published": "{{story}} está publicada: {{title}}",
       "story_unpublished": "{{story}} se retiró del sitio web: «{{remark}}»",
       "unknown": "Algo pasó con una historia"
+    }
+  },
+  "invite": {
+    "title": "Le damos la bienvenida, {{name}}",
+    "resetTitle": "Elija una nueva contraseña",
+    "intro": "Elija la contraseña con la que iniciará sesión. Este enlace funciona una sola vez.",
+    "account": "Su correo:",
+    "submit": "Definir la contraseña e iniciar sesión",
+    "toSignIn": "Ir al inicio de sesión",
+    "expired": {
+      "title": "Este enlace ha caducado",
+      "body": "Los enlaces dejan de funcionar tras unos días. Pida a un administrador que le envíe uno nuevo."
+    },
+    "used": {
+      "title": "Este enlace ya se usó",
+      "body": "Un enlace funciona una sola vez. Si eligió su contraseña con él, inicie sesión con su correo y esa contraseña. Si no, pida un nuevo enlace a un administrador."
+    },
+    "unknown": {
+      "title": "Este enlace no es válido",
+      "body": "Compruebe que se abrió la dirección completa del correo, o pida a un administrador que le envíe un nuevo enlace."
+    },
+    "errors": {
+      "other": "No se pudo definir la contraseña. Puede que el enlace haya caducado o se haya usado. Recargue la página o pida un nuevo enlace a un administrador."
     }
   }
 }

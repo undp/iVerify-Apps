@@ -42,6 +42,7 @@ export const openApp = (path: string, permissions = ALL) => {
     status: 'signedIn',
     user: user(permissions),
     signIn: vi.fn(),
+    acceptInvitation: vi.fn(),
     signOut: vi.fn(),
     changePassword: vi.fn(),
     updateProfile: vi.fn(),

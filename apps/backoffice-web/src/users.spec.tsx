@@ -43,7 +43,7 @@ describe('Users', () => {
     expect(within(invited).getByText('Invited')).toBeInTheDocument();
     expect(within(invited).getByText('Never logged in')).toBeInTheDocument();
     expect(
-      within(invited).getByText('Invite sent 1 Oct 2026'),
+      within(invited).getByText(/Invite sent 1 Oct 2026 · link expires \d/),
     ).toBeInTheDocument();
     expect(
       within(rowOf('Marc Dubois')).getByText('Deactivated'),
@@ -69,15 +69,17 @@ describe('Users', () => {
     expect(screen.getByText('Tomás Silva')).toBeInTheDocument();
   });
 
-  it('adds a user with the temporary password that was shown', async () => {
+  it('adds a user and says the invitation was emailed, with no password to pass on', async () => {
     open('/settings/users');
     await waitFor(() => expect(rows()).toHaveLength(4));
     fireEvent.click(screen.getByRole('button', { name: /Add User/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Add New User' });
-    const password = (
-      within(dialog).getByLabelText('Temporary Password') as HTMLInputElement
-    ).value;
-    expect(password).toMatch(/^.{12}$/);
+    expect(within(dialog).queryByLabelText(/Password/)).toBeNull();
+    expect(
+      within(dialog).getByText(
+        /emailed a one-time link to choose their own password/,
+      ),
+    ).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add User' }));
     expect(
       within(dialog).getByText('Enter the full name.'),
@@ -93,16 +95,49 @@ describe('Users', () => {
       within(dialog).getByText('Researches claims and writes the report'),
     ).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add User' }));
-    expect(await screen.findByText('Jane Doe was added')).toBeInTheDocument();
+    expect(
+      await screen.findByText('An invitation was emailed to jane@example.org'),
+    ).toBeInTheDocument();
     expect(called('CreateUser')[0].variables).toEqual({
-      input: {
-        name: 'Jane Doe',
-        email: 'jane@example.org',
-        roleId: 'r3',
-        temporaryPassword: password,
-      },
+      input: { name: 'Jane Doe', email: 'jane@example.org', roleId: 'r3' },
     });
     await waitFor(() => expect(rows()).toHaveLength(5));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('gives the admin the link, once, when no email could be sent', async () => {
+    state.mailConfigured = false;
+    open('/settings/users');
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    fireEvent.click(screen.getByRole('button', { name: /Add User/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add New User' });
+    fireEvent.change(within(dialog).getByLabelText(/Full Name/), {
+      target: { value: 'Jane Doe' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/^Email/), {
+      target: { value: 'jane@example.org' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add User' }));
+    const link = await screen.findByRole('dialog', {
+      name: 'Pass this link on',
+    });
+    expect(
+      within(link).getByText(
+        /No email could be sent to Jane Doe \(jane@example.org\)/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(link).getByDisplayValue(
+        'http://localhost:5173/invite/secret-token',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(link).getByText(/only time the link is shown/),
+    ).toBeInTheDocument();
+    fireEvent.click(within(link).getByRole('button', { name: 'Done' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
   });
 
   it('keeps the box open and says why when the email is already used', async () => {
@@ -149,23 +184,72 @@ describe('Users', () => {
     });
   });
 
-  it('shows the new temporary password once after a reset', async () => {
+  it('sends an invited person their invitation again, at once', async () => {
+    open('/settings/users');
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    openMenu('Actions for Tomás Silva');
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'Resend invitation' }),
+    );
+    expect(
+      await screen.findByText('An invitation was emailed to tomas@example.org'),
+    ).toBeInTheDocument();
+    expect(called('ResetUserPassword')[0].variables).toEqual({ id: 'p3' });
+  });
+
+  it('asks before sending a password reset link to someone who has signed in, then emails it', async () => {
     open('/settings/users');
     await waitFor(() => expect(rows()).toHaveLength(4));
     openMenu('Actions for Kwame Mensah');
     fireEvent.click(
-      await screen.findByRole('menuitem', { name: 'Reset password' }),
+      await screen.findByRole('menuitem', { name: 'Send password reset link' }),
     );
-    const dialog = await screen.findByRole('dialog', {
-      name: 'New temporary password',
+    const ask = await screen.findByRole('dialog', {
+      name: 'Send a password reset link',
     });
     expect(
-      within(dialog).getByDisplayValue('Reset-Pass-123'),
+      within(ask).getByText(/current password stops working/),
     ).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
+    expect(called('ResetUserPassword')).toHaveLength(0);
+    fireEvent.click(within(ask).getByRole('button', { name: 'Send link' }));
+    expect(
+      await screen.findByText('A new link was emailed to kwame@example.org'),
+    ).toBeInTheDocument();
+    expect(called('ResetUserPassword')[0].variables).toEqual({ id: 'p2' });
+  });
+
+  it('sends nothing when the reset is cancelled, and offers no link to someone who is deactivated', async () => {
+    open('/settings/users');
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    openMenu('Actions for Kwame Mensah');
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'Send password reset link' }),
+    );
+    const ask = await screen.findByRole('dialog', {
+      name: 'Send a password reset link',
+    });
+    fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }));
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
+    expect(called('ResetUserPassword')).toHaveLength(0);
+
+    openMenu('Actions for Marc Dubois');
+    await screen.findByRole('menuitem', { name: 'Activate' });
+    expect(
+      screen.queryByRole('menuitem', { name: /link|invitation/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows when the link of an invited person expires, or that it did', async () => {
+    state.users[2].invitationExpiresAt = new Date(
+      Date.now() - 86_400_000,
+    ).toISOString();
+    open('/settings/users');
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    expect(
+      within(rowOf('Tomás Silva')).getByText(/link expired/),
+    ).toBeInTheDocument();
   });
 
   it('deactivates and activates after asking, and says why when the last manager is refused', async () => {

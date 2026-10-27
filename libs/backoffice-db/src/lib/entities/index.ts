@@ -25,6 +25,7 @@ import {
 } from './tipline.entity';
 import { Translation } from './translation.entity';
 import { User } from './user.entity';
+import { UserInvitation } from './user-invitation.entity';
 import { UserNotification } from './user-notification.entity';
 import { Verdict } from './verdict.entity';
 
@@ -55,4 +56,5 @@ export const ENTITIES = [
   TiplineMessage,
   TiplineConversation,
   UserNotification,
+  UserInvitation,
 ];
