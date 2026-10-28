@@ -38,7 +38,9 @@ src/
   media/       a story's picture and the default thumbnail, and the shape they are cropped to
   storage/     where files are kept (an S3 bucket); nothing else knows it is S3
   mail/        sending email over SMTP
-  notifications/ the emails the platform sends: to the person who sent a claim in, and the daily digest
+  notifications/ the emails the platform sends: to the person who sent a claim in, the daily digest, and the invitation links;
+                 `email-layout.ts` is the look they share (a new email is a `renderEmail` call with a body made of its parts),
+                 with the colours read from the web app's theme (`libs/theme`)
   tipline/     the tipline settings (channel switches, menu, messages, status) and the files people sent
   publishing/  sending stories to the public site and taking them off: the queue, the worker, the publication state
   wordpress/   the WordPress bridge: everything that is specific to WordPress

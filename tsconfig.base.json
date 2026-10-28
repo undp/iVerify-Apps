@@ -29,6 +29,7 @@
         "./libs/meedan-check-client/src/index.ts"
       ],
       "@iverify/s3": ["./libs/s3/src/index.ts"],
+      "@iverify/theme/theme.css": ["./libs/theme/src/theme.css"],
       "@iverify/unitedwave-client": ["./libs/unitedwave-client/src/index.ts"],
       "@iverify/wp-client": ["./libs/wp-client/src/index.ts"]
     }

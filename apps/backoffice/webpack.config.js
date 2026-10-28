@@ -9,6 +9,12 @@ module.exports = {
       devtoolModuleFilenameTemplate: '[absolute-resource-path]',
     }),
   },
+  module: {
+    rules: [
+      // The theme of the web app is read as text by the emails
+      { test: /\.css$/, type: 'asset/source' },
+    ],
+  },
   plugins: [
     new NxAppWebpackPlugin({
       target: 'node',

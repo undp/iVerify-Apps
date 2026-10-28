@@ -16,7 +16,7 @@ needed. Set `VITE_API_URL` only if the API is somewhere other than `/graphql` on
 ## Design and theme
 
 The design is the Figma file "iVerify BackOffice" (read only: nothing here ever changes it). Its Branding frame gives the
-colours and the screens give the type, sizes and status colours; they are all in `src/styles/theme.css` as Tailwind
+colours and the screens give the type, sizes and status colours; they are all in `libs/theme/src/theme.css` (shared with the emails) as Tailwind
 tokens, so a component uses `bg-primary`, `text-text-muted`, `border-line`, `bg-status-review-bg` and the like and never a
 colour value. The scales keep the names of the Branding frame (`azure-50..900`, `navy-50..900`, `slate-50..900`,
 `primary-brand`, `brand-navy`, `slate-pupil`, `surface-bright`, `success`, `warning`, `error`, `info`). Tailwind's own

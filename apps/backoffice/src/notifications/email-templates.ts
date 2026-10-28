@@ -1,6 +1,20 @@
 import { Email } from '../mail/mail.service';
+import {
+  button,
+  card,
+  cardMeta,
+  cardTitle,
+  escapeHtml,
+  link as anchor,
+  note,
+  paragraph,
+  renderEmail,
+  safeLink,
+  small,
+  strong,
+} from './email-layout';
 
-/** The wording of the two emails, in the languages the platform ships with. Others fall back to English. */
+/** The wording of the emails, in the languages the platform ships with. Others fall back to English. */
 interface Texts {
   greeting: string;
   regards: string;
@@ -9,6 +23,7 @@ interface Texts {
     subject: string;
     intro: string;
     notice: string;
+    action: string;
     thanks: string;
   };
   digest: {
@@ -24,6 +39,8 @@ interface Texts {
     resetSubject: string;
     resetIntro: string;
     action: string;
+    /** Said under the button, before the address it opens */
+    fallback: string;
     /** `{{days}}` is the number of days the link works */
     expires: string;
     oneUse: string;
@@ -42,6 +59,7 @@ const TEXTS: Record<string, Texts> = {
         'You recently subscribed to our notification service to be informed whenever content is fact-checked by the iVerify team.',
       notice:
         'We inform you that the content you reported or followed has been fact-checked. You can view the results of our analysis by following the link below:',
+      action: 'View the fact-check',
       thanks:
         'We thank you for your commitment to verifying information and encourage you to share these results with your social media contacts to help disseminate reliable information.',
     },
@@ -62,6 +80,8 @@ const TEXTS: Record<string, Texts> = {
       resetIntro:
         'An administrator has reset your iVerify Back Office password. Use the link below to choose a new one and sign in.',
       action: 'Choose my password',
+      fallback:
+        'If the button does not work, copy this address into your browser:',
       expires: 'The link works once and expires in {{days}} days.',
       oneUse:
         'After you have used it, sign in with your email address and the password you chose.',
@@ -79,6 +99,7 @@ const TEXTS: Record<string, Texts> = {
         'Vous avez récemment souscrit à notre service de notifications pour être informé lorsque du contenu est vérifié par l’équipe iVerify.',
       notice:
         'Nous vous informons que le contenu que vous aviez signalé ou suivi a été fact-checké. Vous pouvez consulter les résultats de notre analyse en suivant le lien ci-dessous :',
+      action: 'Voir la vérification',
       thanks:
         'Nous vous remercions pour votre engagement envers la vérification des informations et vous encourageons à partager ces résultats avec vos contacts sur les réseaux sociaux afin de contribuer à la diffusion d’informations fiables.',
     },
@@ -99,6 +120,8 @@ const TEXTS: Record<string, Texts> = {
       resetIntro:
         'Un administrateur a réinitialisé votre mot de passe iVerify Back Office. Utilisez le lien ci-dessous pour en choisir un nouveau et vous connecter.',
       action: 'Choisir mon mot de passe',
+      fallback:
+        'Si le bouton ne fonctionne pas, copiez cette adresse dans votre navigateur :',
       expires:
         'Le lien ne fonctionne qu’une fois et expire dans {{days}} jours.',
       oneUse:
@@ -117,6 +140,7 @@ const TEXTS: Record<string, Texts> = {
         'Recientemente te suscribiste a nuestro servicio de notificaciones para ser informado cada vez que el equipo de iVerify verifique un contenido.',
       notice:
         'Te informamos que el contenido que reportaste o seguiste ha sido verificado. Puedes ver los resultados de nuestro análisis en el siguiente enlace:',
+      action: 'Ver la verificación',
       thanks:
         'Agradecemos tu compromiso con la verificación de la información y te animamos a compartir estos resultados con tus contactos en redes sociales para ayudar a difundir información confiable.',
     },
@@ -137,6 +161,8 @@ const TEXTS: Record<string, Texts> = {
       resetIntro:
         'Un administrador ha restablecido su contraseña de iVerify Back Office. Use el enlace de abajo para elegir una nueva e iniciar sesión.',
       action: 'Elegir mi contraseña',
+      fallback:
+        'Si el botón no funciona, copie esta dirección en su navegador:',
       expires: 'El enlace funciona una sola vez y caduca en {{days}} días.',
       oneUse:
         'Después, inicie sesión con su correo electrónico y la contraseña que eligió.',
@@ -150,42 +176,7 @@ const TEXTS: Record<string, Texts> = {
 export const textsFor = (language: string): Texts =>
   TEXTS[language.toLowerCase().split('-')[0]] ?? TEXTS['en'];
 
-const escapeHtml = (text: string): string =>
-  text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-
-/** Only web addresses are put in a link; anything else (such as a script address) is left out. */
-const safeLink = (address: string): string | null => {
-  try {
-    const { protocol } = new URL(address);
-    return protocol === 'http:' || protocol === 'https:' ? address : null;
-  } catch {
-    return null;
-  }
-};
-
-const LINK_STYLE = 'color:#0066cc;text-decoration:none;';
-
-const frame = (
-  language: string,
-  body: string,
-  t: Texts,
-): string => `<!DOCTYPE html>
-<html lang="${escapeHtml(language)}">
-  <body style="margin:0;padding:0;background:#ffffff;">
-    <div style="max-width:600px;margin:0 auto;padding:20px;font-family:Arial,sans-serif;color:#333333;line-height:1.5;">
-      <div style="background:#f8f8f8;padding:20px;border-radius:10px;">
-        <p style="margin-top:0;">${escapeHtml(t.greeting)}</p>
-        ${body}
-        <p style="margin-bottom:0;">${escapeHtml(t.regards)}<br>${escapeHtml(t.team)}</p>
-      </div>
-    </div>
-  </body>
-</html>`;
+const signatureOf = (t: Texts) => ({ regards: t.regards, team: t.team });
 
 /** What the person who submitted a claim is told once it has been fact-checked and published. */
 export function submitterEmail(input: {
@@ -195,13 +186,18 @@ export function submitterEmail(input: {
   date: string;
 }): Email {
   const t = textsFor(input.language);
-  const link = safeLink(input.link);
-  const body = `
-        <p>${escapeHtml(t.submitter.intro)}</p>
-        <p>${escapeHtml(t.submitter.notice)}</p>
-        <p><strong>${escapeHtml(input.title)}</strong> <span style="color:#777777;">(${escapeHtml(input.date)})</span></p>
-        ${link ? `<p><a href="${escapeHtml(link)}" style="${LINK_STYLE}">${escapeHtml(link)}</a></p>` : ''}
-        <p>${escapeHtml(t.submitter.thanks)}</p>`;
+  const address = safeLink(input.link);
+  const body = [
+    paragraph(escapeHtml(t.submitter.intro)),
+    paragraph(escapeHtml(t.submitter.notice)),
+    card({
+      accent: true,
+      html: `${cardTitle(input.title, address)}${cardMeta(input.date)}`,
+    }),
+    address ? button(t.submitter.action, address) : '',
+    address ? small(anchor(address, address)) : '',
+    paragraph(escapeHtml(t.submitter.thanks)),
+  ].join('\n');
   const text = [
     t.greeting,
     '',
@@ -209,7 +205,7 @@ export function submitterEmail(input: {
     t.submitter.notice,
     '',
     `${input.title} (${input.date})`,
-    link ?? '',
+    address ?? '',
     '',
     t.submitter.thanks,
     '',
@@ -218,7 +214,14 @@ export function submitterEmail(input: {
   ].join('\n');
   return {
     subject: t.submitter.subject,
-    html: frame(input.language, body, t),
+    html: renderEmail({
+      language: input.language,
+      title: t.submitter.subject,
+      preheader: `${input.title} (${input.date})`,
+      greeting: t.greeting,
+      body,
+      signature: signatureOf(t),
+    }),
     text,
   };
 }
@@ -232,22 +235,32 @@ export function accountLinkEmail(input: {
   days: number;
 }): Email {
   const t = textsFor(input.language);
-  const link = safeLink(input.link);
+  const address = safeLink(input.link);
   const intro =
     input.purpose === 'invite' ? t.account.inviteIntro : t.account.resetIntro;
+  const subject =
+    input.purpose === 'invite'
+      ? t.account.inviteSubject
+      : t.account.resetSubject;
   const expires = t.account.expires.replace('{{days}}', String(input.days));
-  const body = `
-        <p>${escapeHtml(input.name)},</p>
-        <p>${escapeHtml(intro)}</p>
-        ${link ? `<p><a href="${escapeHtml(link)}" style="display:inline-block;background:#0066cc;color:#ffffff;padding:10px 18px;border-radius:6px;text-decoration:none;">${escapeHtml(t.account.action)}</a></p><p style="font-size:13px;color:#555555;word-break:break-all;">${escapeHtml(link)}</p>` : ''}
-        <p>${escapeHtml(expires)} ${escapeHtml(t.account.oneUse)}</p>
-        <p style="color:#777777;font-size:13px;">${escapeHtml(t.account.ignore)}</p>`;
+  const body = [
+    paragraph(strong(input.name)),
+    paragraph(escapeHtml(intro)),
+    address ? button(t.account.action, address) : '',
+    note(`${escapeHtml(expires)} ${escapeHtml(t.account.oneUse)}`),
+    address
+      ? small(
+          `${escapeHtml(t.account.fallback)}<br>${anchor(address, address)}`,
+        )
+      : '',
+    small(escapeHtml(t.account.ignore)),
+  ].join('\n');
   const text = [
     `${input.name},`,
     '',
     intro,
     '',
-    link ?? '',
+    address ?? '',
     '',
     `${expires} ${t.account.oneUse}`,
     t.account.ignore,
@@ -256,11 +269,14 @@ export function accountLinkEmail(input: {
     t.team,
   ].join('\n');
   return {
-    subject:
-      input.purpose === 'invite'
-        ? t.account.inviteSubject
-        : t.account.resetSubject,
-    html: frame(input.language, body, t),
+    subject,
+    html: renderEmail({
+      language: input.language,
+      title: subject,
+      preheader: intro,
+      body,
+      signature: signatureOf(t),
+    }),
     text,
   };
 }
@@ -278,28 +294,24 @@ export function digestEmail(input: {
   items: DigestEntry[];
 }): Email {
   const t = textsFor(input.language);
-  const rows = input.items
-    .map((item) => {
-      const link = safeLink(item.link);
-      const thumb = item.thumbnailUrl ? safeLink(item.thumbnailUrl) : null;
-      const title = escapeHtml(item.title);
-      return `
-        <tr>
-          ${thumb ? `<td style="width:120px;padding:0 12px 12px 0;vertical-align:top;"><img src="${escapeHtml(thumb)}" alt="" width="120" style="display:block;width:120px;height:auto;border-radius:6px;"></td>` : ''}
-          <td style="padding:0 0 12px 0;vertical-align:top;">
-            <div style="font-weight:bold;">${link ? `<a href="${escapeHtml(link)}" style="${LINK_STYLE}">${title}</a>` : title}</div>
-            <div style="color:#777777;font-size:13px;">${escapeHtml(item.date)}</div>
-            ${link ? `<div><a href="${escapeHtml(link)}" style="${LINK_STYLE}">${escapeHtml(t.digest.learnMore)}</a></div>` : ''}
-          </td>
-        </tr>`;
-    })
-    .join('');
-  const body = `
-        <p>${escapeHtml(t.digest.intro)}</p>
-        <p>${escapeHtml(t.digest.today)}</p>
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">${rows}
-        </table>
-        <p>${escapeHtml(t.digest.thanks)}</p>`;
+  const cards = input.items
+    .map((item) =>
+      card({
+        imageUrl: item.thumbnailUrl,
+        html: `${cardTitle(item.title, item.link)}${cardMeta(item.date)}${
+          safeLink(item.link)
+            ? `<div style="font-size:14px;line-height:20px;">${anchor(t.digest.learnMore, item.link, true)}</div>`
+            : ''
+        }`,
+      }),
+    )
+    .join('\n');
+  const body = [
+    paragraph(escapeHtml(t.digest.intro)),
+    paragraph(strong(t.digest.today)),
+    cards,
+    paragraph(escapeHtml(t.digest.thanks)),
+  ].join('\n');
   const text = [
     t.greeting,
     '',
@@ -318,7 +330,14 @@ export function digestEmail(input: {
   ].join('\n');
   return {
     subject: t.digest.subject,
-    html: frame(input.language, body, t),
+    html: renderEmail({
+      language: input.language,
+      title: t.digest.subject,
+      preheader: t.digest.intro,
+      greeting: t.greeting,
+      body,
+      signature: signatureOf(t),
+    }),
     text,
   };
 }
