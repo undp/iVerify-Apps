@@ -11,7 +11,7 @@
   "containerDefinitions": [
     {
       "name": "triage",
-      "image": "<ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/iverify-triage:<TAG>",
+      "image": "<ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/iverify-backoffice-triage:<TAG>",
       "essential": true,
       "portMappings": [
         {

@@ -9,7 +9,7 @@
   "containerDefinitions": [
     {
       "name": "backoffice",
-      "image": "<ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/iverify-backoffice:<TAG>",
+      "image": "<ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/iverify-backoffice-api:<TAG>",
       "essential": true,
       "portMappings": [
         {

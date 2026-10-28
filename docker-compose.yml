@@ -14,7 +14,7 @@
 # Triage writes intakes straight into the back office's database, as the restricted `triage` role that the back office's
 # migrations make (TRIAGE_DATABASE_PASSWORD gives it its login), so the database must never be published.
 # The previous triage + publisher stack is in docker-compose.legacy.yml.
-name: iverify
+name: iverify-backoffice
 
 x-logging: &logging
   driver: json-file
@@ -40,7 +40,7 @@ services:
     logging: *logging
 
   backoffice:
-    image: ${ECR_REGISTRY:?Set ECR_REGISTRY in deploy/compose.env}/iverify-backoffice:${BACKOFFICE_IMAGE_TAG:-latest}
+    image: ${ECR_REGISTRY:?Set ECR_REGISTRY in deploy/compose.env}/iverify-backoffice-api:${BACKOFFICE_IMAGE_TAG:-v3}
     build:
       context: .
       dockerfile: apps/backoffice/Dockerfile
@@ -67,7 +67,7 @@ services:
       # The links in the invitation emails start with it
       APP_URL: ${PUBLIC_URL:-}
       # One proxy (the edge) sits in front of it
-      TRUST_PROXY_HOPS: '1'
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
       PUBLISHING_LANGUAGE: ${PUBLISHING_LANGUAGE:-en}
       WORDPRESS_URL: ${WORDPRESS_URL:-}
       WORDPRESS_USERNAME: ${WORDPRESS_USERNAME:-}
@@ -90,7 +90,7 @@ services:
     logging: *logging
 
   triage:
-    image: ${ECR_REGISTRY}/iverify-triage:${TRIAGE_IMAGE_TAG:-latest}
+    image: ${ECR_REGISTRY}/iverify-backoffice-triage:${TRIAGE_IMAGE_TAG:-v3}
     build:
       context: .
       dockerfile: apps/triage/Dockerfile
@@ -113,12 +113,12 @@ services:
       # What website tips are sent with
       API_KEY: ${TRIAGE_API_KEY:?Set TRIAGE_API_KEY in deploy/compose.env}
       SECRET_ENV: ${TRIAGE_SECRET:-}
-      # The same bucket and prefix as the back office: files from the website form go under triage/ (public, unless
-      # S3_OBJECT_ACL says otherwise), files sent to the tipline under tipline/ (private; staff see them through the back office)
+      # The same bucket and prefix as the back office: files from the website form go under triage/ (readable through the
+      # bucket policy, or public-read when S3_OBJECT_ACL says so), files sent to the tipline under tipline/ (private; staff see them through the back office)
       S3_BUCKET: ${S3_BUCKET}
       S3_REGION: ${S3_REGION:-us-east-1}
       S3_KEY_PREFIX: ${S3_KEY_PREFIX:-}
-      S3_OBJECT_ACL: ${S3_OBJECT_ACL-public-read}
+      S3_OBJECT_ACL: ${S3_OBJECT_ACL:-}
       S3_PUBLIC_BASE_URL: ${S3_PUBLIC_BASE_URL:-}
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
@@ -136,7 +136,7 @@ services:
     logging: *logging
 
   backoffice-web:
-    image: ${ECR_REGISTRY}/iverify-backoffice-web:${BACKOFFICE_WEB_IMAGE_TAG:-latest}
+    image: ${ECR_REGISTRY}/iverify-backoffice-web:${BACKOFFICE_WEB_IMAGE_TAG:-v3}
     build:
       context: .
       dockerfile: apps/backoffice-web/Dockerfile
@@ -146,7 +146,7 @@ services:
     logging: *logging
 
   # The one address people and the outside world use: the web app, the API paths that are meant to be public, and the
-  # website's tip form and Meta's WhatsApp webhook. See deploy/nginx/edge.conf. For HTTPS put a load balancer or CloudFront in front of it.
+  # website's tip form and Meta's WhatsApp webhook. See deploy/nginx/edge.conf. HTTPS comes from docker-compose.https.yml, or from a load balancer or CloudFront in front of it.
   edge:
     image: nginx:1.27-alpine
     restart: unless-stopped

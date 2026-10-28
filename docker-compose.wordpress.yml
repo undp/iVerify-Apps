@@ -1,0 +1,73 @@
+services:
+  wordpress-db:
+    image: mysql:8.4
+    restart: unless-stopped
+    command: ['--character-set-server=utf8mb4', '--collation-server=utf8mb4_unicode_520_ci']
+    environment:
+      MYSQL_DATABASE: ${WORDPRESS_DB_NAME:-iverify_wordpress}
+      MYSQL_USER: ${WORDPRESS_DB_USER:-wordpress}
+      MYSQL_PASSWORD: ${WORDPRESS_DB_PASSWORD:?Set WORDPRESS_DB_PASSWORD in deploy/compose.env}
+      MYSQL_ROOT_PASSWORD: ${WORDPRESS_DB_ROOT_PASSWORD:?Set WORDPRESS_DB_ROOT_PASSWORD in deploy/compose.env}
+    volumes:
+      - wordpress_db:/var/lib/mysql
+      - ./wordpress/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 -u root -p"$$MYSQL_ROOT_PASSWORD" --silent']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 300s
+    mem_limit: 1g
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
+
+  wordpress:
+    image: wordpress:7.1-php8.3-apache
+    restart: unless-stopped
+    depends_on:
+      wordpress-db:
+        condition: service_healthy
+    expose:
+      - '80'
+    environment:
+      WORDPRESS_DOMAIN: ${WORDPRESS_DOMAIN:?Set WORDPRESS_DOMAIN in deploy/compose.env}
+      WORDPRESS_DB_HOST: wordpress-db
+      WORDPRESS_DB_NAME: ${WORDPRESS_DB_NAME:-iverify_wordpress}
+      WORDPRESS_DB_USER: ${WORDPRESS_DB_USER:-wordpress}
+      WORDPRESS_DB_PASSWORD: ${WORDPRESS_DB_PASSWORD}
+      WORDPRESS_TABLE_PREFIX: ${WORDPRESS_TABLE_PREFIX:-pay_}
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_HOME', 'https://' . getenv('WORDPRESS_DOMAIN'));
+        define('WP_SITEURL', 'https://' . getenv('WORDPRESS_DOMAIN'));
+        if (($$_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') { $$_SERVER['HTTPS'] = 'on'; }
+        define('FORCE_SSL_ADMIN', true);
+        define('DISALLOW_FILE_EDIT', true);
+    volumes:
+      - wordpress_core:/var/www/html
+      - ./wordpress/wp-content:/var/www/html/wp-content
+      - ./deploy/wordpress/php.ini:/usr/local/etc/php/conf.d/zz-iverify.ini:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fs -o /dev/null http://localhost/wp-includes/images/blank.gif || exit 1']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    mem_limit: 768m
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
+
+  edge:
+    environment:
+      WORDPRESS_DOMAIN: ${WORDPRESS_DOMAIN}
+    volumes:
+      - ./deploy/nginx/wordpress.conf.template:/etc/nginx/templates/wordpress.conf.template:ro
+
+volumes:
+  wordpress_db:
+  wordpress_core:

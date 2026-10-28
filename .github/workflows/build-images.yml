@@ -51,7 +51,9 @@ jobs:
           REGISTRY: ${{ steps.ecr.outputs.registry }}
           TAG: ${{ inputs.tag }}
         run: |
-          for image in backoffice backoffice-web triage; do
-            docker build -t "$REGISTRY/iverify-$image:$TAG" -f "apps/$image/Dockerfile" .
-            docker push "$REGISTRY/iverify-$image:$TAG"
+          for pair in backoffice:iverify-backoffice-api backoffice-web:iverify-backoffice-web triage:iverify-backoffice-triage; do
+            app="${pair%%:*}"
+            repository="${pair#*:}"
+            docker build -t "$REGISTRY/$repository:$TAG" -f "apps/$app/Dockerfile" .
+            docker push "$REGISTRY/$repository:$TAG"
           done
