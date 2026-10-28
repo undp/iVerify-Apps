@@ -1,16 +1,21 @@
 name: CI
 
-# Checks every pull request and every branch except main (main is checked and deployed by deployment-main.yml)
+# Checks every pull request and every branch except main (main is checked and deployed by deployment-main.yml).
+# back-office and back-office-deployment are checked by deploy-backoffice.yml, which calls this workflow before it deploys.
 on:
   pull_request:
   push:
     branches-ignore:
       - main
+      - back-office
+      - back-office-deployment
   workflow_dispatch:
+  workflow_call:
 
-# A newer push to the same branch makes the older run pointless
+# A newer push to the same branch makes the older run pointless. The workflow name keeps a run called by the deploy
+# apart from a run of its own.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:

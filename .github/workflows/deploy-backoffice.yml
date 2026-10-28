@@ -21,7 +21,11 @@ env:
   IMAGE_TAG: v3
 
 jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
   images:
+    needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
