@@ -73,12 +73,12 @@ const TEXTS: Record<string, Texts> = {
         'We thank you for your commitment to combating misinformation and invite you to share these results on your social networks to contribute to the dissemination of reliable information.',
     },
     account: {
-      inviteSubject: 'Your iVerify Back Office account',
+      inviteSubject: 'Your iVerify Fact-Checking Portal account',
       inviteIntro:
-        'An administrator has created an account for you on the iVerify Back Office. Use the link below to choose your password and sign in.',
-      resetSubject: 'Choose a new iVerify Back Office password',
+        'An administrator has created an account for you on the iVerify Fact-Checking Portal. Use the link below to choose your password and sign in.',
+      resetSubject: 'Choose a new iVerify Fact-Checking Portal password',
       resetIntro:
-        'An administrator has reset your iVerify Back Office password. Use the link below to choose a new one and sign in.',
+        'An administrator has reset your iVerify Fact-Checking Portal password. Use the link below to choose a new one and sign in.',
       action: 'Choose my password',
       fallback:
         'If the button does not work, copy this address into your browser:',
@@ -113,12 +113,13 @@ const TEXTS: Record<string, Texts> = {
         'Nous vous remercions pour votre engagement dans la lutte contre la désinformation et vous invitons à partager ces résultats sur vos réseaux sociaux pour contribuer à la diffusion d’informations fiables.',
     },
     account: {
-      inviteSubject: 'Votre compte iVerify Back Office',
+      inviteSubject: 'Votre compte iVerify Fact-Checking Portal',
       inviteIntro:
-        'Un administrateur a créé un compte pour vous sur iVerify Back Office. Utilisez le lien ci-dessous pour choisir votre mot de passe et vous connecter.',
-      resetSubject: 'Choisissez un nouveau mot de passe iVerify Back Office',
+        'Un administrateur a créé un compte pour vous sur iVerify Fact-Checking Portal. Utilisez le lien ci-dessous pour choisir votre mot de passe et vous connecter.',
+      resetSubject:
+        'Choisissez un nouveau mot de passe iVerify Fact-Checking Portal',
       resetIntro:
-        'Un administrateur a réinitialisé votre mot de passe iVerify Back Office. Utilisez le lien ci-dessous pour en choisir un nouveau et vous connecter.',
+        'Un administrateur a réinitialisé votre mot de passe iVerify Fact-Checking Portal. Utilisez le lien ci-dessous pour en choisir un nouveau et vous connecter.',
       action: 'Choisir mon mot de passe',
       fallback:
         'Si le bouton ne fonctionne pas, copiez cette adresse dans votre navigateur :',
@@ -154,12 +155,13 @@ const TEXTS: Record<string, Texts> = {
         'Agradecemos tu compromiso en la lucha contra la desinformación y te invitamos a compartir estos resultados en tus redes sociales para contribuir a la difusión de información confiable.',
     },
     account: {
-      inviteSubject: 'Su cuenta de iVerify Back Office',
+      inviteSubject: 'Su cuenta de iVerify Fact-Checking Portal',
       inviteIntro:
-        'Un administrador ha creado una cuenta para usted en iVerify Back Office. Use el enlace de abajo para elegir su contraseña e iniciar sesión.',
-      resetSubject: 'Elija una nueva contraseña de iVerify Back Office',
+        'Un administrador ha creado una cuenta para usted en iVerify Fact-Checking Portal. Use el enlace de abajo para elegir su contraseña e iniciar sesión.',
+      resetSubject:
+        'Elija una nueva contraseña de iVerify Fact-Checking Portal',
       resetIntro:
-        'Un administrador ha restablecido su contraseña de iVerify Back Office. Use el enlace de abajo para elegir una nueva e iniciar sesión.',
+        'Un administrador ha restablecido su contraseña de iVerify Fact-Checking Portal. Use el enlace de abajo para elegir una nueva e iniciar sesión.',
       action: 'Elegir mi contraseña',
       fallback:
         'Si el botón no funciona, copie esta dirección en su navegador:',

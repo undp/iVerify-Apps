@@ -8,7 +8,7 @@ import { UserMenu } from './user-menu';
 export function Header() {
   return (
     <header className="z-10 flex h-header shrink-0 items-center justify-between border-b border-line bg-white px-6">
-      <Link to="/" aria-label="iVerify Back Office">
+      <Link to="/" aria-label="iVerify Fact-Checking Portal">
         <Logo className="w-30" />
       </Link>
       <div className="flex items-center gap-6">

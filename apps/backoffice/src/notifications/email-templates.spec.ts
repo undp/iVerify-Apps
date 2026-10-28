@@ -120,7 +120,7 @@ describe('accountLinkEmail', () => {
 
   it('has the link as a button and as text, how long it works, and that it works once', () => {
     const email = accountLinkEmail(input);
-    expect(email.subject).toBe('Your iVerify Back Office account');
+    expect(email.subject).toBe('Your iVerify Fact-Checking Portal account');
     expect(email.html).toContain(
       'href="https://backoffice.example.org/invite/abc123"',
     );
@@ -133,8 +133,12 @@ describe('accountLinkEmail', () => {
 
   it('says a password was reset, in a reset', () => {
     const email = accountLinkEmail({ ...input, purpose: 'reset' });
-    expect(email.subject).toBe('Choose a new iVerify Back Office password');
-    expect(email.text).toContain('has reset your iVerify Back Office password');
+    expect(email.subject).toBe(
+      'Choose a new iVerify Fact-Checking Portal password',
+    );
+    expect(email.text).toContain(
+      'has reset your iVerify Fact-Checking Portal password',
+    );
   });
 
   it('writes the name safely, and leaves out a link that is not a web address', () => {
@@ -146,7 +150,7 @@ describe('accountLinkEmail', () => {
 
   it('comes in French and Spanish', () => {
     expect(accountLinkEmail({ ...input, language: 'fr' }).subject).toBe(
-      'Votre compte iVerify Back Office',
+      'Votre compte iVerify Fact-Checking Portal',
     );
     expect(accountLinkEmail({ ...input, language: 'es' }).text).toContain(
       'caduca en 7 días',

@@ -142,7 +142,7 @@ export function renderEmail(layout: EmailLayout): string {
           <table role="presentation" class="card" cellpadding="0" cellspacing="0" border="0" width="600" style="width:100%;max-width:600px;background:#ffffff;border:1px solid ${COLOR.border};border-radius:12px;overflow:hidden;font-family:${FONT};color:${COLOR.body};">
             <tr>
               <td class="pad" style="background:${COLOR.navy};padding:22px 32px;border-bottom:4px solid ${COLOR.azure};">
-                <span style="font-family:${FONT};font-size:24px;font-weight:700;letter-spacing:-0.5px;color:#ffffff;">iVerify</span>
+                <span style="font-family:${FONT};font-size:24px;font-weight:700;letter-spacing:-0.5px;color:#ffffff;">iVerify</span><span style="font-family:${FONT};font-size:15px;font-weight:500;letter-spacing:0;color:#a9d7f0;padding-left:8px;">Fact-Checking Portal</span>
               </td>
             </tr>
             <tr>

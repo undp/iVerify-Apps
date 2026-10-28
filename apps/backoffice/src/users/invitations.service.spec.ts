@@ -164,7 +164,7 @@ describe('InvitationsService', () => {
       expect(email.to).toBe('new.person@example.org');
       expect(email.text).toContain('https://backoffice.example.org/invite/');
       expect(email.text).toContain('7 days');
-      expect(email.subject).toBe('Your iVerify Back Office account');
+      expect(email.subject).toBe('Your iVerify Fact-Checking Portal account');
       expect(outcome).toMatchObject({
         emailSent: true,
         link: null,
@@ -176,7 +176,7 @@ describe('InvitationsService', () => {
       users.create.mockResolvedValue(person({ language: 'fr' }));
       await service.invite(data, by);
       expect(mail.send.mock.calls[0][0].subject).toBe(
-        'Votre compte iVerify Back Office',
+        'Votre compte iVerify Fact-Checking Portal',
       );
     });
 
@@ -243,7 +243,7 @@ describe('InvitationsService', () => {
       );
       expect(outcome.purpose).toBe('reset');
       expect(mail.send.mock.calls[0][0].subject).toBe(
-        'Choose a new iVerify Back Office password',
+        'Choose a new iVerify Fact-Checking Portal password',
       );
     });
 
