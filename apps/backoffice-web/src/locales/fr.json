@@ -280,7 +280,9 @@
       "viewAll": "Tout voir",
       "submit": "Admettre pour vérification",
       "done": "Le dossier {{id}} a été créé",
-      "hide": "Masquer"
+      "hide": "Masquer",
+      "needChecklist": "Cochez tous les éléments de la liste de contrôle pour admettre cette demande comme dossier.",
+      "needTitle": "Donnez un titre au dossier pour l'admettre."
     },
     "reject": {
       "title": "Rejeter la demande",

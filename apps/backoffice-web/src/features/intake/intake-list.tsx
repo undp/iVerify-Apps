@@ -89,6 +89,8 @@ export function IntakeList({
             rows={intakes.data?.items ?? []}
             rowId={(intake) => intake.id}
             loading={intakes.isPending}
+            fixed
+            minWidth="min-w-[56rem]"
             empty={
               <EmptyState
                 title={t('intake.empty')}

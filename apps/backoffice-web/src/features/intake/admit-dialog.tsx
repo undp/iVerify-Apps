@@ -9,6 +9,7 @@ import { Dialog } from '../../components/dialog';
 import { FormField } from '../../components/form-field';
 import { Spinner } from '../../components/spinner';
 import { TextField } from '../../components/text-field';
+import { Tooltip } from '../../components/tooltip';
 import {
   useIntakeActions,
   useSimilarIntakes,
@@ -19,14 +20,18 @@ import { useChannelLabel } from './use-channel-label';
 
 /**
  * Admit Intake: the title the story will have, the request as it came in, who sent it, the similar submissions
- * that can be admitted with it, and the intake checklist. The button waits until every item is ticked.
+ * that can be admitted with it, and the intake checklist. The button waits until every item is ticked, and says so when
+ * the pointer is over it. Reject is beside it, for an intake that should not become a story.
  */
 export function AdmitDialog({
   intake,
   onClose,
+  onReject,
 }: {
   intake: IntakeItem | null;
   onClose: () => void;
+  /** Rejects this intake instead: the page closes this dialog and opens the reject one */
+  onReject?: (intake: IntakeItem) => void;
 }) {
   const { t } = useTranslation();
   const channelLabel = useChannelLabel();
@@ -52,6 +57,12 @@ export function AdmitDialog({
   const done =
     items.length > 0 && items.every((criterion) => checked[criterion.id]);
   const others = similar.data ?? [];
+  // Why the button is not available yet, said when the pointer is over it
+  const waiting = !done
+    ? t('intake.admit.needChecklist')
+    : !title.trim()
+      ? t('intake.admit.needTitle')
+      : undefined;
 
   return (
     <Dialog
@@ -71,29 +82,40 @@ export function AdmitDialog({
           >
             {t('common.cancel')}
           </Button>
-          <Button
-            disabled={!done || !title.trim()}
-            loading={admit.isPending}
-            onClick={() =>
-              intake &&
-              admit.mutate(
-                {
-                  intakeId: intake.id,
-                  title: title.trim(),
-                  checklist: items.map((criterion) => ({
-                    criterionId: criterion.id,
-                    checked: !!checked[criterion.id],
-                  })),
-                  additionalIntakeIds: others
-                    .filter((other) => attach[other.id])
-                    .map((other) => other.id),
-                },
-                { onSuccess: onClose },
-              )
-            }
-          >
-            {t('intake.admit.submit')}
-          </Button>
+          {onReject && intake && (
+            <Button
+              variant="dangerOutline"
+              onClick={() => onReject(intake)}
+              disabled={admit.isPending}
+            >
+              {t('intake.menu.reject')}
+            </Button>
+          )}
+          <Tooltip content={waiting} align="end">
+            <Button
+              disabled={!!waiting}
+              loading={admit.isPending}
+              onClick={() =>
+                intake &&
+                admit.mutate(
+                  {
+                    intakeId: intake.id,
+                    title: title.trim(),
+                    checklist: items.map((criterion) => ({
+                      criterionId: criterion.id,
+                      checked: !!checked[criterion.id],
+                    })),
+                    additionalIntakeIds: others
+                      .filter((other) => attach[other.id])
+                      .map((other) => other.id),
+                  },
+                  { onSuccess: onClose },
+                )
+              }
+            >
+              {t('intake.admit.submit')}
+            </Button>
+          </Tooltip>
         </>
       }
     >

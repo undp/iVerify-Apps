@@ -280,7 +280,9 @@
       "viewAll": "Ver todos",
       "submit": "Admitir para verificación",
       "done": "La historia {{id}} se creó",
-      "hide": "Ocultar"
+      "hide": "Ocultar",
+      "needChecklist": "Marque todos los elementos de la lista de control para admitir esta solicitud como historia.",
+      "needTitle": "Ponga un título a la historia para admitirla."
     },
     "reject": {
       "title": "Rechazar solicitud",

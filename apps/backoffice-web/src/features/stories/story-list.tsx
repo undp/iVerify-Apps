@@ -95,7 +95,7 @@ export function StoryList({
     {
       key: 'id',
       header: t('stories.columns.id'),
-      className: 'w-44',
+      className: 'w-40',
       cell: (story) => (
         <Link
           to={`/stories/${story.storyId}`}
@@ -108,14 +108,19 @@ export function StoryList({
     {
       key: 'title',
       header: t('stories.columns.title'),
-      className: 'w-52',
       cell: (story) => (
-        <span className="text-[13px] leading-[1.3]">{story.title}</span>
+        <span
+          className="line-clamp-2 text-[13px] leading-[1.3]"
+          title={story.title}
+        >
+          {story.title}
+        </span>
       ),
     },
     {
       key: 'category',
       header: t('stories.columns.category'),
+      className: 'w-40',
       cell: (story) => {
         const name = categoryName(story.categoryId);
         return name ? (
@@ -128,7 +133,7 @@ export function StoryList({
     {
       key: 'status',
       header: t('stories.columns.status'),
-      className: 'text-center',
+      className: 'w-40 text-center',
       cell: (story) => (
         <StatusBadge status={statusOf(story)}>
           {t(`stories.status.${statusOf(story)}`)}
@@ -138,6 +143,7 @@ export function StoryList({
     {
       key: 'assignee',
       header: t('stories.columns.assignee'),
+      className: 'w-60',
       cell: (story) =>
         canAssign ? (
           <Select
@@ -155,12 +161,15 @@ export function StoryList({
             }))}
           />
         ) : (
-          (story.assignee?.name ?? t('stories.unassigned'))
+          <span className="block truncate">
+            {story.assignee?.name ?? t('stories.unassigned')}
+          </span>
         ),
     },
     {
       key: 'verdict',
       header: t('stories.columns.verdict'),
+      className: 'w-40',
       cell: (story) => (
         <VerdictLabel
           verdict={verdictOf(story.verdictId)}
@@ -279,6 +288,8 @@ export function StoryList({
             rows={stories.data?.items ?? []}
             rowId={(story) => story.id}
             columns={columns}
+            fixed
+            minWidth="min-w-[72rem]"
             loading={stories.isPending}
             empty={
               <EmptyState

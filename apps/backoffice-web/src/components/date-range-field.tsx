@@ -1,5 +1,5 @@
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   monthWeeks,
@@ -37,7 +37,10 @@ export function DateRangeField({
 }) {
   const { t, i18n } = useTranslation();
   const root = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  // How far the panel is moved so that all of it is on the screen, and whether it opens upwards for want of room below
+  const [fit, setFit] = useState({ x: 0, up: false });
   // The first day of a period that has been clicked while the last is still to come
   const [picking, setPicking] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
@@ -61,6 +64,37 @@ export function DateRangeField({
     document.addEventListener('mousedown', outside);
     return () => document.removeEventListener('mousedown', outside);
   }, [open]);
+
+  // The panel is pinned to the right edge of the button and grows to the left, away from the edge of the screen the filters
+  // sit against. Only when that would put its left side off the screen (a button near the left) is it moved back in.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const box = panel.current;
+      const anchor = root.current;
+      if (!box || !anchor) return;
+      const margin = 8;
+      const around = anchor.getBoundingClientRect();
+      const width = box.offsetWidth;
+      const height = box.offsetHeight;
+      // The width without the scrollbar of the page, which the panel must not run under
+      const visible = document.documentElement.clientWidth || window.innerWidth;
+      const left = around.right - width;
+      const x =
+        left < margin
+          ? Math.min(margin - left, visible - margin - around.right)
+          : 0;
+      const below = around.bottom + 8 + height;
+      const above = around.top - 8 - height;
+      setFit({
+        x,
+        up: below > window.innerHeight - margin && above >= margin,
+      });
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [open, cursor]);
 
   const language = i18n.language;
   const dayFormat = useMemo(
@@ -155,9 +189,14 @@ export function DateRangeField({
 
       {open && (
         <div
+          ref={panel}
           role="dialog"
           aria-label={t('common.period.choose')}
-          className="absolute top-full left-0 z-30 mt-2 flex flex-col gap-4 rounded-lg border border-line bg-white p-4 shadow-menu sm:flex-row"
+          style={{ transform: `translateX(${fit.x}px)` }}
+          className={cx(
+            'absolute right-0 z-30 flex max-w-[calc(100vw-1rem)] flex-col gap-4 rounded-lg border border-line bg-white p-4 shadow-menu sm:flex-row',
+            fit.up ? 'bottom-full mb-2' : 'top-full mt-2',
+          )}
         >
           <div className="flex flex-row flex-wrap gap-1.5 sm:w-36 sm:flex-col">
             {PRESETS.map((preset) => (

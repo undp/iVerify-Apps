@@ -1,5 +1,8 @@
 export const VIDEO = /\.(mp4|mov|webm|m4v|avi)$/i;
 
+/** What a browser can draw in an <img>. */
+export const IMAGE = /\.(png|jpe?g|gif|webp|avif|bmp)$/i;
+
 /** The last part of an address, without the query: what the file is called. */
 export const fileNameOf = (address: string): string => {
   try {

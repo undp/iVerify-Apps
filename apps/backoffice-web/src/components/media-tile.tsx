@@ -1,13 +1,21 @@
 import { Play } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isInternalAddress, useProtectedFile } from '../api/protected-file';
 import { formatSize } from '../features/story-workspace/evidence';
-import { fileNameOf, isWebAddress, kindOf, VIDEO } from '../lib/attachments';
+import {
+  fileNameOf,
+  IMAGE,
+  isWebAddress,
+  kindOf,
+  VIDEO,
+} from '../lib/attachments';
 
 /**
- * An attachment of an intake: a dark frame, a play button when it is a video, its type at the lower right and,
- * under it, its file name with a Preview link that opens it in a new tab. The picture itself is not drawn: the
- * addresses come from outside, and opening one from the back office is a choice the person makes.
+ * An attachment of an intake: a dark frame with the picture in it when it is an image, a play button when it is a
+ * video, its type at the lower right and, under it, its file name with a Preview link that opens it in a new tab.
+ * A picture on the web is drawn from its address, sent without a referrer and left out when it will not load; a video
+ * is not played here, and a link is only a link.
  */
 export function MediaTile({
   address,
@@ -19,6 +27,7 @@ export function MediaTile({
   size?: string;
 }) {
   const { t } = useTranslation();
+  const [broken, setBroken] = useState(false);
   // A file the tipline kept is read from the API with the access token, and shown as it is
   const kept = useProtectedFile(isInternalAddress(address) ? address : null);
   const internal = isInternalAddress(address);
@@ -42,6 +51,19 @@ export function MediaTile({
             className="absolute inset-0 size-full object-contain"
           />
         )}
+        {!kept &&
+          isWebAddress(address) &&
+          IMAGE.test(fileNameOf(address)) &&
+          !broken && (
+            <img
+              src={address}
+              alt=""
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              onError={() => setBroken(true)}
+              className="absolute inset-0 size-full object-contain"
+            />
+          )}
         {video && (
           <span className="flex size-10 items-center justify-center rounded-full bg-white/25 text-white">
             <Play aria-hidden="true" className="size-4 fill-current" />

@@ -40,7 +40,18 @@ export function IntakePage() {
         description={t('intake.description')}
       />
       <IntakeList state="NEW" menu={menu} />
-      <AdmitDialog intake={admitting} onClose={() => setAdmitting(null)} />
+      <AdmitDialog
+        intake={admitting}
+        onClose={() => setAdmitting(null)}
+        onReject={
+          can('intake.manage')
+            ? (intake) => {
+                setAdmitting(null);
+                setRejecting(intake);
+              }
+            : undefined
+        }
+      />
       <RejectDialog intake={rejecting} onClose={() => setRejecting(null)} />
     </div>
   );

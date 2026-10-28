@@ -201,6 +201,36 @@ describe('Intake', () => {
     );
   });
 
+  it('has Reject between Cancel and Admit, and says why Admit is not available yet', async () => {
+    open('/intake');
+    await heading('Intake');
+    await waitFor(() => expect(rows()).toHaveLength(5));
+    openMenu('Actions for INTAKE-2026-0001');
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Admit' }));
+    const dialog = await screen.findByRole('dialog', { name: /Admit Intake/ });
+    await within(dialog).findByText('Is the claim of public interest?');
+    const buttons = within(dialog)
+      .getAllByRole('button')
+      .map((button) => button.textContent);
+    const footer = buttons.slice(buttons.indexOf('Cancel'));
+    expect(footer).toEqual(['Cancel', 'Reject', 'Admit for Fact-Checking']);
+    expect(within(dialog).getByRole('tooltip')).toHaveTextContent(
+      'Tick every item of the intake checklist to admit this intake as a story.',
+    );
+    for (const box of within(dialog).getAllByRole('checkbox').slice(0, 2))
+      fireEvent.click(box);
+    await waitFor(() =>
+      expect(within(dialog).queryByRole('tooltip')).not.toBeInTheDocument(),
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reject' }));
+    expect(
+      await screen.findByRole('dialog', { name: /Reject Intake/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('dialog', { name: /Admit Intake/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it('keeps the dialog open and says why when the API refuses', async () => {
     open('/intake');
     await heading('Intake');

@@ -280,7 +280,9 @@
       "viewAll": "View all",
       "submit": "Admit for Fact-Checking",
       "done": "The story {{id}} was created",
-      "hide": "Hide"
+      "hide": "Hide",
+      "needChecklist": "Tick every item of the intake checklist to admit this intake as a story.",
+      "needTitle": "Give the story a title to admit it."
     },
     "reject": {
       "title": "Reject Intake",
