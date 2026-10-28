@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - back-office
-      - back-office-deployment
   workflow_dispatch:
 
 concurrency:
@@ -21,7 +20,11 @@ env:
   IMAGE_TAG: v3
 
 jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
   images:
+    needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -74,7 +77,9 @@ jobs:
           KNOWN_HOSTS: ${{ secrets.BACKOFFICE_EC2_KNOWN_HOSTS }}
           EC2_HOST: ${{ secrets.BACKOFFICE_EC2_HOST }}
           EC2_USER: ${{ secrets.BACKOFFICE_EC2_USER }}
+          ROLE_ARN: ${{ secrets.BACKOFFICE_AWS_ROLE_ARN }}
         run: |
+          echo "::add-mask::$(echo "$ROLE_ARN" | cut -d: -f5)"
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
@@ -106,6 +111,13 @@ jobs:
           compose="docker compose --env-file $env_file -f docker-compose.yml -f docker-compose.https.yml -f docker-compose.wordpress.yml"
           domain=$(grep '^PUBLIC_DOMAIN=' "$env_file" | cut -d= -f2-)
 
+          # Compose reads a $ in a value as the start of a variable: it cuts the value short and prints the rest in the log
+          if grep -qF '$' "$env_file"; then
+            echo "::error::A value in $env_file has a \$ in it. Use letters and digits only. Keys:"
+            grep -nF '$' "$env_file" | cut -d= -f1
+            exit 1
+          fi
+
           registry=$(grep '^ECR_REGISTRY=' "$env_file" | cut -d= -f2-)
           aws ecr get-login-password --region "$region" | docker login --username AWS --password-stdin "$registry"
           $compose pull --quiet
@@ -123,7 +135,7 @@ jobs:
             [ -z "$unhealthy" ] && break
             if [ "$attempt" = 36 ]; then
               echo "::error::Not healthy after 3 minutes:$unhealthy"
-              $compose ps
+              $compose ps --format 'table {{.Service}}\t{{.Status}}'
               $compose logs --tail 80 backoffice triage backoffice-web
               exit 1
             fi
@@ -132,7 +144,7 @@ jobs:
 
           curl -fsS --resolve "$domain:443:127.0.0.1" "https://$domain/health"
           echo
-          $compose ps
+          $compose ps --format 'table {{.Service}}\t{{.Status}}'
           docker image prune -f > /dev/null
           REMOTE
 

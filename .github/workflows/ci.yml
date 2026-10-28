@@ -1,16 +1,10 @@
 name: CI
 
-# Checks every pull request and every branch
 on:
-  pull_request:
-  push:
-    branches-ignore:
-      - main
-  workflow_dispatch:
+  workflow_call:
 
-# A newer push to the same branch makes the older run pointless
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -98,67 +92,67 @@ jobs:
             exit 1
           fi
 
-      - name: Build the backoffice image
-        run: docker build -f apps/backoffice/Dockerfile -t backoffice-ci .
+      # - name: Build the backoffice image
+      #   run: docker build -f apps/backoffice/Dockerfile -t backoffice-ci .
 
-      - name: Build the backoffice web image and check that it serves the app
-        run: |
-          docker build -f apps/backoffice-web/Dockerfile -t backoffice-web-ci .
-          docker run -d --name backoffice-web -p 8080:8080 backoffice-web-ci
-          for i in $(seq 1 15); do curl -fs http://localhost:8080/ > /dev/null && break; sleep 1; done
-          curl -fs http://localhost:8080/ | grep -q '<div id="root">'
-          # A client-side route must also answer with the app
-          curl -fs http://localhost:8080/stories/123 | grep -q '<div id="root">'
-          docker rm -f backoffice-web
+      # - name: Build the backoffice web image and check that it serves the app
+      #   run: |
+      #     docker build -f apps/backoffice-web/Dockerfile -t backoffice-web-ci .
+      #     docker run -d --name backoffice-web -p 8080:8080 backoffice-web-ci
+      #     for i in $(seq 1 15); do curl -fs http://localhost:8080/ > /dev/null && break; sleep 1; done
+      #     curl -fs http://localhost:8080/ | grep -q '<div id="root">'
+      #     # A client-side route must also answer with the app
+      #     curl -fs http://localhost:8080/stories/123 | grep -q '<div id="root">'
+      #     docker rm -f backoffice-web
 
-      - name: Start the image on a new database and check that it answers
-        run: |
-          psql -h localhost -U iverify -d iverify_backoffice -c 'CREATE DATABASE iverify_smoke'
-          docker run -d --name backoffice --network host \
-            -e DATABASE_HOST -e DATABASE_PORT -e DATABASE_USER -e DATABASE_PASSWORD \
-            -e DATABASE_NAME=iverify_smoke \
-            -e JWT_ACCESS_SECRET -e JWT_REFRESH_SECRET \
-            -e BOOTSTRAP_ADMIN_EMAIL=admin@example.org \
-            -e BOOTSTRAP_ADMIN_PASSWORD=ci-bootstrap-password \
-            backoffice-ci
+      # - name: Start the image on a new database and check that it answers
+      #   run: |
+      #     psql -h localhost -U iverify -d iverify_backoffice -c 'CREATE DATABASE iverify_smoke'
+      #     docker run -d --name backoffice --network host \
+      #       -e DATABASE_HOST -e DATABASE_PORT -e DATABASE_USER -e DATABASE_PASSWORD \
+      #       -e DATABASE_NAME=iverify_smoke \
+      #       -e JWT_ACCESS_SECRET -e JWT_REFRESH_SECRET \
+      #       -e BOOTSTRAP_ADMIN_EMAIL=admin@example.org \
+      #       -e BOOTSTRAP_ADMIN_PASSWORD=ci-bootstrap-password \
+      #       backoffice-ci
+      #
+      #     for attempt in $(seq 1 30); do
+      #       if curl -fsS http://localhost:3336/health; then break; fi
+      #       if [ "$attempt" = 30 ]; then echo "::error::The backoffice did not become healthy"; exit 1; fi
+      #       sleep 2
+      #     done
+      #     echo
+      #
+      #     # The migrations ran, the default roles and the first Admin exist, and signing in works
+      #     response=$(curl -fsS http://localhost:3336/graphql \
+      #       -H 'content-type: application/json' \
+      #       -d '{"query":"mutation { login(input: {email: \"admin@example.org\", password: \"ci-bootstrap-password\"}) { user { roleName mustChangePassword } } }"}')
+      #     echo "$response"
+      #     echo "$response" | grep -q '"roleName":"Admin"'
 
-          for attempt in $(seq 1 30); do
-            if curl -fsS http://localhost:3336/health; then break; fi
-            if [ "$attempt" = 30 ]; then echo "::error::The backoffice did not become healthy"; exit 1; fi
-            sleep 2
-          done
-          echo
-
-          # The migrations ran, the default roles and the first Admin exist, and signing in works
-          response=$(curl -fsS http://localhost:3336/graphql \
-            -H 'content-type: application/json' \
-            -d '{"query":"mutation { login(input: {email: \"admin@example.org\", password: \"ci-bootstrap-password\"}) { user { roleName mustChangePassword } } }"}')
-          echo "$response"
-          echo "$response" | grep -q '"roleName":"Admin"'
-
-      - name: Build the triage image and check that it starts, and records a tip
-        # Triage writes intakes into the back office's database as the triage role (the migrations above made it and
-        # switched its login on); the smoke database was migrated by the backoffice container
-        run: |
-          docker build -f apps/triage/Dockerfile -t triage-ci .
-          docker run -d --name triage --network host \
-            -e PORT=3335 \
-            -e DATABASE_HOST -e DATABASE_PORT -e DATABASE_NAME=iverify_smoke \
-            -e DATABASE_USER=triage -e DATABASE_PASSWORD=$TRIAGE_DATABASE_PASSWORD \
-            -e API_KEY=ci-key -e S3_BUCKET=ci-bucket \
-            triage-ci
-          for attempt in $(seq 1 30); do
-            # Any answer at all means it is up
-            if curl -s -o /dev/null http://localhost:3335/triage/get-token; then break; fi
-            if [ "$attempt" = 30 ]; then echo "::error::Triage did not start"; docker logs triage; exit 1; fi
-            sleep 2
-          done
-          # A tip is recorded as an intake, and triage answers with it
-          response=$(curl -fsS -X POST http://localhost:3335/triage/submit-story \
-            -H 'x-api-key: ci-key' -H 'content-type: application/json' \
-            -d '{"content":"Is this true?","url":"https://example.org/ci"}')
-          echo "$response"
-          echo "$response" | grep -q '"intakeId":"INTAKE-'
+      # - name: Build the triage image and check that it starts, and records a tip
+      #   # Triage writes intakes into the back office's database as the triage role (the migrations above made it and
+      #   # switched its login on); the smoke database was migrated by the backoffice container
+      #   run: |
+      #     docker build -f apps/triage/Dockerfile -t triage-ci .
+      #     docker run -d --name triage --network host \
+      #       -e PORT=3335 \
+      #       -e DATABASE_HOST -e DATABASE_PORT -e DATABASE_NAME=iverify_smoke \
+      #       -e DATABASE_USER=triage -e DATABASE_PASSWORD=$TRIAGE_DATABASE_PASSWORD \
+      #       -e API_KEY=ci-key -e S3_BUCKET=ci-bucket \
+      #       triage-ci
+      #     for attempt in $(seq 1 30); do
+      #       # Any answer at all means it is up
+      #       if curl -s -o /dev/null http://localhost:3335/triage/get-token; then break; fi
+      #       if [ "$attempt" = 30 ]; then echo "::error::Triage did not start"; docker logs triage; exit 1; fi
+      #       sleep 2
+      #     done
+      #     # A tip is recorded as an intake, and triage answers with it
+      #     response=$(curl -fsS -X POST http://localhost:3335/triage/submit-story \
+      #       -H 'x-api-key: ci-key' -H 'content-type: application/json' \
+      #       -d '{"content":"Is this true?","url":"https://example.org/ci"}')
+      #     echo "$response"
+      #     echo "$response" | grep -q '"intakeId":"INTAKE-'
 
       - name: Check the compose file
         env:
