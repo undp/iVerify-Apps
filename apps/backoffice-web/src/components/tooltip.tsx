@@ -27,7 +27,7 @@ export function Tooltip({
       tabIndex={content ? 0 : undefined}
       aria-describedby={content ? id : undefined}
     >
-      <span className={cx('inline-flex', content && 'pointer-events-none')}>
+      <span className={cx('inline-flex', !!content && 'pointer-events-none')}>
         {children}
       </span>
       {content && (
