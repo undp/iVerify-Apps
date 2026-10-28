@@ -76,10 +76,13 @@ describe('Intake', () => {
     fireEvent.change(screen.getByLabelText('Search'), {
       target: { value: '' },
     });
-    await choose(screen.getByRole('combobox', { name: 'Tipline' }), 'Telegram');
+    await choose(
+      screen.getByRole('combobox', { name: 'Tipline' }),
+      'Messenger',
+    );
     await waitFor(() => expect(rows()).toHaveLength(1));
     expect(called('Intakes').at(-1)?.variables).toMatchObject({
-      filter: { channel: 'telegram' },
+      filter: { channel: 'messenger' },
     });
   });
 

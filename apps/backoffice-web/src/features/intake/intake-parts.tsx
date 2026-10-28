@@ -1,11 +1,14 @@
-import { MessageCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { ChannelIcon } from '../../components/channel-icon';
 import { MediaTile } from '../../components/media-tile';
 import { formatRelative } from '../../lib/format';
 import type { IntakeItem } from './intake-api';
 import { useChannelLabel } from './use-channel-label';
 
-/** The two chips beside the title of the intake dialogs: its ID, and where it came from and how long ago. */
+/**
+ * The two chips beside the title of the intake dialogs: its ID, and where it came from (the icon of that tipline in its own
+ * colour) and how long ago.
+ */
 export function IntakeChips({ intake }: { intake: IntakeItem }) {
   const { t, i18n } = useTranslation();
   const channelLabel = useChannelLabel();
@@ -14,8 +17,8 @@ export function IntakeChips({ intake }: { intake: IntakeItem }) {
       <span className="rounded-md border border-azure-200 bg-primary-soft px-2 py-0.5 text-xs font-medium tracking-wide text-primary">
         {intake.intakeId}
       </span>
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs text-status-published-text">
-        <MessageCircle aria-hidden="true" className="size-3" />
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-2.5 py-0.5 text-xs text-text">
+        <ChannelIcon channel={intake.channel} />
         {channelLabel(intake.channel)}
         <span aria-hidden="true">•</span>
         {t('intake.received', {

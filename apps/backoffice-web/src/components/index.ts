@@ -37,6 +37,7 @@ export { Switch } from './switch';
 export { Tabs } from './tabs';
 export type { TabItem } from './tabs';
 export { TextField, Textarea } from './text-field';
+export { ChannelIcon } from './channel-icon';
 export { ToastProvider } from './toast';
 export { Tooltip } from './tooltip';
 export { useToast } from './toast-context';

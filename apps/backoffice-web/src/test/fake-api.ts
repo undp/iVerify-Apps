@@ -478,7 +478,7 @@ export function resetFakeApi() {
       description: 'A link asking for ID numbers',
       url: 'https://example.org/voucher',
     }),
-    intake(3, { channel: 'telegram' }),
+    intake(3, { channel: 'messenger' }),
     intake(4, { channel: 'radio', title: 'Radio claim' }),
     intake(5),
     intake(6, {

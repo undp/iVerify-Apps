@@ -15,13 +15,7 @@ import { endOfDay, startOfDay } from '../../lib/format';
 export type IntakeItem = IntakesQuery['intakes']['items'][number];
 
 /** The channels an intake comes in by. The API takes any plain name, so this is the list the filter offers. */
-export const CHANNELS = [
-  'website',
-  'whatsapp',
-  'messenger',
-  'telegram',
-  'radio',
-];
+export const CHANNELS = ['website', 'whatsapp', 'messenger', 'radio'];
 
 const IntakesDocument = graphql(`
   query Intakes($filter: IntakeFilterInput, $page: PageInput) {
