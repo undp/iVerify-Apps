@@ -5,15 +5,7 @@ radio monitoring feed and the WhatsApp tipline. It serves everything under `/tri
 
 ## Where submissions go
 
-Each country is either still on **Meedan Check** or cut over to the **back office**:
-
-| Setting                    | Effect                                                                          |
-| -------------------------- | ------------------------------------------------------------------------------- |
-| `INTAKE_TARGET=meedan`     | Submissions become Meedan Check items, as before. The default with no settings. |
-| `INTAKE_TARGET=backoffice` | Submissions are written straight into the back office's database as intakes.    |
-| _(not set)_                | The back office when `DATABASE_HOST` is set, Meedan Check otherwise.            |
-
-With the back office as target, triage connects to its PostgreSQL database (only when it first needs it) and records
+Submissions are written straight into the back office's database as intakes. Triage connects to its PostgreSQL database (only when it first needs it) and records
 intakes with the back office's own entities and the `IntakeRecorder` from `libs/backoffice-db`: the checks, the
 `INTAKE-<year>-<n>` IDs and retries. The back office owns the tables and runs their migrations; triage never does.
 

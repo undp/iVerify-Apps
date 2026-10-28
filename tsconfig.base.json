@@ -21,17 +21,10 @@
     "strictPropertyInitialization": false,
     "paths": {
       "@iverify/auth": ["./libs/auth/src/index.ts"],
-      "@iverify/common": ["./libs/common/src/index.ts"],
-      "@iverify/email": ["./libs/email/src/index.ts"],
       "@iverify/backoffice-db": ["./libs/backoffice-db/src/index.ts"],
-      "@iverify/iverify-common": ["./libs/iverify-common/src/index.ts"],
-      "@iverify/meedan-check-client": [
-        "./libs/meedan-check-client/src/index.ts"
-      ],
       "@iverify/s3": ["./libs/s3/src/index.ts"],
       "@iverify/theme/theme.css": ["./libs/theme/src/theme.css"],
-      "@iverify/unitedwave-client": ["./libs/unitedwave-client/src/index.ts"],
-      "@iverify/wp-client": ["./libs/wp-client/src/index.ts"]
+      "@iverify/unitedwave-client": ["./libs/unitedwave-client/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]

@@ -9,12 +9,6 @@ describe('Triage AppService', () => {
     getPosts: jest.fn(),
     formatDate: jest.fn((date: Date) => `formatted ${date.toISOString()}`),
   };
-  const checkClient = {
-    getLatestMeedanReport: jest.fn(),
-    createItemFromWp: jest.fn(),
-    createItemFromRadio: jest.fn(),
-  };
-  const translate = { get: jest.fn() };
   const intakes = { receive: jest.fn(), latestReceivedAt: jest.fn() };
   const backoffice = { intakes };
   const s3 = { uploadFile: jest.fn() };
@@ -22,9 +16,7 @@ describe('Triage AppService', () => {
   const buildService = (config: Record<string, unknown>) =>
     new AppService(
       unitedwaveClient as any,
-      checkClient as any,
       config as any,
-      translate as any,
       backoffice as any,
       s3 as any,
     );
@@ -46,19 +38,17 @@ describe('Triage AppService', () => {
     }).pullRadioMessages();
 
     expect(result).toBeUndefined();
-    expect(checkClient.getLatestMeedanReport).not.toHaveBeenCalled();
     expect(unitedwaveClient.getPostsCount).not.toHaveBeenCalled();
   });
 
-  describe('with the back office as the target', () => {
+  describe('writing to the back office', () => {
     const config = {
-      intakeTarget: 'backoffice',
       enableRadioMessages: 'true',
       submissionsBucket: 'media-bucket',
       submissionsKeyPrefix: 'cv/',
     };
 
-    it('sends a tip from the website as an intake, and never to Meedan Check', async () => {
+    it('sends a tip from the website as an intake', async () => {
       const result = await buildService(config).createItemFromWp(
         ' https://example.org/post ',
         ' Is this true? ',
@@ -79,7 +69,6 @@ describe('Triage AppService', () => {
         email: 'sender@example.org',
         attachmentUrls: undefined,
       });
-      expect(checkClient.createItemFromWp).not.toHaveBeenCalled();
     });
 
     it('keeps the files in the bucket and sends their addresses', async () => {
@@ -166,8 +155,6 @@ describe('Triage AppService', () => {
       });
       expect(sent.externalReference).toMatch(/^radio:[0-9a-f]{40}$/);
       expect(sent.receivedAt).toBeInstanceOf(Date);
-      expect(checkClient.createItemFromRadio).not.toHaveBeenCalled();
-      expect(checkClient.getLatestMeedanReport).not.toHaveBeenCalled();
     });
 
     it('starts from the beginning when the back office has no radio intake yet', async () => {
@@ -225,19 +212,6 @@ describe('Triage AppService', () => {
         buildService(config).pullRadioMessages(),
       ).resolves.toBeUndefined();
       expect(unitedwaveClient.getPostsCount).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('with Meedan Check as the target', () => {
-    it('still sends tips there, and not to the back office', async () => {
-      checkClient.createItemFromWp.mockReturnValue(of({ data: {} }));
-      translate.get.mockReturnValue('message_from_website');
-      await buildService({ intakeTarget: 'meedan' }).createItemFromWp(
-        'https://example.org',
-        'x',
-      );
-      expect(checkClient.createItemFromWp).toHaveBeenCalled();
-      expect(intakes.receive).not.toHaveBeenCalled();
     });
   });
 });

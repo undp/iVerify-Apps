@@ -9,7 +9,14 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
-import { ApiBody, ApiTags, ApiProperty, ApiSecurity, ApiExcludeEndpoint, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiBody,
+  ApiTags,
+  ApiProperty,
+  ApiSecurity,
+  ApiExcludeEndpoint,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { AppService } from './app.service';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { AuthService } from '@iverify/auth';
@@ -41,7 +48,10 @@ class SubmitStoryDto {
 
 @Controller()
 export class AppController {
-  constructor(private readonly appService: AppService , private authService : AuthService) {}
+  constructor(
+    private readonly appService: AppService,
+    private authService: AuthService,
+  ) {}
 
   @Post('submit-story')
   @ApiTags('Submit story')
@@ -50,16 +60,19 @@ export class AppController {
   @ApiBearerAuth('jwt')
   @ApiSecurity('api-key')
   @UseInterceptors(FilesInterceptor('files'))
-  async submitStory(@Body() body, @UploadedFiles() files: any){
-    const {url, content, email} = body;
-    console.log('Submit story', body)
+  async submitStory(@Body() body, @UploadedFiles() files: any) {
+    const { url, content, email } = body;
+    console.log('Submit story', body);
     // const secretEnv = process.env.SECRET_ENV || '1v3r1fy';
     // if(secret !== secretEnv ) return new HttpException('Not authorized.', 403);
     try {
       return await this.appService.createItemFromWp(url, content, files, email);
     } catch (e) {
       // Thrown, not returned: a tip that was not kept has to look like a failure to whoever sent it
-      throw new HttpException(e.message, e.status >= 400 && e.status < 600 ? e.status : 500);
+      throw new HttpException(
+        e.message,
+        e.status >= 400 && e.status < 600 ? e.status : 500,
+      );
     }
   }
 

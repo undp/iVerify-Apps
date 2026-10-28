@@ -4,9 +4,6 @@ import { Injectable } from '@nestjs/common';
 export class TriageConfig {
   readonly enableRadioMessages: string =
     process.env.ENABLE_RADIO_MESSAGE || 'false';
-  readonly originalPostTimeField: string =
-    process.env.ORIGINAL_POST_TIME_FIELD || 'Original Reported Date';
-  readonly checkRadioTag: string = process.env.CHECK_RADIO_TAG;
 
   /**
    * The back office's PostgreSQL database, which triage writes intakes to directly. Connect as the restricted
@@ -29,7 +26,7 @@ export class TriageConfig {
 
   /**
    * The WhatsApp tipline (Meta Cloud API). Set all four of token, number, verify token and secret, or none: with none
-   * there is no WhatsApp bot. It needs the back office as the intake target.
+   * there is no WhatsApp bot.
    */
   readonly whatsapp = {
     /** The permanent access token of the Meta app's system user */
@@ -46,16 +43,6 @@ export class TriageConfig {
       process.env.WHATSAPP_GRAPH_URL || 'https://graph.facebook.com'
     ).replace(/\/+$/, ''),
   };
-
-  /**
-   * Where submissions go: the back office's database, or Meedan Check for a country that has not cut over yet.
-   * INTAKE_TARGET says so; without it the back office is used when DATABASE_HOST is set, and Meedan Check otherwise.
-   */
-  get intakeTarget(): 'backoffice' | 'meedan' {
-    const asked = process.env.INTAKE_TARGET?.trim().toLowerCase();
-    if (asked === 'backoffice' || asked === 'meedan') return asked;
-    return this.database.host ? 'backoffice' : 'meedan';
-  }
 
   /** The settings of the back office's database that are missing, for a clear message at start-up. */
   get missingDatabaseSettings(): string[] {

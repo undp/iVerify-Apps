@@ -1,6 +1,6 @@
 name: CI
 
-# Checks every pull request and every branch except main (main is checked and deployed by deployment-main.yml)
+# Checks every pull request and every branch
 on:
   pull_request:
   push:
@@ -142,7 +142,7 @@ jobs:
         run: |
           docker build -f apps/triage/Dockerfile -t triage-ci .
           docker run -d --name triage --network host \
-            -e PORT=3335 -e INTAKE_TARGET=backoffice \
+            -e PORT=3335 \
             -e DATABASE_HOST -e DATABASE_PORT -e DATABASE_NAME=iverify_smoke \
             -e DATABASE_USER=triage -e DATABASE_PASSWORD=$TRIAGE_DATABASE_PASSWORD \
             -e API_KEY=ci-key -e S3_BUCKET=ci-bucket \

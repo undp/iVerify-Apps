@@ -11,7 +11,7 @@ import { TriageConfig } from '../config';
 /**
  * The back office's database, which triage writes intakes to directly, with the back office's own entities
  * (libs/backoffice-db). The back office owns the tables and runs their migrations; triage never does. It connects only
- * when first used, so a country that still sends to Meedan Check needs no database settings at all.
+ * when first used.
  */
 @Injectable()
 export class BackofficeStores implements OnApplicationShutdown {
@@ -22,9 +22,9 @@ export class BackofficeStores implements OnApplicationShutdown {
 
   constructor(private readonly config: TriageConfig) {}
 
-  /** Whether intakes go to the back office (and so whether the tiplines can run). */
+  /** Whether the database is set up (and so whether the tiplines can run). */
   get enabled(): boolean {
-    return this.config.intakeTarget === 'backoffice';
+    return this.config.missingDatabaseSettings.length === 0;
   }
 
   get intakes(): IntakeRecorder {

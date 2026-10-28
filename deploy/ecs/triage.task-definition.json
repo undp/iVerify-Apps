@@ -1,8 +1,6 @@
 {
   "family": "iverify-triage",
-  "requiresCompatibilities": [
-    "FARGATE"
-  ],
+  "requiresCompatibilities": ["FARGATE"],
   "networkMode": "awsvpc",
   "cpu": "256",
   "memory": "512",
@@ -23,10 +21,6 @@
         {
           "name": "PORT",
           "value": "3335"
-        },
-        {
-          "name": "INTAKE_TARGET",
-          "value": "backoffice"
         },
         {
           "name": "S3_BUCKET",

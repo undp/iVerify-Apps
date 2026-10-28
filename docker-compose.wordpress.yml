@@ -2,7 +2,11 @@ services:
   wordpress-db:
     image: mysql:8.4
     restart: unless-stopped
-    command: ['--character-set-server=utf8mb4', '--collation-server=utf8mb4_unicode_520_ci']
+    command:
+      [
+        '--character-set-server=utf8mb4',
+        '--collation-server=utf8mb4_unicode_520_ci',
+      ]
     environment:
       MYSQL_DATABASE: ${WORDPRESS_DB_NAME:-iverify_wordpress}
       MYSQL_USER: ${WORDPRESS_DB_USER:-wordpress}
@@ -12,7 +16,11 @@ services:
       - wordpress_db:/var/lib/mysql
       - ./wordpress/initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 -u root -p"$$MYSQL_ROOT_PASSWORD" --silent']
+      test:
+        [
+          'CMD-SHELL',
+          'mysqladmin ping -h 127.0.0.1 -u root -p"$$MYSQL_ROOT_PASSWORD" --silent',
+        ]
       interval: 10s
       timeout: 5s
       retries: 30
@@ -50,7 +58,11 @@ services:
       - ./wordpress/wp-content:/var/www/html/wp-content
       - ./deploy/wordpress/php.ini:/usr/local/etc/php/conf.d/zz-iverify.ini:ro
     healthcheck:
-      test: ['CMD-SHELL', 'curl -fs -o /dev/null http://localhost/wp-includes/images/blank.gif || exit 1']
+      test:
+        [
+          'CMD-SHELL',
+          'curl -fs -o /dev/null http://localhost/wp-includes/images/blank.gif || exit 1',
+        ]
       interval: 30s
       timeout: 5s
       retries: 3

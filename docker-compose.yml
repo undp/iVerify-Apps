@@ -13,7 +13,6 @@
 # Only the edge proxy is published. The back office, triage and the database are reached inside the compose network.
 # Triage writes intakes straight into the back office's database, as the restricted `triage` role that the back office's
 # migrations make (TRIAGE_DATABASE_PASSWORD gives it its login), so the database must never be published.
-# The previous triage + publisher stack is in docker-compose.legacy.yml.
 name: iverify-backoffice
 
 x-logging: &logging
@@ -104,7 +103,6 @@ services:
     environment:
       PORT: '3335'
       # Triage records what it receives in the back office's database, as the restricted triage role
-      INTAKE_TARGET: backoffice
       DATABASE_HOST: postgres
       DATABASE_PORT: '5432'
       DATABASE_USER: triage

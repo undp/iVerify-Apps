@@ -4,10 +4,10 @@ Three images make up the back office: `iverify-backoffice-api` (the API, built f
 `iverify-backoffice-web` (the web app) and `iverify-backoffice-triage` (the service the website's tip form and the radio
 import talk to, built from `apps/triage`). They are the same images everywhere:
 
-| Where | How it runs | Database | Media |
-| --- | --- | --- | --- |
-| Test / development | `docker-compose.yml` on an EC2 instance, images pulled from ECR | PostgreSQL in a container (the `db` volume) | a real S3 bucket |
-| Production | ECS (Fargate), task definitions in `deploy/ecs/` | a managed PostgreSQL such as RDS (`DATABASE_HOST`) | a real S3 bucket |
+| Where              | How it runs                                                     | Database                                           | Media            |
+| ------------------ | --------------------------------------------------------------- | -------------------------------------------------- | ---------------- |
+| Test / development | `docker-compose.yml` on an EC2 instance, images pulled from ECR | PostgreSQL in a container (the `db` volume)        | a real S3 bucket |
+| Production         | ECS (Fargate), task definitions in `deploy/ecs/`                | a managed PostgreSQL such as RDS (`DATABASE_HOST`) | a real S3 bucket |
 
 Only settings differ between the two. Everything is read from environment variables (the list is in
 `deploy/compose.env.example` and in `apps/backoffice/.env.example`).
@@ -73,12 +73,12 @@ files sent with website tips in the same bucket, under `<prefix>triage/`, and fi
   policy instead (this needs the bucket's "block public policy" settings off; the other two blocks stay on):
 
   ```json
-  { "Version": "2012-10-17", "Statement": [{ "Effect": "Allow", "Principal": "*", "Action": "s3:GetObject",
-    "Resource": "arn:aws:s3:::<bucket>/<prefix>triage/*" }] }
+  { "Version": "2012-10-17", "Statement": [{ "Effect": "Allow", "Principal": "*", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::<bucket>/<prefix>triage/*" }] }
   ```
 
   Set `S3_OBJECT_ACL=public-read` only for a bucket that allows ACLs. If the files are served through CloudFront, set
   `S3_PUBLIC_BASE_URL` to its address.
+
 - Story pictures, evidence files and the tipline's files are not public: the back office serves them to signed-in users
   (tipline files are put in the bucket with no ACL, so they stay private even where website files are public).
 

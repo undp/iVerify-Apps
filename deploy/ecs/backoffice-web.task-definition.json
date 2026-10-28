@@ -12,7 +12,10 @@
       "essential": true,
       "portMappings": [{ "containerPort": 8080, "protocol": "tcp" }],
       "healthCheck": {
-        "command": ["CMD-SHELL", "wget -qO- http://localhost:8080/ > /dev/null || exit 1"],
+        "command": [
+          "CMD-SHELL",
+          "wget -qO- http://localhost:8080/ > /dev/null || exit 1"
+        ],
         "interval": 30,
         "timeout": 5,
         "retries": 3,

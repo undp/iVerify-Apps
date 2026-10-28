@@ -8,7 +8,6 @@
   },
   "scripts": {
     "nx": "nx",
-    "publisher": "nx serve publisher",
     "triage": "nx serve triage",
     "build": "nx run-many -t build",
     "test": "nx run-many -t test",

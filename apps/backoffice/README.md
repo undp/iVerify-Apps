@@ -84,8 +84,7 @@ docker run -p 3336:3336 --env-file .env.backoffice backoffice
    sign in.
 
 When a change to an entity fails step 3, run `npm run db:migration:generate -- libs/backoffice-db/src/lib/migrations/<Name>`
-and add the new class to `libs/backoffice-db/src/lib/migrations/index.ts`. `main` is deployed by `deployment-main.yml`, which does
-not build the backoffice yet.
+and add the new class to `libs/backoffice-db/src/lib/migrations/index.ts`.
 
 ## Database
 
