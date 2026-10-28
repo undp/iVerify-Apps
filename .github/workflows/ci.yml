@@ -83,8 +83,14 @@ jobs:
 
       - name: Check the migrations match the entities
         run: |
-          # Asks TypeORM for the migration the entities would need. It writes a file only when there is a difference.
-          npm run db:migration:generate -- libs/backoffice-db/src/lib/migrations/CheckForMissingMigration
+          # Asks TypeORM for the migration the entities would need. It writes a file only when there is a difference, and
+          # exits with 1 when there is none, so that exit code is only an error when the answer is not "no changes".
+          npm run db:migration:generate -- libs/backoffice-db/src/lib/migrations/CheckForMissingMigration 2>&1 | tee generate.log || true
+          if ! grep -q "No changes in database schema were found" generate.log && [ -z "$(git status --porcelain -- libs/backoffice-db/src)" ]; then
+            echo "::error::Generating the migration failed."
+            exit 1
+          fi
+          rm -f generate.log
           if [ -n "$(git status --porcelain -- libs/backoffice-db/src)" ]; then
             echo "::error::The entities and the migrations do not match. Generate a migration (npm run db:migration:generate) in libs/backoffice-db and add it to migrations/index.ts."
             git status --short -- libs/backoffice-db/src
