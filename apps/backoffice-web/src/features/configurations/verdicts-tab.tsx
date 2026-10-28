@@ -26,6 +26,7 @@ import {
   useConfigActions,
   type VerdictItem,
 } from './configurations-api';
+import { needleAt } from '../../lib/verdict-needle';
 import { removeVerdictIcon, uploadVerdictIcon } from './configurations-files';
 import { useTranslationLanguages } from './translation-languages';
 
@@ -78,10 +79,13 @@ const draftOf = (verdict: VerdictItem | null): Draft => {
 function VerdictDialog({
   open,
   verdict,
+  needle,
   onClose,
 }: {
   open: boolean;
   verdict: VerdictItem | null;
+  /** Where the needle of its gauge points, which is where it stands in the list (a new verdict goes last) */
+  needle: number;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -180,6 +184,7 @@ function VerdictDialog({
     name: draft.name,
     colour: draft.colour,
     iconUrl: dropIcon ? null : verdict?.iconUrl,
+    needle,
   };
 
   return (
@@ -448,7 +453,16 @@ export function VerdictsTab() {
             <ListCard className="flex items-start gap-4">
               <span className="pt-4">{handle}</span>
               <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-surface">
-                <VerdictIcon verdict={verdict} className="size-8" />
+                <VerdictIcon
+                  verdict={{
+                    ...verdict,
+                    needle: needleAt(
+                      items.findIndex((item) => item.id === verdict.id),
+                      items.length,
+                    ),
+                  }}
+                  className="size-8"
+                />
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <b className="text-[15px] font-semibold text-text">
@@ -491,6 +505,15 @@ export function VerdictsTab() {
       <VerdictDialog
         open={!!dialog}
         verdict={dialog?.verdict ?? null}
+        needle={
+          dialog?.verdict
+            ? needleAt(
+                items.findIndex((item) => item.id === dialog.verdict?.id),
+                items.length,
+              )
+            : // A new verdict goes at the end of the list
+              needleAt(items.length, items.length + 1)
+        }
         onClose={() => setDialog(null)}
       />
       <ConfirmDialog

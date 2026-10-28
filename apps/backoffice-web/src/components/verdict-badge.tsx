@@ -1,4 +1,5 @@
 import { apiAddress } from '../graphql/transport';
+import { needlePath } from '../lib/verdict-needle';
 import { cx } from './cx';
 
 /** The gauges the design draws for the delivered verdicts. A verdict made later brings its own icon. */
@@ -88,10 +89,12 @@ export interface VerdictInfo {
   name: string;
   colour: string;
   iconUrl?: string | null;
+  /** Where its needle points on the scale, from 0 (far left, false) to 1 (far right, true); upright when not given */
+  needle?: number;
 }
 
 /** A half-circle gauge in any colour, for a verdict that has no icon of its own. */
-function ColourGauge({ colour }: { colour: string }) {
+function ColourGauge({ colour, needle }: { colour: string; needle?: number }) {
   return (
     <svg
       aria-hidden="true"
@@ -104,7 +107,7 @@ function ColourGauge({ colour }: { colour: string }) {
         fill={colour}
       />
       <path
-        d="M8 8.66667V5.33333"
+        d={needlePath(needle)}
         stroke="white"
         strokeWidth="1.33333"
         strokeLinecap="round"
@@ -113,7 +116,7 @@ function ColourGauge({ colour }: { colour: string }) {
   );
 }
 
-/** The icon of a verdict: the picture uploaded for it, or a gauge in its colour. */
+/** The icon of a verdict: the picture uploaded for it, or a gauge in its colour with its needle at its place on the scale. */
 export function VerdictIcon({
   verdict,
   className = 'size-5',
@@ -128,7 +131,7 @@ export function VerdictIcon({
       className={cx('shrink-0', className)}
     />
   ) : (
-    <ColourGauge colour={verdict.colour} />
+    <ColourGauge colour={verdict.colour} needle={verdict.needle} />
   );
 }
 

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { graphql } from '../gql';
+import { withNeedles } from '../lib/verdict-needle';
 import { execute } from '../graphql/execute';
 
 /** The lists every screen needs to turn an ID into a name. They change rarely, so they are kept a while. */
@@ -72,6 +73,8 @@ export function useVerdicts() {
     queryKey: ['verdicts', languageCode],
     queryFn: async () =>
       (await execute(VerdictsQuery, { languageCode })).verdicts,
+    // Each verdict with the needle that goes with its place in the list
+    select: withNeedles,
     staleTime: STALE,
   });
 }
