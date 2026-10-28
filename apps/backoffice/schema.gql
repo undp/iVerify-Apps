@@ -207,6 +207,18 @@ input CreateRoleInput {
   translations: [RoleTextInput!]
 }
 
+input CreateSavedFilterInput {
+  """Hex colour such as #2e7d32"""
+  colour: String!
+
+  """The filters to save; at least one has to be set"""
+  filters: [SavedFilterValueInput!]!
+  scope: SavedFilterScope!
+
+  """Must include the English name"""
+  translations: [SavedFilterTextsInput!]!
+}
+
 input CreateTiplineMenuItemInput {
   kind: TiplineMenuKind!
 
@@ -479,6 +491,7 @@ type Mutation {
   createCriterion(input: CreateCriterionInput!): Criterion!
   createLanguage(input: CreateLanguageInput!): Language!
   createRole(input: CreateRoleInput!): Role!
+  createSavedFilter(input: CreateSavedFilterInput!): SavedFilter!
   createTiplineMenuItem(input: CreateTiplineMenuItemInput!): TiplineMenuItem!
   createUser(input: CreateUserInput!): UserInvitation!
   createVerdict(input: CreateVerdictInput!): Verdict!
@@ -486,6 +499,7 @@ type Mutation {
   deleteCriterion(id: ID!): Boolean!
   deleteLanguage(id: ID!): Boolean!
   deleteRole(id: ID!): Boolean!
+  deleteSavedFilter(id: ID!): Boolean!
   deleteTiplineMenuItem(id: ID!): Boolean!
   deleteVerdict(id: ID!): Boolean!
   importStories(input: ImportStoriesInput!): [StoryImportResult!]!
@@ -519,6 +533,7 @@ type Mutation {
   updateLanguage(input: UpdateLanguageInput!): Language!
   updateMyProfile(input: UpdateMyProfileInput!): AuthUser!
   updateRole(input: UpdateRoleInput!): Role!
+  updateSavedFilter(input: UpdateSavedFilterInput!): SavedFilter!
   updateStory(input: UpdateStoryInput!): Story!
   updateTiplineMenuItem(input: UpdateTiplineMenuItemInput!): TiplineMenuItem!
   updateTiplineMessage(input: UpdateTiplineMessageInput!): TiplineMessage!
@@ -650,6 +665,7 @@ type Query {
   permissions: [Permission!]!
   publishingStatus: PublishingStatus!
   roles(languageCode: String): [Role!]!
+  savedFilters(languageCode: String, scope: SavedFilterScope): [SavedFilter!]!
   securityEvents(filter: SecurityEventFilter, page: PageInput): SecurityEventPage!
   similarIntakes(id: ID!): [Intake!]!
   stories(filter: StoryFilterInput, page: PageInput): StoryPage!
@@ -709,6 +725,65 @@ type RoleTranslation {
   True when this language has not written the name and uses its base language's
   """
   nameInherited: Boolean!
+}
+
+type SavedFilter {
+  """Hex colour such as #2e7d32"""
+  colour: String!
+
+  """What it filters by, to apply it to the list"""
+  filters: [SavedFilterValue!]!
+  id: ID!
+
+  """The name in the language asked for"""
+  name: String!
+
+  """Where it comes in its list, starting at 1"""
+  position: Int!
+  scope: SavedFilterScope!
+
+  """Every language, for the admin form"""
+  translations: [SavedFilterTranslation!]!
+}
+
+"""The list a saved filter belongs to: Intake or Stories"""
+enum SavedFilterScope {
+  INTAKE
+  STORY
+}
+
+input SavedFilterTextsInput {
+  languageCode: String!
+
+  """
+  Leave out to keep it; send null or empty to go back to the inherited text. The English name is required.
+  """
+  name: String
+}
+
+type SavedFilterTranslation {
+  languageCode: String!
+
+  """The name in this language, or the one inherited from its base language"""
+  name: String!
+
+  """
+  True when this language has not written the name and uses its base language's
+  """
+  nameInherited: Boolean!
+}
+
+type SavedFilterValue {
+  """
+  The filter, as the list writes it in its address (status, channel, period ...)
+  """
+  key: String!
+  value: String!
+}
+
+input SavedFilterValueInput {
+  key: String!
+  value: String!
 }
 
 type SecurityEvent {
@@ -1190,6 +1265,14 @@ input UpdateRoleInput {
   The name and description in other languages; only the languages and fields that are sent are changed
   """
   translations: [RoleTextInput!]
+}
+
+input UpdateSavedFilterInput {
+  colour: String
+  id: ID!
+
+  """Only the languages and fields that are sent are changed"""
+  translations: [SavedFilterTextsInput!]
 }
 
 input UpdateStoryInput {

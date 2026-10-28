@@ -12,6 +12,7 @@ import { buildGraphqlOptions } from './common/graphql.options';
 import configuration, { AppConfig, validateEnv } from './config/configuration';
 import { buildDataSourceOptions, ENTITIES } from '@iverify/backoffice-db';
 import { categoriesProviders } from './categories/categories.providers';
+import { savedFiltersProviders } from './saved-filters/saved-filters.providers';
 import { healthControllers, healthProviders } from './health/health.providers';
 import { languagesProviders } from './languages/languages.providers';
 import { rateLimitProviders } from './rate-limit/rate-limit.providers';
@@ -88,6 +89,7 @@ import {
     ...verdictsProviders,
     ...criteriaProviders,
     ...categoriesProviders,
+    ...savedFiltersProviders,
     ...intakeProviders,
     ...storiesProviders,
     ...storageProviders,

@@ -281,6 +281,23 @@ migrations. See `apps/triage/README.md` for the triage side.
   an intake is done from a story's side (see Stories).
 - Receiving an intake writes no audit event: the intake is the record.
 
+## Saved filters
+
+The folders under **Intake** and **Stories** in the navigation: a set of filters of one of those lists, saved once for everyone
+to open. They live in `saved_filters` (migration `AddSavedFilters`; `SeedExampleSavedFilters` adds a few examples such as
+"In progress" and "WhatsApp tips"). Code is in `src/saved-filters`.
+
+- `savedFilters(scope, languageCode)` is open to anyone signed in: the folders of `INTAKE` or `STORY` (both when no scope is
+  given), in list order, with the name in the language asked for and the filters as `{ key, value }` pairs.
+- `createSavedFilter`, `updateSavedFilter` and `deleteSavedFilter` need `config.manage`. A folder has a colour (hex) and a name,
+  which is a translation of entity type `saved_filter` (the English name is required; other languages inherit it when left
+  empty), like the other configuration lists.
+- The filters are the names the list writes in its address and are checked when saved: Intake has `q`, `channel`, `period`,
+  `from`, `to`; Stories adds `status`, `category` and `assignee`. At least one has to be set. A time period is either `period`
+  (a shortcut: `day`, `week`, `twoWeeks`, `month`, always counted back from the day it is used) or fixed `from` and `to` dates,
+  never both. The filters of a folder cannot be changed once saved; the name and colour can.
+- Every change is in the audit log (`saved_filter.created`, `.updated`, `.deleted`).
+
 ## Categories
 
 Admins with `config.manage` run the topics stories are filed under: `createCategory`,

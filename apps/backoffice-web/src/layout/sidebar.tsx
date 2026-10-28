@@ -1,12 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink } from 'react-router';
+import { Link as RouterLink, NavLink, useLocation } from 'react-router';
 import chevron from '../assets/chevron-up.svg';
 import { useAuth } from '../auth/auth-context';
 import { graphql } from '../gql';
 import { execute } from '../graphql/execute';
+import {
+  useSavedFilters,
+  type SavedFilterItem,
+  type SavedFilterScope,
+} from '../features/saved-filters/saved-filters-api';
 import { useStoryCounts } from '../features/stories/stories-api';
+import { addressOf, isApplied } from '../lib/saved-filters';
 import {
   MAIN_LINKS,
   SETTINGS,
@@ -59,22 +65,102 @@ function Count({ item }: { item: NavLinkItem }) {
 function Link({
   item,
   nested = false,
+  quiet = false,
 }: {
   item: NavLinkItem;
   nested?: boolean;
+  /** Not shown as the current page, because a saved filter under it is */
+  quiet?: boolean;
 }) {
   const { t } = useTranslation();
   return (
     <NavLink
       to={item.to}
       end={item.to === '/'}
+      // A folder under it is the page the person is on
+      aria-current={quiet ? 'false' : 'page'}
       className={({ isActive }) =>
-        `${row} ${nested ? 'py-1.5' : 'py-2'} ${isActive ? active : idle}`
+        `${row} ${nested ? 'py-1.5' : 'py-2'} ${isActive && !quiet ? active : idle}`
       }
     >
       {t(item.label)}
       <Count item={item} />
     </NavLink>
+  );
+}
+
+/** The lists that have saved filters under them in the navigation. */
+const SAVED_FILTER_LISTS: Record<string, SavedFilterScope> = {
+  '/intake': 'INTAKE',
+  '/stories': 'STORY',
+};
+
+/**
+ * The saved filters of a list, as links under it with the colour they were given: one click opens the list with those
+ * filters applied. The one whose filters are the ones in the address shows as the current page.
+ */
+function SavedFilterLinks({
+  scope,
+  list,
+  saved,
+  applied,
+}: {
+  scope: SavedFilterScope;
+  list: string;
+  saved: SavedFilterItem[];
+  applied: string | undefined;
+}) {
+  const { t } = useTranslation();
+  if (!saved.length) return null;
+  return (
+    <div
+      role="group"
+      aria-label={t('savedFilters.navLabel', {
+        list: t(`savedFilters.lists.${scope}`),
+      })}
+      className="flex flex-col gap-1 pl-4"
+    >
+      {saved.map((item) => (
+        <RouterLink
+          key={item.id}
+          to={addressOf(list, item.filters)}
+          aria-current={applied === item.id ? 'page' : undefined}
+          className={`${row} justify-start gap-2.5 py-1.5 ${applied === item.id ? active : idle}`}
+        >
+          <span
+            aria-hidden="true"
+            className="size-2.5 shrink-0 rounded-full"
+            style={{ backgroundColor: item.colour }}
+          />
+          <span className="truncate">{item.name}</span>
+        </RouterLink>
+      ))}
+    </div>
+  );
+}
+
+/** A main link of the navigation; Intake and Stories bring the saved filters of their list. */
+function MainLink({ item }: { item: NavLinkItem }) {
+  const scope = SAVED_FILTER_LISTS[item.to];
+  const location = useLocation();
+  const saved = useSavedFilters(scope ?? 'INTAKE', { enabled: !!scope });
+  if (!scope) return <Link item={item} />;
+  const items = saved.data ?? [];
+  const params = new URLSearchParams(location.search);
+  const applied =
+    location.pathname === item.to
+      ? items.find((one) => isApplied(one.filters, params))?.id
+      : undefined;
+  return (
+    <>
+      <Link item={item} quiet={!!applied} />
+      <SavedFilterLinks
+        scope={scope}
+        list={item.to}
+        saved={items}
+        applied={applied}
+      />
+    </>
   );
 }
 
@@ -122,7 +208,7 @@ export function Sidebar() {
     <aside className="flex w-sidebar shrink-0 flex-col justify-between border-r border-gray-200 bg-white px-3 py-6">
       <nav aria-label={t('nav.label')} className="flex flex-col gap-1">
         {MAIN_LINKS.filter((item) => visible(item, can)).map((item) => (
-          <Link key={item.to} item={item} />
+          <MainLink key={item.to} item={item} />
         ))}
         <div className="pt-1">
           <Group group={SETTINGS} />

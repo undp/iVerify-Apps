@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { describeError } from '../../api/errors';
 import { Button } from '../../components/button';
 import { ConfirmDialog } from '../../components/confirm-dialog';
-import { cx } from '../../components/cx';
+import { ColourField } from '../../components/colour-field';
+import { isHexColour } from '../../lib/colour';
 import { Dialog } from '../../components/dialog';
 import { RowMenu } from '../../components/dropdown-menu';
 import { FormField } from '../../components/form-field';
@@ -29,22 +30,6 @@ import {
 import { needleAt } from '../../lib/verdict-needle';
 import { removeVerdictIcon, uploadVerdictIcon } from './configurations-files';
 import { useTranslationLanguages } from './translation-languages';
-
-const PALETTE = [
-  '#10B981',
-  '#84CC16',
-  '#EAB308',
-  '#EA8A3C',
-  '#EF4444',
-  '#615D67',
-  '#0385CA',
-  '#8B5CF6',
-  '#EC4899',
-  '#14B8A6',
-  '#06B6D4',
-  '#92400E',
-];
-const HEX = /^#[0-9a-f]{6}$/i;
 
 type Draft = {
   colour: string;
@@ -128,7 +113,10 @@ function VerdictDialog({
   );
 
   const save = async () => {
-    const next = { name: !draft.name.trim(), colour: !HEX.test(draft.colour) };
+    const next = {
+      name: !draft.name.trim(),
+      colour: !isHexColour(draft.colour),
+    };
     setErrors(next);
     if (next.name || next.colour) {
       setTab('details');
@@ -276,7 +264,7 @@ function VerdictDialog({
                     {t('config.verdicts.iconHint')}
                   </p>
                 </div>
-                <FormField
+                <ColourField
                   label={t('config.verdicts.colour')}
                   hint={t('config.verdicts.colourHint')}
                   error={
@@ -284,61 +272,10 @@ function VerdictDialog({
                       ? t('config.verdicts.colourInvalid')
                       : undefined
                   }
-                >
-                  {(control) => (
-                    <div className="flex flex-col gap-3">
-                      <div className="flex items-center gap-2">
-                        <span
-                          aria-hidden="true"
-                          className="size-10 shrink-0 rounded-md border border-line"
-                          style={{
-                            backgroundColor: HEX.test(draft.colour)
-                              ? draft.colour
-                              : 'transparent',
-                          }}
-                        />
-                        <TextField
-                          {...control}
-                          className="w-36 font-mono"
-                          maxLength={7}
-                          value={draft.colour}
-                          onChange={(event) =>
-                            setDraft((d) => ({
-                              ...d,
-                              colour: event.target.value,
-                            }))
-                          }
-                        />
-                      </div>
-                      <div
-                        role="radiogroup"
-                        aria-label={t('config.verdicts.palette')}
-                        className="flex flex-wrap gap-2.5"
-                      >
-                        {PALETTE.map((colour) => (
-                          <button
-                            key={colour}
-                            type="button"
-                            role="radio"
-                            aria-checked={
-                              draft.colour.toLowerCase() ===
-                              colour.toLowerCase()
-                            }
-                            aria-label={colour}
-                            onClick={() => setDraft((d) => ({ ...d, colour }))}
-                            style={{ backgroundColor: colour }}
-                            className={cx(
-                              'size-5 rounded-full',
-                              draft.colour.toLowerCase() ===
-                                colour.toLowerCase() &&
-                                'ring-2 ring-text ring-offset-2',
-                            )}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </FormField>
+                  paletteLabel={t('config.verdicts.palette')}
+                  value={draft.colour}
+                  onChange={(colour) => setDraft((d) => ({ ...d, colour }))}
+                />
               </div>
             </div>
             <FormField

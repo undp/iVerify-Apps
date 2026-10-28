@@ -207,6 +207,14 @@ export const state = {
   notifications: [] as FakeNotification[],
   /** Whether the back office can send email; without it the link of an invitation is given to the admin */
   mailConfigured: true,
+  /** The saved filters (folders under Intake and Stories); `names` is by language, the English one is the main name */
+  savedFilters: [] as {
+    id: string;
+    scope: 'INTAKE' | 'STORY';
+    colour: string;
+    names: Record<string, string>;
+    filters: { key: string; value: string }[];
+  }[],
   /** The links of invitations by their secret */
   invitations: {} as Record<
     string,
@@ -463,6 +471,7 @@ export function resetFakeApi() {
   state.notifications = [];
   state.mailConfigured = true;
   state.invitations = {};
+  state.savedFilters = [];
   state.failNext = null;
   state.ticks = {};
   state.finalTicks = {};
@@ -787,6 +796,80 @@ export async function fakeExecute(
       found.rejectionReason = null;
       return { restoreIntake: { id: found.id, intakeId: found.intakeId } };
     }
+    case 'SavedFilters': {
+      const shown = state.savedFilters.filter(
+        (item) => !v.scope || item.scope === v.scope,
+      );
+      return {
+        savedFilters: shown.map((item, index) => ({
+          id: item.id,
+          scope: item.scope,
+          colour: item.colour,
+          name: item.names[v.languageCode] || item.names['en'],
+          position: index + 1,
+          filters: item.filters,
+        })),
+      };
+    }
+    case 'AdminSavedFilters':
+      return {
+        savedFilters: state.savedFilters.map((item, index) => ({
+          id: item.id,
+          scope: item.scope,
+          colour: item.colour,
+          name: item.names['en'],
+          position: index + 1,
+          filters: item.filters,
+          translations: ['en', 'fr', 'es'].map((code) => ({
+            languageCode: code,
+            name: item.names[code] || item.names['en'],
+            nameInherited: !item.names[code],
+          })),
+        })),
+      };
+    case 'CreateSavedFilter': {
+      const texts = Object.fromEntries(
+        (v.input.translations as { languageCode: string; name?: string }[])
+          .filter((item) => item.name)
+          .map((item) => [item.languageCode, item.name as string]),
+      );
+      if (!texts['en']) {
+        throw new GraphqlError(
+          'The English text is required',
+          'BAD_USER_INPUT',
+        );
+      }
+      const created = {
+        id: `sf${state.savedFilters.length + 1}`,
+        scope: v.input.scope,
+        colour: v.input.colour,
+        names: texts,
+        filters: v.input.filters,
+      };
+      state.savedFilters.push(created);
+      return { createSavedFilter: { id: created.id, name: texts['en'] } };
+    }
+    case 'UpdateSavedFilter': {
+      const found = must(
+        state.savedFilters.find((item) => item.id === v.input.id),
+        'Not found',
+      );
+      if (v.input.colour) found.colour = v.input.colour;
+      for (const item of (v.input.translations ?? []) as {
+        languageCode: string;
+        name?: string | null;
+      }[]) {
+        if (item.name) found.names[item.languageCode] = item.name;
+        else if (item.languageCode !== 'en')
+          delete found.names[item.languageCode];
+      }
+      return { updateSavedFilter: { id: found.id, name: found.names['en'] } };
+    }
+    case 'DeleteSavedFilter':
+      state.savedFilters = state.savedFilters.filter(
+        (item) => item.id !== v.id,
+      );
+      return { deleteSavedFilter: true };
     case 'Categories':
       return { categories: CATEGORIES };
     case 'Verdicts':

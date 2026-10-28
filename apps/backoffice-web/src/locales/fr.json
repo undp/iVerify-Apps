@@ -835,7 +835,8 @@
       "languages": "Langues",
       "story": "Dossier",
       "tipline": "Ligne d’alerte",
-      "final": "Contrôle qualité final"
+      "final": "Contrôle qualité final",
+      "savedFilters": "Filtres enregistrés"
     },
     "edit": "Modifier",
     "remove": "Retirer",
@@ -991,6 +992,17 @@
       "translateIntro": "Traduisez ce critère pour chaque langue du site. Les champs vides reprennent l’anglais.",
       "removeTitle": "Retirer le critère du contrôle final",
       "removed": "Le critère du contrôle final a été retiré"
+    },
+    "savedFilters": {
+      "title": "Filtres enregistrés",
+      "hint": "Les dossiers sous Réception et Vérifications. Tout le monde peut les ouvrir ; ils se créent avec le bouton Enregistrer le filtre de ces listes. Ici, vous les renommez, changez leur couleur, ajoutez leur nom dans d’autres langues ou les supprimez.",
+      "empty": "Aucun filtre enregistré pour l’instant",
+      "emptyHint": "Réglez des filtres sur la liste Réception ou Vérifications et choisissez Enregistrer le filtre pour en créer un.",
+      "filters_one": "{{count}} filtre",
+      "filters_many": "{{count}} filtres",
+      "filters_other": "{{count}} filtres",
+      "removeTitle": "Supprimer le filtre enregistré",
+      "removeBody": "Le dossier disparaît de la navigation pour tout le monde. Les demandes et les vérifications elles-mêmes ne sont pas touchés."
     }
   },
   "errors": {
@@ -1181,6 +1193,33 @@
     },
     "errors": {
       "other": "Le mot de passe n’a pas pu être défini. Le lien a peut-être expiré ou été utilisé. Rechargez la page, ou demandez un nouveau lien à un administrateur."
+    }
+  },
+  "savedFilters": {
+    "save": "Enregistrer le filtre",
+    "needFilter": "Réglez au moins un filtre pour l’enregistrer.",
+    "saved": "Le filtre {{name}} a été enregistré",
+    "updated": "Le filtre {{name}} a été mis à jour",
+    "removed": "Le filtre {{name}} a été supprimé",
+    "navLabel": "Filtres enregistrés de {{list}}",
+    "lists": {
+      "INTAKE": "Réception",
+      "STORY": "Vérifications"
+    },
+    "dialog": {
+      "addTitle": "Enregistrer le filtre",
+      "editTitle": "Modifier le filtre enregistré",
+      "submit": "Enregistrer le filtre",
+      "intro": "Les filtres réglés sont enregistrés comme un dossier sous {{list}}, que tout le monde peut ouvrir.",
+      "relative": "La période est enregistrée comme « {{period}} » : elle se compte toujours à partir du jour où le dossier est ouvert.",
+      "fixed": "La période est enregistrée avec les dates fixes du {{from}} au {{to}}.",
+      "name": "Nom du dossier",
+      "nameRequired": "Saisissez un nom de dossier",
+      "colour": "Couleur",
+      "colourHint": "Affichée à côté du dossier dans la navigation.",
+      "colourInvalid": "Utilisez une couleur hexadécimale comme #0385CA",
+      "translateIntro": "Donnez le nom du dossier dans les autres langues. Une langue laissée vide utilise le nom de sa langue de base.",
+      "languageName": "Nom du dossier en {{language}}"
     }
   }
 }

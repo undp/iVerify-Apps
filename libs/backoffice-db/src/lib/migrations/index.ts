@@ -25,6 +25,8 @@ import { CreateTriageRole1792142000000 } from './1792142000000-CreateTriageRole'
 import { AddUserAvatarsAndNotifications1792143000000 } from './1792143000000-AddUserAvatarsAndNotifications';
 import { SeedRoleTranslations1792144000000 } from './1792144000000-SeedRoleTranslations';
 import { AddUserInvitations1792145000000 } from './1792145000000-AddUserInvitations';
+import { AddSavedFilters1792150000000 } from './1792150000000-AddSavedFilters';
+import { SeedExampleSavedFilters1792151000000 } from './1792151000000-SeedExampleSavedFilters';
 
 /** Every migration, oldest first. Add new ones to this list. */
 export const MIGRATIONS: (new () => MigrationInterface)[] = [
@@ -54,4 +56,6 @@ export const MIGRATIONS: (new () => MigrationInterface)[] = [
   AddUserAvatarsAndNotifications1792143000000,
   SeedRoleTranslations1792144000000,
   AddUserInvitations1792145000000,
+  AddSavedFilters1792150000000,
+  SeedExampleSavedFilters1792151000000,
 ];

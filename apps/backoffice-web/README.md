@@ -182,6 +182,18 @@ sees, and can edit, only the stories assigned to them.
   YYYY-MM-DD in the person's own time zone (`lib/date-range.ts`).
 - **Stories** can also be filtered by tipline, the channel the story's intake came through.
 
+## Saved filters
+
+Intake and Stories list their saved filters as links under their entry in the navigation (`layout/sidebar.tsx`), each with
+the colour it was given. A link opens the list with the filters in its address, which is where the lists keep their filters
+(`hooks/use-list-state.ts`); the folder whose filters are the ones in the address shows as the current page. Someone with
+`config.manage` gets a **Save filter** button at the right end of the filter row (not on the rejected intakes and archived
+stories lists). It opens a dialog for the folder name and a colour, and a Language support tab for the name in the other
+languages, like the other settings (`features/saved-filters`). A time period that is one of the shortcuts (last day, week, two
+weeks, month) is saved as that shortcut, so it keeps meaning "the last week" whenever the folder is opened; a period picked by
+hand is saved as its dates (`lib/saved-filters.ts`). Configurations has a Saved filters tab to rename, recolour, translate or
+remove them.
+
 ## Dashboard period
 
 The period picker (today, this week, this month, this year; kept in the address as `?period=`) names the page and sets

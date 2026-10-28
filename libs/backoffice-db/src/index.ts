@@ -2,6 +2,7 @@
 // needs to record intakes and run the tipline bots.
 export * from './lib/entities/audit-event.entity';
 export * from './lib/entities/category.entity';
+export * from './lib/entities/saved-filter.entity';
 export * from './lib/entities/checklist-result.entity';
 export * from './lib/entities/criterion.entity';
 export * from './lib/entities/digest-run.entity';

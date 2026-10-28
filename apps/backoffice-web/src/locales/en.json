@@ -834,7 +834,8 @@
       "languages": "Languages",
       "story": "Story",
       "tipline": "Tipline",
-      "final": "Final quality check"
+      "final": "Final quality check",
+      "savedFilters": "Saved filters"
     },
     "edit": "Edit",
     "remove": "Remove",
@@ -989,6 +990,16 @@
       "translateIntro": "Translate this criterion for each language on the website. Empty fields fall back to English.",
       "removeTitle": "Remove Final Quality Check Criteria",
       "removed": "The final check criterion was removed"
+    },
+    "savedFilters": {
+      "title": "Saved filters",
+      "hint": "The folders under Intake and Stories. Everyone can open them; they are made with the Save filter button of those lists. Here you rename them, change their colour, add their names in other languages, or remove them.",
+      "empty": "No saved filters yet",
+      "emptyHint": "Set filters on the Intake or the Stories list and choose Save filter to make one.",
+      "filters_one": "{{count}} filter",
+      "filters_other": "{{count}} filters",
+      "removeTitle": "Remove saved filter",
+      "removeBody": "The folder disappears from the navigation for everyone. The intakes and stories themselves are not touched."
     }
   },
   "errors": {
@@ -1179,6 +1190,33 @@
     },
     "errors": {
       "other": "The password could not be set. The link may have expired or been used. Reload the page, or ask an administrator for a new link."
+    }
+  },
+  "savedFilters": {
+    "save": "Save filter",
+    "needFilter": "Set at least one filter to save it.",
+    "saved": "The filter {{name}} was saved",
+    "updated": "The filter {{name}} was updated",
+    "removed": "The filter {{name}} was removed",
+    "navLabel": "Saved filters of {{list}}",
+    "lists": {
+      "INTAKE": "Intake",
+      "STORY": "Stories"
+    },
+    "dialog": {
+      "addTitle": "Save filter",
+      "editTitle": "Edit saved filter",
+      "submit": "Save filter",
+      "intro": "The filters now set are saved as a folder under {{list}}, for everyone to open.",
+      "relative": "The time period is saved as “{{period}}”, so it always counts back from the day the folder is opened.",
+      "fixed": "The time period is saved as the fixed dates {{from}} to {{to}}.",
+      "name": "Folder name",
+      "nameRequired": "Enter a folder name",
+      "colour": "Colour",
+      "colourHint": "Shown beside the folder in the navigation.",
+      "colourInvalid": "Use a hex colour such as #0385CA",
+      "translateIntro": "Give the folder name in the other languages. A language left empty uses the name of its base language.",
+      "languageName": "Folder name in {{language}}"
     }
   }
 }

@@ -835,7 +835,8 @@
       "languages": "Idiomas",
       "story": "Historia",
       "tipline": "Línea de denuncia",
-      "final": "Control de calidad final"
+      "final": "Control de calidad final",
+      "savedFilters": "Filtros guardados"
     },
     "edit": "Editar",
     "remove": "Quitar",
@@ -991,6 +992,17 @@
       "translateIntro": "Traduzca este criterio para cada idioma del sitio web. Los campos vacíos usan el inglés.",
       "removeTitle": "Quitar criterio del control final",
       "removed": "El criterio del control final se quitó"
+    },
+    "savedFilters": {
+      "title": "Filtros guardados",
+      "hint": "Las carpetas bajo Recepción y Verificaciones. Todos pueden abrirlas; se crean con el botón Guardar filtro de esas listas. Aquí las renombra, cambia su color, añade su nombre en otros idiomas o las elimina.",
+      "empty": "Aún no hay filtros guardados",
+      "emptyHint": "Ponga filtros en la lista de Recepción o de Verificaciones y elija Guardar filtro para crear uno.",
+      "filters_one": "{{count}} filtro",
+      "filters_many": "{{count}} filtros",
+      "filters_other": "{{count}} filtros",
+      "removeTitle": "Eliminar el filtro guardado",
+      "removeBody": "La carpeta desaparece de la navegación para todos. Las solicitudes y las verificaciones no se tocan."
     }
   },
   "errors": {
@@ -1181,6 +1193,33 @@
     },
     "errors": {
       "other": "No se pudo definir la contraseña. Puede que el enlace haya caducado o se haya usado. Recargue la página o pida un nuevo enlace a un administrador."
+    }
+  },
+  "savedFilters": {
+    "save": "Guardar filtro",
+    "needFilter": "Ponga al menos un filtro para guardarlo.",
+    "saved": "El filtro {{name}} se guardó",
+    "updated": "El filtro {{name}} se actualizó",
+    "removed": "El filtro {{name}} se eliminó",
+    "navLabel": "Filtros guardados de {{list}}",
+    "lists": {
+      "INTAKE": "Recepción",
+      "STORY": "Verificaciones"
+    },
+    "dialog": {
+      "addTitle": "Guardar filtro",
+      "editTitle": "Editar filtro guardado",
+      "submit": "Guardar filtro",
+      "intro": "Los filtros puestos se guardan como una carpeta bajo {{list}}, que todos pueden abrir.",
+      "relative": "El período se guarda como «{{period}}», así que siempre se cuenta hacia atrás desde el día en que se abre la carpeta.",
+      "fixed": "El período se guarda con las fechas fijas del {{from}} al {{to}}.",
+      "name": "Nombre de la carpeta",
+      "nameRequired": "Escriba un nombre de carpeta",
+      "colour": "Color",
+      "colourHint": "Se muestra junto a la carpeta en la navegación.",
+      "colourInvalid": "Use un color hexadecimal como #0385CA",
+      "translateIntro": "Escriba el nombre de la carpeta en los demás idiomas. Un idioma que se deja vacío usa el nombre de su idioma base.",
+      "languageName": "Nombre de la carpeta en {{language}}"
     }
   }
 }

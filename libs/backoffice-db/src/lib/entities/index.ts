@@ -4,6 +4,7 @@ import {
   StoryReviewCheck,
 } from './checklist-result.entity';
 import { Category } from './category.entity';
+import { SavedFilter } from './saved-filter.entity';
 import { DigestRun } from './digest-run.entity';
 import { Criterion } from './criterion.entity';
 import { FailedAttempt } from './failed-attempt.entity';
@@ -47,6 +48,7 @@ export const ENTITIES = [
   IntakeChecklistResult,
   StoryReviewCheck,
   Category,
+  SavedFilter,
   Publication,
   StoryImage,
   StorySettings,

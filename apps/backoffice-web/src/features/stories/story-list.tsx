@@ -22,6 +22,7 @@ import { QueryError } from '../../components/query-error';
 import { Select } from '../../components/select';
 import { VerdictLabel } from '../../components/verdict-badge';
 import { useListState } from '../../hooks/use-list-state';
+import { SaveFilterButton } from '../saved-filters/save-filter-button';
 import { CHANNELS } from '../intake/intake-api';
 import { useChannelLabel } from '../intake/use-channel-label';
 import {
@@ -274,6 +275,9 @@ export function StoryList({
               />
             )}
           </FormField>
+          {!archived && (
+            <SaveFilterButton scope="STORY" filters={list.filters} />
+          )}
         </FilterBar>
       </div>
       {stories.isError && !stories.data ? (

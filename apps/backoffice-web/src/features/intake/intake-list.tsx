@@ -9,6 +9,7 @@ import { Pagination } from '../../components/pagination';
 import { QueryError } from '../../components/query-error';
 import { Select } from '../../components/select';
 import { useListState } from '../../hooks/use-list-state';
+import { SaveFilterButton } from '../saved-filters/save-filter-button';
 import { formatDateTime, formatRelative } from '../../lib/format';
 import { CHANNELS, useIntakes, type IntakeItem } from './intake-api';
 import { useChannelLabel } from './use-channel-label';
@@ -75,6 +76,9 @@ export function IntakeList({
             />
           )}
         </FormField>
+        {state === 'NEW' && (
+          <SaveFilterButton scope="INTAKE" filters={list.filters} />
+        )}
       </FilterBar>
 
       {intakes.isError && !intakes.data ? (
