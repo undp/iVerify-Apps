@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - back-office
-      - back-office-deployment
   workflow_dispatch:
 
 concurrency:
