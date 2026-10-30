@@ -7,7 +7,7 @@ import { UserMenu } from './user-menu';
 /** The top bar: the logo on the left, the interface language and the signed-in person's menu on the right. */
 export function Header() {
   return (
-    <header className="z-10 flex h-header shrink-0 items-center justify-between border-b border-line bg-white px-6">
+    <header className="sticky top-0 z-20 flex h-header shrink-0 items-center justify-between border-b border-line bg-white px-6">
       <Link to="/" aria-label="iVerify Fact-Checking Portal">
         <Logo className="w-30" />
       </Link>

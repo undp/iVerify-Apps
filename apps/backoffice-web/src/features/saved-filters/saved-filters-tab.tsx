@@ -13,6 +13,7 @@ import {
   SectionHeader,
 } from '../configurations/config-parts';
 import { useTranslationLanguages } from '../configurations/translation-languages';
+import { FolderIcon } from './folder-icon';
 import { SavedFilterDialog } from './saved-filter-dialog';
 import {
   useAdminSavedFilters,
@@ -67,10 +68,10 @@ export function SavedFiltersTab() {
                   className="flex items-center justify-between gap-6"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <span
-                      aria-hidden="true"
-                      className="size-3.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: item.colour }}
+                    <FolderIcon
+                      scope={item.scope}
+                      colour={item.colour}
+                      className="size-5"
                     />
                     <b className="truncate text-[15px] font-semibold text-text">
                       {item.name}

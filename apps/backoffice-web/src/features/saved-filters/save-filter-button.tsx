@@ -26,7 +26,7 @@ export function SaveFilterButton({
   if (!can('config.manage')) return null;
   const values = valuesToSave(filters);
   return (
-    <div className="ml-auto">
+    <div data-filter-action className="ml-auto shrink-0">
       <Tooltip
         content={values.length ? undefined : t('savedFilters.needFilter')}
         align="end"

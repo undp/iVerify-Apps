@@ -100,7 +100,7 @@ export function StoryList({
       cell: (story) => (
         <Link
           to={`/stories/${story.storyId}`}
-          className="text-primary hover:underline"
+          className="text-xs whitespace-nowrap text-primary hover:underline"
         >
           {story.storyId}
         </Link>
@@ -196,7 +196,7 @@ export function StoryList({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4">
-        <FilterBar>
+        <FilterBar fill>
           <SearchFilter
             label={t('stories.filters.search')}
             placeholder={t('stories.filters.searchPlaceholder')}

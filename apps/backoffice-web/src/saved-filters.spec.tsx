@@ -227,9 +227,12 @@ describe('Saved filters in the navigation', () => {
       name: 'Needs a verdict',
     });
     expect(stories).toHaveAttribute('href', '/stories?status=IN_PROGRESS');
-    expect(stories.querySelector('span')).toHaveStyle({
-      backgroundColor: '#c62828',
-    });
+    // a folder drawn as an outline, in the colour of the saved filter; the folders of Stories have a small file at the bottom right
+    const icon = stories.querySelector('svg');
+    expect(icon).toHaveAttribute('data-icon', 'folder-file');
+    // the file is filled with the colour, the folder itself is an outline
+    expect(icon?.querySelector('path[fill="currentColor"]')).not.toBeNull();
+    expect(icon).toHaveStyle({ color: '#c62828' });
     expect(
       within(
         screen.getByRole('group', { name: 'Saved filters of Stories' }),
@@ -240,6 +243,13 @@ describe('Saved filters in the navigation', () => {
         screen.getByRole('group', { name: 'Saved filters of Intake' }),
       ).getByRole('link', { name: 'WhatsApp tips' }),
     ).toHaveAttribute('href', '/intake?channel=whatsapp');
+    // the folders of Intake are a plain folder, so the two lists look different
+    const plain = screen
+      .getByRole('link', { name: 'WhatsApp tips' })
+      .querySelector('svg');
+    expect(plain).toHaveAttribute('data-icon', 'folder');
+    expect(plain).toHaveClass('lucide-folder');
+    expect(plain).toHaveStyle({ color: '#25d366' });
   });
 
   it('applies the filters when one is clicked, and shows it as the one in use', async () => {

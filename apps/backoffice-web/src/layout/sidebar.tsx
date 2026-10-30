@@ -6,6 +6,7 @@ import chevron from '../assets/chevron-up.svg';
 import { useAuth } from '../auth/auth-context';
 import { graphql } from '../gql';
 import { execute } from '../graphql/execute';
+import { FolderIcon } from '../features/saved-filters/folder-icon';
 import {
   useSavedFilters,
   type SavedFilterItem,
@@ -127,11 +128,7 @@ function SavedFilterLinks({
           aria-current={applied === item.id ? 'page' : undefined}
           className={`${row} justify-start gap-2.5 py-1.5 ${applied === item.id ? active : idle}`}
         >
-          <span
-            aria-hidden="true"
-            className="size-2.5 shrink-0 rounded-full"
-            style={{ backgroundColor: item.colour }}
-          />
+          <FolderIcon scope={scope} colour={item.colour} />
           <span className="truncate">{item.name}</span>
         </RouterLink>
       ))}
@@ -205,8 +202,13 @@ export function Sidebar() {
   const { t } = useTranslation();
   const { can } = useAuth();
   return (
-    <aside className="flex w-sidebar shrink-0 flex-col justify-between border-r border-gray-200 bg-white px-3 py-6">
-      <nav aria-label={t('nav.label')} className="flex flex-col gap-1">
+    // As tall as the window under the top bar, however long the page is: the navigation scrolls inside it and Trash stays
+    // at the bottom, in sight, instead of being pushed below the fold
+    <aside className="sticky top-header flex h-[calc(100dvh-var(--spacing-header))] w-sidebar shrink-0 flex-col justify-between gap-4 self-start border-r border-gray-200 bg-white px-3 py-6">
+      <nav
+        aria-label={t('nav.label')}
+        className="flex min-h-0 flex-col gap-1 overflow-y-auto"
+      >
         {MAIN_LINKS.filter((item) => visible(item, can)).map((item) => (
           <MainLink key={item.to} item={item} />
         ))}
@@ -214,7 +216,7 @@ export function Sidebar() {
           <Group group={SETTINGS} />
         </div>
       </nav>
-      <nav aria-label={t('nav.trashLabel')}>
+      <nav aria-label={t('nav.trashLabel')} className="shrink-0">
         <Group group={TRASH} />
       </nav>
     </aside>

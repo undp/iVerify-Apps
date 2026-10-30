@@ -43,7 +43,7 @@ export function IntakeList({
 
   return (
     <div className="flex flex-col gap-6">
-      <FilterBar>
+      <FilterBar fill>
         <SearchFilter
           label={t('intake.filters.search')}
           placeholder={t('intake.filters.searchPlaceholder')}
