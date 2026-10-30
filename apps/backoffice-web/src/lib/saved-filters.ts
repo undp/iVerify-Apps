@@ -85,3 +85,11 @@ export function isApplied(
     keys.every((key) => current[key] === wanted[key])
   );
 }
+
+/** How many filters are set, as the filter button of a phone shows (the search box is not one, nor the keys in `ignore`). */
+export const activeFilters = (
+  filters: Record<string, string>,
+  ignore: string[] = [],
+): number =>
+  valuesToSave(filters).filter(({ key }) => !['q', ...ignore].includes(key))
+    .length;

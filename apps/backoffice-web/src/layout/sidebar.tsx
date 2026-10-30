@@ -1,64 +1,35 @@
-import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { PanelLeftClose } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, NavLink, useLocation } from 'react-router';
 import chevron from '../assets/chevron-up.svg';
 import { useAuth } from '../auth/auth-context';
-import { graphql } from '../gql';
-import { execute } from '../graphql/execute';
 import { FolderIcon } from '../features/saved-filters/folder-icon';
 import {
   useSavedFilters,
   type SavedFilterItem,
   type SavedFilterScope,
 } from '../features/saved-filters/saved-filters-api';
-import { useStoryCounts } from '../features/stories/stories-api';
 import { addressOf, isApplied } from '../lib/saved-filters';
 import {
   MAIN_LINKS,
+  SAVED_FILTER_LISTS,
   SETTINGS,
   TRASH,
   visible,
   type NavGroup,
   type NavLinkItem,
 } from './navigation';
-
-const IntakeCountQuery = graphql(`
-  query IntakeCount {
-    intakes(filter: { state: NEW }, page: { limit: 1 }) {
-      total
-    }
-  }
-`);
+import { useNavCount } from './nav-count';
 
 const row =
   'flex items-center justify-between rounded-md px-3 text-sm transition-colors';
 const idle = 'text-ink-soft hover:bg-surface';
 const active = 'bg-primary-soft text-primary';
 
-/** The number beside Intake (the new ones) or Stories (the live ones), kept roughly current. */
+/** The number beside Intake (the new ones) or Stories (the live ones). */
 function Count({ item }: { item: NavLinkItem }) {
-  const { can } = useAuth();
-  const intakes = useQuery({
-    queryKey: ['intake-count'],
-    queryFn: () => execute(IntakeCountQuery),
-    enabled: !!item.intakeCount && can('intake.view'),
-    // A supervisor leaves the app open all day: keep the number roughly current
-    refetchInterval: 60_000,
-  });
-  const stories = useStoryCounts({
-    enabled: !!item.storyCount && can('story.view'),
-  });
-  const total = item.intakeCount
-    ? intakes.data?.intakes.total
-    : item.storyCount && stories.data
-      ? stories.data.pending +
-        stories.data.inProgress +
-        stories.data.readyForReview +
-        stories.data.finalApproval +
-        stories.data.published +
-        stories.data.unpublished
-      : undefined;
+  const total = useNavCount(item);
   if (total === undefined) return null;
   return <span className="text-xs font-semibold text-gray-500">{total}</span>;
 }
@@ -89,12 +60,6 @@ function Link({
     </NavLink>
   );
 }
-
-/** The lists that have saved filters under them in the navigation. */
-const SAVED_FILTER_LISTS: Record<string, SavedFilterScope> = {
-  '/intake': 'INTAKE',
-  '/stories': 'STORY',
-};
 
 /**
  * The saved filters of a list, as links under it with the colour they were given: one click opens the list with those
@@ -197,14 +162,15 @@ function Group({ group }: { group: NavGroup }) {
   );
 }
 
-/** The left navigation. What the signed-in person has no permission for is left out. */
-export function Sidebar() {
+/**
+ * The links of the navigation, the same in the sidebar and in the drawer of a phone: the main links and Settings, and
+ * Trash at the bottom, in sight, with what else belongs down there (`footer`) under it.
+ */
+export function NavigationLinks({ footer }: { footer?: ReactNode }) {
   const { t } = useTranslation();
   const { can } = useAuth();
   return (
-    // As tall as the window under the top bar, however long the page is: the navigation scrolls inside it and Trash stays
-    // at the bottom, in sight, instead of being pushed below the fold
-    <aside className="sticky top-header flex h-[calc(100dvh-var(--spacing-header))] w-sidebar shrink-0 flex-col justify-between gap-4 self-start border-r border-gray-200 bg-white px-3 py-6">
+    <>
       <nav
         aria-label={t('nav.label')}
         className="flex min-h-0 flex-col gap-1 overflow-y-auto"
@@ -216,9 +182,37 @@ export function Sidebar() {
           <Group group={SETTINGS} />
         </div>
       </nav>
-      <nav aria-label={t('nav.trashLabel')} className="shrink-0">
-        <Group group={TRASH} />
-      </nav>
+      <div className="flex shrink-0 flex-col gap-1">
+        <nav aria-label={t('nav.trashLabel')}>
+          <Group group={TRASH} />
+        </nav>
+        {footer}
+      </div>
+    </>
+  );
+}
+
+/** The left navigation. What the signed-in person has no permission for is left out. */
+export function Sidebar({ onCollapse }: { onCollapse?: () => void }) {
+  const { t } = useTranslation();
+  return (
+    // As tall as the window under the top bar, however long the page is: the navigation scrolls inside it and Trash stays
+    // at the bottom, in sight, instead of being pushed below the fold
+    <aside className="sticky top-header flex h-[calc(100dvh-var(--spacing-header))] w-sidebar shrink-0 flex-col justify-between gap-4 self-start border-r border-gray-200 bg-white px-3 py-6">
+      <NavigationLinks
+        footer={
+          onCollapse && (
+            <button
+              type="button"
+              onClick={onCollapse}
+              className={`${row} justify-start gap-2.5 py-2 ${idle}`}
+            >
+              <PanelLeftClose aria-hidden="true" className="size-4" />
+              {t('nav.collapse')}
+            </button>
+          )
+        }
+      />
     </aside>
   );
 }

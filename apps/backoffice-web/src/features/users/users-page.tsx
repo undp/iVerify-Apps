@@ -9,6 +9,7 @@ import { DataTable } from '../../components/data-table';
 import { RowMenu } from '../../components/dropdown-menu';
 import { EmptyState } from '../../components/empty-state';
 import { FilterBar, SearchFilter } from '../../components/filter-bar';
+import { activeFilters } from '../../lib/saved-filters';
 import { FormField } from '../../components/form-field';
 import { PageHeader } from '../../components/page-header';
 import { Pagination } from '../../components/pagination';
@@ -97,14 +98,18 @@ export function UsersPage() {
           </Button>
         }
       />
-      <FilterBar>
-        <SearchFilter
-          label={t('users.filters.search')}
-          placeholder={t('users.filters.searchPlaceholder')}
-          value={q}
-          onChange={(value) => list.setFilter('q', value)}
-          className="w-72"
-        />
+      <FilterBar
+        active={activeFilters(list.filters)}
+        search={
+          <SearchFilter
+            label={t('users.filters.search')}
+            placeholder={t('users.filters.searchPlaceholder')}
+            value={q}
+            onChange={(value) => list.setFilter('q', value)}
+            className="w-72"
+          />
+        }
+      >
         <FormField label={t('users.filters.role')} className="w-44">
           {(control) => (
             <Select

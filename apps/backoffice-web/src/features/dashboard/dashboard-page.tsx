@@ -68,7 +68,7 @@ export function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-10">
-      <header className="flex items-start justify-between gap-6">
+      <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         <div className="flex flex-col gap-2">
           <h1 className="text-page-title font-bold tracking-tight text-ink-soft">
             {t(`dashboard.title.${period}`)}
@@ -77,7 +77,10 @@ export function DashboardPage() {
             {t('dashboard.greeting', { name: first })}
           </p>
         </div>
-        <FormField label={t('dashboard.period')} className="w-60 shrink-0">
+        <FormField
+          label={t('dashboard.period')}
+          className="w-full shrink-0 sm:w-60"
+        >
           {(control) => (
             <Select
               {...control}

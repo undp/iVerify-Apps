@@ -4,6 +4,7 @@ import { DateRangeField } from '../../components/date-range-field';
 import { RowMenu, type MenuItem } from '../../components/dropdown-menu';
 import { EmptyState } from '../../components/empty-state';
 import { FilterBar, SearchFilter } from '../../components/filter-bar';
+import { activeFilters } from '../../lib/saved-filters';
 import { FormField } from '../../components/form-field';
 import { Pagination } from '../../components/pagination';
 import { QueryError } from '../../components/query-error';
@@ -44,14 +45,24 @@ export function IntakeList({
 
   return (
     <div className="flex flex-col gap-6">
-      <FilterBar fill>
-        <SearchFilter
-          label={t('intake.filters.search')}
-          placeholder={t('intake.filters.searchPlaceholder')}
-          value={q}
-          onChange={(value) => list.setFilter('q', value)}
-          className="w-64"
-        />
+      <FilterBar
+        fill
+        active={activeFilters(list.filters, ['state'])}
+        search={
+          <SearchFilter
+            label={t('intake.filters.search')}
+            placeholder={t('intake.filters.searchPlaceholder')}
+            value={q}
+            onChange={(value) => list.setFilter('q', value)}
+            className="w-64"
+          />
+        }
+        actions={
+          state === 'NEW' ? (
+            <SaveFilterButton scope="INTAKE" filters={list.filters} />
+          ) : undefined
+        }
+      >
         <FormField label={t('intake.filters.tipline')} className="w-60">
           {(control) => (
             <Select
@@ -77,9 +88,6 @@ export function IntakeList({
             />
           )}
         </FormField>
-        {state === 'NEW' && (
-          <SaveFilterButton scope="INTAKE" filters={list.filters} />
-        )}
       </FilterBar>
 
       {intakes.isError && !intakes.data ? (

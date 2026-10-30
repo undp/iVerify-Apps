@@ -68,7 +68,11 @@
     "configurations": "Configuraciones",
     "trash": "Papelera",
     "rejectedIntakes": "Recepciones rechazadas",
-    "archivedStories": "Verificaciones archivadas"
+    "archivedStories": "Verificaciones archivadas",
+    "collapse": "Contraer el menú",
+    "expand": "Expandir el menú",
+    "open": "Abrir el menú",
+    "close": "Cerrar el menú"
   },
   "pages": {
     "changePassword": "Cambiar su contraseña",
@@ -1234,5 +1238,11 @@
       "translateIntro": "Escriba el nombre de la carpeta en los demás idiomas. Un idioma que se deja vacío usa el nombre de su idioma base.",
       "languageName": "Nombre de la carpeta en {{language}}"
     }
+  },
+  "filterBar": {
+    "title": "Filtros",
+    "open": "Filtros",
+    "openActive": "Filtros, {{count}} elegido(s)",
+    "done": "Mostrar resultados"
   }
 }

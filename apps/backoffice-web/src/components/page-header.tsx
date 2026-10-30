@@ -25,7 +25,8 @@ export function PageHeader({
 }) {
   const { t } = useTranslation();
   return (
-    <header className="flex items-start justify-between gap-6">
+    // Wraps on a narrow screen: the action goes under the title instead of squeezing it
+    <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
       <div className="flex min-w-0 flex-col gap-1">
         {crumbs && crumbs.length > 0 && (
           <nav aria-label={t('common.breadcrumb')}>

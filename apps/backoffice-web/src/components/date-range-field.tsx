@@ -88,10 +88,17 @@ export function DateRangeField({
       const above = around.top - 8 - height;
       setFit({
         x,
-        up: below > window.innerHeight - margin && above >= margin,
+        // Inside a window (the filters of a phone) upwards would be cut off by its top, while downwards the window scrolls
+        up:
+          !anchor.closest('[role="dialog"]') &&
+          below > window.innerHeight - margin &&
+          above >= margin,
       });
     };
     place();
+    // In a window that scrolls, bring the calendar into sight
+    if (root.current?.closest('[role="dialog"]'))
+      panel.current?.scrollIntoView({ block: 'nearest' });
     window.addEventListener('resize', place);
     return () => window.removeEventListener('resize', place);
   }, [open, cursor]);

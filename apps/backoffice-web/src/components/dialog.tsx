@@ -63,7 +63,9 @@ export function Dialog({
           // Without a description Radix would warn; the title is the dialog's whole description then
           {...(description ? {} : { 'aria-describedby': undefined })}
           className={cx(
-            'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100vh-4rem)] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl bg-white shadow-dialog',
+            // Centred between two margins of the window it is in (not by a width taken from the screen, which a phone window shown
+            // on a desktop screen gets wrong)
+            'fixed inset-x-4 top-1/2 z-50 mx-auto flex max-h-[calc(100dvh-4rem)] -translate-y-1/2 flex-col overflow-hidden rounded-2xl bg-white shadow-dialog',
             widths[size],
           )}
         >

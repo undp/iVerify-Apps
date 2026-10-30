@@ -1,3 +1,22 @@
 @import 'tailwindcss';
 @import '../../../libs/theme/src/theme.css';
 @import './styles/rich-text.css';
+
+/* A menu or a window stops the page scrolling and makes up for the scrollbar that goes by adding its width to the margin
+   of the page. Where the browser measures that wrongly (a phone window shown on a desktop screen, or zoomed) the width
+   is huge and the page is squeezed into a strip. A scrollbar is never wider than this (17px). */
+html body[data-scroll-locked] {
+  margin-right: min(var(--removed-body-scroll-bar-size, 0px), 17px) !important;
+}
+
+/* On a phone the scrollbar takes no room (it is not drawn), so there is nothing to make up for and nothing that moves when
+   a menu or a window opens */
+@media (max-width: 767px) {
+  html {
+    scrollbar-width: none;
+  }
+
+  html body[data-scroll-locked] {
+    margin-right: 0 !important;
+  }
+}

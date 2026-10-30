@@ -105,6 +105,7 @@
   /* The frame of every screen */
   --spacing-header: 4rem; /* 64 px */
   --spacing-sidebar: 15rem; /* 240 px */
+  --spacing-rail: 4rem; /* 64 px, the navigation folded to icons */
 
   /* Toasts slide in from the right and leave upwards */
   --animate-toast-in: toast-in 0.25s ease-out;

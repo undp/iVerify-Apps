@@ -16,6 +16,7 @@ import { RowMenu, type MenuItem } from '../../components/dropdown-menu';
 import { EmptyState } from '../../components/empty-state';
 import { DateRangeField } from '../../components/date-range-field';
 import { FilterBar, SearchFilter } from '../../components/filter-bar';
+import { activeFilters } from '../../lib/saved-filters';
 import { FormField } from '../../components/form-field';
 import { Pagination } from '../../components/pagination';
 import { QueryError } from '../../components/query-error';
@@ -201,14 +202,24 @@ export function StoryList({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4">
-        <FilterBar fill>
-          <SearchFilter
-            label={t('stories.filters.search')}
-            placeholder={t('stories.filters.searchPlaceholder')}
-            value={q}
-            onChange={(value) => list.setFilter('q', value)}
-            className="w-60"
-          />
+        <FilterBar
+          fill
+          active={activeFilters(list.filters)}
+          search={
+            <SearchFilter
+              label={t('stories.filters.search')}
+              placeholder={t('stories.filters.searchPlaceholder')}
+              value={q}
+              onChange={(value) => list.setFilter('q', value)}
+              className="w-60"
+            />
+          }
+          actions={
+            !archived ? (
+              <SaveFilterButton scope="STORY" filters={list.filters} />
+            ) : undefined
+          }
+        >
           {!archived && (
             <FormField label={t('stories.filters.status')} className="w-60">
               {(control) => (
@@ -280,9 +291,6 @@ export function StoryList({
               />
             )}
           </FormField>
-          {!archived && (
-            <SaveFilterButton scope="STORY" filters={list.filters} />
-          )}
         </FilterBar>
       </div>
       {stories.isError && !stories.data ? (

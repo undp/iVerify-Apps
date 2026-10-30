@@ -18,6 +18,7 @@ export interface FieldControlProps {
  */
 export function FormField({
   label,
+  hideLabel,
   hint,
   error,
   required,
@@ -27,6 +28,8 @@ export function FormField({
   children,
 }: {
   label: ReactNode;
+  /** Read by screen readers only, where the control says what it is by itself (a search box with its placeholder) */
+  hideLabel?: boolean;
   hint?: ReactNode;
   error?: ReactNode;
   required?: boolean;
@@ -47,7 +50,13 @@ export function FormField({
   return (
     <div className={cx('flex flex-col gap-1.5', className)}>
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-sm font-semibold text-text">
+        <label
+          htmlFor={id}
+          className={cx(
+            'text-sm font-semibold text-text',
+            hideLabel && 'sr-only',
+          )}
+        >
           {label}
           {required && (
             <span aria-hidden="true" className="text-danger">
