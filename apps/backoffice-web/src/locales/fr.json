@@ -367,7 +367,9 @@
     "notRated": "Pas encore évalué",
     "unassigned": "Non attribué",
     "assignTo": "Confier {{id}} à",
-    "assigned": "{{id}} a été confié à {{name}}"
+    "assigned": "{{id}} a été confié à {{name}}",
+    "assigneeLocked": "On ne peut plus changer le responsable d’un dossier une fois qu’il est publié ou retiré du site.",
+    "assigneeLockedArchived": "Restaurez le dossier pour changer son responsable."
   },
   "archived": {
     "title": "Dossiers archivés",

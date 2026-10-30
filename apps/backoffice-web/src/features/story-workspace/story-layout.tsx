@@ -13,6 +13,9 @@ import { Stepper } from '../../components/stepper';
 import { GraphqlError } from '../../graphql/transport';
 import { formatDateTime, formatRelative } from '../../lib/format';
 import { ArchiveStoryDialog } from './archive-story-dialog';
+import { isReassignable } from '../stories/assignment';
+import { LockedAssignee } from '../stories/locked-assignee';
+import { AssigneeField } from './assignee-field';
 import { lower, useStory, useStoryHistory } from './story-api';
 import { DraftProvider } from './story-draft';
 import { factsOf } from './story-facts';
@@ -77,6 +80,11 @@ export function StoryLayout() {
   const step = Math.max(0, STEPS.indexOf(segment as (typeof STEPS)[number]));
   const base = `/stories/${story.storyId}`;
 
+  // Who has the story can be changed by someone who may assign stories, until it is published or archived (then it is
+  // shown with a lock and the reason, so they do not look for the drop-down)
+  const mayAssign = can('story.assign');
+  const reassignable = mayAssign && isReassignable(story);
+
   const when = (value: string | null) =>
     value ? formatDateTime(value, language) : '';
   let meta: ReactNode;
@@ -86,7 +94,10 @@ export function StoryLayout() {
       at: when(story.archivedAt),
     });
   } else if (status === 'pending' || status === 'in_progress') {
-    meta = `${t('story.assignee')} : ${story.assignee?.name ?? t('stories.unassigned')}`;
+    // The drop-down says it for those who can change it
+    meta = reassignable
+      ? null
+      : `${t('story.assignee')} : ${story.assignee?.name ?? t('stories.unassigned')}`;
   } else if (status === 'ready_for_review') {
     meta = t('story.writtenBy', {
       name: facts.submittedBy ?? '–',
@@ -150,18 +161,33 @@ export function StoryLayout() {
               {category && <CategoryChip>{category.name}</CategoryChip>}
               <span className="text-sm text-text-muted">{meta}</span>
             </div>
-            {status === 'final_approval' &&
-              !story.archivedAt &&
-              can('story.archive') && (
-                <Button
-                  variant="link"
-                  className="gap-2 text-sm text-text"
-                  onClick={() => setArchiving(true)}
-                >
-                  <Archive aria-hidden="true" className="size-4" />
-                  {t('story.archive.action')}
-                </Button>
+            <div className="flex items-center gap-6">
+              {reassignable && <AssigneeField story={story} />}
+              {mayAssign && !reassignable && (
+                <div className="flex items-center gap-2 text-sm">
+                  <span className="text-text-muted">{t('story.assignee')}</span>
+                  <span className="text-text">
+                    <LockedAssignee
+                      name={story.assignee?.name}
+                      archived={!!story.archivedAt}
+                      tip
+                    />
+                  </span>
+                </div>
               )}
+              {status === 'final_approval' &&
+                !story.archivedAt &&
+                can('story.archive') && (
+                  <Button
+                    variant="link"
+                    className="gap-2 text-sm text-text"
+                    onClick={() => setArchiving(true)}
+                  >
+                    <Archive aria-hidden="true" className="size-4" />
+                    {t('story.archive.action')}
+                  </Button>
+                )}
+            </div>
           </div>
         </header>
 

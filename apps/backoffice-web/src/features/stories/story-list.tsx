@@ -22,6 +22,8 @@ import { QueryError } from '../../components/query-error';
 import { Select } from '../../components/select';
 import { VerdictLabel } from '../../components/verdict-badge';
 import { useListState } from '../../hooks/use-list-state';
+import { isReassignable } from './assignment';
+import { LockedAssignee } from './locked-assignee';
 import { SaveFilterButton } from '../saved-filters/save-filter-button';
 import { CHANNELS } from '../intake/intake-api';
 import { useChannelLabel } from '../intake/use-channel-label';
@@ -146,7 +148,10 @@ export function StoryList({
       header: t('stories.columns.assignee'),
       className: 'w-60',
       cell: (story) =>
-        canAssign ? (
+        canAssign && !isReassignable(story) ? (
+          // published or taken off the site: it cannot be given to anyone now, and the row says so
+          <LockedAssignee name={story.assignee?.name} />
+        ) : canAssign ? (
           <Select
             aria-label={t('stories.assignTo', { id: story.storyId })}
             className="h-8 w-48 text-[13px]"

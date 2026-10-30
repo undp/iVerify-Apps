@@ -1,0 +1,57 @@
+import { useId } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useAssignableUsers } from '../../api/lookups';
+import { Select } from '../../components/select';
+import { useStoryActions } from '../stories/stories-api';
+
+/**
+ * Who has the story, as a drop-down in the header of the story: someone with the permission to assign stories picks
+ * another person to give it to (the API checks the permission and that the person can work on stories, tells the
+ * person, and keeps the change in the audit log). The person who has it now is always in the list, even if they could
+ * no longer be given a story, so the box shows who it is.
+ */
+export function AssigneeField({
+  story,
+}: {
+  story: {
+    id: string;
+    storyId: string;
+    assignee?: { id: string; name: string } | null;
+  };
+}) {
+  const { t } = useTranslation();
+  const id = useId();
+  const people = useAssignableUsers();
+  const { assign } = useStoryActions();
+
+  const options = (people.data ?? []).map((person) => ({
+    value: person.id,
+    label: person.name,
+  }));
+  const current = story.assignee;
+  if (current && !options.some((option) => option.value === current.id)) {
+    options.unshift({ value: current.id, label: current.name });
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      <label htmlFor={id} className="text-sm text-text-muted">
+        {t('story.assignee')}
+      </label>
+      <Select
+        id={id}
+        aria-label={t('stories.assignTo', { id: story.storyId })}
+        className="h-9 w-56 text-[13px]"
+        value={current?.id ?? ''}
+        placeholder={t('stories.unassigned')}
+        options={options}
+        disabled={assign.isPending || people.isPending}
+        onValueChange={(userId) =>
+          userId &&
+          userId !== current?.id &&
+          assign.mutate({ id: story.id, userId })
+        }
+      />
+    </div>
+  );
+}

@@ -99,11 +99,144 @@ describe('opening a story', () => {
     ).toBeInTheDocument();
     expect(screen.getAllByText('In progress').length).toBeGreaterThan(0);
     expect((await screen.findAllByText('Economy'))[0]).toBeInTheDocument();
-    expect(screen.getByText(/Assignee : Kwame Mensah/)).toBeInTheDocument();
+    // someone who may assign stories sees it as a drop-down, naming who has it
+    expect(
+      screen.getByRole('combobox', { name: `Assign ${ID} to` }),
+    ).toHaveTextContent('Kwame Mensah');
     expect(screen.getByRole('link', { name: '1. Research' })).toHaveAttribute(
       'aria-current',
       'step',
     );
+  });
+});
+
+describe('The assignee in the header of a story', () => {
+  // ready once the people it can be given to have loaded
+  const assignee = async () => {
+    const box = await screen.findByRole('combobox', {
+      name: `Assign ${ID} to`,
+    });
+    await waitFor(() => expect(box).toBeEnabled());
+    return box;
+  };
+  const choose = async (combobox: HTMLElement, option: string) => {
+    fireEvent.keyDown(combobox, { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('option', { name: option }));
+  };
+  // what someone who writes stories but may not give them to anyone holds
+  const WRITER = ['story.view', 'story.edit'];
+
+  it('lets someone who may assign stories give it to another person, and says who has it after', async () => {
+    given();
+    open(`/stories/${ID}/research`);
+    await choose(await assignee(), 'Priya Nair');
+    await waitFor(() => expect(called('AssignStory')).toHaveLength(1));
+    expect(called('AssignStory')[0].variables).toEqual({
+      id: 's9',
+      userId: 'u3',
+    });
+    expect(
+      await screen.findByText(`${ID} was given to Priya Nair`),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('combobox', { name: `Assign ${ID} to` }),
+      ).toHaveTextContent('Priya Nair'),
+    );
+  });
+
+  it('offers the people a story can be given to, and not the person who has it twice', async () => {
+    given();
+    open(`/stories/${ID}/research`);
+    fireEvent.keyDown(await assignee(), { key: 'Enter' });
+    const names = (await screen.findAllByRole('option')).map(
+      (option) => option.textContent,
+    );
+    expect(names.sort()).toEqual([
+      'Amina Diallo',
+      'Kwame Mensah',
+      'Priya Nair',
+    ]);
+  });
+
+  it('does nothing when the person who has it is picked again', async () => {
+    given();
+    open(`/stories/${ID}/research`);
+    await choose(await assignee(), 'Kwame Mensah');
+    expect(called('AssignStory')).toHaveLength(0);
+  });
+
+  it('shows who has it, but cannot change it, for someone who may not assign stories', async () => {
+    given();
+    open(`/stories/${ID}/research`, WRITER);
+    expect(
+      await screen.findByText(/Assignee : Kwame Mensah/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('combobox', { name: `Assign ${ID} to` }),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each(['PENDING', 'IN_PROGRESS', 'READY_FOR_REVIEW', 'FINAL_APPROVAL'])(
+    'can be changed while the story is %s',
+    async (status) => {
+      given({ status });
+      open(`/stories/${ID}/research`);
+      expect(await assignee()).toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    ['published', { status: 'PUBLISHED', publication: published }],
+    ['unpublished', { status: 'UNPUBLISHED' }],
+    [
+      'archived',
+      {
+        status: 'FINAL_APPROVAL',
+        archivedAt: '2026-10-05T10:00:00.000Z',
+        archivedByName: 'Amina Diallo',
+        archivedReason: 'Duplicate',
+      },
+    ],
+  ])('cannot be changed once the story is %s', async (_name, over) => {
+    given(over as Partial<FakeStory>);
+    open(`/stories/${ID}/research`);
+    await screen.findByRole('heading', { level: 1, name: 'Water safety' });
+    expect(
+      screen.queryByRole('combobox', { name: `Assign ${ID} to` }),
+    ).not.toBeInTheDocument();
+    // and it says why, with a lock beside who has it, instead of leaving a gap
+    expect(screen.getByRole('tooltip')).toHaveTextContent(
+      _name === 'archived'
+        ? 'Restore the story to change who has it.'
+        : 'Who has a story cannot be changed once it is published or taken off the site.',
+    );
+    expect(screen.getByText('Kwame Mensah')).toBeInTheDocument();
+  });
+
+  it('says nothing about it to someone who may not assign stories, who never had the drop-down', async () => {
+    given({ status: 'PUBLISHED', publication: published });
+    open(`/stories/${ID}/research`, WRITER);
+    await screen.findByRole('heading', { level: 1, name: 'Water safety' });
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
+  it('shows the person who has it even when they could not be given a story now', async () => {
+    given({
+      assignee: { id: 'u9', name: 'Old Hand', roleName: 'Fact-checker' },
+    });
+    open(`/stories/${ID}/research`);
+    expect(await assignee()).toHaveTextContent('Old Hand');
+  });
+
+  it('says so when nobody has it yet, and can give it to someone', async () => {
+    given({ status: 'PENDING', assignee: null });
+    open(`/stories/${ID}/research`);
+    const box = await assignee();
+    expect(box).toHaveTextContent('Unassigned');
+    await choose(box, 'Amina Diallo');
+    await waitFor(() => expect(called('AssignStory')).toHaveLength(1));
+    expect(called('AssignStory')[0].variables).toMatchObject({ userId: 'u1' });
   });
 });
 

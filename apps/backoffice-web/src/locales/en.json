@@ -366,7 +366,9 @@
     "notRated": "Not rated yet",
     "unassigned": "Unassigned",
     "assignTo": "Assign {{id}} to",
-    "assigned": "{{id}} was given to {{name}}"
+    "assigned": "{{id}} was given to {{name}}",
+    "assigneeLocked": "Who has a story cannot be changed once it is published or taken off the site.",
+    "assigneeLockedArchived": "Restore the story to change who has it."
   },
   "archived": {
     "title": "Archived Stories",

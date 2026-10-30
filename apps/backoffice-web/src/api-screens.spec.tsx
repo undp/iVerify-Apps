@@ -457,6 +457,25 @@ describe('Stories', () => {
     );
   });
 
+  it('shows who has a published story with a lock and the reason, not a drop-down it would refuse', async () => {
+    open('/stories');
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    const published = within(rowOf('STORY-2026-003'));
+    expect(published.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(published.getByText('Kwame Mensah')).toBeInTheDocument();
+    const reason =
+      'Who has a story cannot be changed once it is published or taken off the site.';
+    expect(published.getByText(reason)).toBeInTheDocument();
+    expect(screen.getAllByTitle(reason).length).toBeGreaterThan(0);
+    // the stories that can still be given to someone keep their drop-down
+    expect(
+      within(rowOf('STORY-2026-001')).getByRole('combobox'),
+    ).toBeInTheDocument();
+    expect(
+      within(rowOf('STORY-2026-002')).getByRole('combobox'),
+    ).toBeInTheDocument();
+  });
+
   it('shows who has a story as plain text to someone who cannot assign', async () => {
     open('/stories', ['story.view']);
     await waitFor(() => expect(rows()).toHaveLength(3));
@@ -466,6 +485,10 @@ describe('Stories', () => {
     expect(
       within(rowOf('STORY-2026-002')).getByText('Kwame Mensah'),
     ).toBeInTheDocument();
+    // no lock and no reason: they never had the drop-down to look for
+    expect(
+      screen.queryByText(/cannot be changed once it is published/),
+    ).not.toBeInTheDocument();
   });
 
   it('lists the archived ones, and restores one after showing who archived it', async () => {

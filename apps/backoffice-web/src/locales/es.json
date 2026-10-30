@@ -367,7 +367,9 @@
     "notRated": "Aún sin valorar",
     "unassigned": "Sin asignar",
     "assignTo": "Asignar {{id}} a",
-    "assigned": "{{id}} se asignó a {{name}}"
+    "assigned": "{{id}} se asignó a {{name}}",
+    "assigneeLocked": "Ya no se puede cambiar el responsable de una historia una vez publicada o retirada del sitio.",
+    "assigneeLockedArchived": "Restaure la historia para cambiar su responsable."
   },
   "archived": {
     "title": "Historias archivadas",
