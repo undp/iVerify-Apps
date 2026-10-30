@@ -230,8 +230,8 @@ describe('Saved filters in the navigation', () => {
     // a folder drawn as an outline, in the colour of the saved filter; the folders of Stories have a small file at the bottom right
     const icon = stories.querySelector('svg');
     expect(icon).toHaveAttribute('data-icon', 'folder-file');
-    // the file is filled with the colour, the folder itself is an outline
-    expect(icon?.querySelector('path[fill="currentColor"]')).not.toBeNull();
+    // the folder, and the small file at its bottom right
+    expect(icon?.querySelectorAll('path')).toHaveLength(2);
     expect(icon).toHaveStyle({ color: '#c62828' });
     expect(
       within(
