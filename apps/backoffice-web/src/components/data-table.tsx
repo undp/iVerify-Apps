@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { PHONE } from '../hooks/breakpoints';
+import { useMediaQuery } from '../hooks/use-media-query';
 import { cx } from './cx';
 import { Skeleton } from './spinner';
 
@@ -21,6 +23,9 @@ export interface Column<Row> {
  * title). With `fixed` the widths come from the column classes and stay where they are; give every column but one a
  * width, and cut what does not fit in a cell short (`truncate`, `line-clamp-2`). `minWidth` keeps the free column from
  * being squeezed to nothing: below it the table scrolls sideways.
+ *
+ * On a phone there is no room for columns, so each row becomes a card: the first column as its title, the others under
+ * it as a label and a value, and the column of the row's actions in the corner.
  */
 export function DataTable<Row>({
   columns,
@@ -46,7 +51,58 @@ export function DataTable<Row>({
   /** For a `fixed` table: the narrowest it gets, as a class such as 'min-w-[64rem]' */
   minWidth?: string;
 }) {
+  const phone = useMediaQuery(PHONE);
   const showEmpty = !loading && rows.length === 0;
+  if (phone) {
+    const [title, ...rest] = columns;
+    const isAction = (column: Column<Row>) =>
+      column.key === 'action' || !column.header;
+    const details = rest.filter((column) => !isAction(column));
+    const actions = rest.filter(isAction);
+    return (
+      <div className="overflow-hidden rounded-xl border border-line bg-white">
+        <ul
+          aria-label={label}
+          aria-busy={loading || undefined}
+          className="divide-y divide-line"
+        >
+          {loading &&
+            Array.from({ length: loadingRows }, (_, index) => (
+              <li key={index} className="flex flex-col gap-2 px-4 py-4">
+                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="h-4 w-3/4" />
+              </li>
+            ))}
+          {!loading &&
+            rows.map((row) => (
+              <li key={rowId(row)} className="flex flex-col gap-3 px-4 py-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 text-[14px] leading-5 font-medium text-ink-soft">
+                    {title.cell(row)}
+                  </div>
+                  {actions.map((column) => (
+                    <div key={column.key} className="shrink-0">
+                      {column.cell(row)}
+                    </div>
+                  ))}
+                </div>
+                <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 text-[13px] leading-5">
+                  {details.map((column) => (
+                    <div key={column.key} className="contents">
+                      <dt className="text-slate-500">{column.header}</dt>
+                      <dd className="min-w-0 text-ink-soft [&_*]:max-w-full">
+                        {column.cell(row)}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </li>
+            ))}
+          {showEmpty && <li>{empty}</li>}
+        </ul>
+      </div>
+    );
+  }
   return (
     <div className="overflow-x-auto rounded-xl border border-line bg-white">
       <table

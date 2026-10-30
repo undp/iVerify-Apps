@@ -21,11 +21,9 @@ export function Stepper({
 }) {
   const { t } = useTranslation();
   return (
-    <nav aria-label={t('common.steps')}>
-      <ol
-        className="grid border-b border-line"
-        style={{ gridTemplateColumns: `repeat(${steps.length}, 1fr)` }}
-      >
+    // On a phone the steps keep their own width side by side and the bar scrolls, with the current one brought into sight
+    <nav aria-label={t('common.steps')} className="overflow-x-auto">
+      <ol className="grid min-w-full grid-flow-col auto-cols-max gap-x-6 border-b border-line sm:auto-cols-fr sm:gap-x-0">
         {steps.map((step, index) => {
           const active = index === current;
           const classes = cx(
@@ -43,7 +41,19 @@ export function Stepper({
           );
           const text = `${index + 1}. ${step.label}`;
           return (
-            <li key={step.label}>
+            <li
+              key={step.label}
+              className="whitespace-nowrap sm:whitespace-normal"
+              ref={
+                active
+                  ? (item) =>
+                      item?.scrollIntoView?.({
+                        inline: 'center',
+                        block: 'nearest',
+                      })
+                  : undefined
+              }
+            >
               {step.to ? (
                 <Link
                   to={step.to}

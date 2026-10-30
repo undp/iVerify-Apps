@@ -69,7 +69,7 @@ export function Dialog({
             widths[size],
           )}
         >
-          <div className="flex items-center gap-3 border-b border-line px-6 py-4">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-4 sm:px-6">
             {icon && (
               <span
                 aria-hidden="true"
@@ -84,7 +84,12 @@ export function Dialog({
             <RadixDialog.Title className="text-lg leading-7 text-ink-soft">
               {title}
             </RadixDialog.Title>
-            {meta && <div className="flex items-center gap-2">{meta}</div>}
+            {meta && (
+              // Under the title on a phone, where there is no room beside it
+              <div className="order-last flex w-full flex-wrap items-center gap-2 sm:order-none sm:w-auto">
+                {meta}
+              </div>
+            )}
             <RadixDialog.Close
               aria-label={t('common.close')}
               className="ml-auto rounded-md p-1 text-slate-500 hover:bg-surface hover:text-text"
@@ -97,11 +102,11 @@ export function Dialog({
               {description}
             </RadixDialog.Description>
           )}
-          <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
             {children}
           </div>
           {footer && (
-            <div className="flex justify-end gap-3 border-t border-line bg-surface px-6 py-4">
+            <div className="flex flex-wrap justify-end gap-3 border-t border-line bg-surface px-4 py-4 sm:px-6">
               {footer}
             </div>
           )}

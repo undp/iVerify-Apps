@@ -108,7 +108,7 @@ export function WritingStep() {
                 <span className="text-sm font-semibold text-slate-700">
                   {t('story.writing.thumbnail')}
                 </span>
-                <div className="grid grid-cols-[13.5rem_1fr] items-start gap-4">
+                <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-[13.5rem_1fr]">
                   <div className="overflow-hidden rounded-lg border border-line bg-surface">
                     {picture ? (
                       <img

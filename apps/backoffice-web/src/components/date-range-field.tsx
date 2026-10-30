@@ -183,7 +183,7 @@ export function DateRangeField({
         }}
         className={cx(
           fieldBox,
-          'flex h-10 min-w-[15rem] items-center gap-3 px-3 text-left',
+          'flex h-10 w-full min-w-[min(15rem,100%)] items-center gap-3 px-3 text-left',
           !value.from && !value.to && 'text-text-subtle',
         )}
       >

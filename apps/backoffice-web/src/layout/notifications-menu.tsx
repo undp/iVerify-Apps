@@ -64,7 +64,7 @@ export function NotificationsMenu() {
         <RadixMenu.Content
           align="end"
           sideOffset={6}
-          className="z-50 flex max-h-[28rem] w-[22rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border border-line bg-white shadow-menu"
+          className="z-50 flex max-h-[28rem] w-[22rem] max-w-[min(22rem,var(--radix-dropdown-menu-content-available-width))] flex-col overflow-hidden rounded-lg border border-line bg-white shadow-menu"
         >
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <h2 className="text-sm font-semibold text-text">

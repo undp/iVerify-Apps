@@ -67,3 +67,27 @@ describe('The filters of a list on a phone', () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe('The lists on a phone', () => {
+  it('show each row as a card, with a label for every value, instead of a table', async () => {
+    windowOf(390);
+    open('/stories');
+    await heading('Stories');
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    const card = (await screen.findByText('STORY-2026-001')).closest('li');
+    expect(card).not.toBeNull();
+    const labels = within(card as HTMLElement)
+      .getAllByRole('term')
+      .map((term) => term.textContent);
+    expect(labels).toEqual(
+      expect.arrayContaining(['Title', 'Category', 'Status', 'Assignee']),
+    );
+  });
+
+  it('are tables on a wide window', async () => {
+    windowOf(1280);
+    open('/stories');
+    await heading('Stories');
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+  });
+});
