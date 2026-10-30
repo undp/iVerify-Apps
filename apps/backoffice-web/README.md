@@ -137,6 +137,18 @@ serve, test, lint and typecheck regenerate it first; run `npx nx run backoffice-
 after the API schema changes. Because CI type-checks against the committed schema, an API change that breaks a
 screen fails the pull request.
 
+## Phones, tablets and browsers
+
+Supported: Safari 16.4 and later (macOS 13.3, iOS 16.4), and current Chrome, Edge and Firefox. Tailwind 4 sets the floor.
+
+The layout changes at two widths: below 768 px is a phone, from 1024 px a wide window, and between them a tablet.
+The navigation is the full sidebar on a wide window, a ribbon of icons on a tablet (the person can fold or open it on
+either, and it is remembered), and a drawer behind a handle on the left edge on a phone. On a phone `DataTable` draws
+each row as a card, `FilterBar` keeps the search box in the page with a button that opens the other filters in a sheet,
+and the text of fields is 16 px, so Safari on an iPhone does not zoom in on them. `Dialog` is centred between margins
+of the window, not by a width taken from the screen. Components ask for a phone with `useMediaQuery(PHONE)`
+(`hooks/breakpoints.ts`); Tailwind's `sm`, `md` and `lg` do the rest.
+
 ## Commands
 
 | Command                           | What it does                                   |

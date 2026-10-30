@@ -27,7 +27,7 @@ export function RowMenu({
     <RadixMenu.Root>
       <RadixMenu.Trigger
         aria-label={t('common.rowActions', { name })}
-        className="rounded-md p-1.5 text-primary hover:bg-primary-soft data-[state=open]:bg-primary-soft"
+        className="rounded-md p-2.5 text-primary sm:p-1.5 hover:bg-primary-soft data-[state=open]:bg-primary-soft"
       >
         <MoreVertical aria-hidden="true" className="size-4" />
       </RadixMenu.Trigger>

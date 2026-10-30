@@ -34,13 +34,23 @@ export function Tabs({
     >
       <RadixTabs.List
         aria-label={label}
-        className="flex gap-8 border-b border-line"
+        // More tabs than a phone is wide: the row scrolls sideways, with the open tab kept in sight
+        className="flex gap-6 overflow-x-auto border-b border-line sm:gap-8"
       >
         {tabs.map((tab) => (
           <RadixTabs.Trigger
             key={tab.value}
             value={tab.value}
-            className="-mb-px border-b-2 border-transparent py-3 text-[15px] text-ink-soft transition-colors hover:text-text data-[state=active]:border-primary data-[state=active]:font-semibold data-[state=active]:text-primary"
+            ref={
+              tab.value === value
+                ? (item) =>
+                    item?.scrollIntoView?.({
+                      inline: 'nearest',
+                      block: 'nearest',
+                    })
+                : undefined
+            }
+            className="-mb-px border-b-2 whitespace-nowrap border-transparent py-3 text-[15px] text-ink-soft transition-colors hover:text-text data-[state=active]:border-primary data-[state=active]:font-semibold data-[state=active]:text-primary"
           >
             {tab.label}
           </RadixTabs.Trigger>

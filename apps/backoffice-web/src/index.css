@@ -20,3 +20,14 @@ html body[data-scroll-locked] {
     margin-right: 0 !important;
   }
 }
+
+/* Safari on an iPhone zooms the page in when a field with text smaller than 16px is tapped, and does not zoom back out.
+   On a phone the fields have 16px text (the sizes of the design are for a desktop screen). */
+@media (max-width: 767px) {
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']),
+  textarea,
+  select,
+  [contenteditable='true'] {
+    font-size: 16px;
+  }
+}

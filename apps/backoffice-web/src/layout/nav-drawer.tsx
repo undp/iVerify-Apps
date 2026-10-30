@@ -90,12 +90,16 @@ export function NavDrawer() {
           if (dragged.current) dragged.current = false;
           else setOpen(true);
         }}
-        onPointerDown={(event) => begin(event, 0)}
+        onPointerDown={(event) => {
+          begin(event, 0);
+          // The handle is narrow: without this a drag leaves it at once and it stops hearing the finger or the mouse
+          event.currentTarget.setPointerCapture?.(event.pointerId);
+        }}
         onPointerMove={move}
         onPointerUp={end}
         onPointerCancel={end}
         className={cx(
-          'fixed top-[50dvh] left-0 z-30 flex h-16 w-5 -translate-y-1/2 touch-none items-center justify-center rounded-r-lg bg-primary text-white shadow-primary transition-opacity',
+          'fixed top-[50dvh] left-0 z-30 flex h-16 w-4 -translate-y-1/2 touch-none items-center justify-center rounded-r-lg bg-primary text-white shadow-primary transition-opacity',
           (open || dragging) && 'pointer-events-none opacity-0',
         )}
       >
