@@ -33,6 +33,9 @@ export abstract class ObjectStorage {
 
   abstract exists(key: string): Promise<boolean>;
 
+  /** The type the file was stored with (`audio/ogg`), asked without reading the file; null when there is none. */
+  abstract mimeType(key: string): Promise<string | null>;
+
   /** Removes the file; nothing happens when there is none. */
   abstract delete(key: string): Promise<void>;
 }

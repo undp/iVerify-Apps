@@ -30,6 +30,7 @@ const IntakesDocument = graphql(`
         suggestedTitle
         url
         attachmentUrls
+        attachmentKinds
         senderEmail
         receivedAt
         state

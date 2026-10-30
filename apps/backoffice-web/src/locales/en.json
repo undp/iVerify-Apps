@@ -303,6 +303,16 @@
       "whatsapp": "WhatsApp",
       "messenger": "Messenger",
       "radio": "Radio"
+    },
+    "noDescription": {
+      "audio": "Audio file received",
+      "image": "Image received",
+      "video": "Video received",
+      "document": "Document received",
+      "file": "File received",
+      "files_one": "{{count}} file received",
+      "files_other": "{{count}} files received",
+      "link": "Link received"
     }
   },
   "rejected": {

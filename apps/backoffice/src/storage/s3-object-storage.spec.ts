@@ -78,6 +78,19 @@ describe('S3ObjectStorage', () => {
     await expect(s3.exists('x')).resolves.toBe(false);
   });
 
+  it('gives the type a file was stored with, without reading it, and null when it is not there', async () => {
+    const s3 = storage();
+    s3.send.mockResolvedValueOnce({ ContentType: 'audio/ogg; codecs=opus' });
+    await expect(s3.mimeType('x')).resolves.toBe('audio/ogg; codecs=opus');
+    expect(s3.send.mock.calls[0][0].input.Key).toBe('cv/x');
+    // a head request: the file itself is not fetched
+    expect(s3.send.mock.calls[0][0].constructor.name).toBe('HeadObjectCommand');
+    s3.send.mockResolvedValueOnce({});
+    await expect(s3.mimeType('x')).resolves.toBe('application/octet-stream');
+    s3.send.mockRejectedValueOnce(awsError(404, 'NotFound'));
+    await expect(s3.mimeType('x')).resolves.toBeNull();
+  });
+
   it('deletes a file, and does not mind when there is none', async () => {
     const s3 = storage();
     s3.send.mockResolvedValueOnce({});

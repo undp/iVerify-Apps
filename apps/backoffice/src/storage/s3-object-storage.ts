@@ -99,6 +99,25 @@ export class S3ObjectStorage extends ObjectStorage {
     }
   }
 
+  async mimeType(key: string): Promise<string | null> {
+    try {
+      const answer = (await this.run('check', () =>
+        this.client().send(
+          new HeadObjectCommand({
+            Bucket: this.bucket(),
+            Key: this.keyed(key),
+          }),
+        ),
+      )) as { ContentType?: string };
+      return answer.ContentType ?? 'application/octet-stream';
+    } catch (error) {
+      if (error instanceof StorageError && error.missing) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
   async delete(key: string): Promise<void> {
     try {
       await this.run('remove', () =>

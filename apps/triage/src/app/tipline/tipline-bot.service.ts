@@ -225,7 +225,7 @@ export class TiplineBotService {
       const file = await this.whatsapp.downloadMedia(message.media.id);
       if (file.data.length > MAX_MEDIA_BYTES) return null;
       await this.media.put(message.id, file.data, file.mimeType);
-      return mediaAddress(message.id);
+      return mediaAddress(message.id, message.media.kind);
     } catch (error) {
       this.logger.warn(
         `A file sent to the tipline (${message.id}) was not kept: ${(error as Error).message}`,

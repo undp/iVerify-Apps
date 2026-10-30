@@ -157,6 +157,80 @@ describe('TiplineBotService', () => {
     );
   });
 
+  it('makes one intake of each message when someone sends a text with links and then several photos and a video', async () => {
+    // WhatsApp delivers every text and every file as a message of its own, here all in one call from Meta
+    const message = (id: string, extra: Record<string, unknown>) => ({
+      from: FROM,
+      id,
+      timestamp: '1760000000',
+      ...extra,
+    });
+    const call = {
+      entry: [
+        {
+          changes: [
+            {
+              value: {
+                metadata: { phone_number_id: PHONE_ID },
+                messages: [
+                  message('wamid.t', {
+                    type: 'text',
+                    text: {
+                      body: 'Is this true? https://example.org/a and also https://example.org/b',
+                    },
+                  }),
+                  ...[1, 2, 3].map((n) =>
+                    message(`wamid.p${n}`, {
+                      type: 'image',
+                      image: {
+                        id: `media-p${n}`,
+                        mime_type: 'image/jpeg',
+                        caption: n === 1 ? 'Photo of the sign' : undefined,
+                      },
+                    }),
+                  ),
+                  message('wamid.v', {
+                    type: 'video',
+                    video: { id: 'media-v', mime_type: 'video/mp4' },
+                  }),
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    };
+    await run(call);
+
+    expect(intakes.receive).toHaveBeenCalledTimes(5);
+    const made = intakes.receive.mock.calls.map(([request]) => request);
+    // the text: all of it is kept, and the first link is the one the intake is about
+    expect(made[0]).toMatchObject({
+      channel: 'whatsapp',
+      externalReference: 'wamid.t',
+      url: 'https://example.org/a',
+      attachmentUrls: [],
+    });
+    expect(made[0].content).toContain('https://example.org/b');
+    // each file is an intake of its own, with the caption as its text and its kind on its address
+    expect(made.slice(1).map((r) => r.externalReference)).toEqual([
+      'wamid.p1',
+      'wamid.p2',
+      'wamid.p3',
+      'wamid.v',
+    ]);
+    expect(made[1]).toMatchObject({
+      content: 'Photo of the sign',
+      attachmentUrls: ['/tipline/media/wamid.p1?kind=image'],
+    });
+    expect(made[4].attachmentUrls).toEqual([
+      '/tipline/media/wamid.v?kind=video',
+    ]);
+    expect(media.put).toHaveBeenCalledTimes(4);
+    // and the person is thanked for each
+    expect(sent().filter((text) => text === 'Thank you')).toHaveLength(5);
+  });
+
   it('welcomes a person who writes with the menu, in the default language', async () => {
     await run(text('hello'));
     expect(store.botTexts).toHaveBeenCalledWith('fr');
@@ -226,7 +300,7 @@ describe('TiplineBotService', () => {
     expect(intakes.receive).toHaveBeenCalledWith(
       expect.objectContaining({
         content: 'Flooding?',
-        attachmentUrls: ['/tipline/media/wamid.photo'],
+        attachmentUrls: ['/tipline/media/wamid.photo?kind=image'],
       }),
     );
   });

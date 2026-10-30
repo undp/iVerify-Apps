@@ -18,6 +18,8 @@ export interface FakeIntake {
   suggestedTitle: string;
   url: string | null;
   attachmentUrls: string[];
+  /** What each of them is, as the API says: image, audio, video, document or file */
+  attachmentKinds: string[];
   senderEmail: string | null;
   receivedAt: string;
   state: 'NEW' | 'ADMITTED' | 'REJECTED';
@@ -77,6 +79,7 @@ const intake = (n: number, over: Partial<FakeIntake> = {}): FakeIntake => ({
   suggestedTitle: `[TEMP] Claim number ${n}`,
   url: null,
   attachmentUrls: [],
+  attachmentKinds: [],
   senderEmail: null,
   receivedAt: ago(n * 10),
   state: 'NEW',
@@ -482,6 +485,7 @@ export function resetFakeApi() {
       channel: 'whatsapp',
       description: 'Is this video real?',
       attachmentUrls: ['https://example.org/clip.mp4'],
+      attachmentKinds: ['video'],
     }),
     intake(2, {
       description: 'A link asking for ID numbers',

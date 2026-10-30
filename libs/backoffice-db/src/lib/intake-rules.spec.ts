@@ -43,6 +43,19 @@ describe('validateIntake', () => {
     ).not.toThrow();
   });
 
+  it('accepts the address of a tipline file with its kind, and nothing else after it', () => {
+    const make = (address: string) =>
+      validateIntake({ channel: 'whatsapp', attachmentUrls: [address] });
+    expect(() => make('/tipline/media/wamid.1?kind=audio')).not.toThrow();
+    expect(() => make('/tipline/media/wamid.1?kind=Audio')).toThrow(
+      /web address/,
+    );
+    expect(() => make('/tipline/media/wamid.1?other=1')).toThrow(/web address/);
+    expect(() => make('/tipline/media/wamid.1?kind=audio&x=1')).toThrow(
+      /web address/,
+    );
+  });
+
   it('refuses a request with nothing to check', () => {
     expect(() => validateIntake({ channel: 'website' })).toThrow(
       /at least a url, some content or an attachment/,

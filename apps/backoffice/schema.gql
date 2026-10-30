@@ -366,6 +366,11 @@ input ImportStoryInput {
 }
 
 type Intake {
+  """
+  What each attachment is, in the order of attachmentUrls: image, audio, video, document or file
+  """
+  attachmentKinds: [String!]!
+
   """Addresses of attached files"""
   attachmentUrls: [String!]!
 
