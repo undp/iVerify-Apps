@@ -34,8 +34,9 @@ export function Tabs({
     >
       <RadixTabs.List
         aria-label={label}
-        // More tabs than a phone is wide: the row scrolls sideways, with the open tab kept in sight
-        className="flex gap-6 overflow-x-auto border-b border-line sm:gap-8"
+        // More tabs than a phone is wide: the row scrolls sideways, with the open tab kept in sight. The line under the row is
+        // drawn inside it (not as a border the tabs overlap), which would make the row scroll up and down as well
+        className="flex gap-6 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-line)] sm:gap-8"
       >
         {tabs.map((tab) => (
           <RadixTabs.Trigger
@@ -50,7 +51,7 @@ export function Tabs({
                     })
                 : undefined
             }
-            className="-mb-px border-b-2 whitespace-nowrap border-transparent py-3 text-[15px] text-ink-soft transition-colors hover:text-text data-[state=active]:border-primary data-[state=active]:font-semibold data-[state=active]:text-primary"
+            className="border-b-2 whitespace-nowrap border-transparent py-3 text-[15px] text-ink-soft transition-colors hover:text-text data-[state=active]:border-primary data-[state=active]:font-semibold data-[state=active]:text-primary"
           >
             {tab.label}
           </RadixTabs.Trigger>
