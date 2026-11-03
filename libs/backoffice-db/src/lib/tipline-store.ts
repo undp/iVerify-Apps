@@ -27,8 +27,8 @@ const ENABLED_BY_DEFAULT: Record<TiplineChannel, boolean> = {
   messenger: false,
 };
 
-/** The channels whose status triage records; Messenger joins when it has a bot. */
-export type StatusChannel = 'whatsapp';
+/** The channels whose status triage records. */
+export type StatusChannel = TiplineChannel;
 
 export interface BotMenuItem {
   id: string;
@@ -125,13 +125,13 @@ export class TiplineStore {
     status: TiplineChannelStatus,
   ): Promise<void> {
     const manager = await managerOf(this.access);
-    if (channel !== 'whatsapp') return;
+    const columns =
+      channel === 'whatsapp'
+        ? { whatsappStatus: status, whatsappCheckedAt: new Date() }
+        : { messengerStatus: status, messengerCheckedAt: new Date() };
     await manager
       .getRepository(TiplineSettings)
-      .update(
-        { id: TIPLINE_SETTINGS_ID },
-        { whatsappStatus: status, whatsappCheckedAt: new Date() },
-      );
+      .update({ id: TIPLINE_SETTINGS_ID }, columns);
   }
 
   /**

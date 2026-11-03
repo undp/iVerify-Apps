@@ -76,6 +76,34 @@ and sends it to the webhook as Meta would, and `GET /sent` shows what the bot an
 
 Not built: Messenger, replies in the person's own language, and WhatsApp templates.
 
+## Messenger tipline
+
+The same bot as WhatsApp's answers on a Facebook Page (the conversation, the menu and the messages are shared, and the
+claims become intakes of the channel `messenger`). Add the Messenger product to the Meta app and connect the Page, then set
+these two, or none; the verify token and the app secret are the WhatsApp ones unless you set their own:
+
+| Setting                       | What it is                                                                         |
+| ----------------------------- | ---------------------------------------------------------------------------------- |
+| `MESSENGER_PAGE_ACCESS_TOKEN` | The access token of the Page (a system user's token for the Page does not expire)  |
+| `MESSENGER_PAGE_ID`           | The ID of the Facebook Page people write to                                        |
+| `MESSENGER_VERIFY_TOKEN`      | Optional; the word Meta sends when it checks the address (`WHATSAPP_VERIFY_TOKEN`) |
+| `MESSENGER_APP_SECRET`        | Optional; the Meta app's secret (`WHATSAPP_APP_SECRET`)                            |
+| `MESSENGER_API_VERSION`       | Optional, the WhatsApp one, or `v21.0`                                             |
+| `MESSENGER_GRAPH_URL`         | Optional, the WhatsApp one, or `https://graph.facebook.com`; for a stand-in        |
+
+In the Meta app, under Messenger, give the Page's webhook the public address of triage followed by
+**`/triage/tipline/messenger/webhook`**, with the verify token, and subscribe to `messages` and `messaging_postbacks`. Then
+subscribe the app to the Page itself (`POST /<page id>/subscribed_apps?subscribed_fields=messages,messaging_postbacks`
+with the Page token, request 4 of the `messenger-meta-setup` Postman collection): Meta sends a Page's messages only to
+apps subscribed to that Page, and triage's status check shows when it does not. While the app is in development mode only
+people with a role on the app (admin, developer, tester) can write to the Page; for everyone else the app needs
+`pages_messaging` approved by Meta (App Review), which is the client's step (G31).
+
+Menu options are quick replies on Messenger (up to 13; titles are cut to 20 characters), the bot answers within the 24
+hours Messenger allows after a person writes, files are fetched from the addresses in the message and kept like the
+WhatsApp ones, and a message of several files is one intake. Nothing keeps the person's page-scoped ID: they are known by
+a hash of it.
+
 ## Running and testing
 
 ```bash

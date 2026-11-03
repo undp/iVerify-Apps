@@ -1042,15 +1042,12 @@
     "online": "Online",
     "offline": "Offline",
     "status": "Status",
-    "connect": "Connect",
     "copy": "Copy {{what}}",
     "copied": "Copied",
     "checkAgain": "Check again",
-    "checkFailed": "Could not check WhatsApp. Try again.",
+    "checkFailed": "Could not check {{platform}}. Try again.",
     "entryPoint": "Entry point",
-    "entryPointHint": "Use this address anywhere online to open WhatsApp and start a tipline conversation:",
     "qr": "QR code",
-    "qrHint": "Use this code or download the image to display the QR code on online or offline promotion. Scanning the QR code opens WhatsApp and starts a tipline conversation.",
     "qrEmbed": "QR code embed",
     "qrSample": "QR code",
     "qrDownload": "Download QR code",
@@ -1062,20 +1059,37 @@
       "notConnected": "Not connected",
       "notSetUp": "WhatsApp is not set up yet. Its access token and number are set where the triage service is deployed.",
       "dialogTitle": "WhatsApp tipline",
-      "botOff": "Switched off"
+      "botOff": "Switched off",
+      "entryPointHint": "Use this address anywhere online to open WhatsApp and start a tipline conversation:",
+      "qrHint": "Use this code or download the image to display the QR code on online or offline promotion. Scanning the QR code opens WhatsApp and starts a tipline conversation.",
+      "setup": {
+        "title": "Set up WhatsApp",
+        "intro": "Create a Meta app with WhatsApp, then set these four values where the triage service is deployed (they are never shown or saved here):",
+        "webhook": "In the Meta app, set the webhook to the public address of the triage service followed by this path, with the verify token above, and subscribe to messages:"
+      },
+      "enabledHint": "When switched off, the bot sends the \"Inactive bot\" message to anyone who writes to it and takes no claims. The number stays connected."
     },
     "setup": {
-      "title": "Set up WhatsApp",
-      "intro": "Create a Meta app with WhatsApp, then set these four values where the triage service is deployed (they are never shown or saved here):",
-      "webhook": "In the Meta app, set the webhook to the public address of the triage service followed by this path, with the verify token above, and subscribe to messages:",
       "restart": "Restart the triage service after setting them. It checks the number within a few minutes, and the result shows here."
     },
     "messenger": {
       "hint": "Connect an official Facebook Page to receive fact-checking requests and automated messages directly in your Messenger inbox.",
+      "connectedNumber": "Connected Page",
+      "botStatus": "Bot status",
+      "botActive": "Active (Automated Intake)",
+      "botOff": "Switched off",
+      "details": "Configured details below",
       "notConnected": "Not connected",
-      "requirements": "Learn requirements",
-      "unavailable": "Connecting Messenger is not available yet.",
-      "noBot": "There is no Messenger bot yet, so it cannot be switched on."
+      "notSetUp": "Messenger is not set up yet. Its Page access token and Page are set where the triage service is deployed.",
+      "dialogTitle": "Messenger tipline",
+      "entryPointHint": "Use this address anywhere online to open Messenger and start a tipline conversation:",
+      "qrHint": "Use this code or download the image to display the QR code on online or offline promotion. Scanning the QR code opens Messenger and starts a tipline conversation.",
+      "setup": {
+        "title": "Set up Messenger",
+        "intro": "Add Messenger to the Meta app and connect the Facebook Page, then set these values where the triage service is deployed (they are never shown or saved here). The verify token and the app secret are the WhatsApp ones when the same Meta app serves both, so they need not be set twice:",
+        "webhook": "In the Meta app, under Messenger, set the webhook of the Page to the public address of the triage service followed by this path, with the verify token, and subscribe the Page to messages and messaging postbacks:"
+      },
+      "enabledHint": "When switched off, the bot sends the \"Inactive bot\" message to anyone who writes to it and takes no claims. The number stays connected."
     },
     "menu": {
       "title": "Main Menu",
@@ -1145,11 +1159,11 @@
       }
     },
     "enabled": {
-      "label": "Take claims through {{platform}}",
-      "hint": "When switched off, the bot sends the \"Inactive bot\" message to anyone who writes to it and takes no claims. The number stays connected."
+      "label": "Take claims through {{platform}}"
     },
     "checkedAt": "Checked by the triage service {{when}}",
-    "neverChecked": "Not checked by the triage service yet"
+    "neverChecked": "Not checked by the triage service yet",
+    "requirements": "Learn requirements"
   },
   "claimFrame": {
     "title": "Use the claim as the picture",

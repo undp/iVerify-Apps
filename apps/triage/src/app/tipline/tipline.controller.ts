@@ -16,6 +16,8 @@ import {
 import { ApiExcludeController } from '@nestjs/swagger';
 import { BackofficeStores } from '../backoffice/backoffice-stores';
 import { TriageConfig } from '../config';
+import { MessengerBotService } from './messenger-bot.service';
+import { MessengerClient } from './messenger-client';
 import { TiplineBotService } from './tipline-bot.service';
 import { WhatsAppClient } from './whatsapp-client';
 
@@ -42,8 +44,9 @@ interface TextResponse {
 }
 
 /**
- * What Meta calls for the WhatsApp tipline, at /triage/tipline/whatsapp/webhook: once to check the address (GET), then
- * for every message (POST, signed with the app's secret). It has no sign-in, so the signature is what makes a call
+ * What Meta calls for the WhatsApp tipline, at /triage/tipline/whatsapp/webhook, and for the Messenger tipline, at
+ * /triage/tipline/messenger/webhook: once to check the address (GET), then for every message (POST, signed with the
+ * app's secret). It has no sign-in, so the signature is what makes a call
  * believable. A call is always answered with 200 once it is believed, so that Meta does not send the same messages
  * again. The bot needs the back office as the intake target, since that is where the claims are recorded.
  */
@@ -52,7 +55,9 @@ interface TextResponse {
 export class TiplineController {
   constructor(
     private readonly bot: TiplineBotService,
+    private readonly messengerBot: MessengerBotService,
     private readonly whatsapp: WhatsAppClient,
+    private readonly messenger: MessengerClient,
     private readonly backoffice: BackofficeStores,
     private readonly config: TriageConfig,
   ) {}
@@ -64,15 +69,31 @@ export class TiplineController {
     @Query('hub.challenge') challenge: string | undefined,
     @Res() response: TextResponse,
   ): void {
-    this.assertSetUp();
-    const { verifyToken } = this.config.whatsapp;
-    if (mode !== 'subscribe' || !token || token !== verifyToken) {
-      throw new ForbiddenException('The verify token does not match');
-    }
-    response
-      .status(200)
-      .type('text/plain')
-      .send(challenge ?? '');
+    this.assertSetUp('WhatsApp', this.whatsapp.isConfigured());
+    this.verifyAddress(
+      this.config.whatsapp.verifyToken,
+      mode,
+      token,
+      challenge,
+      response,
+    );
+  }
+
+  @Get('messenger/webhook')
+  verifyMessenger(
+    @Query('hub.mode') mode: string | undefined,
+    @Query('hub.verify_token') token: string | undefined,
+    @Query('hub.challenge') challenge: string | undefined,
+    @Res() response: TextResponse,
+  ): void {
+    this.assertSetUp('Messenger', this.messenger.isConfigured());
+    this.verifyAddress(
+      this.config.messenger.verifyToken,
+      mode,
+      token,
+      challenge,
+      response,
+    );
   }
 
   @HttpCode(200)
@@ -82,18 +103,54 @@ export class TiplineController {
     @Headers('x-hub-signature-256') signature: string | undefined,
     @Body() body: unknown,
   ): Promise<{ received: true }> {
-    this.assertSetUp();
-    const { appSecret } = this.config.whatsapp;
-    if (!signatureMatches(request.rawBody, signature, appSecret as string)) {
-      throw new UnauthorizedException('The signature does not match');
-    }
+    this.assertSetUp('WhatsApp', this.whatsapp.isConfigured());
+    this.assertSigned(request, signature, this.config.whatsapp.appSecret);
     await this.bot.handlePayload(body);
     return { received: true };
   }
 
-  private assertSetUp(): void {
-    if (!this.whatsapp.isConfigured() || !this.backoffice.enabled) {
-      throw new NotFoundException('The WhatsApp tipline is not set up');
+  @HttpCode(200)
+  @Post('messenger/webhook')
+  async receiveMessenger(
+    @Req() request: WebhookRequest,
+    @Headers('x-hub-signature-256') signature: string | undefined,
+    @Body() body: unknown,
+  ): Promise<{ received: true }> {
+    this.assertSetUp('Messenger', this.messenger.isConfigured());
+    this.assertSigned(request, signature, this.config.messenger.appSecret);
+    await this.messengerBot.handlePayload(body);
+    return { received: true };
+  }
+
+  private verifyAddress(
+    verifyToken: string | undefined,
+    mode: string | undefined,
+    token: string | undefined,
+    challenge: string | undefined,
+    response: TextResponse,
+  ): void {
+    if (mode !== 'subscribe' || !token || token !== verifyToken) {
+      throw new ForbiddenException('The verify token does not match');
+    }
+    response
+      .status(200)
+      .type('text/plain')
+      .send(challenge ?? '');
+  }
+
+  private assertSigned(
+    request: WebhookRequest,
+    signature: string | undefined,
+    appSecret: string | undefined,
+  ): void {
+    if (!signatureMatches(request.rawBody, signature, appSecret as string)) {
+      throw new UnauthorizedException('The signature does not match');
+    }
+  }
+
+  private assertSetUp(platform: string, configured: boolean): void {
+    if (!configured || !this.backoffice.enabled) {
+      throw new NotFoundException(`The ${platform} tipline is not set up`);
     }
   }
 }

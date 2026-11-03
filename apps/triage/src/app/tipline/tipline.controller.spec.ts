@@ -32,7 +32,9 @@ describe('signatureMatches', () => {
 describe('TiplineController', () => {
   let configured: boolean;
   let toBackoffice: boolean;
+  let configuredMessenger: boolean;
   let bot: { handlePayload: jest.Mock };
+  let messengerBot: { handlePayload: jest.Mock };
   let controller: TiplineController;
   const response = () => {
     const sent: { code?: number; type?: string; body?: string } = {};
@@ -54,17 +56,27 @@ describe('TiplineController', () => {
 
   beforeEach(() => {
     configured = true;
+    configuredMessenger = true;
     toBackoffice = true;
     bot = { handlePayload: jest.fn() };
+    messengerBot = { handlePayload: jest.fn() };
     controller = new TiplineController(
       bot as never,
+      messengerBot as never,
       { isConfigured: () => configured } as never,
+      { isConfigured: () => configuredMessenger } as never,
       {
         get enabled() {
           return toBackoffice;
         },
       } as never,
-      { whatsapp: { verifyToken: 'verify-me', appSecret: SECRET } } as never,
+      {
+        whatsapp: { verifyToken: 'verify-me', appSecret: SECRET },
+        messenger: {
+          verifyToken: 'messenger-verify',
+          appSecret: 'page-secret',
+        },
+      } as never,
     );
   });
 
@@ -129,6 +141,65 @@ describe('TiplineController', () => {
       await expect(
         controller.receive({ rawBody: raw }, sign(raw), body),
       ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('the Messenger webhook', () => {
+    const body = { object: 'page', entry: [] };
+    const raw = Buffer.from(JSON.stringify(body));
+
+    it('answers Meta with its challenge for the Messenger verify token, and not for the WhatsApp one', () => {
+      const { r, sent } = response();
+      controller.verifyMessenger('subscribe', 'messenger-verify', '777', r);
+      expect(sent).toEqual({ code: 200, type: 'text/plain', body: '777' });
+      expect(() =>
+        controller.verifyMessenger('subscribe', 'verify-me', '1', response().r),
+      ).toThrow(ForbiddenException);
+    });
+
+    it('hands a call signed with the Messenger secret to the Messenger bot only', async () => {
+      await expect(
+        controller.receiveMessenger(
+          { rawBody: raw },
+          sign(raw, 'page-secret'),
+          body,
+        ),
+      ).resolves.toEqual({ received: true });
+      expect(messengerBot.handlePayload).toHaveBeenCalledWith(body);
+      expect(bot.handlePayload).not.toHaveBeenCalled();
+    });
+
+    it('refuses a call signed with the WhatsApp secret, or not signed', async () => {
+      await expect(
+        controller.receiveMessenger({ rawBody: raw }, sign(raw), body),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      await expect(
+        controller.receiveMessenger({ rawBody: raw }, undefined, body),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(messengerBot.handlePayload).not.toHaveBeenCalled();
+    });
+
+    it('is not there when Messenger is not set up, whatever WhatsApp is', async () => {
+      configuredMessenger = false;
+      expect(() =>
+        controller.verifyMessenger(
+          'subscribe',
+          'messenger-verify',
+          '1',
+          response().r,
+        ),
+      ).toThrow(NotFoundException);
+      await expect(
+        controller.receiveMessenger(
+          { rawBody: raw },
+          sign(raw, 'page-secret'),
+          body,
+        ),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      // WhatsApp is still there
+      const { r, sent } = response();
+      controller.verify('subscribe', 'verify-me', '5', r);
+      expect(sent.code).toBe(200);
     });
   });
 });

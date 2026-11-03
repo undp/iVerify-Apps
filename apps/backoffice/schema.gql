@@ -680,6 +680,7 @@ type Query {
   storySettings: StorySettings!
   tiplineMenu(languageCode: String): [TiplineMenuItem!]!
   tiplineMessages(languageCode: String): [TiplineMessage!]!
+  tiplineMessenger: TiplinePlatform!
   tiplineSettings: TiplineSettings!
   tiplineWhatsapp: TiplinePlatform!
   user(id: ID!): User!
@@ -1203,7 +1204,9 @@ type TiplinePlatform {
   """
   checkedAt: DateTime
 
-  """The triage service has the WhatsApp settings (token, number, secrets)"""
+  """
+  The triage service has the settings of the platform (token, number or Page, secrets)
+  """
   configured: Boolean!
   displayPhoneNumber: String
 
@@ -1213,7 +1216,7 @@ type TiplinePlatform {
   """Why it is not online, when it is set up and not online"""
   error: String
 
-  """Meta answered for the number with the token that is set"""
+  """Meta answered for the number or the Page with the token that is set"""
   online: Boolean!
   verifiedName: String
 

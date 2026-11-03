@@ -523,8 +523,11 @@ describe('Tipline', () => {
       error: null,
       displayPhoneNumber: '+232 30 968 702',
     };
-    fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
-    expect(await screen.findByText('Online')).toBeInTheDocument();
+    const whatsapp = screen.getByRole('article', { name: 'WhatsApp' });
+    fireEvent.click(
+      within(whatsapp).getByRole('button', { name: 'Check again' }),
+    );
+    expect(await within(whatsapp).findByText('Online')).toBeInTheDocument();
   });
 
   it('says what to set when WhatsApp is not set up', async () => {
@@ -578,26 +581,104 @@ describe('Tipline', () => {
     );
   });
 
-  it('cannot switch Messenger on while it has no bot, and says when triage last checked', async () => {
+  it('says what to set when Messenger is not set up, with its own settings and webhook', async () => {
+    tipline();
+    expect(
+      await screen.findByText(/Messenger is not set up yet/),
+    ).toBeInTheDocument();
+    const messenger = screen.getByRole('article', { name: 'Messenger' });
+    fireEvent.click(
+      within(messenger).getByRole('button', { name: 'Learn requirements' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Set up Messenger',
+    });
+    expect(
+      within(dialog).getByText('MESSENGER_PAGE_ACCESS_TOKEN'),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText('MESSENGER_PAGE_ID')).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('/triage/tipline/messenger/webhook'),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByText('WHATSAPP_ACCESS_TOKEN'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the Messenger Page that is connected, with its entry point and QR code', async () => {
+    state.tiplineMessenger = {
+      ...state.tiplineMessenger,
+      configured: true,
+      online: true,
+      verifiedName: 'iVerify Tipline',
+      entryPoint: 'https://m.me/iverify',
+      checkedAt: '2026-11-02T09:00:00.000Z',
+    };
+    tipline();
+    const messenger = await screen.findByRole('article', {
+      name: 'Messenger',
+    });
+    expect(await within(messenger).findByText('Online')).toBeInTheDocument();
+    expect(within(messenger).getByText('iVerify Tipline')).toBeInTheDocument();
+    fireEvent.click(
+      within(messenger).getByRole('button', {
+        name: 'Configured details below',
+      }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Messenger tipline',
+    });
+    expect(
+      within(dialog).getByDisplayValue('https://m.me/iverify'),
+    ).toBeInTheDocument();
+    expect(
+      await within(dialog).findByRole('link', { name: 'Download QR code' }),
+    ).toHaveAttribute('download', 'messenger-tipline-qr.png');
+  });
+
+  it('says why Messenger is offline, for instance when Meta does not send the messages of the Page to the app', async () => {
+    state.tiplineMessenger = {
+      ...state.tiplineMessenger,
+      configured: true,
+      online: false,
+      error:
+        "Meta is not sending this Page's messages to the app: subscribe the app to the Page with the messages field",
+    };
+    tipline();
+    const messenger = await screen.findByRole('article', {
+      name: 'Messenger',
+    });
+    expect(await within(messenger).findByText('Offline')).toBeInTheDocument();
+    expect(
+      within(messenger).getByText(/subscribe the app to the Page/),
+    ).toBeInTheDocument();
+  });
+
+  it('switches the Messenger bot on and off like the WhatsApp one', async () => {
     tipline();
     const messenger = await screen.findByRole('switch', {
       name: 'Take claims through Messenger',
     });
-    expect(messenger).toBeDisabled();
+    await waitFor(() => expect(messenger).toBeEnabled());
     expect(messenger).toHaveAttribute('aria-checked', 'false');
-    expect(
-      screen.getByText(/There is no Messenger bot yet/),
-    ).toBeInTheDocument();
-    expect(
-      await screen.findByText(/^Checked by the triage service /),
-    ).toBeInTheDocument();
+    fireEvent.click(messenger);
+    await waitFor(() =>
+      expect(messenger).toHaveAttribute('aria-checked', 'true'),
+    );
+    expect(called('SetTiplineChannelEnabled')[0].variables).toEqual({
+      channel: 'MESSENGER',
+      enabled: true,
+    });
   });
 
   it('says when triage has not checked WhatsApp yet', async () => {
     state.tiplineWhatsapp = { ...state.tiplineWhatsapp, checkedAt: null };
     tipline();
+    const whatsapp = await screen.findByRole('article', { name: 'WhatsApp' });
     expect(
-      await screen.findByText('Not checked by the triage service yet'),
+      await within(whatsapp).findByText(
+        'Not checked by the triage service yet',
+      ),
     ).toBeInTheDocument();
   });
 

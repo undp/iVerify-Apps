@@ -125,6 +125,12 @@ services:
       WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
       WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
       WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      # The Messenger tipline bot runs here too: the Page token and the Page. The verify token and the app secret are the
+      # WhatsApp ones unless MESSENGER_VERIFY_TOKEN and MESSENGER_APP_SECRET are set
+      MESSENGER_PAGE_ACCESS_TOKEN: ${MESSENGER_PAGE_ACCESS_TOKEN:-}
+      MESSENGER_PAGE_ID: ${MESSENGER_PAGE_ID:-}
+      MESSENGER_VERIFY_TOKEN: ${MESSENGER_VERIFY_TOKEN:-}
+      MESSENGER_APP_SECRET: ${MESSENGER_APP_SECRET:-}
       # The radio import (off unless a country uses it)
       ENABLE_RADIO_MESSAGE: ${ENABLE_RADIO_MESSAGE:-false}
       UW_API_URL: ${UW_API_URL:-}

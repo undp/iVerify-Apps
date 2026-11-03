@@ -1,5 +1,6 @@
 /**
- * A stand-in for the WhatsApp Cloud API (the Meta Graph API), for trying the tipline bot in triage without Meta.
+ * A stand-in for the WhatsApp Cloud API and the Messenger Platform (the Meta Graph API), for trying the tipline bots in
+ * triage without Meta.
  *
  *   node apps/triage/tools/mock-whatsapp.mjs [port]                           (default 4040)
  *
@@ -7,10 +8,16 @@
  *   WHATSAPP_GRAPH_URL=http://localhost:4040 WHATSAPP_API_VERSION=v21.0 WHATSAPP_PHONE_NUMBER_ID=1055 \
  *   WHATSAPP_ACCESS_TOKEN=test-token WHATSAPP_VERIFY_TOKEN=verify-me WHATSAPP_APP_SECRET=app-secret
  *
+ * and, for the Messenger bot (it falls back to the WhatsApp verify token, secret, version and Graph address)
+ *   MESSENGER_PAGE_ACCESS_TOKEN=test-token MESSENGER_PAGE_ID=555
+ *
  * What it answers like Meta:
  *   GET  /v21.0/<phone number id>?fields=...   the number's details
  *   POST /v21.0/<phone number id>/messages     keeps the message that is sent to a person
  *   GET  /v21.0/<media id>                     the address of a file, which it serves under /files/<media id>
+ *   GET  /v21.0/me?fields=...                  the Page (id 555, "iVerify Tipline", m.me/iverify)
+ *   GET  /v21.0/555/subscribed_apps            the app is subscribed to the Page's messages
+ *   POST /v21.0/me/messages                    keeps the answer sent to a person on Messenger
  * And what only it has, to look at what happened:
  *   GET    /sent                               every message triage sent, oldest first
  *   DELETE /sent                               forgets them
@@ -82,8 +89,25 @@ createServer(async (request, response) => {
       messages: [{ id: `wamid.out.${sent.length}` }],
     });
   }
+  if (/^\/v[\d.]+\/555\/subscribed_apps$/.test(url.pathname)) {
+    return reply(response, 200, {
+      data: [
+        {
+          id: '1334966278636299',
+          subscribed_fields: ['messages', 'messaging_postbacks'],
+        },
+      ],
+    });
+  }
   const one = /^\/v[\d.]+\/([^/]+)$/.exec(url.pathname);
   if (one && request.method === 'GET') {
+    if (one[1] === 'me') {
+      return reply(response, 200, {
+        id: '555',
+        name: 'iVerify Tipline',
+        username: 'iverify',
+      });
+    }
     if (one[1] === '1055') {
       return reply(response, 200, {
         display_phone_number: '+232 30 968 702',

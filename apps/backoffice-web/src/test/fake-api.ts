@@ -193,6 +193,16 @@ export const state = {
     checkedAt: '2026-10-22T09:00:00.000Z' as string | null,
     webhookPath: '/triage/tipline/whatsapp/webhook',
   },
+  tiplineMessenger: {
+    configured: false,
+    online: false,
+    displayPhoneNumber: null as string | null,
+    verifiedName: null as string | null,
+    entryPoint: null as string | null,
+    error: null as string | null,
+    checkedAt: null as string | null,
+    webhookPath: '/triage/tipline/messenger/webhook',
+  },
   whatsappEnabled: true,
   messengerEnabled: false,
   languages: [] as FakeLanguage[],
@@ -252,6 +262,16 @@ export const state = {
 export function resetFakeApi() {
   state.whatsappEnabled = true;
   state.messengerEnabled = false;
+  state.tiplineMessenger = {
+    configured: false,
+    online: false,
+    displayPhoneNumber: null,
+    verifiedName: null,
+    entryPoint: null,
+    error: null,
+    checkedAt: null,
+    webhookPath: '/triage/tipline/messenger/webhook',
+  };
   state.tiplineWhatsapp = {
     configured: true,
     online: true,
@@ -1568,6 +1588,8 @@ export async function fakeExecute(
       };
     case 'TiplineWhatsapp':
       return { tiplineWhatsapp: state.tiplineWhatsapp };
+    case 'TiplineMessenger':
+      return { tiplineMessenger: state.tiplineMessenger };
     case 'SetTiplineChannelEnabled':
       if (v.channel === 'WHATSAPP') state.whatsappEnabled = v.enabled;
       else state.messengerEnabled = v.enabled;

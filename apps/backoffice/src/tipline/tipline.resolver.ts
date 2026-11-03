@@ -5,6 +5,7 @@ import { CurrentCaller, RequirePermissions } from '../common/decorators';
 import { TiplineSettings } from '@iverify/backoffice-db';
 import {
   CreateTiplineMenuItemInput,
+  MESSENGER_WEBHOOK_PATH,
   TiplineChannelEnum,
   TiplineMenuItemType,
   TiplineMessageType,
@@ -15,6 +16,7 @@ import {
   toPlatformType,
   UpdateTiplineMenuItemInput,
   UpdateTiplineMessageInput,
+  WHATSAPP_WEBHOOK_PATH,
 } from './dto/tipline.types';
 import { TiplineService } from './tipline.service';
 
@@ -32,7 +34,19 @@ export class TiplineResolver {
   /** Whether WhatsApp is set up and answers, as the triage service last checked. */
   @Query(() => TiplinePlatformType)
   async tiplineWhatsapp(): Promise<TiplinePlatformType> {
-    return toPlatformType(await this.tipline.whatsappPlatform());
+    return toPlatformType(
+      await this.tipline.whatsappPlatform(),
+      WHATSAPP_WEBHOOK_PATH,
+    );
+  }
+
+  /** Whether the Messenger Page is set up and answers, as the triage service last checked. */
+  @Query(() => TiplinePlatformType)
+  async tiplineMessenger(): Promise<TiplinePlatformType> {
+    return toPlatformType(
+      await this.tipline.messengerPlatform(),
+      MESSENGER_WEBHOOK_PATH,
+    );
   }
 
   /** Switches a channel's bot on or off. */

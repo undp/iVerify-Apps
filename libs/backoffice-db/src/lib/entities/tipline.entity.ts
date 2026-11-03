@@ -23,7 +23,7 @@ export class TiplineSettings {
   @Column({ type: 'boolean', default: true })
   whatsappEnabled: boolean;
 
-  /** The same for Messenger, which has no bot yet */
+  /** The same for the Messenger bot */
   @Column({ type: 'boolean', default: false })
   messengerEnabled: boolean;
 
@@ -33,6 +33,13 @@ export class TiplineSettings {
 
   @Column({ type: 'timestamptz', nullable: true })
   whatsappCheckedAt: Date | null;
+
+  /** What triage last found out about the Messenger Page, the same way */
+  @Column({ type: 'jsonb', nullable: true })
+  messengerStatus: TiplineChannelStatus | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  messengerCheckedAt: Date | null;
 
   @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt: Date;

@@ -165,6 +165,16 @@ export class TiplineService {
     };
   }
 
+  /** The same for the Messenger Page. */
+  async messengerPlatform(): Promise<TiplinePlatform> {
+    const settings = await this.getSettings();
+    return {
+      ...NEVER_CHECKED,
+      ...(settings.messengerStatus ?? {}),
+      checkedAt: settings.messengerCheckedAt ?? null,
+    };
+  }
+
   // ---- the menu
 
   async listMenu(languageCode?: string): Promise<MenuItemView[]> {

@@ -1046,15 +1046,12 @@
     "online": "En ligne",
     "offline": "Hors ligne",
     "status": "Statut",
-    "connect": "Connecter",
     "copy": "Copier {{what}}",
     "copied": "Copié",
     "checkAgain": "Vérifier à nouveau",
-    "checkFailed": "WhatsApp n’a pas pu être vérifié. Réessayez.",
+    "checkFailed": "{{platform}} n’a pas pu être vérifié. Réessayez.",
     "entryPoint": "Point d’entrée",
-    "entryPointHint": "Utilisez cette adresse n’importe où en ligne pour ouvrir WhatsApp et démarrer une conversation avec la ligne d’alerte :",
     "qr": "Code QR",
-    "qrHint": "Utilisez ce code ou téléchargez l’image pour afficher le code QR en ligne ou hors ligne. Scanner le code QR ouvre WhatsApp et démarre une conversation avec la ligne d’alerte.",
     "qrEmbed": "Intégration du code QR",
     "qrSample": "Code QR",
     "qrDownload": "Télécharger le code QR",
@@ -1066,20 +1063,37 @@
       "notConnected": "Non connecté",
       "notSetUp": "WhatsApp n’est pas encore configuré. Son jeton d’accès et son numéro sont définis là où le service triage est déployé.",
       "dialogTitle": "Ligne d’alerte WhatsApp",
-      "botOff": "Désactivé"
+      "botOff": "Désactivé",
+      "entryPointHint": "Utilisez cette adresse n’importe où en ligne pour ouvrir WhatsApp et démarrer une conversation avec la ligne d’alerte :",
+      "qrHint": "Utilisez ce code ou téléchargez l’image pour afficher le code QR en ligne ou hors ligne. Scanner le code QR ouvre WhatsApp et démarre une conversation avec la ligne d’alerte.",
+      "setup": {
+        "title": "Configurer WhatsApp",
+        "intro": "Créez une application Meta avec WhatsApp, puis définissez ces quatre valeurs là où le service triage est déployé (elles ne sont jamais affichées ni enregistrées ici) :",
+        "webhook": "Dans l’application Meta, définissez le webhook sur l’adresse publique du service triage suivie de ce chemin, avec le jeton de vérification ci-dessus, et abonnez-vous aux messages :"
+      },
+      "enabledHint": "Désactivé, le bot envoie le message « Bot inactif » à toute personne qui lui écrit et ne reçoit aucune affirmation. Le numéro reste connecté."
     },
     "setup": {
-      "title": "Configurer WhatsApp",
-      "intro": "Créez une application Meta avec WhatsApp, puis définissez ces quatre valeurs là où le service triage est déployé (elles ne sont jamais affichées ni enregistrées ici) :",
-      "webhook": "Dans l’application Meta, définissez le webhook sur l’adresse publique du service triage suivie de ce chemin, avec le jeton de vérification ci-dessus, et abonnez-vous aux messages :",
       "restart": "Redémarrez le service triage après les avoir définies. Il vérifie le numéro en quelques minutes, et le résultat s’affiche ici."
     },
     "messenger": {
       "hint": "Connectez une page Facebook officielle pour recevoir les demandes de vérification et les messages automatisés directement dans votre boîte Messenger.",
+      "connectedNumber": "Page connectée",
+      "botStatus": "État du bot",
+      "botActive": "Actif (réception automatisée)",
+      "botOff": "Désactivé",
+      "details": "Détails configurés ci-dessous",
       "notConnected": "Non connecté",
-      "requirements": "Voir les exigences",
-      "unavailable": "La connexion de Messenger n’est pas encore disponible.",
-      "noBot": "Il n’y a pas encore de bot Messenger : il ne peut pas être activé."
+      "notSetUp": "Messenger n’est pas encore configuré. Le jeton d’accès de sa page et la page sont définis là où le service triage est déployé.",
+      "dialogTitle": "Ligne d’alerte Messenger",
+      "entryPointHint": "Utilisez cette adresse n’importe où en ligne pour ouvrir Messenger et démarrer une conversation avec la ligne d’alerte :",
+      "qrHint": "Utilisez ce code ou téléchargez l’image pour afficher le code QR en ligne ou hors ligne. Scanner le code QR ouvre Messenger et démarre une conversation avec la ligne d’alerte.",
+      "setup": {
+        "title": "Configurer Messenger",
+        "intro": "Ajoutez Messenger à l’application Meta et connectez la page Facebook, puis définissez ces valeurs là où le service triage est déployé (elles ne sont jamais affichées ni enregistrées ici). Le jeton de vérification et le secret de l’application sont ceux de WhatsApp quand la même application Meta sert les deux : inutile de les définir deux fois :",
+        "webhook": "Dans l’application Meta, sous Messenger, définissez le webhook de la page sur l’adresse publique du service triage suivie de ce chemin, avec le jeton de vérification, et abonnez la page aux messages et aux postbacks de messagerie :"
+      },
+      "enabledHint": "Désactivé, le bot envoie le message « Bot inactif » à toute personne qui lui écrit et ne reçoit aucune affirmation. Le numéro reste connecté."
     },
     "menu": {
       "title": "Menu principal",
@@ -1149,11 +1163,11 @@
       }
     },
     "enabled": {
-      "label": "Recevoir les affirmations via {{platform}}",
-      "hint": "Désactivé, le bot envoie le message « Bot inactif » à toute personne qui lui écrit et ne reçoit aucune affirmation. Le numéro reste connecté."
+      "label": "Recevoir les affirmations via {{platform}}"
     },
     "checkedAt": "Vérifié par le service triage {{when}}",
-    "neverChecked": "Pas encore vérifié par le service triage"
+    "neverChecked": "Pas encore vérifié par le service triage",
+    "requirements": "Voir les exigences"
   },
   "claimFrame": {
     "title": "Utiliser l’affirmation comme image",

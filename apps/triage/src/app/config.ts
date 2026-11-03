@@ -44,6 +44,38 @@ export class TriageConfig {
     ).replace(/\/+$/, ''),
   };
 
+  /**
+   * The Messenger tipline (a Facebook Page of the same Meta app, or of another one). Set the Page access token and the
+   * Page ID, with a verify token and an app secret: those two are the WhatsApp ones when the same Meta app serves both,
+   * so they need not be set twice. With none there is no Messenger bot.
+   */
+  readonly messenger = {
+    /** The access token of the Page: it sends the answers and reads the Page's details */
+    pageAccessToken: process.env.MESSENGER_PAGE_ACCESS_TOKEN || undefined,
+    /** The ID of the Facebook Page people write to */
+    pageId: process.env.MESSENGER_PAGE_ID || undefined,
+    /** The word Meta sends when it checks the webhook address (the WhatsApp one when not set apart) */
+    verifyToken:
+      process.env.MESSENGER_VERIFY_TOKEN ||
+      process.env.WHATSAPP_VERIFY_TOKEN ||
+      undefined,
+    /** The secret of the Meta app the Page's messages are signed with (the WhatsApp one when not set apart) */
+    appSecret:
+      process.env.MESSENGER_APP_SECRET ||
+      process.env.WHATSAPP_APP_SECRET ||
+      undefined,
+    apiVersion:
+      process.env.MESSENGER_API_VERSION ||
+      process.env.WHATSAPP_API_VERSION ||
+      'v21.0',
+    /** Only changed to try things against a stand-in (tools/mock-whatsapp.mjs answers for Messenger too) */
+    graphUrl: (
+      process.env.MESSENGER_GRAPH_URL ||
+      process.env.WHATSAPP_GRAPH_URL ||
+      'https://graph.facebook.com'
+    ).replace(/\/+$/, ''),
+  };
+
   /** The settings of the back office's database that are missing, for a clear message at start-up. */
   get missingDatabaseSettings(): string[] {
     const settings: [string, unknown][] = [

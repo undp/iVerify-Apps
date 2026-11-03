@@ -45,6 +45,21 @@ const TiplineWhatsappDocument = graphql(`
   }
 `);
 
+const TiplineMessengerDocument = graphql(`
+  query TiplineMessenger {
+    tiplineMessenger {
+      configured
+      online
+      displayPhoneNumber
+      verifiedName
+      entryPoint
+      error
+      checkedAt
+      webhookPath
+    }
+  }
+`);
+
 const TiplineMenuDocument = graphql(`
   query TiplineMenu {
     tiplineMenu {
@@ -151,6 +166,17 @@ export function useTiplineWhatsapp() {
   });
 }
 
+/** The same for the Messenger Page. */
+export function useTiplineMessenger() {
+  return useQuery({
+    queryKey: ['tipline', 'messenger'],
+    queryFn: async () =>
+      (await execute(TiplineMessengerDocument)).tiplineMessenger,
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
 export function useTiplineMenu() {
   return useQuery({
     queryKey: ['tipline', 'menu'],
@@ -221,5 +247,6 @@ export function useTiplineActions() {
     }),
     /** Reads again what the triage service last found out about WhatsApp */
     checkWhatsapp: () => refresh(queryClient, ['whatsapp']),
+    checkMessenger: () => refresh(queryClient, ['messenger']),
   };
 }

@@ -57,6 +57,8 @@ describe('TiplineService', () => {
       messengerEnabled: false,
       whatsappStatus: null,
       whatsappCheckedAt: null,
+      messengerStatus: null,
+      messengerCheckedAt: null,
     };
     manager = {
       update: jest.fn(),
@@ -195,6 +197,42 @@ describe('TiplineService', () => {
         verifiedName: null,
         entryPoint: null,
         error: null,
+        checkedAt: null,
+      });
+    });
+  });
+
+  describe('the Messenger platform', () => {
+    it('is what the triage service last recorded for the Page, apart from WhatsApp', async () => {
+      const checkedAt = new Date('2026-11-02T09:00:00Z');
+      row.messengerStatus = {
+        configured: true,
+        online: true,
+        displayPhoneNumber: null,
+        verifiedName: 'iVerify Tipline',
+        entryPoint: 'https://m.me/iverify',
+        error: null,
+      };
+      row.messengerCheckedAt = checkedAt;
+      await expect(service.messengerPlatform()).resolves.toEqual({
+        configured: true,
+        online: true,
+        displayPhoneNumber: null,
+        verifiedName: 'iVerify Tipline',
+        entryPoint: 'https://m.me/iverify',
+        error: null,
+        checkedAt,
+      });
+      await expect(service.whatsappPlatform()).resolves.toMatchObject({
+        configured: false,
+        checkedAt: null,
+      });
+    });
+
+    it('is not set up and never checked until triage has looked', async () => {
+      await expect(service.messengerPlatform()).resolves.toMatchObject({
+        configured: false,
+        online: false,
         checkedAt: null,
       });
     });

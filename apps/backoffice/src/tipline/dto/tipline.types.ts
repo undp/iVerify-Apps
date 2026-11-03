@@ -44,19 +44,21 @@ registerEnumType(TiplineChannelEnum, {
   description: 'A tipline channel whose bot can be switched on and off',
 });
 
-/** Where Meta is told to send what people write to the number: the triage service, which runs the bots. */
+/** Where Meta is told to send what people write to the number or the Page: the triage service, which runs the bots. */
 export const WHATSAPP_WEBHOOK_PATH = '/triage/tipline/whatsapp/webhook';
+export const MESSENGER_WEBHOOK_PATH = '/triage/tipline/messenger/webhook';
 
 @ObjectType('TiplinePlatform')
 export class TiplinePlatformType {
   @Field({
     description:
-      'The triage service has the WhatsApp settings (token, number, secrets)',
+      'The triage service has the settings of the platform (token, number or Page, secrets)',
   })
   configured: boolean;
 
   @Field({
-    description: 'Meta answered for the number with the token that is set',
+    description:
+      'Meta answered for the number or the Page with the token that is set',
   })
   online: boolean;
 
@@ -94,9 +96,10 @@ export class TiplinePlatformType {
 
 export const toPlatformType = (
   platform: TiplinePlatform,
+  webhookPath: string,
 ): TiplinePlatformType => ({
   ...platform,
-  webhookPath: WHATSAPP_WEBHOOK_PATH,
+  webhookPath,
 });
 
 @ObjectType('TiplineSettings')

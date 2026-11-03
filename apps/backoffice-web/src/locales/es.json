@@ -1046,15 +1046,12 @@
     "online": "En línea",
     "offline": "Sin conexión",
     "status": "Estado",
-    "connect": "Conectar",
     "copy": "Copiar {{what}}",
     "copied": "Copiado",
     "checkAgain": "Comprobar de nuevo",
-    "checkFailed": "No se pudo comprobar WhatsApp. Inténtelo de nuevo.",
+    "checkFailed": "No se pudo comprobar {{platform}}. Inténtelo de nuevo.",
     "entryPoint": "Punto de entrada",
-    "entryPointHint": "Use esta dirección en cualquier lugar en línea para abrir WhatsApp e iniciar una conversación con la línea de denuncia:",
     "qr": "Código QR",
-    "qrHint": "Use este código o descargue la imagen para mostrar el código QR en promoción en línea o impresa. Al escanear el código QR se abre WhatsApp y se inicia una conversación con la línea de denuncia.",
     "qrEmbed": "Incrustar el código QR",
     "qrSample": "Código QR",
     "qrDownload": "Descargar el código QR",
@@ -1066,20 +1063,37 @@
       "notConnected": "No conectado",
       "notSetUp": "WhatsApp aún no está configurado. Su token de acceso y su número se definen donde está desplegado el servicio triage.",
       "dialogTitle": "Línea de denuncia de WhatsApp",
-      "botOff": "Desactivado"
+      "botOff": "Desactivado",
+      "entryPointHint": "Use esta dirección en cualquier lugar en línea para abrir WhatsApp e iniciar una conversación con la línea de denuncia:",
+      "qrHint": "Use este código o descargue la imagen para mostrar el código QR en promoción en línea o impresa. Al escanear el código QR se abre WhatsApp y se inicia una conversación con la línea de denuncia.",
+      "setup": {
+        "title": "Configurar WhatsApp",
+        "intro": "Cree una aplicación de Meta con WhatsApp y defina estos cuatro valores donde está desplegado el servicio triage (nunca se muestran ni se guardan aquí):",
+        "webhook": "En la aplicación de Meta, defina el webhook con la dirección pública del servicio triage seguida de esta ruta, con el token de verificación de arriba, y suscríbase a los mensajes:"
+      },
+      "enabledHint": "Desactivado, el bot envía el mensaje «Bot inactivo» a quien le escriba y no recibe afirmaciones. El número sigue conectado."
     },
     "setup": {
-      "title": "Configurar WhatsApp",
-      "intro": "Cree una aplicación de Meta con WhatsApp y defina estos cuatro valores donde está desplegado el servicio triage (nunca se muestran ni se guardan aquí):",
-      "webhook": "En la aplicación de Meta, defina el webhook con la dirección pública del servicio triage seguida de esta ruta, con el token de verificación de arriba, y suscríbase a los mensajes:",
       "restart": "Reinicie el servicio triage después de definirlos. Comprueba el número en unos minutos y el resultado aparece aquí."
     },
     "messenger": {
       "hint": "Conecte una página oficial de Facebook para recibir solicitudes de verificación y mensajes automatizados directamente en su bandeja de Messenger.",
+      "connectedNumber": "Página conectada",
+      "botStatus": "Estado del bot",
+      "botActive": "Activo (recepción automatizada)",
+      "botOff": "Desactivado",
+      "details": "Detalles configurados abajo",
       "notConnected": "No conectado",
-      "requirements": "Ver requisitos",
-      "unavailable": "Conectar Messenger aún no está disponible.",
-      "noBot": "Todavía no hay un bot de Messenger, así que no se puede activar."
+      "notSetUp": "Messenger aún no está configurado. El token de acceso de su página y la página se definen donde está desplegado el servicio triage.",
+      "dialogTitle": "Línea de denuncia de Messenger",
+      "entryPointHint": "Use esta dirección en cualquier lugar en línea para abrir Messenger e iniciar una conversación con la línea de denuncia:",
+      "qrHint": "Use este código o descargue la imagen para mostrar el código QR en promoción en línea o impresa. Al escanear el código QR se abre Messenger y se inicia una conversación con la línea de denuncia.",
+      "setup": {
+        "title": "Configurar Messenger",
+        "intro": "Añada Messenger a la aplicación de Meta y conecte la página de Facebook; luego defina estos valores donde está desplegado el servicio triage (nunca se muestran ni se guardan aquí). El token de verificación y el secreto de la aplicación son los de WhatsApp cuando la misma aplicación de Meta sirve a ambos, así que no hace falta definirlos dos veces:",
+        "webhook": "En la aplicación de Meta, en Messenger, defina el webhook de la página con la dirección pública del servicio triage seguida de esta ruta, con el token de verificación, y suscriba la página a los mensajes y a los postbacks de mensajería:"
+      },
+      "enabledHint": "Desactivado, el bot envía el mensaje «Bot inactivo» a quien le escriba y no recibe afirmaciones. El número sigue conectado."
     },
     "menu": {
       "title": "Menú principal",
@@ -1149,11 +1163,11 @@
       }
     },
     "enabled": {
-      "label": "Recibir afirmaciones por {{platform}}",
-      "hint": "Desactivado, el bot envía el mensaje «Bot inactivo» a quien le escriba y no recibe afirmaciones. El número sigue conectado."
+      "label": "Recibir afirmaciones por {{platform}}"
     },
     "checkedAt": "Comprobado por el servicio triage {{when}}",
-    "neverChecked": "Aún no comprobado por el servicio triage"
+    "neverChecked": "Aún no comprobado por el servicio triage",
+    "requirements": "Ver requisitos"
   },
   "claimFrame": {
     "title": "Usar la afirmación como imagen",

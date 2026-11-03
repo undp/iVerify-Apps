@@ -208,6 +208,25 @@ describe('TiplineStore', () => {
       expect(row.whatsappStatus).toEqual(status);
       expect(row.whatsappCheckedAt).toBeInstanceOf(Date);
     }));
+
+  it("records the status of the Messenger Page apart from WhatsApp's", () =>
+    rolledBack(owner, async (manager) => {
+      const store = new TiplineStore(manager);
+      const status = {
+        configured: true,
+        online: true,
+        displayPhoneNumber: null,
+        verifiedName: 'iVerify Tipline',
+        entryPoint: 'https://m.me/iverify',
+        error: null,
+      };
+      await store.recordStatus('messenger', status);
+      const [row] = await manager.query(
+        `SELECT "messengerStatus", "messengerCheckedAt" FROM "tipline_settings" WHERE "id" = 1`,
+      );
+      expect(row.messengerStatus).toEqual(status);
+      expect(row.messengerCheckedAt).toBeInstanceOf(Date);
+    }));
 });
 
 const triagePassword = process.env.TRIAGE_DATABASE_PASSWORD;
@@ -235,14 +254,16 @@ const triagePassword = process.env.TRIAGE_DATABASE_PASSWORD;
       await store.botMenu('en');
       await store.setConversationState(request.externalReference, 'idle');
       await store.conversationState(request.externalReference);
-      await store.recordStatus('whatsapp', {
+      const none = {
         configured: false,
         online: false,
         displayPhoneNumber: null,
         verifiedName: null,
         entryPoint: null,
         error: null,
-      });
+      };
+      await store.recordStatus('whatsapp', none);
+      await store.recordStatus('messenger', none);
     }));
 
   it.each([

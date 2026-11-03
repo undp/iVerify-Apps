@@ -1,17 +1,12 @@
-import { createHash } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
-import {
-  BotMenuItem,
-  MAX_MEDIA_BYTES,
-  mediaAddress,
-} from '@iverify/backoffice-db';
+import { MAX_MEDIA_BYTES, mediaAddress } from '@iverify/backoffice-db';
 import { BackofficeStores } from '../backoffice/backoffice-stores';
 import { TriageConfig } from '../config';
+import { ClaimBot } from './claim-bot';
 import { TiplineMedia } from './tipline-media';
 import { WhatsAppClient } from './whatsapp-client';
 
 const MEDIA_KINDS = ['image', 'video', 'audio', 'document', 'sticker'] as const;
-const WEB_ADDRESS = /https?:\/\/[^\s<>"']+/i;
 
 /** One message from a person, read out of what Meta sent. */
 export interface IncomingMessage {
@@ -99,21 +94,22 @@ export function readMessages(
 }
 
 /**
- * The WhatsApp tipline bot. A person writes to the number: the bot welcomes them with the menu, takes the claim they
- * send (a text, a link, a photo, a video, a voice message) as an intake in the back office, and thanks them. While
- * WhatsApp is switched off in the back office it only says it is not taking claims. The menu and the messages are the
- * ones admins set in the back office. Nothing here keeps a phone number.
+ * The WhatsApp tipline bot: reads what Meta sent to the webhook and lets the shared conversation (`ClaimBot`) answer.
+ * A file a person sent is fetched from WhatsApp and kept in the bucket when the claim is taken.
  */
 @Injectable()
 export class TiplineBotService {
   private readonly logger = new Logger(TiplineBotService.name);
+  private readonly bot: ClaimBot;
 
   constructor(
-    private readonly backoffice: BackofficeStores,
+    backoffice: BackofficeStores,
     private readonly media: TiplineMedia,
     private readonly whatsapp: WhatsAppClient,
     private readonly config: TriageConfig,
-  ) {}
+  ) {
+    this.bot = new ClaimBot(backoffice, 'whatsapp', whatsapp);
+  }
 
   /** What Meta sent to the webhook. One message that cannot be dealt with does not stop the others. */
   async handlePayload(payload: unknown): Promise<void> {
@@ -132,90 +128,16 @@ export class TiplineBotService {
   }
 
   async handle(message: IncomingMessage): Promise<void> {
-    const store = this.backoffice.tipline;
-    const language = await store.defaultLanguage();
-    const texts = await store.botTexts(language);
-
-    if (!(await store.channelEnabled('whatsapp'))) {
-      await this.whatsapp.sendText(message.from, texts['inactive']);
-      return;
-    }
-
-    const userKey = createHash('sha256').update(message.from).digest('hex');
-    const state = await store.conversationState(userKey);
-    const menu = await store.botMenu(language);
-
-    if (message.menuOptionId) {
-      const option = menu.find((item) => item.id === message.menuOptionId);
-      if (option?.kind === 'submit_claim') {
-        await store.setConversationState(userKey, 'awaiting_claim');
-        await this.whatsapp.sendText(message.from, texts['claim_prompt']);
-      } else if (option) {
-        await store.setConversationState(userKey, 'idle');
-        await this.whatsapp.sendText(message.from, option.reply);
-      } else {
-        await this.showMenu(message.from, texts, menu, userKey);
-      }
-      return;
-    }
-
-    const looksLikeAClaim = !!message.media || WEB_ADDRESS.test(message.text);
-    if (state === 'awaiting_claim' || looksLikeAClaim) {
-      await this.takeClaim(message, userKey, texts);
-      return;
-    }
-    await this.showMenu(message.from, texts, menu, userKey);
-  }
-
-  private async showMenu(
-    to: string,
-    texts: Record<string, string>,
-    menu: BotMenuItem[],
-    userKey: string,
-  ): Promise<void> {
-    const store = this.backoffice.tipline;
-    await this.whatsapp.sendText(to, texts['welcome']);
-    if (menu.length) {
-      await this.whatsapp.sendMenu(
-        to,
-        texts['menu_prompt'],
-        texts['menu_button'],
-        menu.map((item) => ({ id: item.id, title: item.label })),
-      );
-      await store.setConversationState(userKey, 'idle');
-    } else {
-      // No menu to choose from: the next thing they send is the claim
-      await this.whatsapp.sendText(to, texts['claim_prompt']);
-      await store.setConversationState(userKey, 'awaiting_claim');
-    }
-  }
-
-  private async takeClaim(
-    message: IncomingMessage,
-    userKey: string,
-    texts: Record<string, string>,
-  ): Promise<void> {
-    const attachment = message.media ? await this.keepMedia(message) : null;
-    let content = message.text.trim();
-    if (message.media && !attachment && !content) {
-      // The file could not be kept; still record that a claim came in
-      content = `[${message.media.kind} received, but it could not be saved]`;
-    }
-    const url = WEB_ADDRESS.exec(content)?.[0] ?? null;
-
-    const { created } = await this.backoffice.intakes.receive({
-      channel: 'whatsapp',
-      externalReference: message.id,
-      content,
-      url,
-      attachmentUrls: attachment ? [attachment] : [],
+    await this.bot.handle({
+      id: message.id,
+      from: message.from,
       receivedAt: message.receivedAt,
+      text: message.text,
+      menuOptionId: message.menuOptionId,
+      files: message.media
+        ? [{ kind: message.media.kind, keep: () => this.keepMedia(message) }]
+        : [],
     });
-    await this.backoffice.tipline.setConversationState(userKey, 'idle');
-    // Meta sends a message again when it is not answered in time; thank the person only once
-    if (created) {
-      await this.whatsapp.sendText(message.from, texts['acknowledgement']);
-    }
   }
 
   /** Keeps a file the person sent in the bucket; resolves to its address, or null when it could not be kept. */

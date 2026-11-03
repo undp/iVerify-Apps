@@ -87,6 +87,14 @@
         {
           "name": "WHATSAPP_APP_SECRET",
           "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/iverify/triage/WHATSAPP_APP_SECRET"
+        },
+        {
+          "name": "MESSENGER_PAGE_ACCESS_TOKEN",
+          "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/iverify/triage/MESSENGER_PAGE_ACCESS_TOKEN"
+        },
+        {
+          "name": "MESSENGER_PAGE_ID",
+          "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/iverify/triage/MESSENGER_PAGE_ID"
         }
       ],
       "logConfiguration": {
