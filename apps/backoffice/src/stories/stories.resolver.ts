@@ -18,6 +18,7 @@ import {
   StoryPageType,
   StoryStatusChangeType,
   StoryStatusEnum,
+  StoryTagType,
   toStoryStatusChangeType,
   StoryType,
   toAssignableUserType,
@@ -56,6 +57,13 @@ export class StoriesResolver {
     @Args('to', { type: () => Date, nullable: true }) to?: Date,
   ) {
     return toStoryCountsType(await this.stories.counts(user, { from, to }));
+  }
+
+  /** The tags in use, most used first, for the tag field to suggest. */
+  @RequirePermissions('story.view')
+  @Query(() => [StoryTagType])
+  async storyTags(@CurrentUser() user: AuthUser) {
+    return this.stories.tagCounts(user);
   }
 
   /** `id` is the database ID or the Story ID (STO-2026-0031). */

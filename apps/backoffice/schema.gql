@@ -678,6 +678,7 @@ type Query {
   storyCounts(from: DateTime, to: DateTime): StoryCounts!
   storyHistory(id: ID!): [StoryStatusChange!]!
   storySettings: StorySettings!
+  storyTags: [StoryTag!]!
   tiplineMenu(languageCode: String): [TiplineMenuItem!]!
   tiplineMessages(languageCode: String): [TiplineMessage!]!
   tiplineMessenger: TiplinePlatform!
@@ -1120,6 +1121,14 @@ type StorySummary {
   Raised by every change. Send it back as baseVersion when saving to be told if someone else saved first
   """
   version: Int!
+}
+
+type StoryTag {
+  """How many live stories carry it"""
+  count: Int!
+
+  """Lower case, as stories keep it"""
+  tag: String!
 }
 
 """A tipline channel whose bot can be switched on and off"""

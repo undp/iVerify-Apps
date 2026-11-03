@@ -340,7 +340,9 @@
       "status": "Status",
       "allStatuses": "All statuses",
       "tipline": "Tipline",
-      "allTiplines": "All tiplines"
+      "allTiplines": "All tiplines",
+      "tag": "Tag",
+      "allTags": "All tags"
     },
     "columns": {
       "id": "Story ID",
@@ -506,7 +508,9 @@
       "removeImage": "Remove",
       "chooseImage": "Choose a picture",
       "altTextHint": "Describe the image for people who cannot see it.",
-      "evidenceEmpty": "No references yet. Add what the justification cites."
+      "evidenceEmpty": "No references yet. Add what the justification cites.",
+      "tags": "Tags",
+      "tagsHint": "Words that group stories, such as health or election. They also go on the website as its tags."
     },
     "review": {
       "title": "Editorial review",
@@ -1254,5 +1258,13 @@
     "open": "Filters",
     "openActive": "Filters, {{count}} set",
     "done": "Show results"
+  },
+  "tags": {
+    "current": "Tags on this story",
+    "remove": "Remove the tag {{tag}}",
+    "full": "No more than {{max}} tags",
+    "placeholder": "Type a tag and press Enter",
+    "none": "No tags",
+    "suggestions": "Tags already in use"
   }
 }

@@ -37,6 +37,7 @@ const StoriesDocument = graphql(`
         status
         categoryId
         verdictId
+        tags
         assignee {
           id
           name
@@ -47,6 +48,15 @@ const StoriesDocument = graphql(`
         archivedReason
         version
       }
+    }
+  }
+`);
+
+const StoryTagsDocument = graphql(`
+  query StoryTags {
+    storyTags {
+      tag
+      count
     }
   }
 `);
@@ -94,6 +104,8 @@ export interface StoryFilters {
   status: StoryStatus | '';
   categoryId: string;
   assigneeId: string;
+  /** A tag the story carries, or '' for any */
+  tag?: string;
   /** The tipline the story came through (website, whatsapp, ...), or '' for every one */
   channel?: string;
   /** YYYY-MM-DD, or '' */
@@ -123,6 +135,7 @@ export function useStories(filters: StoryFilters) {
             categoryId: filters.categoryId || undefined,
             assigneeId: filters.assigneeId || undefined,
             channel: filters.channel || undefined,
+            tag: filters.tag || undefined,
           },
           page: {
             limit: filters.pageSize,
@@ -131,6 +144,15 @@ export function useStories(filters: StoryFilters) {
         })
       ).stories,
     placeholderData: keepPreviousData,
+  });
+}
+
+/** The tags in use on live stories, most used first: what the tag field and the tag filter offer. */
+export function useStoryTags() {
+  return useQuery({
+    queryKey: ['story-tags'],
+    queryFn: async () => (await execute(StoryTagsDocument)).storyTags,
+    staleTime: 60_000,
   });
 }
 

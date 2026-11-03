@@ -32,6 +32,7 @@ import {
   statusOf,
   useStories,
   useStoryActions,
+  useStoryTags,
   type StoryItem,
 } from './stories-api';
 
@@ -65,11 +66,13 @@ export function StoryList({
     status: '',
     category: '',
     channel: '',
+    tag: '',
     assignee: '',
     from: '',
     to: '',
   });
-  const { q, status, category, channel, assignee, from, to } = list.filters;
+  const { q, status, category, channel, tag, assignee, from, to } =
+    list.filters;
   const channelLabel = useChannelLabel();
   const stories = useStories({
     archived,
@@ -77,6 +80,7 @@ export function StoryList({
     status: status as StoryStatus | '',
     categoryId: category,
     channel,
+    tag,
     assigneeId: assignee,
     from,
     to,
@@ -84,6 +88,7 @@ export function StoryList({
     pageSize: list.pageSize,
   });
   const categories = useCategories();
+  const tagsInUse = useStoryTags();
   const verdicts = useVerdicts();
   // The list of people is only for those who may give a story to someone, and is what the assignee filter offers
   const people = useAssignableUsers({ enabled: can('story.assign') });
@@ -113,11 +118,27 @@ export function StoryList({
       key: 'title',
       header: t('stories.columns.title'),
       cell: (story) => (
-        <span
-          className="line-clamp-2 text-[13px] leading-[1.3]"
-          title={story.title}
-        >
-          {story.title}
+        <span className="flex flex-col gap-1">
+          <span
+            className="line-clamp-2 text-[13px] leading-[1.3]"
+            title={story.title}
+          >
+            {story.title}
+          </span>
+          {story.tags.length > 0 && (
+            <span className="flex flex-wrap gap-1">
+              {story.tags.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => list.setFilter('tag', name)}
+                  className="rounded-full bg-ui-blue-soft px-2 text-[11px] leading-4 text-ui-blue hover:bg-azure-100"
+                >
+                  {name}
+                </button>
+              ))}
+            </span>
+          )}
         </span>
       ),
     },
@@ -260,6 +281,20 @@ export function StoryList({
                 options={CHANNELS.map((name) => ({
                   value: name,
                   label: channelLabel(name),
+                }))}
+              />
+            )}
+          </FormField>
+          <FormField label={t('stories.filters.tag')} className="w-60">
+            {(control) => (
+              <Select
+                {...control}
+                value={tag}
+                onValueChange={(value) => list.setFilter('tag', value)}
+                emptyLabel={t('stories.filters.allTags')}
+                options={(tagsInUse.data ?? []).map((item) => ({
+                  value: item.tag,
+                  label: item.tag,
                 }))}
               />
             )}

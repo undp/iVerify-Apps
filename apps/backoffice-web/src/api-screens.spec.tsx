@@ -415,6 +415,29 @@ describe('Stories', () => {
     await waitFor(() => expect(rows()).toHaveLength(3));
   });
 
+  it('shows the tags of a story and filters by one', async () => {
+    state.stories[0].tags = ['urgent', 'health'];
+    state.stories[1].tags = ['health'];
+    open('/stories');
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    // the chip under the title narrows the list to that tag
+    fireEvent.click(within(rows()[0]).getByRole('button', { name: 'urgent' }));
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(called('Stories').at(-1)?.variables).toMatchObject({
+      filter: { archived: false, tag: 'urgent' },
+    });
+    // the filter offers the tags in use, the most used first
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Tag' }), {
+      key: 'Enter',
+    });
+    const options = await screen.findAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual([
+      'All tags',
+      'health',
+      'urgent',
+    ]);
+  });
+
   it('picks the time period from shortcuts or the calendar', async () => {
     open('/stories');
     await waitFor(() => expect(rows()).toHaveLength(3));

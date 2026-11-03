@@ -36,6 +36,7 @@ export const FILTER_KEYS: Record<SavedFilterScope, readonly string[]> = {
     'category',
     'channel',
     'assignee',
+    'tag',
     'period',
     'from',
     'to',

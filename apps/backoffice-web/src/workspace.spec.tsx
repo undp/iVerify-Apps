@@ -291,6 +291,40 @@ describe('Research', () => {
     });
   });
 
+  it('adds and removes tags, and saves them with the draft', async () => {
+    given({ tags: ['health'] });
+    state.stories.push(makeStory(10, { tags: ['election', 'health'] }));
+    open(`/stories/${ID}/writing`);
+    const box = await screen.findByRole('textbox', { name: 'Tags' });
+    // the tags in use elsewhere are offered, not the ones this story already has
+    fireEvent.click(await screen.findByRole('button', { name: '+ election' }));
+    fireEvent.change(box, { target: { value: ' Urgent ' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Remove the tag health' }),
+    );
+    fireEvent.click(button('Save draft'));
+    await waitFor(() => expect(called('UpdateStory')).toHaveLength(1));
+    expect(called('UpdateStory')[0].variables).toMatchObject({
+      input: { tags: ['election', 'urgent'] },
+    });
+  });
+
+  it('shows the tags but does not let them change once the story is with the editor', async () => {
+    given({ status: 'READY_FOR_REVIEW', tags: ['health'] });
+    open(`/stories/${ID}/writing`);
+    const tags = await screen.findByRole('list', {
+      name: 'Tags on this story',
+    });
+    expect(within(tags).getByText('health')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Remove the tag health' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('textbox', { name: 'Tags' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('lists the references numbered, with their type, link and notes', async () => {
     given();
     open(`/stories/${ID}/writing`);

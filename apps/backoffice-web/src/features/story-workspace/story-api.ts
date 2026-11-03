@@ -156,6 +156,7 @@ const UpdateStoryDocument = graphql(`
         fileUrl
       }
       categoryId
+      tags
     }
   }
 `);
@@ -307,6 +308,7 @@ export interface StoryChanges {
     notes?: string;
   }[];
   categoryId?: string | null;
+  tags?: string[];
 }
 
 /**

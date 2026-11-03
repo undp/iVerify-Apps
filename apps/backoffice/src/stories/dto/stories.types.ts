@@ -471,6 +471,15 @@ export class StoryPageType {
   total: number;
 }
 
+@ObjectType('StoryTag')
+export class StoryTagType {
+  @Field({ description: 'Lower case, as stories keep it' })
+  tag: string;
+
+  @Field(() => Int, { description: 'How many live stories carry it' })
+  count: number;
+}
+
 @ObjectType('StoryCounts')
 export class StoryCountsType {
   @Field(() => Int)

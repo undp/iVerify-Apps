@@ -341,7 +341,9 @@
       "status": "Statut",
       "allStatuses": "Tous les statuts",
       "tipline": "Ligne de signalement",
-      "allTiplines": "Toutes les lignes"
+      "allTiplines": "Toutes les lignes",
+      "tag": "Étiquette",
+      "allTags": "Toutes les étiquettes"
     },
     "columns": {
       "id": "Identifiant",
@@ -507,7 +509,9 @@
       "removeImage": "Retirer",
       "chooseImage": "Choisir une image",
       "altTextHint": "Décrivez l’image pour les personnes qui ne peuvent pas la voir.",
-      "evidenceEmpty": "Aucune référence pour l’instant. Ajoutez ce que la justification cite."
+      "evidenceEmpty": "Aucune référence pour l’instant. Ajoutez ce que la justification cite.",
+      "tags": "Étiquettes",
+      "tagsHint": "Des mots qui regroupent les dossiers, comme santé ou élection. Ils sont aussi publiés sur le site comme étiquettes."
     },
     "review": {
       "title": "Relecture éditoriale",
@@ -1258,5 +1262,13 @@
     "open": "Filtres",
     "openActive": "Filtres, {{count}} choisi(s)",
     "done": "Afficher les résultats"
+  },
+  "tags": {
+    "current": "Étiquettes de ce dossier",
+    "remove": "Retirer l’étiquette {{tag}}",
+    "full": "{{max}} étiquettes au maximum",
+    "placeholder": "Saisissez une étiquette puis appuyez sur Entrée",
+    "none": "Aucune étiquette",
+    "suggestions": "Étiquettes déjà utilisées"
   }
 }

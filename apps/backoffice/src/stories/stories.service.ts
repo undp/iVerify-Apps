@@ -424,6 +424,18 @@ export class StoriesService {
     return { byStatus, archived };
   }
 
+  /** The tags in use on live stories with how many stories carry each, most used first: what the tag field suggests. */
+  async tagCounts(user?: AuthUser): Promise<{ tag: string; count: number }[]> {
+    const own = user && !canSeeAll(user);
+    const rows: { tag: string; count: string }[] = await this.stories.query(
+      `SELECT tag, COUNT(*) AS count FROM stories, unnest(stories.tags) AS tag
+       WHERE stories."archivedAt" IS NULL ${own ? 'AND stories."assigneeId" = $1' : ''}
+       GROUP BY tag ORDER BY COUNT(*) DESC, tag LIMIT 200`,
+      own ? [user.id] : [],
+    );
+    return rows.map((row) => ({ tag: row.tag, count: Number(row.count) }));
+  }
+
   /** By its database ID or its Story ID (STORY-2026-031). */
   async get(idOrStoryId: string, user?: AuthUser): Promise<StoryView> {
     const story = await this.getEntity(idOrStoryId);

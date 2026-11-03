@@ -35,6 +35,7 @@ export interface FakeStory {
   status: string;
   categoryId: string | null;
   verdictId: string | null;
+  tags?: string[];
   assignee: { id: string; name: string } | null;
   updatedAt: string;
   archivedAt: string | null;
@@ -678,7 +679,7 @@ function detailOf(found: FakeStory) {
     })),
     verdictSetByName: found.verdictSetByName ?? null,
     archivedReason: found.archivedReason ?? null,
-    tags: [],
+    tags: found.tags ?? [],
     imageUrl: found.imageUrl ?? null,
     createdAt: ago(900),
     submittedAt: null,
@@ -918,6 +919,7 @@ export async function fakeExecute(
           (!f.categoryId || s.categoryId === f.categoryId) &&
           (!f.assigneeId || s.assignee?.id === f.assigneeId) &&
           (!f.channel || (s.channels ?? ['website']).includes(f.channel)) &&
+          (!f.tag || (s.tags ?? []).includes(f.tag)) &&
           (!f.status ||
             s.status === f.status ||
             (f.status === 'FINAL_APPROVAL' && s.status === 'UNPUBLISHED')) &&
@@ -928,7 +930,25 @@ export async function fakeExecute(
       if (f.updatedFirst) {
         rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
       }
-      return { stories: page(rows, v.page) };
+      return {
+        stories: page(
+          rows.map((s) => ({ ...s, tags: s.tags ?? [] })),
+          v.page,
+        ),
+      };
+    }
+    case 'StoryTags': {
+      const counts = new Map<string, number>();
+      for (const s of state.stories.filter((s) => !s.archivedAt)) {
+        for (const tag of s.tags ?? []) {
+          counts.set(tag, (counts.get(tag) ?? 0) + 1);
+        }
+      }
+      return {
+        storyTags: [...counts]
+          .map(([tag, count]) => ({ tag, count }))
+          .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag)),
+      };
     }
     case 'StoryCounts': {
       const live = state.stories.filter((s) => !s.archivedAt);

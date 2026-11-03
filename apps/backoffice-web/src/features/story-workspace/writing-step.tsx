@@ -11,8 +11,10 @@ import { FormField } from '../../components/form-field';
 import { ImagePlaceholder } from '../../components/image-placeholder';
 import { RichTextEditor } from '../../components/rich-text-editor';
 import { Select } from '../../components/select';
+import { TagInput } from '../../components/tag-input';
 import { Textarea, TextField } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
+import { useStoryTags } from '../stories/stories-api';
 import { useDraft } from './draft-context';
 import { ClaimFrameDialog } from './claim-frame-dialog';
 import { claimMediaOf } from './evidence';
@@ -39,6 +41,7 @@ export function WritingStep() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const categories = useCategories();
+  const tagsInUse = useStoryTags();
   const criteria = useCriteria('REVIEW');
   const { submit } = useStoryActions(story.id);
   const picture = useStoryPicture(story.imageUrl);
@@ -283,6 +286,21 @@ export function WritingStep() {
                       value: item.id,
                       label: item.name,
                     }))}
+                  />
+                )}
+              </FormField>
+              <FormField
+                label={t('story.writing.tags')}
+                hint={t('story.writing.tagsHint')}
+              >
+                {(control) => (
+                  <TagInput
+                    id={control.id}
+                    aria-describedby={control['aria-describedby']}
+                    value={draft.tags}
+                    onChange={(tags) => setField('tags', tags)}
+                    suggestions={tagsInUse.data}
+                    disabled={!editable}
                   />
                 )}
               </FormField>

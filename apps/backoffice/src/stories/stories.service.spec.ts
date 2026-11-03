@@ -1939,6 +1939,35 @@ describe('StoriesService', () => {
     });
   });
 
+  describe('tag counts', () => {
+    const user = (...permissions: string[]) => caller(...permissions).user;
+
+    it('lists the tags in use with how many stories carry each', async () => {
+      const query = jest.fn().mockResolvedValue([
+        { tag: 'urgent', count: '3' },
+        { tag: 'health', count: '1' },
+      ]);
+      (repo as unknown as { query: jest.Mock }).query = query;
+
+      await expect(service.tagCounts(user('story.view_all'))).resolves.toEqual([
+        { tag: 'urgent', count: 3 },
+        { tag: 'health', count: 1 },
+      ]);
+      expect(query.mock.calls[0][0]).not.toContain('assigneeId');
+      expect(query.mock.calls[0][1]).toEqual([]);
+    });
+
+    it('counts only the stories assigned to someone who may not see them all', async () => {
+      const query = jest.fn().mockResolvedValue([]);
+      (repo as unknown as { query: jest.Mock }).query = query;
+
+      await service.tagCounts(user('story.view'));
+
+      expect(query.mock.calls[0][0]).toContain('assigneeId" = $1');
+      expect(query.mock.calls[0][1]).toEqual([user('story.view').id]);
+    });
+  });
+
   describe('counts over a period', () => {
     it('counts the published ones by when they went on the website, and the rest as they stand', async () => {
       const raw = jest.fn().mockResolvedValue([

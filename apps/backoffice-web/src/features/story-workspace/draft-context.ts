@@ -14,6 +14,8 @@ export interface Draft {
   /** The references, one by one; the evidence text of the story is written from them by the API */
   evidence: EvidenceItem[];
   categoryId: string;
+  /** Lower case words that group stories (health, election); they go on the website as its tags */
+  tags: string[];
 }
 
 export interface DraftContextValue {

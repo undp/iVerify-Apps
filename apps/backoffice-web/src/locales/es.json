@@ -341,7 +341,9 @@
       "status": "Estado",
       "allStatuses": "Todos los estados",
       "tipline": "Línea de denuncia",
-      "allTiplines": "Todas las líneas"
+      "allTiplines": "Todas las líneas",
+      "tag": "Etiqueta",
+      "allTags": "Todas las etiquetas"
     },
     "columns": {
       "id": "Identificador",
@@ -507,7 +509,9 @@
       "removeImage": "Quitar",
       "chooseImage": "Elegir una imagen",
       "altTextHint": "Describa la imagen para las personas que no pueden verla.",
-      "evidenceEmpty": "Aún no hay referencias. Añada lo que cita la justificación."
+      "evidenceEmpty": "Aún no hay referencias. Añada lo que cita la justificación.",
+      "tags": "Etiquetas",
+      "tagsHint": "Palabras que agrupan las historias, como salud o elecciones. También se publican en el sitio web como sus etiquetas."
     },
     "review": {
       "title": "Revisión editorial",
@@ -1258,5 +1262,13 @@
     "open": "Filtros",
     "openActive": "Filtros, {{count}} elegido(s)",
     "done": "Mostrar resultados"
+  },
+  "tags": {
+    "current": "Etiquetas de esta historia",
+    "remove": "Quitar la etiqueta {{tag}}",
+    "full": "No más de {{max}} etiquetas",
+    "placeholder": "Escriba una etiqueta y pulse Intro",
+    "none": "Sin etiquetas",
+    "suggestions": "Etiquetas ya en uso"
   }
 }

@@ -39,9 +39,13 @@ const draftOf = (story: Story): Draft => ({
         : null,
   })) as EvidenceItem[],
   categoryId: story.categoryId ?? '',
+  tags: story.tags,
 });
 
-type TextField = Exclude<keyof Draft, 'evidence'>;
+const sameTags = (a: string[], b: string[]) =>
+  a.length === b.length && a.every((tag, index) => tag === b[index]);
+
+type TextField = Exclude<keyof Draft, 'evidence' | 'tags'>;
 
 const FIELDS: TextField[] = [
   'title',
@@ -79,7 +83,8 @@ export function DraftProvider({
   const [draft, setDraft] = useState<Draft>(base.draft);
   const changedIn = (now: Draft) =>
     FIELDS.some((field) => now[field] !== base.draft[field]) ||
-    !sameEvidence(now.evidence, base.draft.evidence);
+    !sameEvidence(now.evidence, base.draft.evidence) ||
+    !sameTags(now.tags, base.draft.tags);
   const dirty = changedIn(draft);
 
   // Someone else (or another tab) saved the story: take their version, unless there is something here to lose
@@ -107,6 +112,9 @@ export function DraftProvider({
       if (!sameEvidence(now.evidence, base.draft.evidence)) {
         changes.evidence = evidenceInput(now.evidence);
       }
+      if (!sameTags(now.tags, base.draft.tags)) {
+        changes.tags = now.tags;
+      }
       try {
         const saved = (
           await actions.save.mutateAsync({
@@ -115,7 +123,11 @@ export function DraftProvider({
           })
         ).updateStory;
         setBase({
-          draft: { ...now, categoryId: saved.categoryId ?? '' },
+          draft: {
+            ...now,
+            categoryId: saved.categoryId ?? '',
+            tags: saved.tags,
+          },
           version: saved.version,
         });
         if (!quiet) toast.success(t('story.draftSavedToast'));
