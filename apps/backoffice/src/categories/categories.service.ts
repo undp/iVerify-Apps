@@ -57,6 +57,8 @@ const isForeignKeyRefusal = (error: unknown): boolean => {
   return code === '23001' || code === '23503';
 };
 
+const taken = (name: string) => `A category named "${name}" already exists`;
+
 /** The topics stories are filed under, configured by admins. */
 @Injectable()
 export class CategoriesService {
@@ -98,7 +100,11 @@ export class CategoriesService {
         ENTITY,
         category.id,
         toTextChanges(input.translations),
-        { requiredInEnglish: ['name'], maxLength: CATEGORY_LIMITS },
+        {
+          requiredInEnglish: ['name'],
+          maxLength: CATEGORY_LIMITS,
+          unique: { field: 'name', message: taken },
+        },
         manager,
       );
       await this.audit.record(
@@ -133,7 +139,11 @@ export class CategoriesService {
         ENTITY,
         id,
         texts.changes,
-        { requiredInEnglish: ['name'], maxLength: CATEGORY_LIMITS },
+        {
+          requiredInEnglish: ['name'],
+          maxLength: CATEGORY_LIMITS,
+          unique: { field: 'name', message: taken },
+        },
         manager,
       );
       await this.audit.record(

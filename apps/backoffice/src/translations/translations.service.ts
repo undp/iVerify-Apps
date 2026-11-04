@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, In, Repository } from 'typeorm';
 import { Language, Translation } from '@iverify/backoffice-db';
@@ -197,7 +201,19 @@ export class TranslationsService {
     entityType: string,
     entityId: string,
     changes: TextChange[],
-    options: { requiredInEnglish: string[]; maxLength: Record<string, number> },
+    options: {
+      requiredInEnglish: string[];
+      maxLength: Record<string, number>;
+      /**
+       * Refuses an English text that another record of the same type already has, ignoring case. `among` limits the
+       * other records to these IDs (for the criteria of one checklist); `message` words the refusal.
+       */
+      unique?: {
+        field: string;
+        among?: string[];
+        message: (text: string) => string;
+      };
+    },
     manager: EntityManager,
   ): Promise<void> {
     const languages = await this.languages.findAll();
@@ -260,6 +276,27 @@ export class TranslationsService {
     }
 
     const english = languages.find((language) => language.code === ENGLISH);
+    const unique = options.unique;
+    const newText = unique
+      ? upserts.find(
+          (row) => row.languageId === english.id && row.field === unique.field,
+        )?.value
+      : undefined;
+    if (unique && newText && (unique.among?.length ?? 1) > 0) {
+      const query = manager
+        .createQueryBuilder(Translation, 'text')
+        .where('text.entityType = :entityType', { entityType })
+        .andWhere('text.field = :field', { field: unique.field })
+        .andWhere('text.languageId = :languageId', { languageId: english.id })
+        .andWhere('text.entityId <> :entityId', { entityId })
+        .andWhere('LOWER(text.value) = LOWER(:value)', { value: newText });
+      if (unique.among) {
+        query.andWhere('text.entityId IN (:...among)', { among: unique.among });
+      }
+      if ((await query.getCount()) > 0) {
+        throw new ConflictException(unique.message(newText));
+      }
+    }
     const written = await manager.find(Translation, {
       where: { entityType, entityId, languageId: english.id },
     });

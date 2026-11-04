@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { Caller } from '../common/caller';
 import { planReorder } from '../common/ordered-list';
@@ -15,6 +15,8 @@ import {
 const ENTITY = 'criterion';
 const FIELDS = ['text'];
 export const CRITERION_LIMITS = { text: 300 };
+const taken = (text: string) =>
+  `This criterion already exists in the checklist: "${text}"`;
 
 /** The text of a checklist item in one language. Leave it out to keep it; null or empty goes back to inherited. */
 export interface CriterionTexts {
@@ -71,7 +73,15 @@ export class CriteriaService {
         ENTITY,
         criterion.id,
         toTextChanges(translations),
-        { requiredInEnglish: ['text'], maxLength: CRITERION_LIMITS },
+        {
+          requiredInEnglish: ['text'],
+          maxLength: CRITERION_LIMITS,
+          unique: {
+            field: 'text',
+            among: await this.idsOf(kind, manager),
+            message: taken,
+          },
+        },
         manager,
       );
       await this.audit.record(
@@ -107,7 +117,15 @@ export class CriteriaService {
         ENTITY,
         id,
         texts.changes,
-        { requiredInEnglish: ['text'], maxLength: CRITERION_LIMITS },
+        {
+          requiredInEnglish: ['text'],
+          maxLength: CRITERION_LIMITS,
+          unique: {
+            field: 'text',
+            among: await this.idsOf(criterion.kind, manager),
+            message: taken,
+          },
+        },
         manager,
       );
       await this.audit.record(
@@ -184,6 +202,18 @@ export class CriteriaService {
       );
     });
     return true;
+  }
+
+  /** The IDs of the criteria of one checklist, whose texts a new text has to differ from. */
+  private async idsOf(
+    kind: CriterionKind,
+    manager: EntityManager,
+  ): Promise<string[]> {
+    const rows = await manager.find(Criterion, {
+      where: { kind },
+      select: { id: true },
+    });
+    return rows.map((row) => row.id);
   }
 
   private async getEntity(id: string): Promise<Criterion> {

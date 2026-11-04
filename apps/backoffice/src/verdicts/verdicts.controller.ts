@@ -53,7 +53,7 @@ export class VerdictsController {
     const mimeType = String(request.headers['content-type'] ?? '');
     if (!mimeType.startsWith('image/')) {
       throw new BadRequestException(
-        'Send the image file as the body, with its image type as the Content-Type',
+        'The icon must be a PNG, JPEG, WebP or SVG image',
       );
     }
     const data = await readBody(

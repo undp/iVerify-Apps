@@ -26,6 +26,7 @@ describe('CriteriaService', () => {
   let stored: Criterion[];
   let manager: {
     maximum: jest.Mock;
+    find: jest.Mock;
     create: jest.Mock;
     save: jest.Mock;
     update: jest.Mock;
@@ -47,6 +48,7 @@ describe('CriteriaService', () => {
     stored = [item('a', 1), item('b', 2)];
     manager = {
       maximum: jest.fn().mockResolvedValue(2),
+      find: jest.fn().mockResolvedValue([{ id: 'a' }, { id: 'b' }]),
       create: jest.fn((_e: unknown, data: object) => data),
       save: jest.fn((data: object) => {
         const saved = { id: 'new', ...data };
@@ -107,10 +109,23 @@ describe('CriteriaService', () => {
         position: 3,
       });
       expect(translations.apply.mock.calls[0][4]).toBe(manager);
+      // a new text has to differ from the others of its own checklist
+      expect(manager.find).toHaveBeenCalledWith(Criterion, {
+        where: { kind: 'intake' },
+        select: { id: true },
+      });
       expect(translations.apply.mock.calls[0][3]).toEqual({
         requiredInEnglish: ['text'],
         maxLength: { text: 300 },
+        unique: {
+          field: 'text',
+          among: ['a', 'b'],
+          message: expect.any(Function),
+        },
       });
+      expect(
+        translations.apply.mock.calls[0][3].unique.message('Is it ok?'),
+      ).toBe('This criterion already exists in the checklist: "Is it ok?"');
       expect(audit.record.mock.calls[0][0]).toMatchObject({
         action: 'criterion.created',
         changes: {
@@ -147,6 +162,10 @@ describe('CriteriaService', () => {
       );
       expect(translations.apply.mock.calls[0][2]).toEqual([
         { languageCode: 'es', fields: { text: '¿Es público?' } },
+      ]);
+      expect(translations.apply.mock.calls[0][3].unique.among).toEqual([
+        'a',
+        'b',
       ]);
       expect(audit.record.mock.calls[0][0].changes).toEqual({
         kind: 'intake',

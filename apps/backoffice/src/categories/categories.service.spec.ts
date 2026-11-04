@@ -89,6 +89,7 @@ describe('CategoriesService', () => {
         {
           requiredInEnglish: ['name'],
           maxLength: { name: 100, description: 500 },
+          unique: { field: 'name', message: expect.any(Function) },
         },
         manager,
       );

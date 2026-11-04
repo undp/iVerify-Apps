@@ -10,6 +10,7 @@ import { Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { Caller } from '../common/caller';
 import { planReorder } from '../common/ordered-list';
+import { inspectImage } from '../media/image-info';
 import { Verdict } from '@iverify/backoffice-db';
 import {
   diffTexts,
@@ -21,6 +22,7 @@ import {
 const ENTITY = 'verdict';
 const FIELDS = ['name', 'description'];
 export const VERDICT_LIMITS = { name: 100, description: 500 };
+const taken = (name: string) => `A verdict named "${name}" already exists`;
 export const MAX_ICON_BYTES = 256 * 1024;
 export const ICON_MIME_TYPES = [
   'image/png',
@@ -89,6 +91,38 @@ function looksLike(mimeType: string, data: Buffer): boolean {
   }
 }
 
+/** The smallest side of a picture icon, in pixels. */
+export const MIN_ICON_SIDE = 96;
+
+/**
+ * Whether an icon of a type that passed `looksLike` is the shape icons have: square, and for a picture at least
+ * 96 pixels a side. An SVG is a drawing, so only its shape counts, and only when it says how big it is.
+ */
+function iconProblem(
+  mimeType: string,
+  data: Buffer,
+): 'unreadable' | 'not-square' | 'too-small' | null {
+  if (mimeType === 'image/svg+xml') {
+    const root = /<svg\b[^>]*>/i.exec(data.toString('utf8'))?.[0] ?? '';
+    const box =
+      /viewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)\s*["']/i.exec(
+        root,
+      );
+    const width = /\swidth\s*=\s*["']([\d.]+)(?:px)?["']/i.exec(root);
+    const height = /\sheight\s*=\s*["']([\d.]+)(?:px)?["']/i.exec(root);
+    const size = box
+      ? [Number(box[1]), Number(box[2])]
+      : width && height
+        ? [Number(width[1]), Number(height[1])]
+        : null;
+    return size && size[0] !== size[1] ? 'not-square' : null;
+  }
+  const info = inspectImage(data);
+  if (!info) return 'unreadable';
+  if (info.width !== info.height) return 'not-square';
+  return info.width < MIN_ICON_SIDE ? 'too-small' : null;
+}
+
 const toTextChanges = (texts: VerdictTexts[]): TextChange[] =>
   texts.map(({ languageCode, name, description }) => ({
     languageCode,
@@ -126,7 +160,11 @@ export class VerdictsService {
         ENTITY,
         verdict.id,
         toTextChanges(input.translations),
-        { requiredInEnglish: ['name'], maxLength: VERDICT_LIMITS },
+        {
+          requiredInEnglish: ['name'],
+          maxLength: VERDICT_LIMITS,
+          unique: { field: 'name', message: taken },
+        },
         manager,
       );
       await this.audit.record(
@@ -175,7 +213,11 @@ export class VerdictsService {
           ENTITY,
           id,
           texts.changes,
-          { requiredInEnglish: ['name'], maxLength: VERDICT_LIMITS },
+          {
+            requiredInEnglish: ['name'],
+            maxLength: VERDICT_LIMITS,
+            unique: { field: 'name', message: taken },
+          },
           manager,
         );
       }
@@ -224,6 +266,18 @@ export class VerdictsService {
       /<script|\son\w+\s*=|javascript:/i.test(data.toString('utf8'))
     ) {
       throw new BadRequestException('An SVG icon cannot contain scripts');
+    }
+    const problem = iconProblem(type, data);
+    if (problem === 'unreadable') {
+      throw new BadRequestException(`The file is not a valid ${type} image`);
+    }
+    if (problem === 'not-square') {
+      throw new BadRequestException('The icon must be square');
+    }
+    if (problem === 'too-small') {
+      throw new BadRequestException(
+        `The icon must be at least ${MIN_ICON_SIDE} \u00d7 ${MIN_ICON_SIDE} px`,
+      );
     }
 
     await this.verdicts.manager.transaction(async (manager) => {

@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Language, Translation } from '@iverify/backoffice-db';
 import { diffTexts, TranslationsService } from './translations.service';
 
@@ -135,14 +135,34 @@ describe('TranslationsService', () => {
       find: jest.Mock;
     };
     const options = { requiredInEnglish: ['name'], maxLength: { name: 10 } };
+    // What the check for an English text another record already has sees: how many such records there are
+    let others: number;
+    let wheres: unknown[][];
+    const builder: Record<string, unknown> = {};
 
     beforeEach(() => {
+      others = 0;
+      wheres = [];
+      Object.assign(builder, {
+        where: () => builder,
+        andWhere: (...args: unknown[]) => {
+          wheres.push(args);
+          return builder;
+        },
+        getCount: () => Promise.resolve(others),
+      });
       execute = jest.fn();
       orUpdate = jest.fn(() => ({ execute }));
       values = jest.fn(() => ({ orUpdate }));
       manager = {
         createQueryBuilder: jest.fn(() => ({
           insert: () => ({ into: () => ({ values }) }),
+          where: () => builder,
+          andWhere: (...args: unknown[]) => {
+            wheres.push(args);
+            return builder;
+          },
+          getCount: () => Promise.resolve(others),
         })),
         delete: jest.fn(),
         find: jest.fn().mockResolvedValue([row('en-id', 'v1', 'name', 'True')]),
@@ -179,6 +199,65 @@ describe('TranslationsService', () => {
         entityId: 'v1',
         languageId: 'fr-id',
         field: 'description',
+      });
+    });
+
+    describe('a text that has to be unique', () => {
+      const unique = {
+        field: 'name',
+        message: (text: string) => `${text} is taken`,
+      };
+
+      it('refuses an English text another record already has', async () => {
+        others = 1;
+        await expect(
+          service.apply(
+            'verdict',
+            'v1',
+            [{ languageCode: 'en', fields: { name: 'True' } }],
+            { ...options, unique },
+            manager as never,
+          ),
+        ).rejects.toThrow(new ConflictException('True is taken'));
+      });
+
+      it('looks only at the other records, in English, and ignores the case', async () => {
+        await service.apply(
+          'verdict',
+          'v1',
+          [{ languageCode: 'en', fields: { name: 'True' } }],
+          { ...options, unique },
+          manager as never,
+        );
+        const asked = wheres.map(([sql]) => String(sql));
+        expect(asked).toContain('text.entityId <> :entityId');
+        expect(asked).toContain('text.languageId = :languageId');
+        expect(asked).toContain('LOWER(text.value) = LOWER(:value)');
+      });
+
+      it('narrows the other records to the ones given', async () => {
+        await service.apply(
+          'criterion',
+          'c1',
+          [{ languageCode: 'en', fields: { name: 'True' } }],
+          { ...options, unique: { ...unique, among: ['c1', 'c2'] } },
+          manager as never,
+        );
+        expect(wheres.map(([sql]) => String(sql))).toContain(
+          'text.entityId IN (:...among)',
+        );
+      });
+
+      it('does not ask when the English text is not in the change', async () => {
+        others = 1;
+        await service.apply(
+          'verdict',
+          'v1',
+          [{ languageCode: 'fr', fields: { name: 'Vrai' } }],
+          { ...options, unique },
+          manager as never,
+        );
+        expect(wheres).toHaveLength(0);
       });
     });
 

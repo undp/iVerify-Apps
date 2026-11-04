@@ -1,5 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Caller } from '../common/caller';
+import { solidPng } from '../media/image-info';
 import { Verdict } from '@iverify/backoffice-db';
 import { VerdictsService } from './verdicts.service';
 
@@ -112,6 +113,7 @@ describe('VerdictsService', () => {
         {
           requiredInEnglish: ['name'],
           maxLength: { name: 100, description: 500 },
+          unique: { field: 'name', message: expect.any(Function) },
         },
         manager,
       );
@@ -198,9 +200,7 @@ describe('VerdictsService', () => {
   });
 
   describe('icons', () => {
-    const PNG = Buffer.from([
-      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0,
-    ]);
+    const PNG = solidPng(96, 96, [0, 0, 0]);
     const SVG = Buffer.from(
       '<?xml version="1.0"?>\n<svg viewBox="0 0 8 8"><path d="M0 0h8v8z"/></svg>',
     );
@@ -241,6 +241,51 @@ describe('VerdictsService', () => {
       await expect(service.setIcon('a', PNG, 'image/jpeg', by)).rejects.toThrow(
         /not a valid/,
       );
+    });
+
+    it('refuses a picture that is not square or is under 96 px a side', async () => {
+      await expect(
+        service.setIcon('a', solidPng(120, 96, [0, 0, 0]), 'image/png', by),
+      ).rejects.toThrow('The icon must be square');
+      await expect(
+        service.setIcon('a', solidPng(64, 64, [0, 0, 0]), 'image/png', by),
+      ).rejects.toThrow('The icon must be at least 96 \u00d7 96 px');
+      expect(manager.update).not.toHaveBeenCalled();
+    });
+
+    it('refuses an SVG that says it is not square, and takes one that does not say', async () => {
+      await expect(
+        service.setIcon(
+          'a',
+          Buffer.from('<svg viewBox="0 0 24 16"><path d="M0 0h1v1z"/></svg>'),
+          'image/svg+xml',
+          by,
+        ),
+      ).rejects.toThrow('The icon must be square');
+      await expect(
+        service.setIcon(
+          'a',
+          Buffer.from('<svg width="30" height="40"></svg>'),
+          'image/svg+xml',
+          by,
+        ),
+      ).rejects.toThrow('The icon must be square');
+      await service.setIcon(
+        'a',
+        Buffer.from('<svg><path d="M0 0h1v1z"/></svg>'),
+        'image/svg+xml',
+        by,
+      );
+      expect(manager.update).toHaveBeenCalledTimes(1);
+    });
+
+    it('refuses a file of the right type that no picture can be read from', async () => {
+      const header = Buffer.from([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0,
+      ]);
+      await expect(
+        service.setIcon('a', header, 'image/png', by),
+      ).rejects.toThrow(/not a valid image\/png/);
     });
 
     it('refuses an empty file and one over 256 KB', async () => {
