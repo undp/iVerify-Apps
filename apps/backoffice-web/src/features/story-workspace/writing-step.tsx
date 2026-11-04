@@ -70,6 +70,7 @@ export function WritingStep() {
     const missing = {
       title: !draft.title.trim(),
       claim: !draft.claim.trim(),
+      subtitle: !plain(draft.subtitle),
       ratingJustification: !plain(draft.ratingJustification),
     };
     setErrors(missing);
@@ -223,7 +224,11 @@ export function WritingStep() {
 
               <FormField
                 label={t('story.writing.summary')}
+                required
                 hint={t('story.writing.summaryHint')}
+                error={
+                  errors.subtitle ? t('story.writing.required') : undefined
+                }
               >
                 {(control) => (
                   <RichTextEditor

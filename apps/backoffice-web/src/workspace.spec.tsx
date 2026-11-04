@@ -5,6 +5,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
+import i18n from 'i18next';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GraphqlError } from './graphql/transport';
 import {
@@ -31,6 +32,7 @@ const given = (over: Partial<FakeStory> = {}) => {
   const story = makeStory(9, {
     title: 'Water safety',
     claim: 'The claim as it circulated',
+    subtitle: '<p>What the evidence shows.</p>',
     ratingJustification: '<p>Because the weather office said so.</p>',
     evidence: [
       {
@@ -623,6 +625,19 @@ describe('Writing the report', () => {
     expect(called('SubmitStoryForReview')).toHaveLength(0);
   });
 
+  it('asks for the summary too before the report is submitted', async () => {
+    given({ subtitle: '' });
+    open(`/stories/${ID}/writing`);
+    await screen.findByText('12 / 90');
+    fireEvent.click(button('Submit for review'));
+    expect(
+      await screen.findByText(
+        'This is needed before the report can be submitted.',
+      ),
+    ).toBeInTheDocument();
+    expect(called('SubmitStoryForReview')).toHaveLength(0);
+  });
+
   it('keeps the alt text of the picture with the draft', async () => {
     given();
     open(`/stories/${ID}/writing`);
@@ -760,6 +775,26 @@ describe('Editorial review', () => {
     await waitFor(() =>
       expect(screen.getByRole('radio', { name: /Correct/ })).toBeChecked(),
     );
+  });
+
+  it('shows the checklist in the language of the interface', async () => {
+    given({ status: 'READY_FOR_REVIEW' });
+    await i18n.changeLanguage('fr');
+    try {
+      open(`/stories/${ID}/review`);
+      expect(
+        await screen.findByText('Le titre correspond au verdict'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText("Chaque constat s'appuie sur une référence citée"),
+      ).toBeInTheDocument();
+      // a text with no French version stays as it is
+      expect(
+        screen.getByText('The wording is clear and neutral'),
+      ).toBeInTheDocument();
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 
   it('approves only when every criterion is ticked, saving the ticks one after the other', async () => {

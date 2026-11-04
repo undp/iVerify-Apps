@@ -352,7 +352,7 @@ export function resetFakeApi() {
     {
       id: 'v1',
       colour: '#EF4444',
-      iconUrl: null,
+      iconUrl: '/verdicts/v1/icon',
       texts: {
         en: { name: 'False', description: 'The information is incorrect.' },
         fr: { name: 'Faux' },
@@ -583,6 +583,11 @@ const REVIEW_CRITERIA = [
   },
   { id: 'r3', text: 'The wording is clear and neutral', position: 3 },
 ];
+
+const FRENCH_CRITERIA: Record<string, string> = {
+  r1: 'Le titre correspond au verdict',
+  r2: "Chaque constat s'appuie sur une référence citée",
+};
 
 const FINAL_CRITERIA = [
   { id: 'f1', text: 'Verdict is supported by the evidence', position: 1 },
@@ -901,15 +906,24 @@ export async function fakeExecute(
       return { verdicts: VERDICTS };
     case 'AssignableUsers':
       return { assignableUsers: PEOPLE };
-    case 'Criteria':
+    case 'Criteria': {
+      const list =
+        v.kind === 'INTAKE'
+          ? INTAKE_CRITERIA
+          : v.kind === 'FINAL'
+            ? FINAL_CRITERIA
+            : REVIEW_CRITERIA;
+      // Asked for in French, a checklist comes back with the French texts it has
       return {
         criteria:
-          v.kind === 'INTAKE'
-            ? INTAKE_CRITERIA
-            : v.kind === 'FINAL'
-              ? FINAL_CRITERIA
-              : REVIEW_CRITERIA,
+          v.languageCode === 'fr'
+            ? list.map((item) => ({
+                ...item,
+                text: FRENCH_CRITERIA[item.id] ?? item.text,
+              }))
+            : list,
       };
+    }
     case 'Stories': {
       const f = v.filter ?? {};
       const search = String(f.search ?? '').toLowerCase();
@@ -1484,6 +1498,22 @@ export async function fakeExecute(
           'BAD_USER_INPUT',
         );
       }
+      const field = name === 'CreateCriterion' ? 'text' : 'name';
+      const english = (texts['en'] as Record<string, string | undefined>)[
+        field
+      ];
+      // Like the API: the English text may not be another record's, in the same checklist for criteria
+      if (
+        list.some(
+          (item) =>
+            item.kind === input.kind &&
+            (item.texts['en'] as Record<string, string | undefined>)[field]
+              ?.trim()
+              .toLowerCase() === english?.trim().toLowerCase(),
+        )
+      ) {
+        throw new GraphqlError('That text is taken', 'CONFLICT');
+      }
       const created: FakeConfigItem = {
         id: `n${list.length + 10}`,
         colour: input.colour,
@@ -1493,7 +1523,6 @@ export async function fakeExecute(
         texts,
       };
       list.push(created);
-      const field = name === 'CreateCriterion' ? 'text' : 'name';
       const key = name.replace('Create', '').toLowerCase();
       return {
         [`create${name.replace('Create', '')}`]: {
@@ -1517,9 +1546,26 @@ export async function fakeExecute(
         list.find((item) => item.id === input.id),
         'Not found',
       );
-      if (input.colour) found.colour = input.colour;
-      found.texts = { ...found.texts, ...textsFrom(input.translations) };
       const field = name === 'UpdateCriterion' ? 'text' : 'name';
+      const next = textsFrom(input.translations);
+      const english = (next['en'] as Record<string, string | undefined>)?.[
+        field
+      ];
+      if (
+        english &&
+        list.some(
+          (item) =>
+            item.id !== found.id &&
+            item.kind === found.kind &&
+            (item.texts['en'] as Record<string, string | undefined>)[field]
+              ?.trim()
+              .toLowerCase() === english.trim().toLowerCase(),
+        )
+      ) {
+        throw new GraphqlError('That text is taken', 'CONFLICT');
+      }
+      if (input.colour) found.colour = input.colour;
+      found.texts = { ...found.texts, ...next };
       return {
         [`update${name.replace('Update', '')}`]: {
           id: found.id,

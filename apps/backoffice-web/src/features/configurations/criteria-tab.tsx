@@ -12,6 +12,8 @@ import { SortableList } from '../../components/sortable-list';
 import { Skeleton } from '../../components/spinner';
 import { Textarea } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
+import { GraphqlError } from '../../graphql/transport';
+import { useUnsavedClose } from '../../hooks/use-unsaved-close';
 import {
   DialogTabs,
   LanguageChips,
@@ -56,8 +58,30 @@ function CriterionDialog({
     Record<string, Record<string, string>>
   >({});
   const [error, setError] = useState(false);
+  // The API refused the text because the checklist already has it
+  const [taken, setTaken] = useState(false);
   const [seen, setSeen] = useState<string | null>(null);
   const saving = createCriterion.isPending || updateCriterion.isPending;
+  const savedTexts = (criterion?.translations ?? []).filter(
+    (item) => item.languageCode !== 'en',
+  );
+  const dirty =
+    text !==
+      (criterion?.translations.find((item) => item.languageCode === 'en')
+        ?.text ?? '') ||
+    JSON.stringify(
+      Object.fromEntries(
+        Object.entries(translations).filter(([, value]) => value.text),
+      ),
+    ) !==
+      JSON.stringify(
+        Object.fromEntries(
+          savedTexts
+            .filter((item) => !item.inherited && item.text)
+            .map((item) => [item.languageCode, { text: item.text }]),
+        ),
+      );
+  const unsaved = useUnsavedClose(dirty, onClose);
 
   const key = open ? (criterion?.id ?? 'new') : null;
   if (key !== seen) {
@@ -77,6 +101,7 @@ function CriterionDialog({
       );
       setTab('details');
       setError(false);
+      setTaken(false);
     }
   }
 
@@ -108,71 +133,90 @@ function CriterionDialog({
       toast.success(t(`config.${kind}.saved`));
       onClose();
     } catch (failure) {
+      if (failure instanceof GraphqlError && failure.code === 'CONFLICT') {
+        setTaken(true);
+        setTab('details');
+        return;
+      }
       toast.error(describeError(failure, t));
     }
   };
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => !next && !saving && onClose()}
-      locked={saving}
-      title={t(`config.${kind}.${criterion ? 'editTitle' : 'addTitle'}`)}
-      icon={<CreditCard />}
-      footer={
-        <>
-          <Button variant="secondary" disabled={saving} onClick={onClose}>
-            {t('common.cancel')}
-          </Button>
-          <Button loading={saving} onClick={() => void save()}>
-            {t('common.save')}
-          </Button>
-        </>
-      }
-    >
-      <DialogTabs
-        tab={tab}
-        onTab={setTab}
-        details={
-          <FormField
-            label={t('config.criteria.text')}
-            error={error ? t('config.criteria.textRequired') : undefined}
-          >
-            {(control) => (
-              <Textarea
-                {...control}
-                rows={3}
-                value={text}
-                onChange={(event) => {
-                  setText(event.target.value);
-                  setError(false);
-                }}
-              />
-            )}
-          </FormField>
+    <>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => !next && !saving && unsaved.request()}
+        locked={saving}
+        title={t(`config.${kind}.${criterion ? 'editTitle' : 'addTitle'}`)}
+        icon={<CreditCard />}
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              disabled={saving}
+              onClick={unsaved.request}
+            >
+              {t('common.cancel')}
+            </Button>
+            <Button loading={saving} onClick={() => void save()}>
+              {t('common.save')}
+            </Button>
+          </>
         }
-        language={
-          <TranslationBlocks
-            intro={t(`config.${kind}.translateIntro`)}
-            languages={languages}
-            fields={[
-              {
-                key: 'text',
-                label: (language) =>
-                  t('config.criteria.languageText', { language }),
-              },
-            ]}
-            values={translations}
-            onChange={(code, field, value) =>
-              setTranslations((all) => ({
-                ...all,
-                [code]: { ...all[code], [field]: value },
-              }))
-            }
-          />
-        }
-      />
-    </Dialog>
+      >
+        <DialogTabs
+          tab={tab}
+          onTab={setTab}
+          details={
+            <FormField
+              label={t('config.criteria.text')}
+              error={
+                error
+                  ? t('config.criteria.textRequired')
+                  : taken
+                    ? t('config.criteria.textTaken')
+                    : undefined
+              }
+            >
+              {(control) => (
+                <Textarea
+                  {...control}
+                  rows={3}
+                  value={text}
+                  onChange={(event) => {
+                    setText(event.target.value);
+                    setError(false);
+                    setTaken(false);
+                  }}
+                />
+              )}
+            </FormField>
+          }
+          language={
+            <TranslationBlocks
+              intro={t(`config.${kind}.translateIntro`)}
+              languages={languages}
+              fields={[
+                {
+                  key: 'text',
+                  label: (language) =>
+                    t('config.criteria.languageText', { language }),
+                },
+              ]}
+              values={translations}
+              onChange={(code, field, value) =>
+                setTranslations((all) => ({
+                  ...all,
+                  [code]: { ...all[code], [field]: value },
+                }))
+              }
+            />
+          }
+        />
+      </Dialog>
+      {unsaved.dialog}
+    </>
   );
 }
 

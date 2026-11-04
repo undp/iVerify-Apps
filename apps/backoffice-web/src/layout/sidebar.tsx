@@ -5,6 +5,7 @@ import { Link as RouterLink, NavLink, useLocation } from 'react-router';
 import chevron from '../assets/chevron-up.svg';
 import { useAuth } from '../auth/auth-context';
 import { FolderIcon } from '../features/saved-filters/folder-icon';
+import { SavedFilterCount } from '../features/saved-filters/saved-filter-count';
 import {
   useSavedFilters,
   type SavedFilterItem,
@@ -91,10 +92,12 @@ function SavedFilterLinks({
           key={item.id}
           to={addressOf(list, item.filters)}
           aria-current={applied === item.id ? 'page' : undefined}
+          title={item.name}
           className={`${row} justify-start gap-2.5 py-1.5 ${applied === item.id ? active : idle}`}
         >
           <FolderIcon scope={scope} colour={item.colour} />
-          <span className="truncate">{item.name}</span>
+          <span className="truncate">{item.name}</span>{' '}
+          <SavedFilterCount scope={scope} filters={item.filters} />
         </RouterLink>
       ))}
     </div>

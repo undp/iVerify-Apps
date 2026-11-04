@@ -1,4 +1,4 @@
-import { Search, SlidersHorizontal } from 'lucide-react';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PHONE } from '../hooks/breakpoints';
@@ -17,6 +17,10 @@ import { TextField } from './text-field';
  * Given its `search` apart from the other filters (`children`), it keeps only the search box in the page on a phone,
  * with a square filter button beside it that opens the rest in a sheet, so the filters do not take the page. `actions`
  * (the Save filter button) go in the sheet with them, and `active` is how many filters are set, shown on the button.
+ *
+ * `onClear`, given while any filter or the search is set, adds a Clear filters button to the left of `actions`. With `fill`
+ * a filter grows to fill its row but never past the width the filters are given (`w-60`), so a lone one on the last row
+ * is not stretched across the page.
  */
 export function FilterBar({
   children,
@@ -25,6 +29,7 @@ export function FilterBar({
   search,
   actions,
   active = 0,
+  onClear,
 }: {
   children: ReactNode;
   className?: string;
@@ -32,23 +37,38 @@ export function FilterBar({
   search?: ReactNode;
   actions?: ReactNode;
   active?: number;
+  onClear?: () => void;
 }) {
   const { t } = useTranslation();
   const phone = useMediaQuery(PHONE);
   const [open, setOpen] = useState(false);
+  const clear = onClear && (
+    <Button variant="secondary" className="h-10 gap-2" onClick={onClear}>
+      <X aria-hidden="true" className="size-4" />
+      {t('filterBar.clear')}
+    </Button>
+  );
   if (!phone || !search) {
     return (
       <div
         className={cx(
           'flex flex-wrap items-end gap-4',
           fill &&
-            '[&>*:not([data-filter-action])]:min-w-56 [&>*:not([data-filter-action])]:flex-1',
+            '[&>*:not([data-filter-action])]:max-w-60 [&>*:not([data-filter-action])]:min-w-56 [&>*:not([data-filter-action])]:flex-1',
           className,
         )}
       >
         {search}
         {children}
-        {actions}
+        {(clear || actions) && (
+          <div
+            data-filter-action
+            className="ml-auto flex shrink-0 items-end gap-2"
+          >
+            {clear}
+            {actions}
+          </div>
+        )}
       </div>
     );
   }
@@ -87,6 +107,7 @@ export function FilterBar({
         icon={<SlidersHorizontal />}
         footer={
           <>
+            {clear}
             {actions}
             <Button onClick={() => setOpen(false)}>
               {t('filterBar.done')}

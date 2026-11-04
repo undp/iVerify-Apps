@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useBlocker } from 'react-router';
 import { describeError } from '../../api/errors';
 import { Chip } from '../../components/badge';
 import { Button } from '../../components/button';
 import { Checkbox } from '../../components/checkbox';
+import { ConfirmDialog } from '../../components/confirm-dialog';
 import { PageHeader } from '../../components/page-header';
 import { QueryError } from '../../components/query-error';
 import { useToast } from '../../components/toast-context';
@@ -35,6 +37,8 @@ export function PermissionsPage() {
     );
   });
   const dirty = changed.length > 0;
+  // Leaving with boxes ticked and not saved asks first
+  const blocker = useBlocker(dirty && !saving);
 
   const save = async () => {
     setSaving(true);
@@ -163,6 +167,15 @@ export function PermissionsPage() {
           {t('permissions.save')}
         </Button>
       </div>
+      <ConfirmDialog
+        open={blocker.state === 'blocked'}
+        title={t('permissions.leave.title')}
+        confirmLabel={t('permissions.leave.leave')}
+        onClose={() => blocker.reset?.()}
+        onConfirm={() => blocker.proceed?.()}
+      >
+        {t('permissions.leave.body')}
+      </ConfirmDialog>
     </div>
   );
 }

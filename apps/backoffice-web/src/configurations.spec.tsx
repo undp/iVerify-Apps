@@ -10,6 +10,13 @@ vi.mock('./graphql/execute', async () => {
   return { execute: fakeExecute, GraphqlError };
 });
 
+vi.mock('./features/configurations/configurations-files', async (original) => ({
+  ...(await original<
+    typeof import('./features/configurations/configurations-files')
+  >()),
+  uploadVerdictIcon: vi.fn().mockResolvedValue(undefined),
+}));
+
 vi.mock('qrcode', () => ({
   default: { toDataURL: async () => 'data:image/png;base64,QR' },
 }));
@@ -174,6 +181,11 @@ describe('Verdicts', () => {
       within(dialog).getByText('Use a hex colour, like #EA8A3C.'),
     ).toBeInTheDocument();
     expect(within(dialog).getByText('Enter a name.')).toBeInTheDocument();
+    // a verdict has an icon and an explanation too
+    expect(within(dialog).getByText('Choose an icon.')).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('Enter an explanation.'),
+    ).toBeInTheDocument();
     expect(called('CreateVerdict')).toHaveLength(0);
   });
 
@@ -187,6 +199,18 @@ describe('Verdicts', () => {
     fireEvent.change(within(dialog).getByLabelText('Verdict explanation'), {
       target: { value: 'Meant as a joke.' },
     });
+    URL.createObjectURL = () => 'blob:icon';
+    URL.revokeObjectURL = () => undefined;
+    fireEvent.change(within(dialog).getByLabelText('Choose an icon'), {
+      target: {
+        files: [
+          new File(['<svg viewBox="0 0 8 8"></svg>'], 'icon.svg', {
+            type: 'image/svg+xml',
+          }),
+        ],
+      },
+    });
+    await within(dialog).findByRole('button', { name: 'Remove icon' });
     fireEvent.click(
       within(dialog).getByRole('button', { name: 'Save changes' }),
     );

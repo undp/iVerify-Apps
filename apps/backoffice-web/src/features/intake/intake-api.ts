@@ -91,8 +91,12 @@ export interface IntakeFilters {
   pageSize: number;
 }
 
-export function useIntakes(filters: IntakeFilters) {
+export function useIntakes(
+  filters: IntakeFilters,
+  options: { enabled?: boolean; refetchInterval?: number } = {},
+) {
   return useQuery({
+    ...options,
     queryKey: ['intakes', filters],
     queryFn: async () =>
       (

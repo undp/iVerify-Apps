@@ -226,6 +226,9 @@ export function StoryList({
         <FilterBar
           fill
           active={activeFilters(list.filters)}
+          onClear={
+            Object.values(list.filters).some(Boolean) ? list.clear : undefined
+          }
           search={
             <SearchFilter
               label={t('stories.filters.search')}

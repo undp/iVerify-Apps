@@ -45,6 +45,11 @@
         "twoWeeks": "Last 2 weeks",
         "month": "Last month"
       }
+    },
+    "unsaved": {
+      "title": "Close without saving?",
+      "body": "What you changed here has not been saved. If you close now it will be lost.",
+      "close": "Close without saving"
     }
   },
   "language": {
@@ -841,6 +846,11 @@
         "title": "Unpublish reports",
         "hint": "Take a Report off the Website"
       }
+    },
+    "leave": {
+      "title": "Leave without saving?",
+      "body": "The changes to the permissions have not been saved. If you leave now they will be lost.",
+      "leave": "Leave"
     }
   },
   "config": {
@@ -891,7 +901,17 @@
       "removeBody": "A verdict can only be removed when no stories use it. This action cannot be undone.",
       "removed": "The verdict {{name}} was removed",
       "chooseIcon": "Choose an icon",
-      "removeIcon": "Remove icon"
+      "removeIcon": "Remove icon",
+      "nameTaken": "A verdict with this name already exists.",
+      "iconErrors": {
+        "type": "The icon must be an SVG, PNG, JPEG or WebP image.",
+        "size": "The icon must be at most 256 KB.",
+        "shape": "The icon must be square.",
+        "small": "The icon must be at least 96 × 96 px.",
+        "unreadable": "This file could not be read as an image."
+      },
+      "iconRequired": "Choose an icon.",
+      "explanationRequired": "Enter an explanation."
     },
     "categories": {
       "title": "Categories",
@@ -911,13 +931,15 @@
       "removeTitle": "Remove Category",
       "removeBody": "A category can only be deleted when no stories hold it. This action cannot be undone.",
       "inUse": "The category {{name}} still has stories, so it cannot be removed.",
-      "removed": "The category {{name}} was removed"
+      "removed": "The category {{name}} was removed",
+      "nameTaken": "A category with this name already exists."
     },
     "criteria": {
       "text": "Criterion",
       "textRequired": "Enter the text.",
       "languageText": "{{language}} text",
-      "removeBody": "This action cannot be undone."
+      "removeBody": "This action cannot be undone.",
+      "textTaken": "This criterion is already in the checklist."
     },
     "intake": {
       "title": "Intake criteria",
@@ -1257,7 +1279,8 @@
     "title": "Filters",
     "open": "Filters",
     "openActive": "Filters, {{count}} set",
-    "done": "Show results"
+    "done": "Show results",
+    "clear": "Clear filters"
   },
   "tags": {
     "current": "Tags on this story",

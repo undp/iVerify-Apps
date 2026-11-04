@@ -14,6 +14,9 @@ import { SortableList } from '../../components/sortable-list';
 import { Skeleton } from '../../components/spinner';
 import { Textarea, TextField } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
+import { GraphqlError } from '../../graphql/transport';
+import { useUnsavedClose } from '../../hooks/use-unsaved-close';
+import { checkIcon, type IconProblem } from '../../lib/icon-file';
 import { VerdictIcon } from '../../components/verdict-badge';
 import {
   DialogTabs,
@@ -80,14 +83,26 @@ function VerdictDialog({
   const file = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState('details');
   const [draft, setDraft] = useState<Draft>(draftOf(null));
-  const [errors, setErrors] = useState<{ name?: boolean; colour?: boolean }>(
-    {},
-  );
+  const [errors, setErrors] = useState<{
+    name?: boolean;
+    colour?: boolean;
+    description?: boolean;
+    icon?: boolean;
+  }>({});
   const [seen, setSeen] = useState<string | null>(null);
   // A new icon chosen but not saved yet, and a request to take the current one off
   const [icon, setIcon] = useState<File | null>(null);
   const [dropIcon, setDropIcon] = useState(false);
+  // Why the file just chosen as the icon was refused, if it was
+  const [iconError, setIconError] = useState<IconProblem | null>(null);
+  // The API refused the name because another verdict has it
+  const [taken, setTaken] = useState(false);
   const [saving, setSaving] = useState(false);
+  const dirty =
+    JSON.stringify(draft) !== JSON.stringify(draftOf(verdict)) ||
+    icon !== null ||
+    dropIcon;
+  const unsaved = useUnsavedClose(dirty, onClose);
 
   const key = open ? (verdict?.id ?? 'new') : null;
   if (key !== seen) {
@@ -98,6 +113,8 @@ function VerdictDialog({
       setErrors({});
       setIcon(null);
       setDropIcon(false);
+      setIconError(null);
+      setTaken(false);
     }
   }
   // A local address for the icon chosen, given back when it changes or the box closes
@@ -116,9 +133,12 @@ function VerdictDialog({
     const next = {
       name: !draft.name.trim(),
       colour: !isHexColour(draft.colour),
+      description: !draft.description.trim(),
+      // A verdict has an icon: the one chosen, or the one it has and was not taken off
+      icon: !icon && (dropIcon || !verdict?.iconUrl),
     };
     setErrors(next);
-    if (next.name || next.colour) {
+    if (next.name || next.colour || next.description || next.icon) {
       setTab('details');
       return;
     }
@@ -162,7 +182,12 @@ function VerdictDialog({
       toast.success(t('config.verdicts.saved', { name: draft.name.trim() }));
       onClose();
     } catch (error) {
-      toast.error(describeError(error, t));
+      if (error instanceof GraphqlError && error.code === 'CONFLICT') {
+        setTaken(true);
+        setTab('details');
+      } else {
+        toast.error(describeError(error, t));
+      }
     } finally {
       setSaving(false);
     }
@@ -176,172 +201,207 @@ function VerdictDialog({
   };
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => !next && !saving && onClose()}
-      locked={saving}
-      size="lg"
-      title={t(
-        verdict ? 'config.verdicts.editTitle' : 'config.verdicts.addTitle',
-      )}
-      icon={<CreditCard />}
-      footer={
-        <>
-          <Button variant="secondary" disabled={saving} onClick={onClose}>
-            {t('common.cancel')}
-          </Button>
-          <Button loading={saving} onClick={() => void save()}>
-            {t('config.saveChanges')}
-          </Button>
-        </>
-      }
-    >
-      <DialogTabs
-        tab={tab}
-        onTab={setTab}
-        details={
-          <div className="flex flex-col gap-6">
-            <div className="flex gap-5">
-              <div className="flex flex-col items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className="flex size-24 items-center justify-center rounded-lg border border-dashed border-line-strong bg-surface text-slate-400"
-                >
-                  {preview ? (
-                    <img src={preview} alt="" className="size-14" />
-                  ) : (
-                    <VerdictIcon verdict={shown} className="size-14" />
-                  )}
-                </span>
-                <span className="text-xs text-text-muted">
-                  {t('config.verdicts.preview')}
-                </span>
-              </div>
-              <div className="flex flex-1 flex-col gap-5">
-                <div className="flex flex-col items-start gap-2">
-                  <span className="text-sm font-semibold text-slate-700">
-                    {t('config.verdicts.icon')}
+    <>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => !next && !saving && unsaved.request()}
+        locked={saving}
+        size="lg"
+        title={t(
+          verdict ? 'config.verdicts.editTitle' : 'config.verdicts.addTitle',
+        )}
+        icon={<CreditCard />}
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              disabled={saving}
+              onClick={unsaved.request}
+            >
+              {t('common.cancel')}
+            </Button>
+            <Button loading={saving} onClick={() => void save()}>
+              {t('config.saveChanges')}
+            </Button>
+          </>
+        }
+      >
+        <DialogTabs
+          tab={tab}
+          onTab={setTab}
+          details={
+            <div className="flex flex-col gap-6">
+              <div className="flex gap-5">
+                <div className="flex flex-col items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="flex size-24 items-center justify-center rounded-lg border border-dashed border-line-strong bg-surface text-slate-400"
+                  >
+                    {preview ? (
+                      <img src={preview} alt="" className="size-14" />
+                    ) : (
+                      <VerdictIcon verdict={shown} className="size-14" />
+                    )}
                   </span>
-                  <input
-                    ref={file}
-                    type="file"
-                    accept="image/svg+xml,image/png,image/jpeg,image/webp"
-                    className="sr-only"
-                    aria-label={t('config.verdicts.chooseIcon')}
-                    onChange={(event) => {
-                      const chosen = event.target.files?.[0] ?? null;
-                      event.target.value = '';
-                      if (chosen) {
-                        setIcon(chosen);
-                        setDropIcon(false);
-                      }
-                    }}
-                  />
-                  <div className="flex items-center gap-3">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      className="gap-2"
-                      onClick={() => file.current?.click()}
-                    >
-                      <Upload aria-hidden="true" className="size-3.5" />
-                      {t('config.verdicts.upload')}
-                    </Button>
-                    {(icon || (verdict?.iconUrl && !dropIcon)) && (
+                  <span className="text-xs text-text-muted">
+                    {t('config.verdicts.preview')}
+                  </span>
+                </div>
+                <div className="flex flex-1 flex-col gap-5">
+                  <div className="flex flex-col items-start gap-2">
+                    <span className="text-sm font-semibold text-slate-700">
+                      {t('config.verdicts.icon')}
+                    </span>
+                    <input
+                      ref={file}
+                      type="file"
+                      accept="image/svg+xml,image/png,image/jpeg,image/webp"
+                      className="sr-only"
+                      aria-label={t('config.verdicts.chooseIcon')}
+                      onChange={(event) => {
+                        const chosen = event.target.files?.[0] ?? null;
+                        event.target.value = '';
+                        if (!chosen) return;
+                        // Looked at here, before anything is saved
+                        void checkIcon(chosen).then((problem) => {
+                          setIconError(problem);
+                          if (!problem) {
+                            setIcon(chosen);
+                            setDropIcon(false);
+                            setErrors((e) => ({ ...e, icon: false }));
+                          }
+                        });
+                      }}
+                    />
+                    <div className="flex items-center gap-3">
                       <Button
-                        variant="link"
-                        className="text-sm text-danger"
-                        onClick={() => {
-                          setIcon(null);
-                          setDropIcon(true);
-                        }}
+                        variant="secondary"
+                        size="sm"
+                        className="gap-2"
+                        onClick={() => file.current?.click()}
                       >
-                        {t('config.verdicts.removeIcon')}
+                        <Upload aria-hidden="true" className="size-3.5" />
+                        {t('config.verdicts.upload')}
                       </Button>
+                      {(icon || (verdict?.iconUrl && !dropIcon)) && (
+                        <Button
+                          variant="link"
+                          className="text-sm text-danger"
+                          onClick={() => {
+                            setIcon(null);
+                            setDropIcon(true);
+                            setIconError(null);
+                          }}
+                        >
+                          {t('config.verdicts.removeIcon')}
+                        </Button>
+                      )}
+                    </div>
+                    <p className="text-xs text-text-muted">
+                      {t('config.verdicts.iconHint')}
+                    </p>
+                    {(iconError || errors.icon) && (
+                      <p role="alert" className="text-xs text-danger">
+                        {iconError
+                          ? t(`config.verdicts.iconErrors.${iconError}`)
+                          : t('config.verdicts.iconRequired')}
+                      </p>
                     )}
                   </div>
-                  <p className="text-xs text-text-muted">
-                    {t('config.verdicts.iconHint')}
-                  </p>
+                  <ColourField
+                    label={t('config.verdicts.colour')}
+                    hint={t('config.verdicts.colourHint')}
+                    error={
+                      errors.colour
+                        ? t('config.verdicts.colourInvalid')
+                        : undefined
+                    }
+                    paletteLabel={t('config.verdicts.palette')}
+                    value={draft.colour}
+                    onChange={(colour) => setDraft((d) => ({ ...d, colour }))}
+                  />
                 </div>
-                <ColourField
-                  label={t('config.verdicts.colour')}
-                  hint={t('config.verdicts.colourHint')}
-                  error={
-                    errors.colour
-                      ? t('config.verdicts.colourInvalid')
-                      : undefined
-                  }
-                  paletteLabel={t('config.verdicts.palette')}
-                  value={draft.colour}
-                  onChange={(colour) => setDraft((d) => ({ ...d, colour }))}
-                />
               </div>
+              <FormField
+                label={t('config.verdicts.name')}
+                error={
+                  errors.name
+                    ? t('config.verdicts.nameRequired')
+                    : taken
+                      ? t('config.verdicts.nameTaken')
+                      : undefined
+                }
+              >
+                {(control) => (
+                  <TextField
+                    {...control}
+                    value={draft.name}
+                    onChange={(event) => {
+                      setDraft((d) => ({ ...d, name: event.target.value }));
+                      setTaken(false);
+                    }}
+                  />
+                )}
+              </FormField>
+              <FormField
+                label={t('config.verdicts.explanation')}
+                hint={t('config.verdicts.explanationHint')}
+                error={
+                  errors.description
+                    ? t('config.verdicts.explanationRequired')
+                    : undefined
+                }
+              >
+                {(control) => (
+                  <Textarea
+                    {...control}
+                    rows={3}
+                    value={draft.description}
+                    onChange={(event) => {
+                      setDraft((d) => ({
+                        ...d,
+                        description: event.target.value,
+                      }));
+                      setErrors((e) => ({ ...e, description: false }));
+                    }}
+                  />
+                )}
+              </FormField>
             </div>
-            <FormField
-              label={t('config.verdicts.name')}
-              error={
-                errors.name ? t('config.verdicts.nameRequired') : undefined
-              }
-            >
-              {(control) => (
-                <TextField
-                  {...control}
-                  value={draft.name}
-                  onChange={(event) =>
-                    setDraft((d) => ({ ...d, name: event.target.value }))
-                  }
-                />
-              )}
-            </FormField>
-            <FormField
-              label={t('config.verdicts.explanation')}
-              hint={t('config.verdicts.explanationHint')}
-            >
-              {(control) => (
-                <Textarea
-                  {...control}
-                  rows={3}
-                  value={draft.description}
-                  onChange={(event) =>
-                    setDraft((d) => ({ ...d, description: event.target.value }))
-                  }
-                />
-              )}
-            </FormField>
-          </div>
-        }
-        language={
-          <TranslationBlocks
-            intro={t('config.verdicts.translateIntro')}
-            languages={languages}
-            fields={[
-              {
-                key: 'name',
-                label: (language) =>
-                  t('config.verdicts.languageName', { language }),
-              },
-              {
-                key: 'description',
-                label: (language) =>
-                  t('config.verdicts.languageExplanation', { language }),
-                multiline: true,
-              },
-            ]}
-            values={draft.translations}
-            onChange={(code, field, value) =>
-              setDraft((d) => ({
-                ...d,
-                translations: {
-                  ...d.translations,
-                  [code]: { ...d.translations[code], [field]: value },
+          }
+          language={
+            <TranslationBlocks
+              intro={t('config.verdicts.translateIntro')}
+              languages={languages}
+              fields={[
+                {
+                  key: 'name',
+                  label: (language) =>
+                    t('config.verdicts.languageName', { language }),
                 },
-              }))
-            }
-          />
-        }
-      />
-    </Dialog>
+                {
+                  key: 'description',
+                  label: (language) =>
+                    t('config.verdicts.languageExplanation', { language }),
+                  multiline: true,
+                },
+              ]}
+              values={draft.translations}
+              onChange={(code, field, value) =>
+                setDraft((d) => ({
+                  ...d,
+                  translations: {
+                    ...d.translations,
+                    [code]: { ...d.translations[code], [field]: value },
+                  },
+                }))
+              }
+            />
+          }
+        />
+      </Dialog>
+      {unsaved.dialog}
+    </>
   );
 }
 

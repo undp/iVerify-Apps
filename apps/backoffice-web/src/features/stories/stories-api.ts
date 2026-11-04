@@ -117,8 +117,12 @@ export interface StoryFilters {
   pageSize: number;
 }
 
-export function useStories(filters: StoryFilters) {
+export function useStories(
+  filters: StoryFilters,
+  options: { enabled?: boolean; refetchInterval?: number } = {},
+) {
   return useQuery({
+    ...options,
     queryKey: ['stories', filters],
     queryFn: async () =>
       (

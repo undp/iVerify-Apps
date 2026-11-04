@@ -42,6 +42,12 @@ export function useListState<Filters extends Record<string, string>>(
     /** Several filters at once: separate calls in one event would each start from the same address */
     setFilters: (values: Record<string, string>) =>
       change({ ...values, page: null }),
+    /** Takes every filter and the search off, and goes back to the first page */
+    clear: () =>
+      change({
+        ...Object.fromEntries(Object.keys(defaults).map((key) => [key, null])),
+        page: null,
+      }),
     setPage: (next: number) =>
       change({ page: next === 1 ? null : String(next) }),
     setPageSize: (next: number) =>

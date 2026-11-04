@@ -100,6 +100,9 @@ export function UsersPage() {
       />
       <FilterBar
         active={activeFilters(list.filters)}
+        onClear={
+          Object.values(list.filters).some(Boolean) ? list.clear : undefined
+        }
         search={
           <SearchFilter
             label={t('users.filters.search')}

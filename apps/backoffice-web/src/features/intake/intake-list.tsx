@@ -48,6 +48,9 @@ export function IntakeList({
       <FilterBar
         fill
         active={activeFilters(list.filters, ['state'])}
+        onClear={
+          Object.values(list.filters).some(Boolean) ? list.clear : undefined
+        }
         search={
           <SearchFilter
             label={t('intake.filters.search')}

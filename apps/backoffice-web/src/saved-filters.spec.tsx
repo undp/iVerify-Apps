@@ -111,7 +111,7 @@ describe('Saving a filter', () => {
     );
     // and it is there, under Stories, at once
     expect(
-      await screen.findByRole('link', { name: 'Bridge checks' }),
+      await screen.findByRole('link', { name: /^Bridge checks/ }),
     ).toBeInTheDocument();
   });
 
@@ -224,7 +224,7 @@ describe('Saved filters in the navigation', () => {
     // someone who cannot change the configuration still sees and uses them
     open('/', ['story.view', 'intake.view']);
     const stories = await screen.findByRole('link', {
-      name: 'Needs a verdict',
+      name: /^Needs a verdict/,
     });
     expect(stories).toHaveAttribute('href', '/stories?status=IN_PROGRESS');
     // a folder drawn as an outline, in the colour of the saved filter; the folders of Stories have a small file at the bottom right
@@ -236,20 +236,47 @@ describe('Saved filters in the navigation', () => {
     expect(
       within(
         screen.getByRole('group', { name: 'Saved filters of Stories' }),
-      ).getByRole('link', { name: 'Needs a verdict' }),
+      ).getByRole('link', { name: /^Needs a verdict/ }),
     ).toBeInTheDocument();
     expect(
       within(
         screen.getByRole('group', { name: 'Saved filters of Intake' }),
-      ).getByRole('link', { name: 'WhatsApp tips' }),
+      ).getByRole('link', { name: /^WhatsApp tips/ }),
     ).toHaveAttribute('href', '/intake?channel=whatsapp');
     // the folders of Intake are a plain folder, so the two lists look different
     const plain = screen
-      .getByRole('link', { name: 'WhatsApp tips' })
+      .getByRole('link', { name: /^WhatsApp tips/ })
       .querySelector('svg');
     expect(plain).toHaveAttribute('data-icon', 'folder');
     expect(plain).toHaveClass('lucide-folder');
     expect(plain).toHaveStyle({ color: '#25d366' });
+  });
+
+  it('shows how many rows each folder opens, beside its name', async () => {
+    seed({ filters: [{ key: 'status', value: 'PENDING' }] });
+    seed({
+      id: 'sf2',
+      scope: 'INTAKE',
+      colour: '#25d366',
+      names: { en: 'WhatsApp tips' },
+      filters: [{ key: 'channel', value: 'whatsapp' }],
+    });
+    const stories = state.stories.filter(
+      (story) => !story.archivedAt && story.status === 'PENDING',
+    ).length;
+    const intakes = state.intakes.filter(
+      (intake) => intake.state === 'NEW' && intake.channel === 'whatsapp',
+    ).length;
+    expect(stories).toBeGreaterThan(0);
+    open('/', ['story.view', 'intake.view']);
+    expect(
+      await screen.findByRole('link', {
+        name: `Needs a verdict ${stories}`,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: `WhatsApp tips ${intakes}` }),
+    ).toBeInTheDocument();
   });
 
   it('applies the filters when one is clicked, and shows it as the one in use', async () => {
@@ -292,7 +319,7 @@ describe('Saved filters in the navigation', () => {
     seed({ names: { en: 'Needs a verdict', fr: 'À juger' } });
     open('/');
     expect(
-      await screen.findByRole('link', { name: 'Needs a verdict' }),
+      await screen.findByRole('link', { name: /^Needs a verdict/ }),
     ).toBeInTheDocument();
     expect(called('SavedFilters')[0].variables).toMatchObject({
       languageCode: 'en',
@@ -377,7 +404,7 @@ describe('Configurations / Saved filters', () => {
     seed();
     tab();
     expect(
-      await screen.findByRole('link', { name: 'Needs a verdict' }),
+      await screen.findByRole('link', { name: /^Needs a verdict/ }),
     ).toBeInTheDocument();
     fireEvent.keyDown(
       screen.getByRole('button', { name: 'Actions for Needs a verdict' }),
@@ -392,7 +419,7 @@ describe('Configurations / Saved filters', () => {
     expect(called('DeleteSavedFilter')[0].variables).toEqual({ id: 'sf1' });
     await waitFor(() =>
       expect(
-        screen.queryByRole('link', { name: 'Needs a verdict' }),
+        screen.queryByRole('link', { name: /^Needs a verdict/ }),
       ).not.toBeInTheDocument(),
     );
   });

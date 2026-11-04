@@ -45,6 +45,11 @@
         "twoWeeks": "Últimas 2 semanas",
         "month": "Último mes"
       }
+    },
+    "unsaved": {
+      "title": "¿Cerrar sin guardar?",
+      "body": "Lo que ha cambiado aquí no se ha guardado. Si cierra ahora, se perderá.",
+      "close": "Cerrar sin guardar"
     }
   },
   "language": {
@@ -843,6 +848,11 @@
         "title": "Despublicar informes",
         "hint": "Retirar un informe del sitio web"
       }
+    },
+    "leave": {
+      "title": "¿Salir sin guardar?",
+      "body": "Los cambios de los permisos no se han guardado. Si sale ahora, se perderán.",
+      "leave": "Salir"
     }
   },
   "config": {
@@ -893,7 +903,17 @@
       "removeBody": "Un veredicto solo se puede quitar cuando ninguna historia lo usa. Esta acción no se puede deshacer.",
       "removed": "El veredicto {{name}} se quitó",
       "chooseIcon": "Elegir un icono",
-      "removeIcon": "Quitar el icono"
+      "removeIcon": "Quitar el icono",
+      "nameTaken": "Ya existe un veredicto con este nombre.",
+      "iconErrors": {
+        "type": "El icono debe ser una imagen SVG, PNG, JPEG o WebP.",
+        "size": "El icono debe pesar como máximo 256 KB.",
+        "shape": "El icono debe ser cuadrado.",
+        "small": "El icono debe medir al menos 96 × 96 px.",
+        "unreadable": "No se pudo leer este archivo como imagen."
+      },
+      "iconRequired": "Elija un icono.",
+      "explanationRequired": "Escriba una explicación."
     },
     "categories": {
       "title": "Categorías",
@@ -914,13 +934,15 @@
       "removeTitle": "Quitar categoría",
       "removeBody": "Una categoría solo se puede eliminar cuando ninguna historia está en ella. Esta acción no se puede deshacer.",
       "inUse": "La categoría {{name}} aún tiene historias, así que no se puede quitar.",
-      "removed": "La categoría {{name}} se quitó"
+      "removed": "La categoría {{name}} se quitó",
+      "nameTaken": "Ya existe una categoría con este nombre."
     },
     "criteria": {
       "text": "Criterio",
       "textRequired": "Escriba el texto.",
       "languageText": "Texto en {{language}}",
-      "removeBody": "Esta acción no se puede deshacer."
+      "removeBody": "Esta acción no se puede deshacer.",
+      "textTaken": "Este criterio ya está en la lista."
     },
     "intake": {
       "title": "Criterios de recepción",
@@ -1261,7 +1283,8 @@
     "title": "Filtros",
     "open": "Filtros",
     "openActive": "Filtros, {{count}} elegido(s)",
-    "done": "Mostrar resultados"
+    "done": "Mostrar resultados",
+    "clear": "Borrar filtros"
   },
   "tags": {
     "current": "Etiquetas de esta historia",

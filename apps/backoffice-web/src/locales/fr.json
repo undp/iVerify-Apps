@@ -45,6 +45,11 @@
         "twoWeeks": "2 dernières semaines",
         "month": "Dernier mois"
       }
+    },
+    "unsaved": {
+      "title": "Fermer sans enregistrer ?",
+      "body": "Ce que vous avez modifié ici n’a pas été enregistré. Si vous fermez maintenant, ce sera perdu.",
+      "close": "Fermer sans enregistrer"
     }
   },
   "language": {
@@ -843,6 +848,11 @@
         "title": "Dépublier des rapports",
         "hint": "Retirer un rapport du site"
       }
+    },
+    "leave": {
+      "title": "Quitter sans enregistrer ?",
+      "body": "Les modifications des autorisations n’ont pas été enregistrées. Si vous quittez maintenant, elles seront perdues.",
+      "leave": "Quitter"
     }
   },
   "config": {
@@ -893,7 +903,17 @@
       "removeBody": "Un verdict ne peut être retiré que si aucun dossier ne l'utilise. Cette action est irréversible.",
       "removed": "Le verdict {{name}} a été retiré",
       "chooseIcon": "Choisir une icône",
-      "removeIcon": "Retirer l’icône"
+      "removeIcon": "Retirer l’icône",
+      "nameTaken": "Un verdict portant ce nom existe déjà.",
+      "iconErrors": {
+        "type": "L’icône doit être une image SVG, PNG, JPEG ou WebP.",
+        "size": "L’icône ne doit pas dépasser 256 Ko.",
+        "shape": "L’icône doit être carrée.",
+        "small": "L’icône doit faire au moins 96 × 96 px.",
+        "unreadable": "Ce fichier n’a pas pu être lu comme une image."
+      },
+      "iconRequired": "Choisissez une icône.",
+      "explanationRequired": "Saisissez une explication."
     },
     "categories": {
       "title": "Catégories",
@@ -914,13 +934,15 @@
       "removeTitle": "Retirer la catégorie",
       "removeBody": "Une catégorie ne peut être supprimée que si aucun dossier n'y est classé. Cette action est irréversible.",
       "inUse": "La catégorie {{name}} contient encore des dossiers : elle ne peut pas être retirée.",
-      "removed": "La catégorie {{name}} a été retirée"
+      "removed": "La catégorie {{name}} a été retirée",
+      "nameTaken": "Une catégorie portant ce nom existe déjà."
     },
     "criteria": {
       "text": "Critère",
       "textRequired": "Saisissez le texte.",
       "languageText": "Texte en {{language}}",
-      "removeBody": "Cette action est irréversible."
+      "removeBody": "Cette action est irréversible.",
+      "textTaken": "Ce critère figure déjà dans la liste."
     },
     "intake": {
       "title": "Critères d'accueil",
@@ -1261,7 +1283,8 @@
     "title": "Filtres",
     "open": "Filtres",
     "openActive": "Filtres, {{count}} choisi(s)",
-    "done": "Afficher les résultats"
+    "done": "Afficher les résultats",
+    "clear": "Effacer les filtres"
   },
   "tags": {
     "current": "Étiquettes de ce dossier",

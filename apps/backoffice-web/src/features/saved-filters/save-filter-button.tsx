@@ -9,7 +9,7 @@ import { SavedFilterDialog } from './saved-filter-dialog';
 import type { SavedFilterScope } from './saved-filters-api';
 
 /**
- * The button at the right end of the filter row of Intake and Stories that saves the filters now set as a folder for
+ * The button at the right end of the filter row of Intake and Stories (beside Clear filters, when that shows) that saves the filters now set as a folder for
  * everyone to use. Only a person who may change the configuration sees it, and it waits until a filter is set.
  */
 export function SaveFilterButton({
@@ -26,7 +26,7 @@ export function SaveFilterButton({
   if (!can('config.manage')) return null;
   const values = valuesToSave(filters);
   return (
-    <div data-filter-action className="ml-auto shrink-0">
+    <div className="shrink-0">
       <Tooltip
         content={values.length ? undefined : t('savedFilters.needFilter')}
         align="end"

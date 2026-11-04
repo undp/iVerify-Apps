@@ -6,11 +6,12 @@ import { Link as RouterLink, NavLink, useLocation } from 'react-router';
 import { useAuth } from '../auth/auth-context';
 import { cx } from '../components/cx';
 import { FolderIcon } from '../features/saved-filters/folder-icon';
+import { SavedFilterCount } from '../features/saved-filters/saved-filter-count';
 import {
   useSavedFilters,
   type SavedFilterScope,
 } from '../features/saved-filters/saved-filters-api';
-import { addressOf, isApplied } from '../lib/saved-filters';
+import { addressOf, isApplied, type FilterValue } from '../lib/saved-filters';
 import { useNavCount } from './nav-count';
 import {
   MAIN_LINKS,
@@ -79,6 +80,7 @@ interface Entry {
   label: string;
   scope?: SavedFilterScope;
   colour?: string;
+  filters?: FilterValue[];
   current: boolean;
 }
 
@@ -135,7 +137,13 @@ function RailMenu({
                 {entry.scope && entry.colour && (
                   <FolderIcon scope={entry.scope} colour={entry.colour} />
                 )}
-                <span className="truncate">{entry.label}</span>
+                <span className="truncate">{entry.label}</span>{' '}
+                {entry.scope && entry.filters && (
+                  <SavedFilterCount
+                    scope={entry.scope}
+                    filters={entry.filters}
+                  />
+                )}
               </RouterLink>
             </RadixMenu.Item>
           ))}
@@ -176,6 +184,7 @@ function RailList({ item }: { item: NavLinkItem }) {
           label: one.name,
           scope,
           colour: one.colour,
+          filters: one.filters,
           current: applied === one.id,
         })),
       ]}

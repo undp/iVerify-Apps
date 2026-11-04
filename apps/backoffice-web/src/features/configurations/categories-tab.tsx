@@ -13,6 +13,8 @@ import { SortableList } from '../../components/sortable-list';
 import { Skeleton } from '../../components/spinner';
 import { Textarea, TextField } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
+import { GraphqlError } from '../../graphql/transport';
+import { useUnsavedClose } from '../../hooks/use-unsaved-close';
 import {
   DialogTabs,
   LanguageChips,
@@ -48,8 +50,14 @@ function CategoryDialog({
   const [tab, setTab] = useState('details');
   const [draft, setDraft] = useState<NameDraft>(nameDraftOf(undefined));
   const [error, setError] = useState(false);
+  // The API refused the name because another category has it
+  const [taken, setTaken] = useState(false);
   const [seen, setSeen] = useState<string | null>(null);
   const saving = createCategory.isPending || updateCategory.isPending;
+  const dirty =
+    JSON.stringify(draft) !==
+    JSON.stringify(nameDraftOf(category?.translations));
+  const unsaved = useUnsavedClose(dirty, onClose);
 
   const key = open ? (category?.id ?? 'new') : null;
   if (key !== seen) {
@@ -58,6 +66,7 @@ function CategoryDialog({
       setDraft(nameDraftOf(category?.translations));
       setTab('details');
       setError(false);
+      setTaken(false);
     }
   }
 
@@ -77,96 +86,120 @@ function CategoryDialog({
       toast.success(t('config.categories.saved', { name: draft.name.trim() }));
       onClose();
     } catch (failure) {
+      if (failure instanceof GraphqlError && failure.code === 'CONFLICT') {
+        setTaken(true);
+        setTab('details');
+        return;
+      }
       toast.error(describeError(failure, t));
     }
   };
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => !next && !saving && onClose()}
-      locked={saving}
-      size="lg"
-      title={t(
-        category ? 'config.categories.editTitle' : 'config.categories.addTitle',
-      )}
-      icon={<CreditCard />}
-      footer={
-        <>
-          <Button variant="secondary" disabled={saving} onClick={onClose}>
-            {t('common.cancel')}
-          </Button>
-          <Button loading={saving} onClick={() => void save()}>
-            {t('config.saveChanges')}
-          </Button>
-        </>
-      }
-    >
-      <DialogTabs
-        tab={tab}
-        onTab={setTab}
-        details={
-          <div className="flex flex-col gap-5">
-            <FormField
-              label={t('config.categories.name')}
-              error={error ? t('config.categories.nameRequired') : undefined}
+    <>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => !next && !saving && unsaved.request()}
+        locked={saving}
+        size="lg"
+        title={t(
+          category
+            ? 'config.categories.editTitle'
+            : 'config.categories.addTitle',
+        )}
+        icon={<CreditCard />}
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              disabled={saving}
+              onClick={unsaved.request}
             >
-              {(control) => (
-                <TextField
-                  {...control}
-                  value={draft.name}
-                  onChange={(event) => {
-                    setDraft((d) => ({ ...d, name: event.target.value }));
-                    setError(false);
-                  }}
-                />
-              )}
-            </FormField>
-            <FormField label={t('config.categories.descriptionLabel')}>
-              {(control) => (
-                <Textarea
-                  {...control}
-                  rows={3}
-                  value={draft.description}
-                  onChange={(event) =>
-                    setDraft((d) => ({ ...d, description: event.target.value }))
-                  }
-                />
-              )}
-            </FormField>
-          </div>
+              {t('common.cancel')}
+            </Button>
+            <Button loading={saving} onClick={() => void save()}>
+              {t('config.saveChanges')}
+            </Button>
+          </>
         }
-        language={
-          <TranslationBlocks
-            intro={t('config.categories.translateIntro')}
-            languages={languages}
-            fields={[
-              {
-                key: 'name',
-                label: (language) =>
-                  t('config.categories.languageName', { language }),
-              },
-              {
-                key: 'description',
-                label: (language) =>
-                  t('config.categories.languageDescription', { language }),
-                multiline: true,
-              },
-            ]}
-            values={draft.translations}
-            onChange={(code, field, value) =>
-              setDraft((d) => ({
-                ...d,
-                translations: {
-                  ...d.translations,
-                  [code]: { ...d.translations[code], [field]: value },
+      >
+        <DialogTabs
+          tab={tab}
+          onTab={setTab}
+          details={
+            <div className="flex flex-col gap-5">
+              <FormField
+                label={t('config.categories.name')}
+                error={
+                  error
+                    ? t('config.categories.nameRequired')
+                    : taken
+                      ? t('config.categories.nameTaken')
+                      : undefined
+                }
+              >
+                {(control) => (
+                  <TextField
+                    {...control}
+                    value={draft.name}
+                    onChange={(event) => {
+                      setDraft((d) => ({ ...d, name: event.target.value }));
+                      setError(false);
+                      setTaken(false);
+                    }}
+                  />
+                )}
+              </FormField>
+              <FormField label={t('config.categories.descriptionLabel')}>
+                {(control) => (
+                  <Textarea
+                    {...control}
+                    rows={3}
+                    value={draft.description}
+                    onChange={(event) =>
+                      setDraft((d) => ({
+                        ...d,
+                        description: event.target.value,
+                      }))
+                    }
+                  />
+                )}
+              </FormField>
+            </div>
+          }
+          language={
+            <TranslationBlocks
+              intro={t('config.categories.translateIntro')}
+              languages={languages}
+              fields={[
+                {
+                  key: 'name',
+                  label: (language) =>
+                    t('config.categories.languageName', { language }),
                 },
-              }))
-            }
-          />
-        }
-      />
-    </Dialog>
+                {
+                  key: 'description',
+                  label: (language) =>
+                    t('config.categories.languageDescription', { language }),
+                  multiline: true,
+                },
+              ]}
+              values={draft.translations}
+              onChange={(code, field, value) =>
+                setDraft((d) => ({
+                  ...d,
+                  translations: {
+                    ...d.translations,
+                    [code]: { ...d.translations[code], [field]: value },
+                  },
+                }))
+              }
+            />
+          }
+        />
+      </Dialog>
+      {unsaved.dialog}
+    </>
   );
 }
 
