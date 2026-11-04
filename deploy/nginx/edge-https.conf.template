@@ -49,8 +49,15 @@ server {
     location = /health {
         proxy_pass $backoffice;
     }
-    # Pictures, evidence files and verdict icons, and the files people sent to the tipline (for signed-in staff)
-    location ~ ^/(stories|settings/stories|verdicts)/ {
+    # Pictures, evidence files and verdict icons, and the files people sent to the tipline (for signed-in staff).
+    # Only these exact shapes: /stories/<id> and /stories/<id>/research are screens of the web app, which a reload asks for
+    location ~ ^/stories/[^/]+/(image|evidence/[^/]+)$ {
+        proxy_pass $backoffice;
+    }
+    location = /settings/stories/thumbnail {
+        proxy_pass $backoffice;
+    }
+    location ~ ^/verdicts/[^/]+/icon$ {
         proxy_pass $backoffice;
     }
     # People's pictures (a person sends their own, signed in)
@@ -61,7 +68,7 @@ server {
         proxy_pass $backoffice;
     }
 
-    # The website's tip form, and Meta's webhook for the WhatsApp tipline (signed by Meta; triage checks the signature)
+    # The website's tip form, and Meta's webhooks for the WhatsApp and Messenger tiplines (signed by Meta; triage checks the signature)
     location = /triage/submit-story {
         proxy_pass $triage;
     }
@@ -69,6 +76,9 @@ server {
         proxy_pass $triage;
     }
     location = /triage/tipline/whatsapp/webhook {
+        proxy_pass $triage;
+    }
+    location = /triage/tipline/messenger/webhook {
         proxy_pass $triage;
     }
 
