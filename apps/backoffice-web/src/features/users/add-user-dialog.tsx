@@ -8,6 +8,7 @@ import { FormField } from '../../components/form-field';
 import { Select } from '../../components/select';
 import { TextField } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
+import { GraphqlError } from '../../graphql/transport';
 import { type SentLink } from './invitation-link-dialog';
 import { useUserActions, type RoleItem, type UserItem } from './users-api';
 
@@ -38,6 +39,8 @@ export function UserDialog({
   const [email, setEmail] = useState('');
   const [roleId, setRoleId] = useState('');
   const [errors, setErrors] = useState<{ name?: boolean; email?: boolean }>({});
+  // The API refused the email because someone has it already
+  const [taken, setTaken] = useState(false);
   const [seen, setSeen] = useState<string | null>(null);
 
   const fallbackRole =
@@ -50,6 +53,7 @@ export function UserDialog({
       setEmail(person?.email ?? '');
       setRoleId(person?.roleId ?? fallbackRole);
       setErrors({});
+      setTaken(false);
     }
   }
   const chosen = roles.find((role) => role.id === (roleId || fallbackRole));
@@ -78,6 +82,14 @@ export function UserDialog({
       }
       onClose();
     } catch (error) {
+      if (
+        !person &&
+        error instanceof GraphqlError &&
+        error.code === 'CONFLICT'
+      ) {
+        setTaken(true);
+        return;
+      }
       toast.error(describeError(error, t));
     }
   };
@@ -119,7 +131,13 @@ export function UserDialog({
         <FormField
           label={t('users.dialog.email')}
           required
-          error={errors.email ? t('users.dialog.emailInvalid') : undefined}
+          error={
+            errors.email
+              ? t('users.dialog.emailInvalid')
+              : taken
+                ? t('users.dialog.emailTaken')
+                : undefined
+          }
         >
           {(control) => (
             <TextField
@@ -129,7 +147,10 @@ export function UserDialog({
               placeholder="name@iverify.example.org"
               value={email}
               maxLength={320}
-              onChange={(event) => setEmail(event.target.value)}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                setTaken(false);
+              }}
             />
           )}
         </FormField>

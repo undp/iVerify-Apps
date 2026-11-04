@@ -739,7 +739,8 @@
       "submit": "Add User",
       "added": "{{name}} was added",
       "saved": "{{name}} was updated",
-      "inviteHint": "The person is emailed a one-time link to choose their own password. It works once and expires after 7 days; nobody has to pass a password on."
+      "inviteHint": "The person is emailed a one-time link to choose their own password. It works once and expires after 7 days; nobody has to pass a password on.",
+      "emailTaken": "A user with this email already exists."
     },
     "toggled": "{{name}} was updated",
     "deactivate": {

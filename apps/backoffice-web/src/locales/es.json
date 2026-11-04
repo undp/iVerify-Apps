@@ -740,7 +740,8 @@
       "submit": "Añadir usuario",
       "added": "{{name}} fue añadido(a)",
       "saved": "{{name}} fue actualizado(a)",
-      "inviteHint": "La persona recibe por correo un enlace de un solo uso para elegir su contraseña. Funciona una vez y caduca a los 7 días; nadie tiene que pasar una contraseña."
+      "inviteHint": "La persona recibe por correo un enlace de un solo uso para elegir su contraseña. Funciona una vez y caduca a los 7 días; nadie tiene que pasar una contraseña.",
+      "emailTaken": "Ya existe un usuario con este correo."
     },
     "toggled": "{{name}} fue actualizado(a)",
     "deactivate": {

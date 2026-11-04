@@ -153,7 +153,7 @@ describe('Users', () => {
     });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add User' }));
     expect(
-      await screen.findByText('A user with this email already exists'),
+      await within(dialog).findByText('A user with this email already exists.'),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('dialog', { name: 'Add New User' }),
