@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { CHANNELS } from '../features/intake/intake-api';
+import { MessengerMark } from './brand-marks';
 import { ChannelIcon } from './channel-icon';
 
 describe('ChannelIcon', () => {
@@ -17,6 +18,14 @@ describe('ChannelIcon', () => {
   it('draws the WhatsApp mark itself, not a speech bubble', () => {
     expect(drawn('whatsapp')).not.toHaveClass('lucide-message-circle');
     expect(drawn('whatsapp')?.querySelector('path')).not.toBeNull();
+  });
+
+  it('draws the Messenger mark itself, and the cards of the tipline tab use the same marks', () => {
+    expect(drawn('messenger')).not.toHaveClass('lucide-message-circle');
+    expect(drawn('messenger')?.querySelector('path')).not.toBeNull();
+    expect(drawn('messenger')?.innerHTML).toBe(
+      render(<MessengerMark />).container.querySelector('svg')?.innerHTML,
+    );
   });
 
   it('falls back to a plain speech bubble for a channel it has no picture for, and hides itself from screen readers', () => {

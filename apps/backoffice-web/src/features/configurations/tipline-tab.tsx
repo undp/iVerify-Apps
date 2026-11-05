@@ -1,14 +1,9 @@
-import {
-  Copy,
-  Download,
-  MessageCircle,
-  MessageSquare,
-  type LucideIcon,
-} from 'lucide-react';
+import { Copy, Download } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import QRCode from 'qrcode';
-import { useState } from 'react';
+import { useState, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
+import { MessengerMark, WhatsAppMark } from '../../components/brand-marks';
 import { QueryError } from '../../components/query-error';
 import { Button } from '../../components/button';
 import { cx } from '../../components/cx';
@@ -91,7 +86,7 @@ interface PlatformKind {
   key: 'whatsapp' | 'messenger';
   channel: TiplineChannel;
   name: string;
-  Icon: LucideIcon;
+  Icon: ComponentType<{ className?: string }>;
   /** The tint of the round badge behind its icon */
   tone: string;
   /** The settings of the triage service the platform needs, as named where it is deployed */
@@ -102,8 +97,8 @@ const WHATSAPP: PlatformKind = {
   key: 'whatsapp',
   channel: 'WHATSAPP',
   name: 'WhatsApp',
-  Icon: MessageCircle,
-  tone: 'bg-emerald-50 text-success',
+  Icon: WhatsAppMark,
+  tone: 'bg-emerald-50 text-[#25d366]',
   variables: [
     'WHATSAPP_ACCESS_TOKEN',
     'WHATSAPP_PHONE_NUMBER_ID',
@@ -116,8 +111,8 @@ const MESSENGER: PlatformKind = {
   key: 'messenger',
   channel: 'MESSENGER',
   name: 'Messenger',
-  Icon: MessageSquare,
-  tone: 'bg-azure-50 text-primary',
+  Icon: MessengerMark,
+  tone: 'bg-azure-50 text-[#0084ff]',
   variables: [
     'MESSENGER_PAGE_ACCESS_TOKEN',
     'MESSENGER_PAGE_ID',
