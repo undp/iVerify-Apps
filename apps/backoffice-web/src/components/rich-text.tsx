@@ -1,5 +1,5 @@
-import DOMPurify from 'dompurify';
 import { useMemo } from 'react';
+import { cleanRichHtml } from '../lib/clean-html';
 import { cx } from './cx';
 
 /**
@@ -13,30 +13,7 @@ export function RichText({
   html: string;
   className?: string;
 }) {
-  const clean = useMemo(
-    () =>
-      DOMPurify.sanitize(html, {
-        ALLOWED_TAGS: [
-          'p',
-          'br',
-          'strong',
-          'b',
-          'em',
-          'i',
-          'u',
-          's',
-          'h1',
-          'ul',
-          'ol',
-          'li',
-          'blockquote',
-          'a',
-        ],
-        ALLOWED_ATTR: ['href'],
-        ALLOWED_URI_REGEXP: /^(?:https?:|mailto:)/i,
-      }),
-    [html],
-  );
+  const clean = useMemo(() => cleanRichHtml(html), [html]);
   return (
     <div
       className={cx('rich-text text-sm leading-6 text-text', className)}

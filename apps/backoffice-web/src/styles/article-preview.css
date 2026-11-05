@@ -1,0 +1,391 @@
+@import '@fontsource/roboto/400.css';
+@import '@fontsource/roboto/500.css';
+@import '@fontsource/roboto/600.css';
+@import '@fontsource/roboto/700.css';
+
+/*
+ * The article page of the website, as the WordPress theme (astra, iverify-article.php and assets/css/custom.css) draws it.
+ * The values are the theme's own, copied rule by rule, so the preview in the story steps is the page and not a likeness of
+ * it. The page is drawn at the width of a browser window (1280 px) and at the width of a phone (390 px, where the theme's
+ * rules for screens up to 500 px apply), and is scaled down to fit the card it is shown in.
+ */
+.article-preview {
+  font-family: 'Roboto', sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  color: #3a3a3a;
+  background: #ffffff;
+}
+
+.article-preview article {
+  display: flex;
+  flex-direction: column;
+  gap: 50px;
+  max-width: 1600px;
+  width: 100%;
+  padding: 50px 130px 130px 130px;
+  margin: 0;
+}
+
+.article-preview .article-header {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  padding: 0;
+  margin-bottom: 80px;
+}
+
+.article-preview .article-thumbnail {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  aspect-ratio: 2.2;
+  object-fit: contain;
+  background-color: #b3b3b3;
+  padding: 0;
+  margin: 0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* The theme prints the picture itself as the thumbnail: it is contained, with grey bars where it does not fill the box */
+.article-preview img.article-thumbnail {
+  display: block;
+  height: auto;
+}
+
+/* The mark the theme shows while a story has no picture */
+.article-preview .article-thumbnail .no-picture {
+  width: 45%;
+  height: auto;
+}
+
+.article-preview .title-card {
+  position: absolute;
+  bottom: -70px;
+  left: 70px;
+  max-width: 600px;
+  background-color: #ffffff;
+  padding: 40px;
+  border-radius: 12px;
+  box-shadow: 0px 12px 24px -6px rgba(24, 26, 42, 0.1215686275);
+}
+
+.article-preview .article-categories {
+  display: flex;
+  gap: 10px;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.article-preview .article-category {
+  font-size: 20px;
+  font-weight: 500;
+  background-color: #0385ca;
+  color: #ffffff;
+  line-height: 20px;
+  padding: 8px 20px;
+  margin: 0;
+  border-radius: 6px;
+}
+
+.article-preview .article-status {
+  font-size: 36px;
+  font-weight: 700;
+  color: #000000;
+  line-height: 44px;
+  text-transform: uppercase;
+  margin: 0;
+  text-shadow: 0 4px 4px rgba(0, 0, 0, 0.2509803922);
+}
+
+/* The theme colours the verdict by its name (in English, Spanish and French); another name keeps the page's text colour */
+.article-preview .article-status.true {
+  color: #35a81b;
+}
+.article-preview .article-status.half-true {
+  color: #c8e29e;
+}
+.article-preview .article-status.unproven {
+  color: #f1e074;
+}
+.article-preview .article-status.misleading {
+  color: #ef9a51;
+}
+.article-preview .article-status.false {
+  color: #db5454;
+}
+.article-preview .article-status.harmful {
+  color: #4d4d4d;
+}
+
+.article-preview .article-title {
+  font-size: 36px;
+  font-weight: 700;
+  color: #191a1b;
+  line-height: 42.19px;
+  margin: 0;
+}
+
+.article-preview .article-info {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  justify-content: flex-start;
+  margin-top: 20px;
+}
+
+.article-preview .article-author {
+  font-size: 16px;
+  font-weight: 500;
+  color: #97989f;
+  line-height: 24px;
+  margin: 0;
+}
+
+.article-preview .article-date {
+  font-size: 16px;
+  font-weight: 400;
+  color: #97989f;
+  line-height: 24px;
+  margin: 0;
+}
+
+.article-preview .article-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.article-preview .article-section.boxed {
+  padding: 62px 34px;
+  border-radius: 12px;
+  border-left: 4px solid #e8e8ea;
+  background-color: #f6f6f7;
+}
+
+.article-preview .article-section.social {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  align-items: center;
+}
+
+.article-preview .article-section.social p {
+  font-size: 20px;
+  font-weight: 700;
+  color: #3b3c4a;
+  line-height: 26px;
+  text-align: center;
+}
+
+.article-preview .article-section h2 {
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 32px;
+  color: #181a2a;
+  margin: 0;
+}
+
+.article-preview .article-section .social-links {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.article-preview .article-section .social-links a {
+  font-size: 20px;
+  color: #181a2a;
+  line-height: 26px;
+  cursor: pointer;
+}
+
+.article-preview .article-section .social-links a svg {
+  display: block;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+}
+
+.article-preview .article-section h3 {
+  font-size: 32px;
+  line-height: 35px;
+  font-weight: 600;
+  border-bottom: 2px solid #0385ca;
+  width: fit-content;
+  margin: 0;
+}
+
+.article-preview .article-section p {
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 32px;
+  color: #3b3c4a;
+  margin: 0;
+}
+
+.article-preview .article-content-wrapper {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  display: block;
+  overflow: hidden;
+  text-wrap: wrap;
+  line-height: 30px;
+}
+
+/* What the page's base styles give the texts of a report: paragraphs, lists, headings and quotes */
+.article-preview .article-content-wrapper p + p,
+.article-preview .article-content-wrapper p + ul,
+.article-preview .article-content-wrapper p + ol {
+  margin-top: 1em;
+}
+.article-preview .article-content-wrapper ul,
+.article-preview .article-content-wrapper ol {
+  margin: 0 0 1.5em 3em;
+}
+.article-preview .article-content-wrapper ul {
+  list-style: disc;
+}
+.article-preview .article-content-wrapper ol {
+  list-style: decimal;
+}
+.article-preview .article-content-wrapper h1,
+.article-preview .article-content-wrapper h2,
+.article-preview .article-content-wrapper h3,
+.article-preview .article-content-wrapper h4,
+.article-preview .article-content-wrapper h5,
+.article-preview .article-content-wrapper h6 {
+  margin: 0 0 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #181a2a;
+}
+.article-preview .article-content-wrapper h1 {
+  font-size: 2em;
+}
+.article-preview .article-content-wrapper h2 {
+  font-size: 1.7em;
+}
+.article-preview .article-content-wrapper h3 {
+  font-size: 1.5em;
+}
+.article-preview .article-content-wrapper blockquote {
+  margin: 0 0 1.5em;
+  padding: 1.2em;
+  border-left: 4px solid #e8e8ea;
+  background-color: #f6f6f7;
+}
+.article-preview .article-content-wrapper a {
+  color: #0274be;
+  text-decoration: none;
+}
+.article-preview .article-content-wrapper strong {
+  font-weight: 700;
+}
+
+/* A phone: the theme's rules for screens up to 500 px */
+.article-preview.is-mobile article {
+  padding: 30px 20px 20px 20px;
+  gap: 16px;
+  width: 100%;
+}
+.article-preview.is-mobile .article-header {
+  margin-bottom: 150px;
+}
+.article-preview.is-mobile .article-thumbnail {
+  aspect-ratio: 16/9;
+  border-radius: 0;
+  transform: scale(1.3);
+  position: relative;
+}
+.article-preview.is-mobile .article-thumbnail::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(20, 22, 36, 0.4);
+}
+.article-preview.is-mobile .title-card {
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 100%;
+  width: 100%;
+  padding: 20px;
+  border-radius: 0;
+  bottom: -140px;
+}
+.article-preview.is-mobile .article-categories {
+  margin-bottom: 7px;
+}
+.article-preview.is-mobile .article-category {
+  font-size: 14px;
+  line-height: 14px;
+  padding: 5px 10px;
+}
+.article-preview.is-mobile .article-status {
+  font-size: 20px;
+  line-height: 25px;
+}
+.article-preview.is-mobile .article-title {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+}
+.article-preview.is-mobile .article-info {
+  gap: 12px;
+  margin-top: 13px;
+}
+.article-preview.is-mobile .article-author,
+.article-preview.is-mobile .article-date {
+  font-size: 12px;
+  line-height: 15px;
+}
+.article-preview.is-mobile .article-section {
+  gap: 5px;
+}
+.article-preview.is-mobile .article-section.boxed {
+  padding: 20px;
+}
+.article-preview.is-mobile .article-section.social p {
+  font-size: 12px;
+  line-height: 14.06px;
+  font-weight: 500;
+}
+.article-preview.is-mobile .article-section h2 {
+  font-size: 12px;
+  line-height: 14.06px;
+}
+.article-preview.is-mobile .article-section .social-links {
+  gap: 3px;
+}
+.article-preview.is-mobile .article-section .social-links a {
+  font-size: 20px;
+  line-height: 20px;
+}
+.article-preview.is-mobile .article-section .social-links a svg {
+  width: 20px;
+  height: 20px;
+}
+.article-preview.is-mobile .article-section h3 {
+  font-size: 14px;
+  line-height: 15px;
+}
+.article-preview.is-mobile .article-section p {
+  font-size: 12px;
+  line-height: 14.06px;
+}
+.article-preview.is-mobile .article-content-wrapper {
+  line-height: 14.06px;
+}
+.article-preview.is-mobile .article-content-wrapper a,
+.article-preview.is-mobile .article-content-wrapper li {
+  font-size: 12px;
+  line-height: 14.06px;
+}

@@ -1,20 +1,12 @@
-import {
-  AtSign,
-  ExternalLink,
-  Lock,
-  MessageCircle,
-  Send,
-  Share2,
-} from 'lucide-react';
+import { ExternalLink, Lock } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CategoryChip } from '../../components/badge';
 import { Card, CardEyebrow, CardTitle } from '../../components/card';
 import { cx } from '../../components/cx';
 import { ImagePlaceholder } from '../../components/image-placeholder';
-import { RichText } from '../../components/rich-text';
-import { VerdictIcon, type VerdictInfo } from '../../components/verdict-badge';
-import { formatDateTime } from '../../lib/format';
+import { type VerdictInfo } from '../../components/verdict-badge';
+import { plainText as plain } from '../../lib/clean-html';
+import { ArticlePage, ScaledPage, type Device } from './article-preview';
 
 /** What the previews show of a story: its texts, its verdict and picture, and who wrote and reviewed it. */
 export interface PreviewData {
@@ -32,12 +24,6 @@ export interface PreviewData {
   imageSrc: string | null;
   verdictText?: string;
 }
-
-const plain = (html: string): string =>
-  html
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
 
 const UrlBar = ({ url }: { url?: string | null }) => {
   const { t } = useTranslation();
@@ -81,95 +67,62 @@ function Picture({
   );
 }
 
-/** The heading of a section of the report, with its short underline. */
-const Underlined = ({ children }: { children: string }) => (
-  <h4 className="inline-block border-b-2 border-slate-300 pb-0.5 text-xs font-semibold tracking-wider text-text uppercase">
-    {children}
-  </h4>
-);
+/** Desktop or phone: the two widths the website is drawn at. */
+function DeviceSwitch({
+  device,
+  onChange,
+}: {
+  device: Device;
+  onChange: (device: Device) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {(['desktop', 'mobile'] as const).map((value) => (
+        <button
+          key={value}
+          type="button"
+          onClick={() => onChange(value)}
+          aria-pressed={device === value}
+          className={cx(
+            'border-b-2 pb-0.5',
+            device === value
+              ? 'border-primary text-primary'
+              : 'border-transparent text-text-subtle',
+          )}
+        >
+          {t(`story.preview.${value}`)}
+        </button>
+      ))}
+    </>
+  );
+}
+
+/** The article page of the website with the story in it, at the width of a browser window or of a phone. */
+function PageFrame({ data, device }: { data: PreviewData; device: Device }) {
+  return (
+    <div className="overflow-hidden rounded-lg border border-line">
+      <UrlBar url={data.url} />
+      <ScaledPage device={device}>
+        <ArticlePage data={data} device={device} />
+      </ScaledPage>
+    </div>
+  );
+}
 
 /** Step 3: the report as readers will see it, so the editor can read it before approving. */
 export function ReportPreview({ data }: { data: PreviewData }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const [device, setDevice] = useState<Device>('desktop');
   return (
     <Card className="flex flex-col gap-4">
-      <CardEyebrow>{t('story.review.preview')}</CardEyebrow>
-      <div className="overflow-hidden rounded-lg border border-line">
-        <UrlBar url={data.url} />
-        <div className="flex flex-col gap-5 p-5">
-          <p className="flex items-center gap-2 text-xs text-text-muted">
-            {data.category && <CategoryChip>{data.category}</CategoryChip>}
-            {t('story.review.factCheckDate', {
-              date: formatDateTime(data.date, i18n.resolvedLanguage ?? 'en'),
-            })}
-          </p>
-          <h3 className="text-2xl leading-8 font-bold tracking-tight text-ink-soft">
-            {data.title}
-          </h3>
-          {data.author && (
-            <p className="text-[13px] text-text-muted">
-              {data.reviewer
-                ? t('story.review.byReviewedBy', {
-                    author: data.author,
-                    reviewer: data.reviewer,
-                  })
-                : t('story.review.by', { author: data.author })}
-            </p>
-          )}
-          <Picture
-            src={data.imageSrc}
-            className="aspect-[16/9] w-full rounded-lg border border-line"
-          />
-          <div className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 text-[13px]">
-            <div>
-              <p className="text-[11px] font-semibold tracking-wider text-text-muted uppercase">
-                {t('story.review.claim')}
-              </p>
-              <p className="text-text">{data.claim}</p>
-            </div>
-            <div className="border-t border-line pt-3">
-              <p className="text-[11px] font-semibold tracking-wider text-text-muted uppercase">
-                {t('story.review.verdict')}
-              </p>
-              {data.verdict ? (
-                <p className="flex items-center gap-2 text-text">
-                  <VerdictIcon verdict={data.verdict} />
-                  <b>{data.verdict.name}</b>
-                  {data.verdictText && (
-                    <span className="text-text-muted">
-                      — {data.verdictText}
-                    </span>
-                  )}
-                </p>
-              ) : (
-                <p className="text-text-muted">{t('stories.notRated')}</p>
-              )}
-            </div>
-          </div>
-          {data.summaryHtml && (
-            <div className="flex flex-col gap-1">
-              <h4 className="text-sm font-semibold text-text">
-                {t('story.writing.summary')}
-              </h4>
-              <RichText html={data.summaryHtml} />
-            </div>
-          )}
-          <div className="flex flex-col gap-1">
-            <h4 className="text-sm font-semibold text-text">
-              {t('story.review.ratingJustification')}
-            </h4>
-            <RichText html={data.justificationHtml} />
-          </div>
-          {plain(data.evidenceHtml) && (
-            <div className="flex flex-col gap-1">
-              <h4 className="text-sm font-semibold text-text">
-                {t('story.review.evidenceAndReference')}
-              </h4>
-              <RichText html={data.evidenceHtml} className="text-xs" />
-            </div>
-          )}
+      <div className="flex items-start justify-between gap-4">
+        <CardEyebrow>{t('story.review.preview')}</CardEyebrow>
+        <div className="flex items-center gap-4 text-xs">
+          <DeviceSwitch device={device} onChange={setDevice} />
         </div>
       </div>
+      <PageFrame data={data} device={device} />
     </Card>
   );
 }
@@ -182,8 +135,8 @@ export function StoryPreview({
   data: PreviewData;
   action?: ReactNode;
 }) {
-  const { t, i18n } = useTranslation();
-  const [device, setDevice] = useState<'desktop' | 'mobile'>('desktop');
+  const { t } = useTranslation();
+  const [device, setDevice] = useState<Device>('desktop');
   return (
     <Card className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-4">
@@ -191,100 +144,11 @@ export function StoryPreview({
           {t('story.preview.title')}
         </CardTitle>
         <div className="flex items-center gap-4 text-xs">
-          {(['desktop', 'mobile'] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => setDevice(value)}
-              aria-pressed={device === value}
-              className={cx(
-                'border-b-2 pb-0.5',
-                device === value
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-text-subtle',
-              )}
-            >
-              {t(`story.preview.${value}`)}
-            </button>
-          ))}
+          <DeviceSwitch device={device} onChange={setDevice} />
           {action}
         </div>
       </div>
-      <div
-        className={cx(
-          'overflow-hidden rounded-lg border border-line',
-          device === 'mobile' && 'mx-auto max-w-[22rem]',
-        )}
-      >
-        <UrlBar url={data.url} />
-        <div className="flex flex-col gap-6 p-6">
-          <div className="relative">
-            <Picture
-              src={data.imageSrc}
-              tone="tan"
-              className="aspect-[16/9] w-full rounded-lg"
-            />
-            <div className="absolute -bottom-6 left-6 flex w-[22rem] max-w-[80%] flex-col gap-2 rounded-lg bg-white p-4 shadow-float-md">
-              <p className="flex items-center justify-between text-[10px] font-semibold tracking-wider">
-                <span
-                  className="uppercase"
-                  style={{ color: data.verdict?.colour }}
-                >
-                  {data.verdict?.name}
-                </span>
-                {data.category && (
-                  <CategoryChip className="text-[10px]">
-                    {data.category}
-                  </CategoryChip>
-                )}
-              </p>
-              <p className="text-sm leading-5 font-bold text-text">
-                {data.title}
-              </p>
-              <p className="text-[9px] tracking-wider text-text-muted uppercase">
-                <b>{t('story.preview.factsVerified')}</b>{' '}
-                {t('story.preview.byIverify', {
-                  date: formatDateTime(
-                    data.date,
-                    i18n.resolvedLanguage ?? 'en',
-                  ),
-                })}
-              </p>
-            </div>
-          </div>
-          {data.summaryHtml && (
-            <div className="mt-6 flex flex-col items-center gap-3 rounded-lg bg-surface p-5 text-center text-[13px] leading-5 text-text">
-              <RichText html={data.summaryHtml} className="text-[13px]" />
-              <span className="flex gap-2 text-primary" aria-hidden="true">
-                <AtSign className="size-4" />
-                <Send className="size-4" />
-                <MessageCircle className="size-4" />
-                <Share2 className="size-4" />
-              </span>
-            </div>
-          )}
-          <section className="flex flex-col gap-2">
-            <Underlined>{t('story.preview.statement')}</Underlined>
-            <p className="text-xs leading-5 text-text">{data.claim}</p>
-          </section>
-          <section className="flex flex-col gap-2">
-            <Underlined>{t('story.review.ratingJustification')}</Underlined>
-            <RichText
-              html={data.justificationHtml}
-              className="text-xs leading-5"
-            />
-          </section>
-          {plain(data.evidenceHtml) && (
-            <section className="flex flex-col gap-2">
-              <Underlined>{t('story.preview.evidenceAndLinks')}</Underlined>
-              <RichText
-                html={data.evidenceHtml}
-                className="text-xs leading-5"
-              />
-            </section>
-          )}
-        </div>
-      </div>
+      <PageFrame data={data} device={device} />
     </Card>
   );
 }

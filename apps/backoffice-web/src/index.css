@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import '../../../libs/theme/src/theme.css';
 @import './styles/rich-text.css';
+@import './styles/article-preview.css';
 
 /* A menu or a window stops the page scrolling and makes up for the scrollbar that goes by adding its width to the margin
    of the page. Where the browser measures that wrongly (a phone window shown on a desktop screen, or zoomed) the width
