@@ -1,5 +1,5 @@
 import { PublishableStory } from '../publishing/content-publisher';
-import { renderMarkdown } from './markdown';
+import { plainStoryText, renderStoryText } from './story-text';
 
 /**
  * The custom field that holds the story's ID. The bridge fills it on every publish and looks for it
@@ -57,9 +57,11 @@ export interface WordPressPostBody {
   };
 }
 
-/** Markdown to the HTML the theme prints; raw HTML in the text is escaped, never passed through. */
-const html = (markdown: string): string =>
-  markdown.trim() ? renderMarkdown(markdown) : '';
+/**
+ * A story's text as the HTML the theme prints: the editor's HTML is cleaned down to the tags the editor can write, and a
+ * text written as Markdown is rendered (raw HTML in Markdown is escaped, never passed through).
+ */
+const html = renderStoryText;
 
 export function buildPost(
   story: PublishableStory,
@@ -80,7 +82,8 @@ export function buildPost(
       ...(story.legacyId === null ? {} : { [LEGACY_ID_FIELD]: story.legacyId }),
       factchecking_status: story.verdict ?? '',
       claim: story.claim,
-      subtitle: story.subtitle,
+      // The theme prints the summary inside a heading and on the cards, so it goes as plain words
+      subtitle: plainStoryText(story.subtitle),
       rating_justification: html(story.ratingJustification),
       evidence_and_references: html(story.evidenceAndReferences),
       toxic: 0,
