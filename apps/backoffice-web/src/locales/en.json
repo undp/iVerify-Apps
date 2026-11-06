@@ -670,6 +670,12 @@
     "inArchive": "In Archived stories",
     "inUnpublished": "In the Unpublished folder",
     "movedBack": "The story was moved back",
+    "remarkBanner": {
+      "label": "Note from the last move",
+      "sentBack": "Sent back from {{from}} to {{to}}",
+      "takenOff": "Taken off the website",
+      "by": "{{name}} · {{at}}"
+    },
     "conflict": "Someone else saved this story while you were writing. Reload the page to see their version, then make your changes again.",
     "unsaved": {
       "title": "Leave without saving?",

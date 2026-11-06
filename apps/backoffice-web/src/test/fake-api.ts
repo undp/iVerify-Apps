@@ -65,6 +65,7 @@ export interface FakeStory {
   attachmentUrls?: string[];
   imageUrl?: string | null;
   publication?: Record<string, unknown> | null;
+  lastRemark?: Record<string, unknown> | null;
   researchSavedAt?: string | null;
 }
 
@@ -707,7 +708,7 @@ function detailOf(found: FakeStory) {
       text: c.text,
       checked: (state.finalTicks[found.id] ?? []).includes(c.id),
     })),
-    lastRemark: null,
+    lastRemark: found.lastRemark ?? null,
     publication: found.publication ?? null,
   };
 }

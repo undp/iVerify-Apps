@@ -1136,6 +1136,46 @@ describe('after publishing', () => {
     );
   });
 
+  it('shows the note of the last move back on the story, and not one of a move forward', async () => {
+    given({
+      status: 'IN_PROGRESS',
+      lastRemark: {
+        at: '2026-11-05T10:00:00.000Z',
+        byName: 'Lucas Martin',
+        fromStatus: 'READY_FOR_REVIEW',
+        toStatus: 'IN_PROGRESS',
+        remark: 'The second source does not say that',
+      },
+    });
+    open(`/stories/${ID}/research`);
+    const note = await screen.findByRole('region', {
+      name: 'Note from the last move',
+    });
+    expect(note).toHaveTextContent(
+      'Sent back from Ready for review to In progress',
+    );
+    expect(note).toHaveTextContent('The second source does not say that');
+    expect(note).toHaveTextContent('Lucas Martin');
+  });
+
+  it('shows no note when the last move went forward', async () => {
+    given({
+      status: 'READY_FOR_REVIEW',
+      lastRemark: {
+        at: '2026-11-05T10:00:00.000Z',
+        byName: 'Lucas Martin',
+        fromStatus: 'IN_PROGRESS',
+        toStatus: 'READY_FOR_REVIEW',
+        remark: 'Please look at the verdict',
+      },
+    });
+    open(`/stories/${ID}/review`);
+    await screen.findByRole('heading', { level: 1 });
+    expect(
+      screen.queryByRole('region', { name: 'Note from the last move' }),
+    ).toBeNull();
+  });
+
   it('names a failed unpublish as one, and tries that again, not a publish', async () => {
     given({
       status: 'PUBLISHED',

@@ -671,6 +671,12 @@
     "inArchive": "En Historias archivadas",
     "inUnpublished": "En la carpeta Despublicadas",
     "movedBack": "La historia se devolvió a un paso anterior",
+    "remarkBanner": {
+      "label": "Nota del último retroceso",
+      "sentBack": "Devuelta de {{from}} a {{to}}",
+      "takenOff": "Retirada del sitio web",
+      "by": "{{name}} · {{at}}"
+    },
     "conflict": "Otra persona guardó esta historia mientras usted escribía. Recargue la página para ver su versión y vuelva a hacer sus cambios.",
     "unsaved": {
       "title": "¿Salir sin guardar?",

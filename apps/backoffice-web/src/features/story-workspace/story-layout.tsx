@@ -16,6 +16,8 @@ import { ArchiveStoryDialog } from './archive-story-dialog';
 import { isReassignable } from '../stories/assignment';
 import { LockedAssignee } from '../stories/locked-assignee';
 import { AssigneeField } from './assignee-field';
+import { RemarkBanner } from './remark-banner';
+import { isMoveBack } from './remark-move';
 import { lower, useStory, useStoryHistory } from './story-api';
 import { DraftProvider } from './story-draft';
 import { factsOf } from './story-facts';
@@ -198,6 +200,12 @@ export function StoryLayout() {
             to: `${base}/${key}`,
           }))}
         />
+
+        {!story.archivedAt &&
+          story.lastRemark &&
+          isMoveBack(story.lastRemark) && (
+            <RemarkBanner move={story.lastRemark} />
+          )}
 
         <Outlet context={{ story, facts }} />
 

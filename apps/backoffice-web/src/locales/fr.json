@@ -671,6 +671,12 @@
     "inArchive": "Dans les dossiers archivés",
     "inUnpublished": "Dans le dossier Dépublié",
     "movedBack": "Le dossier a été renvoyé à une étape précédente",
+    "remarkBanner": {
+      "label": "Remarque du dernier retour",
+      "sentBack": "Renvoyé de {{from}} à {{to}}",
+      "takenOff": "Retiré du site",
+      "by": "{{name}} · {{at}}"
+    },
     "conflict": "Quelqu'un d'autre a enregistré ce dossier pendant que vous écriviez. Rechargez la page pour voir sa version, puis refaites vos modifications.",
     "unsaved": {
       "title": "Quitter sans enregistrer ?",
