@@ -433,8 +433,8 @@ describe('Clearing the filters of a list', () => {
   it('keeps a filter from stretching past the width the others have', async () => {
     open('/stories');
     await heading('Stories');
-    // each filter grows to fill its row, but no wider than a filter is made
-    expect(document.querySelector('[class*="max-w-60"]')).not.toBeNull();
+    // the filters are equal columns that share the row, so a lone one on the last row is a column wide
+    expect(document.querySelector('[class*="auto-fill"]')).not.toBeNull();
   });
 });
 

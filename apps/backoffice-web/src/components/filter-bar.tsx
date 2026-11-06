@@ -19,8 +19,8 @@ import { TextField } from './text-field';
  * (the Save filter button) go in the sheet with them, and `active` is how many filters are set, shown on the button.
  *
  * `onClear`, given while any filter or the search is set, adds a Clear filters button to the left of `actions`. With `fill`
- * a filter grows to fill its row but never past the width the filters are given (`w-60`), so a lone one on the last row
- * is not stretched across the page.
+ * the filters sit in equal columns that are at least 14rem wide and share the row between them, whatever the screen, so
+ * a lone one on the last row keeps a column's width and is not stretched across the page.
  */
 export function FilterBar({
   children,
@@ -52,9 +52,9 @@ export function FilterBar({
     return (
       <div
         className={cx(
-          'flex flex-wrap items-end gap-4',
-          fill &&
-            '[&>*:not([data-filter-action])]:max-w-60 [&>*:not([data-filter-action])]:min-w-56 [&>*:not([data-filter-action])]:flex-1',
+          fill
+            ? 'grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] items-end gap-4 [&>*:not([data-filter-action])]:min-w-0'
+            : 'flex flex-wrap items-end gap-4',
           className,
         )}
       >
@@ -63,7 +63,10 @@ export function FilterBar({
         {(clear || actions) && (
           <div
             data-filter-action
-            className="ml-auto flex shrink-0 items-end gap-2"
+            className={cx(
+              'flex shrink-0 items-end gap-2',
+              fill ? 'col-span-2 justify-self-end' : 'ml-auto',
+            )}
           >
             {clear}
             {actions}
