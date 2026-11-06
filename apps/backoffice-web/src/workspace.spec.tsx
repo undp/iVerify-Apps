@@ -1105,6 +1105,45 @@ describe('after publishing', () => {
     );
   });
 
+  it('offers a button per platform that opens its share window with the published link', async () => {
+    given({ status: 'PUBLISHED', verdictId: 'v1', publication: published });
+    open(`/stories/${ID}/approval`);
+    const facebook = await screen.findByRole('link', { name: 'Facebook' });
+    expect(facebook).toHaveAttribute(
+      'href',
+      expect.stringContaining(
+        encodeURIComponent('https://site.example.org/fact-checks/water'),
+      ),
+    );
+    expect(facebook).toHaveAttribute('target', '_blank');
+    for (const name of ['X', 'WhatsApp', 'Telegram', 'Email']) {
+      expect(screen.getByRole('link', { name })).toBeInTheDocument();
+    }
+  });
+
+  it('copies the post text when Facebook is chosen, since Facebook takes no text with a link', async () => {
+    given({ status: 'PUBLISHED', verdictId: 'v1', publication: published });
+    const written = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText: written } });
+    open(`/stories/${ID}/approval`);
+    const facebook = await screen.findByRole('link', { name: 'Facebook' });
+    // jsdom does not follow the link
+    facebook.addEventListener('click', (event) => event.preventDefault());
+    await waitFor(() =>
+      expect(screen.getByLabelText('Post text')).toHaveValue(
+        'FACT-CHECK: Water safety. Verdict: Misleading. Read how we checked it:',
+      ),
+    );
+    fireEvent.click(facebook);
+    expect(written).toHaveBeenCalledWith(
+      'FACT-CHECK: Water safety. Verdict: Misleading. Read how we checked it:',
+    );
+    expect(await screen.findByText(/Post text copied/)).toBeInTheDocument();
+    written.mockClear();
+    fireEvent.click(screen.getByRole('link', { name: 'X' }));
+    expect(written).not.toHaveBeenCalled();
+  });
+
   it('says it is on its way while the website has not got it', async () => {
     given({
       status: 'FINAL_APPROVAL',

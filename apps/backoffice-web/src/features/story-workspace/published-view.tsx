@@ -13,6 +13,7 @@ import { useToast } from '../../components/toast-context';
 import { formatDateTime } from '../../lib/format';
 import { ApprovalTrail } from './approval-trail';
 import { RemarkDialog } from './remark-dialog';
+import { ShareButtons } from './share-buttons';
 import { StepGrid } from './step-parts';
 import { lower, useStoryActions } from './story-api';
 import { useStoryContext } from './story-context';
@@ -180,6 +181,9 @@ export function PublishedView() {
                         {t('story.published.postHint')}
                       </p>
                     </div>
+                    {can('story.publish') && (
+                      <ShareButtons url={url} text={postText} />
+                    )}
                     <div className="flex flex-col gap-1.5">
                       <label
                         htmlFor="post-link"

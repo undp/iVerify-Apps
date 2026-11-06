@@ -639,6 +639,17 @@
       "bannerBody": "The fact-check is live and can be viewed in <site>Public site</site>. Now you can share it on the project's official social media accounts.",
       "share": "Share on social media",
       "shareHint": "Post the fact-check to the official accounts so it reaches people where the claim spread.",
+      "shareOn": "Share on",
+      "shareOnHint": "Opens the platform with the link ready to post. The picture and title come from the article page.",
+      "textCopied": "Post text copied. Paste it into the Facebook post.",
+      "platforms": {
+        "facebook": "Facebook",
+        "x": "X",
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "email": "Email",
+        "more": "More…"
+      },
       "shared": "{{count}} of {{total}} accounts shared",
       "postText": "Post text",
       "postHint": "Edit before sharing. The link adds the preview card shown here.",

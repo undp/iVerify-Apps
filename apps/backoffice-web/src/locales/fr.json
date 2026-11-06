@@ -640,6 +640,17 @@
       "bannerBody": "La vérification est en ligne et peut être consultée sur le <site>site public</site>. Vous pouvez maintenant la partager sur les comptes officiels du projet sur les réseaux sociaux.",
       "share": "Partager sur les réseaux sociaux",
       "shareHint": "Publiez la vérification sur les comptes officiels pour qu’elle touche les personnes là où l’affirmation s’est répandue.",
+      "shareOn": "Partager sur",
+      "shareOnHint": "Ouvre la plateforme avec le lien prêt à publier. L'image et le titre viennent de la page de l'article.",
+      "textCopied": "Texte copié. Collez-le dans la publication Facebook.",
+      "platforms": {
+        "facebook": "Facebook",
+        "x": "X",
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "email": "E-mail",
+        "more": "Plus…"
+      },
       "shared": "{{count}} comptes sur {{total}} partagés",
       "postText": "Texte de la publication",
       "postHint": "Modifiez avant de partager. Le lien ajoute la carte d'aperçu montrée ici.",
