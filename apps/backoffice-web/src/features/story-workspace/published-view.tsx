@@ -195,12 +195,12 @@ export function PublishedView() {
                         <TextField
                           id="post-link"
                           readOnly
-                          className="h-9 text-[13px]"
+                          className="text-[13px]"
                           value={url}
                         />
                         <Button
                           variant="secondary"
-                          className="shrink-0"
+                          className="h-10! shrink-0"
                           onClick={() => {
                             void navigator.clipboard?.writeText(url);
                             toast.success(t('story.published.copied'));
