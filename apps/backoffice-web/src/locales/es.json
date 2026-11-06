@@ -1026,7 +1026,8 @@
       "chooseImage": "Elegir una imagen",
       "noStorage": "Todavía no hay dónde guardar imágenes, así que la miniatura no se puede cambiar.",
       "width": "Ancho",
-      "height": "Alto"
+      "height": "Alto",
+      "sideTooBig": "Use un número entero de 1 a 1000"
     },
     "final": {
       "title": "Control de calidad final",

@@ -1026,7 +1026,8 @@
       "chooseImage": "Choisir une image",
       "noStorage": "Il n’y a pas encore d’endroit où conserver les images, la vignette ne peut donc pas être changée.",
       "width": "Largeur",
-      "height": "Hauteur"
+      "height": "Hauteur",
+      "sideTooBig": "Utilisez un nombre entier de 1 à 1000"
     },
     "final": {
       "title": "Contrôle qualité final",

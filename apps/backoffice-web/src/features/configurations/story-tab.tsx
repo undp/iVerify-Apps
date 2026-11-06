@@ -108,6 +108,9 @@ export function StoryTab() {
   );
 }
 
+/** The most a side of the ratio can be: the API refuses more. */
+const MAX_SIDE = 1000;
+
 function StoryForm({
   saved,
   thumbnailUrl,
@@ -140,7 +143,10 @@ function StoryForm({
     Number.isInteger(width) &&
     Number.isInteger(height) &&
     width > 0 &&
-    height > 0;
+    height > 0 &&
+    width <= MAX_SIDE &&
+    height <= MAX_SIDE;
+  const tooBig = (value: string) => Number(value) > MAX_SIDE;
   const changed = valid && (width !== saved.width || height !== saved.height);
   const shape = chosen ? chosen.value : `${custom.width}:${custom.height}`;
 
@@ -239,7 +245,15 @@ function StoryForm({
             />
             {choice === 'custom' && (
               <div className="flex items-end gap-3">
-                <FormField label={t('config.story.width')} className="w-28">
+                <FormField
+                  label={t('config.story.width')}
+                  className="w-28"
+                  error={
+                    tooBig(custom.width)
+                      ? t('config.story.sideTooBig')
+                      : undefined
+                  }
+                >
                   {(control) => (
                     <TextField
                       {...control}
@@ -257,7 +271,15 @@ function StoryForm({
                 <span aria-hidden="true" className="pb-2.5 text-text-muted">
                   :
                 </span>
-                <FormField label={t('config.story.height')} className="w-28">
+                <FormField
+                  label={t('config.story.height')}
+                  className="w-28"
+                  error={
+                    tooBig(custom.height)
+                      ? t('config.story.sideTooBig')
+                      : undefined
+                  }
+                >
                   {(control) => (
                     <TextField
                       {...control}
