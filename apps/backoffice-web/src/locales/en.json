@@ -655,6 +655,7 @@
       "unpublishing": "Taking off the website",
       "publishingBody": "This can take a moment. The page updates by itself. Tries so far: {{attempts}}.",
       "failed": "Could not publish to the website",
+      "unpublishFailed": "Could not take it off the website",
       "retry": "Try again",
       "takenOff": "This story was taken off the website",
       "moveBack": "Move back to final approval",
@@ -682,7 +683,8 @@
     "unpublish": {
       "title": "Unpublish story",
       "body": "The story is taken off the website and moves to Unpublished. Say why: the remark is kept with the story.",
-      "queued": "The story is being taken off the website"
+      "queued": "The story is being taken off the website",
+      "retried": "Trying to take it off the website again"
     },
     "locked": {
       "review": "This story is with the editor, so it cannot be changed here. Send it back from the editorial review to edit it.",

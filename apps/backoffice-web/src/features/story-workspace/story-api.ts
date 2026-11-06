@@ -389,9 +389,19 @@ export function useStoryActions(id: string) {
       onSuccess: done(t('story.unpublish.queued')),
       onError: failed,
     }),
+    // What is tried again is what failed: a publish, or an unpublish. The message names that one.
     retry: useMutation({
-      mutationFn: () => execute(RetryDocument, { id }),
-      onSuccess: done(t('story.publish.retried')),
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars -- the request only picks the message
+      mutationFn: (_request: 'PUBLISH' | 'UNPUBLISH') =>
+        execute(RetryDocument, { id }),
+      onSuccess: (_data, request) =>
+        done(
+          t(
+            request === 'UNPUBLISH'
+              ? 'story.unpublish.retried'
+              : 'story.publish.retried',
+          ),
+        )(),
       onError: failed,
     }),
     archive: useMutation({

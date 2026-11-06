@@ -656,6 +656,7 @@
       "unpublishing": "Retrait du site",
       "publishingBody": "Cela peut prendre un moment. La page se met à jour toute seule. Tentatives jusqu’ici : {{attempts}}.",
       "failed": "Publication sur le site impossible",
+      "unpublishFailed": "Retrait du site impossible",
       "retry": "Réessayer",
       "takenOff": "Ce dossier a été retiré du site",
       "moveBack": "Renvoyer à l'approbation finale",
@@ -683,7 +684,8 @@
     "unpublish": {
       "title": "Dépublier le dossier",
       "body": "Le dossier est retiré du site et passe dans Dépublié. Dites pourquoi : la remarque est conservée avec le dossier.",
-      "queued": "Le dossier est en cours de retrait du site"
+      "queued": "Le dossier est en cours de retrait du site",
+      "retried": "Nouvelle tentative de retrait du site"
     },
     "locked": {
       "review": "Ce dossier est chez l’éditeur : il ne peut pas être modifié ici. Renvoyez-le depuis la relecture éditoriale pour le modifier.",

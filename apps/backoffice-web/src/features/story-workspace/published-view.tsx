@@ -99,7 +99,11 @@ export function PublishedView() {
                   />
                   <span>
                     <b className="block font-semibold">
-                      {t('story.published.failed')}
+                      {t(
+                        publication.action === 'UNPUBLISH'
+                          ? 'story.published.unpublishFailed'
+                          : 'story.published.failed',
+                      )}
                     </b>
                     {publication.lastError ?? t('errors.other')}
                   </span>
@@ -109,7 +113,7 @@ export function PublishedView() {
                     variant="secondary"
                     size="sm"
                     loading={actions.retry.isPending}
-                    onClick={() => actions.retry.mutate()}
+                    onClick={() => actions.retry.mutate(publication.action)}
                   >
                     {t('story.published.retry')}
                   </Button>

@@ -656,6 +656,7 @@
       "unpublishing": "Retirando del sitio web",
       "publishingBody": "Puede tardar un momento. La página se actualiza sola. Intentos hasta ahora: {{attempts}}.",
       "failed": "No se pudo publicar en el sitio web",
+      "unpublishFailed": "No se pudo retirar del sitio web",
       "retry": "Reintentar",
       "takenOff": "Esta historia se retiró del sitio web",
       "moveBack": "Devolver a la aprobación final",
@@ -683,7 +684,8 @@
     "unpublish": {
       "title": "Despublicar la historia",
       "body": "La historia se retira del sitio web y pasa a Despublicadas. Diga por qué: la observación se guarda con la historia.",
-      "queued": "La historia se está retirando del sitio web"
+      "queued": "La historia se está retirando del sitio web",
+      "retried": "Intentando retirarla del sitio web de nuevo"
     },
     "locked": {
       "review": "Esta historia está con el editor, así que no se puede cambiar aquí. Devuélvala desde la revisión editorial para editarla.",

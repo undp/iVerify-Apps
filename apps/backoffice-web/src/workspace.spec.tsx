@@ -1136,6 +1136,29 @@ describe('after publishing', () => {
     );
   });
 
+  it('names a failed unpublish as one, and tries that again, not a publish', async () => {
+    given({
+      status: 'PUBLISHED',
+      verdictId: 'v1',
+      publication: {
+        ...published,
+        action: 'UNPUBLISH',
+        state: 'FAILED',
+        lastError: 'The site said 401',
+      },
+    });
+    open(`/stories/${ID}/approval`);
+    expect(
+      await screen.findByText('Could not take it off the website'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Could not publish to the website')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(
+      await screen.findByText('Trying to take it off the website again'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Trying to publish again')).toBeNull();
+  });
+
   it('takes it off the website only with a remark', async () => {
     given({ status: 'PUBLISHED', verdictId: 'v1', publication: published });
     open(`/stories/${ID}/approval`);
