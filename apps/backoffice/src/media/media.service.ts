@@ -38,7 +38,7 @@ export const MAX_STORY_IMAGE_BYTES = 5 * 1024 * 1024;
 export const MAX_THUMBNAIL_BYTES = 2 * 1024 * 1024;
 /** Pictures larger than this are refused: a site does not need them and they are slow to handle. */
 export const MAX_IMAGE_SIDE = 6000;
-export const MAX_ASPECT_SIDE = 100;
+export const MAX_ASPECT_SIDE = 1000;
 
 /** An image as stored, to send to a browser or to a site. */
 export interface StoredImage {

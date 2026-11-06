@@ -520,6 +520,15 @@ describe('MediaService', () => {
       );
     });
 
+    it('takes the 1.91:1 shape, which is 191 to 100', async () => {
+      await service.setAspectRatio(191, 100, caller);
+      expect(manager.update).toHaveBeenCalledWith(
+        expect.anything(),
+        { id: 1 },
+        { aspectWidth: 191, aspectHeight: 100 },
+      );
+    });
+
     it('does nothing when the shape is the same', async () => {
       await service.setAspectRatio(16, 9, caller);
       expect(manager.update).not.toHaveBeenCalled();
@@ -529,7 +538,7 @@ describe('MediaService', () => {
       [0, 9],
       [16, -1],
       [1.5, 2],
-      [101, 9],
+      [1001, 9],
     ])('refuses the shape %p:%p', async (width, height) => {
       await expect(
         service.setAspectRatio(width, height, caller),
