@@ -381,7 +381,7 @@ describe('Stories', () => {
   it('filters by status, tipline and time period through the API, all on one row', async () => {
     open('/stories');
     await waitFor(() => expect(rows()).toHaveLength(3));
-    const row = screen.getByLabelText('Search').closest('.flex-wrap');
+    const row = screen.getByLabelText('Search').closest('[class*="auto-fill"]');
     for (const field of [
       screen.getByRole('combobox', { name: 'Status' }),
       screen.getByRole('combobox', { name: 'Category' }),
