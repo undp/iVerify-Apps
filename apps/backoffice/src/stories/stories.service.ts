@@ -343,11 +343,24 @@ export class StoriesService {
         { channel: filter.channel.trim().toLowerCase() },
       );
     }
+    // The period is when the story was made, except among the published ones, where it is when it went
+    // on the website (a story made last month and published today belongs to "published this week")
+    const byPublication = filter.status === 'published';
     if (filter.from) {
-      query.andWhere('story.createdAt >= :from', { from: filter.from });
+      query.andWhere(
+        byPublication
+          ? 'EXISTS (SELECT 1 FROM publications pub WHERE pub."storyId" = story.id AND pub."publishedAt" >= :from)'
+          : 'story.createdAt >= :from',
+        { from: filter.from },
+      );
     }
     if (filter.to) {
-      query.andWhere('story.createdAt <= :to', { to: filter.to });
+      query.andWhere(
+        byPublication
+          ? 'EXISTS (SELECT 1 FROM publications pub WHERE pub."storyId" = story.id AND pub."publishedAt" <= :to)'
+          : 'story.createdAt <= :to',
+        { to: filter.to },
+      );
     }
     if (filter.tag) {
       query.andWhere(':tag = ANY(story.tags)', {

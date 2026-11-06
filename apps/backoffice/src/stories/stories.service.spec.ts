@@ -532,6 +532,26 @@ describe('StoriesService', () => {
     });
   });
 
+  describe('list by period among the published', () => {
+    it('uses when the story went on the website, not when it was made', async () => {
+      const from = new Date('2026-06-01T00:00:00Z');
+      const to = new Date('2026-06-30T23:59:59Z');
+      await service.list({ status: 'published', from, to });
+      expect(listQuery.andWhere).toHaveBeenCalledWith(
+        expect.stringContaining('pub."publishedAt" >= :from'),
+        { from },
+      );
+      expect(listQuery.andWhere).toHaveBeenCalledWith(
+        expect.stringContaining('pub."publishedAt" <= :to'),
+        { to },
+      );
+      expect(listQuery.andWhere).not.toHaveBeenCalledWith(
+        'story.createdAt >= :from',
+        expect.anything(),
+      );
+    });
+  });
+
   describe('list by category', () => {
     it('filters by category', async () => {
       await service.list({ categoryId: CATEGORY });
