@@ -42,10 +42,11 @@ export const statusLabel = (status: string): string =>
  * countries do not use categories at all.
  */
 export const REQUIRED_REPORT_FIELDS: {
-  field: 'claim' | 'ratingJustification';
+  field: 'claim' | 'subtitle' | 'ratingJustification';
   label: string;
 }[] = [
   { field: 'claim', label: 'claim' },
+  { field: 'subtitle', label: 'summary' },
   { field: 'ratingJustification', label: 'rating justification' },
 ];
 
@@ -56,9 +57,9 @@ export const REQUIRED_REPORT_FIELDS: {
  */
 export const APPROVAL_REQUIRES_VERDICT = false;
 
-/** The labels of the required fields that are still empty: title, claim and rating justification. */
+/** The labels of the required fields that are still empty: title, claim, summary and rating justification. */
 export const missingReportFields = (
-  story: Pick<Story, 'title' | 'claim' | 'ratingJustification'>,
+  story: Pick<Story, 'title' | 'claim' | 'subtitle' | 'ratingJustification'>,
 ): string[] => {
   const missing = REQUIRED_REPORT_FIELDS.filter(
     ({ field }) => !story[field]?.trim(),

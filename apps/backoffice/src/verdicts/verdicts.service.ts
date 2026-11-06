@@ -161,7 +161,7 @@ export class VerdictsService {
         verdict.id,
         toTextChanges(input.translations),
         {
-          requiredInEnglish: ['name'],
+          requiredInEnglish: ['name', 'description'],
           maxLength: VERDICT_LIMITS,
           unique: { field: 'name', message: taken },
         },
@@ -214,7 +214,7 @@ export class VerdictsService {
           id,
           texts.changes,
           {
-            requiredInEnglish: ['name'],
+            requiredInEnglish: ['name', 'description'],
             maxLength: VERDICT_LIMITS,
             unique: { field: 'name', message: taken },
           },

@@ -936,7 +936,11 @@ describe('StoriesService', () => {
         person('ed-off', ['story.review'], { isActive: false }),
         person('fc-1', ['story.edit']),
       ]);
-      stored = story({ claim: 'The claim', ratingJustification: 'Because' });
+      stored = story({
+        claim: 'The claim',
+        subtitle: 'The summary',
+        ratingJustification: 'Because',
+      });
       await service.submitForReview(STORY, by);
       expect(inbox.notify).toHaveBeenCalledWith(
         ['ed-1'],
@@ -954,6 +958,7 @@ describe('StoriesService', () => {
       stored = story({
         status: 'ready_for_review',
         claim: 'The claim',
+        subtitle: 'The summary',
         ratingJustification: 'Because',
         verdictId: 'v1',
       });
@@ -1023,7 +1028,11 @@ describe('StoriesService', () => {
   });
 
   describe('submitForReview', () => {
-    const complete = { claim: 'The claim', ratingJustification: 'Because' };
+    const complete = {
+      claim: 'The claim',
+      subtitle: 'The summary',
+      ratingJustification: 'Because',
+    };
 
     it('moves a complete story to Ready for Review, only if it is still In Progress', async () => {
       stored = story(complete);
@@ -1048,9 +1057,9 @@ describe('StoriesService', () => {
       });
     });
 
-    it('lists what is still missing: title, claim and rating justification (the category is optional)', async () => {
+    it('lists what is still missing: title, claim, summary and rating justification (the category is optional)', async () => {
       await expect(service.submitForReview(STORY, by)).rejects.toThrow(
-        'Fill in the following before submitting the report: claim, rating justification',
+        'Fill in the following before submitting the report: claim, summary, rating justification',
       );
       stored = story({ ...complete, title: ' ' });
       await expect(service.submitForReview(STORY, by)).rejects.toThrow(
@@ -1076,6 +1085,7 @@ describe('StoriesService', () => {
       story({
         status: 'ready_for_review',
         claim: 'The claim',
+        subtitle: 'The summary',
         ratingJustification: 'Because',
       });
     const ticks = (...checked: boolean[]) =>

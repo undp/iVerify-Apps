@@ -92,7 +92,9 @@ describe('VerdictsService', () => {
   });
 
   describe('create', () => {
-    const texts = [{ languageCode: 'en', name: 'Satire' }];
+    const texts = [
+      { languageCode: 'en', name: 'Satire', description: 'Meant as a joke' },
+    ];
 
     it('puts the verdict last, lower-cases the colour and saves the texts with an audit event', async () => {
       await service.create({ colour: '#00897B', translations: texts }, by);
@@ -107,11 +109,11 @@ describe('VerdictsService', () => {
         [
           {
             languageCode: 'en',
-            fields: { name: 'Satire', description: undefined },
+            fields: { name: 'Satire', description: 'Meant as a joke' },
           },
         ],
         {
-          requiredInEnglish: ['name'],
+          requiredInEnglish: ['name', 'description'],
           maxLength: { name: 100, description: 500 },
           unique: { field: 'name', message: expect.any(Function) },
         },

@@ -71,6 +71,7 @@ describe('story workflow', () => {
     const complete = {
       title: 'A title',
       claim: 'A claim',
+      subtitle: 'A summary',
       ratingJustification: 'Because',
     };
 
@@ -86,9 +87,10 @@ describe('story workflow', () => {
         missingReportFields({
           title: ' ',
           claim: '',
+          subtitle: ' ',
           ratingJustification: '  ',
         }),
-      ).toEqual(['title', 'claim', 'rating justification']);
+      ).toEqual(['title', 'claim', 'summary', 'rating justification']);
       expect(missingReportFields({ ...complete, claim: '' })).toEqual([
         'claim',
       ]);

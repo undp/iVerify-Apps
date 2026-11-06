@@ -16,6 +16,7 @@ const story = (overrides: Partial<Story> = {}): Story =>
     storyId: 'STORY-2026-001',
     title: 'Water safety',
     claim: 'The tap water is unsafe',
+    subtitle: 'What the evidence shows',
     ratingJustification: 'Because',
     status: 'final_approval',
     archivedAt: null,
