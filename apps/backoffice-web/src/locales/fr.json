@@ -760,6 +760,7 @@
       "added": "{{name}} a été ajouté(e)",
       "saved": "{{name}} a été mis(e) à jour",
       "inviteHint": "La personne reçoit par email un lien à usage unique pour choisir son mot de passe. Il ne fonctionne qu’une fois et expire après 7 jours ; personne n’a à transmettre de mot de passe.",
+      "emailChangedInvited": "L’invitation a été envoyée à l’ancienne adresse. Après l’enregistrement, choisissez Renvoyer l’invitation pour envoyer le lien à la nouvelle.",
       "emailTaken": "Un utilisateur avec cet e-mail existe déjà."
     },
     "toggled": "{{name}} a été mis(e) à jour",

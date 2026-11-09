@@ -760,6 +760,7 @@
       "added": "{{name}} fue añadido(a)",
       "saved": "{{name}} fue actualizado(a)",
       "inviteHint": "La persona recibe por correo un enlace de un solo uso para elegir su contraseña. Funciona una vez y caduca a los 7 días; nadie tiene que pasar una contraseña.",
+      "emailChangedInvited": "La invitación se envió a la dirección anterior. Después de guardar, elija Reenviar invitación para enviar el enlace a la nueva.",
       "emailTaken": "Ya existe un usuario con este correo."
     },
     "toggled": "{{name}} fue actualizado(a)",

@@ -1243,6 +1243,15 @@ export async function fakeExecute(
         'User not found',
       );
       if (v.input.name) found.name = v.input.name;
+      if (v.input.email && v.input.email !== found.email) {
+        if (state.users.some((user) => user.email === v.input.email)) {
+          throw new GraphqlError(
+            'A user with this email already exists',
+            'CONFLICT',
+          );
+        }
+        found.email = v.input.email;
+      }
       if (v.input.roleId) found.roleId = v.input.roleId;
       return { updateUser: { id: found.id, name: found.name } };
     }

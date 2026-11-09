@@ -164,17 +164,23 @@ export function UsersPage() {
                 key: 'name',
                 header: t('users.columns.name'),
                 cell: (person) => (
-                  <div className="flex items-center gap-3">
+                  <div className="flex max-w-80 items-center gap-3">
                     <Avatar
                       name={person.name}
                       src={person.avatarUrl}
                       muted={stateOf(person) === 'deactivated'}
                     />
-                    <div className="flex flex-col">
-                      <span className="text-[15px] text-text">
+                    <div className="flex min-w-0 flex-col">
+                      <span
+                        className="truncate text-[15px] text-text"
+                        title={person.name}
+                      >
                         {person.name}
                       </span>
-                      <span className="text-[13px] text-text-muted">
+                      <span
+                        className="truncate text-[13px] text-text-muted"
+                        title={person.email}
+                      >
                         {person.email}
                       </span>
                     </div>

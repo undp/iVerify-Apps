@@ -29,6 +29,7 @@ export interface CreateUserData {
 
 export interface UserChanges {
   name?: string;
+  email?: string;
   roleId?: string;
 }
 
@@ -278,6 +279,15 @@ export class UsersService {
     if (changes.name !== undefined && changes.name !== user.name) {
       data.name = changes.name;
       changed.name = [user.name, changes.name];
+    }
+    const email =
+      changes.email !== undefined ? normaliseEmail(changes.email) : undefined;
+    if (email && email !== user.email) {
+      if (await this.users.exists({ where: { email } })) {
+        throw new ConflictException('A user with this email already exists');
+      }
+      data.email = email;
+      changed.email = [user.email, email];
     }
     if (changes.roleId && changes.roleId !== user.roleId) {
       const newRole = await this.roles.getById(changes.roleId);

@@ -166,7 +166,9 @@ describe('Users', () => {
     openMenu('Actions for Kwame Mensah');
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit user' });
-    expect(within(dialog).getByLabelText(/^Email/)).toHaveAttribute('readonly');
+    expect(within(dialog).getByLabelText(/^Email/)).not.toHaveAttribute(
+      'readonly',
+    );
     expect(within(dialog).queryByLabelText('Temporary Password')).toBeNull();
     fireEvent.change(within(dialog).getByLabelText(/Full Name/), {
       target: { value: 'Kwame A. Mensah' },
@@ -180,8 +182,38 @@ describe('Users', () => {
       await screen.findByText('Kwame A. Mensah was updated'),
     ).toBeInTheDocument();
     expect(called('UpdateUser')[0].variables).toEqual({
-      input: { id: 'p2', name: 'Kwame A. Mensah', roleId: 'r2' },
+      input: {
+        id: 'p2',
+        name: 'Kwame A. Mensah',
+        email: 'kwame@example.org',
+        roleId: 'r2',
+      },
     });
+  });
+
+  it('changes the email of a user, and says when the address is taken', async () => {
+    open('/settings/users');
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    openMenu('Actions for Kwame Mensah');
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit user' });
+    const email = within(dialog).getByLabelText(/^Email/);
+
+    fireEvent.change(email, { target: { value: 'tomas@example.org' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(
+      await within(dialog).findByText('A user with this email already exists.'),
+    ).toBeInTheDocument();
+
+    fireEvent.change(email, { target: { value: 'kwame.m@example.org' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(
+      await screen.findByText('Kwame Mensah was updated'),
+    ).toBeInTheDocument();
+    expect(called('UpdateUser').at(-1)?.variables).toMatchObject({
+      input: { id: 'p2', email: 'kwame.m@example.org' },
+    });
+    expect(await screen.findByText('kwame.m@example.org')).toBeInTheDocument();
   });
 
   it('sends an invited person their invitation again, at once', async () => {

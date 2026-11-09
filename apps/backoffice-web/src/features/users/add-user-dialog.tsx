@@ -10,7 +10,12 @@ import { TextField } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
 import { GraphqlError } from '../../graphql/transport';
 import { type SentLink } from './invitation-link-dialog';
-import { useUserActions, type RoleItem, type UserItem } from './users-api';
+import {
+  stateOf,
+  useUserActions,
+  type RoleItem,
+  type UserItem,
+} from './users-api';
 
 /**
  * Add New User (and, with `person`, Edit user): full name, email and the role with what it allows. A new user is emailed a
@@ -61,7 +66,7 @@ export function UserDialog({
   const submit = async () => {
     const next = {
       name: !name.trim(),
-      email: !editing && !/^\S+@\S+\.\S+$/.test(email.trim()),
+      email: !/^\S+@\S+\.\S+$/.test(email.trim()),
     };
     setErrors(next);
     if (next.name || next.email || !chosen) return;
@@ -70,6 +75,7 @@ export function UserDialog({
         await update.mutateAsync({
           id: person.id,
           name: name.trim(),
+          email: email.trim(),
           roleId: chosen.id,
         });
       } else {
@@ -83,7 +89,6 @@ export function UserDialog({
       onClose();
     } catch (error) {
       if (
-        !person &&
         error instanceof GraphqlError &&
         error.code === 'CONFLICT'
       ) {
@@ -143,7 +148,6 @@ export function UserDialog({
             <TextField
               {...control}
               type="email"
-              readOnly={editing}
               placeholder="name@iverify.example.org"
               value={email}
               maxLength={320}
@@ -154,6 +158,15 @@ export function UserDialog({
             />
           )}
         </FormField>
+        {editing &&
+          person &&
+          stateOf(person) === 'invited' &&
+          email.trim().toLowerCase() !== person.email && (
+            <p className="flex items-start gap-2 rounded-md border border-line bg-surface px-3 py-2 text-[13px] leading-5 text-text-muted">
+              <Mail aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+              {t('users.dialog.emailChangedInvited')}
+            </p>
+          )}
         <div className="flex flex-col gap-2">
           <FormField label={t('users.dialog.role')} required>
             {(control) => (

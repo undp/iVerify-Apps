@@ -433,6 +433,35 @@ describe('UsersService', () => {
       expect(roles.getById).not.toHaveBeenCalled();
     });
 
+    it('changes the email, in lower case without spaces, and records the old and new one', async () => {
+      await service.update('user-1', { email: ' New.Mail@Example.org ' }, by);
+
+      expect(manager.update).toHaveBeenCalledWith(
+        User,
+        { id: 'user-1' },
+        { email: 'new.mail@example.org' },
+      );
+      expect(recorded().event.changes).toEqual({
+        email: ['someone@example.org', 'new.mail@example.org'],
+      });
+    });
+
+    it('refuses an email someone else already has, and changes nothing', async () => {
+      repository.exists.mockResolvedValue(true);
+
+      await expect(
+        service.update('user-1', { email: 'taken@example.org' }, by),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(manager.update).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when the email is the same apart from its case', async () => {
+      await service.update('user-1', { email: 'Someone@Example.org' }, by);
+
+      expect(repository.exists).not.toHaveBeenCalled();
+      expect(manager.update).not.toHaveBeenCalled();
+    });
+
     it('refuses an unknown role', async () => {
       roles.getById.mockRejectedValue(new NotFoundException());
 

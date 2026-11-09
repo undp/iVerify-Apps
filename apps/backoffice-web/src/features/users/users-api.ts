@@ -207,8 +207,12 @@ export function useUserActions() {
     onSuccess: () => refreshUsers(queryClient),
   });
   const update = useMutation({
-    mutationFn: (input: { id: string; name: string; roleId: string }) =>
-      execute(UpdateUserDocument, { input }),
+    mutationFn: (input: {
+      id: string;
+      name: string;
+      email: string;
+      roleId: string;
+    }) => execute(UpdateUserDocument, { input }),
     onSuccess: async (data) => {
       toast.success(t('users.dialog.saved', { name: data.updateUser.name }));
       await refreshUsers(queryClient);

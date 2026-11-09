@@ -1335,6 +1335,7 @@ input UpdateTiplineMessageInput {
 input UpdateUserInput {
   id: ID!
   name: String
+  email: String
   roleId: ID
 }
 

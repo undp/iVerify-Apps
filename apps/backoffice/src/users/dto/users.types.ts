@@ -151,6 +151,13 @@ export class UpdateUserInput {
   @MaxLength(200)
   name?: string;
 
+  @Field(() => String, { nullable: true })
+  @IsOptional()
+  @Transform(trim)
+  @IsEmail()
+  @MaxLength(320)
+  email?: string;
+
   @Field(() => ID, { nullable: true })
   @IsOptional()
   @IsUUID()
