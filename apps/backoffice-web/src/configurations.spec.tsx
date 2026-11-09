@@ -77,6 +77,14 @@ describe('Languages', () => {
     fireEvent.click(
       screen.getAllByRole('button', { name: 'Set as default' })[0],
     );
+    // it asks first, and nothing changes until the question is answered
+    const ask = await screen.findByRole('dialog', {
+      name: 'Set as default language',
+    });
+    expect(called('SetDefaultLanguage')).toHaveLength(0);
+    fireEvent.click(
+      within(ask).getByRole('button', { name: 'Set as default' }),
+    );
     expect(
       await screen.findByText('Français is now the default language'),
     ).toBeInTheDocument();
@@ -125,6 +133,33 @@ describe('Languages', () => {
       input: { name: 'Portuguese', code: 'pt', baseLanguageId: 'l1' },
     });
     expect(await screen.findByText('Portuguese')).toBeInTheDocument();
+  });
+
+  it('asks before closing the Add Language popup with something typed in it', async () => {
+    open('/settings/configurations?tab=languages');
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Add Language/ }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Add Language' });
+    // nothing typed: it closes at once
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Add Language' }),
+      ).not.toBeInTheDocument(),
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Add Language/ }),
+    );
+    const again = await screen.findByRole('dialog', { name: 'Add Language' });
+    fireEvent.change(within(again).getByLabelText('Name'), {
+      target: { value: 'Portuguese' },
+    });
+    fireEvent.click(within(again).getByRole('button', { name: 'Cancel' }));
+    expect(
+      await screen.findByRole('dialog', { name: 'Close without saving?' }),
+    ).toBeInTheDocument();
+    expect(called('CreateLanguage')).toHaveLength(0);
   });
 
   it('removes a language after asking', async () => {

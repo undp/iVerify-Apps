@@ -11,6 +11,7 @@ import { Select } from '../../components/select';
 import { Skeleton } from '../../components/spinner';
 import { TextField } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
+import { useUnsavedClose } from '../../hooks/use-unsaved-close';
 import { ListCard, SectionHeader } from './config-parts';
 import {
   useConfigActions,
@@ -19,7 +20,7 @@ import {
 } from './configurations-api';
 
 /** 2 or 3 letters, optionally followed by parts of letters or digits, such as pt or pt-cv (as the API asks). */
-const CODE = /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/;
+const CODE = /^[a-z]{2,3}(-[a-z0-9]{2,8}){0,2}$/;
 
 function AddLanguageDialog({
   open,
@@ -45,6 +46,9 @@ function AddLanguageDialog({
     setErrors({});
     onClose();
   };
+
+  const dirty = !!name.trim() || !!code || base !== 'en';
+  const unsaved = useUnsavedClose(dirty, close);
 
   const submit = async () => {
     const next = {
@@ -74,7 +78,9 @@ function AddLanguageDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => !next && !createLanguage.isPending && close()}
+      onOpenChange={(next) =>
+        !next && !createLanguage.isPending && unsaved.request()
+      }
       locked={createLanguage.isPending}
       size="md"
       title={t('config.languages.addTitle')}
@@ -84,7 +90,7 @@ function AddLanguageDialog({
           <Button
             variant="secondary"
             disabled={createLanguage.isPending}
-            onClick={close}
+            onClick={unsaved.request}
           >
             {t('common.cancel')}
           </Button>
@@ -144,6 +150,7 @@ function AddLanguageDialog({
           )}
         </FormField>
       </div>
+      {unsaved.dialog}
     </Dialog>
   );
 }
@@ -156,6 +163,7 @@ export function LanguagesTab() {
   const { removeLanguage, setDefaultLanguage } = useConfigActions();
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<LanguageItem | null>(null);
+  const [defaulting, setDefaulting] = useState<LanguageItem | null>(null);
   const all = languages.data ?? [];
   const nameOf = (code: string | null) =>
     all.find((language) => language.code === code)?.name ?? '';
@@ -215,20 +223,7 @@ export function LanguagesTab() {
                   <Button
                     variant="secondary"
                     size="sm"
-                    loading={
-                      setDefaultLanguage.isPending &&
-                      setDefaultLanguage.variables === language.id
-                    }
-                    onClick={() =>
-                      setDefaultLanguage.mutate(language.id, {
-                        onSuccess: () =>
-                          toast.success(
-                            t('config.languages.defaultSet', {
-                              name: language.name,
-                            }),
-                          ),
-                      })
-                    }
+                    onClick={() => setDefaulting(language)}
                   >
                     {t('config.languages.setDefault')}
                   </Button>
@@ -258,6 +253,25 @@ export function LanguagesTab() {
         languages={all}
         onClose={() => setAdding(false)}
       />
+      <ConfirmDialog
+        open={!!defaulting}
+        title={t('config.languages.defaultTitle')}
+        confirmLabel={t('config.languages.setDefault')}
+        busy={setDefaultLanguage.isPending}
+        onClose={() => setDefaulting(null)}
+        onConfirm={() => {
+          if (!defaulting) return;
+          setDefaultLanguage.mutate(defaulting.id, {
+            onSuccess: () =>
+              toast.success(
+                t('config.languages.defaultSet', { name: defaulting.name }),
+              ),
+            onSettled: () => setDefaulting(null),
+          });
+        }}
+      >
+        {t('config.languages.defaultBody', { name: defaulting?.name ?? '' })}
+      </ConfirmDialog>
       <ConfirmDialog
         open={!!removing}
         title={t('config.languages.removeTitle')}
