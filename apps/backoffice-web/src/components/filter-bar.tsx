@@ -12,7 +12,8 @@ import { TextField } from './text-field';
 /**
  * The row of filters above a list: each is a small label over its control. With `fill` the filters share the width of
  * each row between them, so a row is never left with a gap at its end, for example when the button that saves the filters
- * (marked `data-filter-action`, which keeps its own size and sits at the end) has moved to a row of its own.
+ * (marked `data-filter-action`, which keeps its own size and always sits in the last two columns, at the right edge) has
+ * moved to a row of its own.
  *
  * Given its `search` apart from the other filters (`children`), it keeps only the search box in the page on a phone,
  * with a square filter button beside it that opens the rest in a sheet, so the filters do not take the page. `actions`
@@ -65,7 +66,8 @@ export function FilterBar({
             data-filter-action
             className={cx(
               'flex shrink-0 items-end gap-2',
-              fill ? 'col-span-2 justify-self-end' : 'ml-auto',
+              // The two last columns of the grid, so the buttons end at the right edge whatever the last row holds
+              fill ? 'col-[span_2/-1] justify-self-end' : 'ml-auto',
             )}
           >
             {clear}
