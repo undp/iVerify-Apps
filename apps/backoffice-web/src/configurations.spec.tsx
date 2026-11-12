@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as files from './features/configurations/configurations-files';
 import { GraphqlError } from './graphql/transport';
 import { resetFakeApi, state } from './test/fake-api';
 import { heading, openApp as open } from './test/render-app';
@@ -15,6 +16,8 @@ vi.mock('./features/configurations/configurations-files', async (original) => ({
     typeof import('./features/configurations/configurations-files')
   >()),
   uploadVerdictIcon: vi.fn().mockResolvedValue(undefined),
+  uploadDefaultThumbnail: vi.fn().mockResolvedValue(undefined),
+  resetDefaultThumbnail: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('qrcode', () => ({
@@ -526,6 +529,145 @@ describe('Story settings', () => {
     expect(called('SetStoryAspectRatio')[1].variables).toEqual({
       input: { width: 5, height: 2 },
     });
+  });
+
+  describe('the default thumbnail', () => {
+    const picture = (name: string, type: string, bytes = 1000) =>
+      new File([new Uint8Array(bytes)], name, { type });
+    const choose = async (file: File) => {
+      await screen.findByRole('button', { name: 'Save changes' });
+      fireEvent.change(screen.getByLabelText('Choose a picture'), {
+        target: { files: [file] },
+      });
+    };
+
+    beforeEach(() => {
+      vi.mocked(files.uploadDefaultThumbnail).mockClear();
+      vi.mocked(files.resetDefaultThumbnail).mockClear();
+      URL.createObjectURL = vi.fn(() => 'blob:picture');
+      URL.revokeObjectURL = vi.fn();
+    });
+
+    it('refuses a file that is not a JPG, PNG or WebP, with a message under the button', async () => {
+      open('/settings/configurations?tab=story');
+      await choose(picture('animation.gif', 'image/gif'));
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Use a JPG, PNG or WebP picture.',
+      );
+      expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    });
+
+    it('refuses a picture larger than 2 MB', async () => {
+      open('/settings/configurations?tab=story');
+      await choose(picture('big.png', 'image/png', 2 * 1024 * 1024 + 1));
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'The picture is larger than 2 MB.',
+      );
+      expect(files.uploadDefaultThumbnail).not.toHaveBeenCalled();
+    });
+
+    it('keeps a good picture until Save changes, shows it, and then sends it', async () => {
+      open('/settings/configurations?tab=story');
+      await choose(picture('cover.png', 'image/png'));
+      expect(
+        await screen.findByText('cover.png is saved with Save changes.'),
+      ).toBeInTheDocument();
+      expect(files.uploadDefaultThumbnail).not.toHaveBeenCalled();
+      expect(
+        screen.getByTestId('card-picture').querySelector('img'),
+      ).toHaveAttribute('src', 'blob:picture');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+      expect(await screen.findByText('Story settings saved')).toBeInTheDocument();
+      expect(files.uploadDefaultThumbnail).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows the reason under the button when the API refuses the picture', async () => {
+      vi.mocked(files.uploadDefaultThumbnail).mockRejectedValueOnce(
+        new GraphqlError('The thumbnail must be cropped to 16:9', 'BAD_REQUEST'),
+      );
+      open('/settings/configurations?tab=story');
+      await choose(picture('cover.png', 'image/png'));
+      await screen.findByText('cover.png is saved with Save changes.');
+      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        /cropped to 16:9/,
+      );
+      expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
+    });
+
+    it('asks before putting the delivered thumbnail and 16:9 back, and does it at once after', async () => {
+      state.storySettings.aspectWidth = 4;
+      state.storySettings.aspectHeight = 3;
+      open('/settings/configurations?tab=story');
+      await screen.findByText('Preview · 4:3');
+      fireEvent.click(screen.getByRole('button', { name: 'Reset to defaults' }));
+      const ask = await screen.findByRole('dialog', {
+        name: 'Reset to defaults?',
+      });
+      expect(files.resetDefaultThumbnail).not.toHaveBeenCalled();
+      expect(called('SetStoryAspectRatio')).toHaveLength(0);
+
+      fireEvent.click(within(ask).getByRole('button', { name: 'Reset' }));
+      expect(
+        await screen.findByText(
+          'The delivered thumbnail and the 16:9 ratio are back',
+        ),
+      ).toBeInTheDocument();
+      expect(files.resetDefaultThumbnail).toHaveBeenCalledTimes(1);
+      expect(called('SetStoryAspectRatio')[0].variables).toEqual({
+        input: { width: 16, height: 9 },
+      });
+      expect(screen.getByText('Preview · 16:9')).toBeInTheDocument();
+    });
+
+    it('sends nothing when the reset is cancelled', async () => {
+      open('/settings/configurations?tab=story');
+      await screen.findByRole('button', { name: 'Save changes' });
+      fireEvent.click(screen.getByRole('button', { name: 'Reset to defaults' }));
+      const ask = await screen.findByRole('dialog', {
+        name: 'Reset to defaults?',
+      });
+      fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }));
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      );
+      expect(files.resetDefaultThumbnail).not.toHaveBeenCalled();
+    });
+  });
+
+  it('warns before leaving the tab with a change that is not saved', async () => {
+    const router = open('/settings/configurations?tab=story');
+    await screen.findByRole('button', { name: 'Save changes' });
+    fireEvent.click(screen.getByRole('radio', { name: /4:3/ }));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Categories' }));
+    const ask = await screen.findByRole('dialog', {
+      name: 'Leave without saving?',
+    });
+    expect(router.state.location.search).toBe('?tab=story');
+
+    fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expect(router.state.location.search).toBe('?tab=story');
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Categories' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Leave' }),
+    );
+    await waitFor(() =>
+      expect(router.state.location.search).toBe('?tab=categories'),
+    );
+  });
+
+  it('lets the tab be left freely when nothing was changed', async () => {
+    const router = open('/settings/configurations?tab=story');
+    await screen.findByRole('button', { name: 'Save changes' });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Categories' }));
+    await waitFor(() =>
+      expect(router.state.location.search).toBe('?tab=categories'),
+    );
   });
 
   it('says so when there is no place to keep a picture', async () => {

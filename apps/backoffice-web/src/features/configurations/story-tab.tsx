@@ -1,8 +1,11 @@
-import { ShieldCheck, Upload } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { RotateCcw, ShieldCheck, Upload } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useBlocker } from 'react-router';
 import { describeError } from '../../api/errors';
+import { useAuth } from '../../auth/auth-context';
 import { Button } from '../../components/button';
+import { ConfirmDialog } from '../../components/confirm-dialog';
 import { cx } from '../../components/cx';
 import { FormField } from '../../components/form-field';
 import { QueryError } from '../../components/query-error';
@@ -10,9 +13,13 @@ import { RadioCards } from '../../components/radio-cards';
 import { Skeleton } from '../../components/spinner';
 import { TextField } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
+import { cropToShape, thumbnailProblem } from '../../lib/image-fit';
 import { useStoryPicture } from '../story-workspace/story-image';
 import { useConfigActions, useStorySettings } from './configurations-api';
-import { uploadDefaultThumbnail } from './configurations-files';
+import {
+  resetDefaultThumbnail,
+  uploadDefaultThumbnail,
+} from './configurations-files';
 
 /** The shapes of the design; the API keeps whole numbers, so 1.91:1 is 191 to 100. */
 const PRESETS = [
@@ -95,7 +102,6 @@ export function StoryTab() {
     />
   ) : settings.data ? (
     <StoryForm
-      key={`${settings.data.aspectWidth}:${settings.data.aspectHeight}`}
       saved={{
         width: settings.data.aspectWidth,
         height: settings.data.aspectHeight,
@@ -122,12 +128,31 @@ function StoryForm({
 }) {
   const { t } = useTranslation();
   const toast = useToast();
-  const { setAspectRatio } = useConfigActions();
+  const { can } = useAuth();
+  // Anyone may look; only people who manage the configuration may change it
+  const editable = can('config.manage');
+  const { setAspectRatio, refresh } = useConfigActions();
   const file = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
-  // Counts the thumbnails uploaded here, so the picture is fetched again from the same address
+  const [saving, setSaving] = useState(false);
+  const [confirmingReset, setConfirmingReset] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  // The picture chosen but not saved yet, with a local address to show it from
+  const [staged, setStaged] = useState<{ file: File; url: string } | null>(
+    null,
+  );
+  // Why the chosen picture cannot be used, shown under the button
+  const [problem, setProblem] = useState<string | null>(null);
+  // Counts the thumbnails saved here, so the picture is fetched again from the same address
   const [uploaded, setUploaded] = useState(0);
-  const picture = useStoryPicture(`${thumbnailUrl}?v=${uploaded}`);
+  const savedPicture = useStoryPicture(`${thumbnailUrl}?v=${uploaded}`);
+  const picture = staged?.url ?? savedPicture;
+
+  useEffect(
+    () => () => {
+      if (staged) URL.revokeObjectURL(staged.url);
+    },
+    [staged],
+  );
 
   const savedPreset = presetOf(saved.width, saved.height);
   const [choice, setChoice] = useState<string>(savedPreset?.value ?? 'custom');
@@ -147,19 +172,75 @@ function StoryForm({
     width <= MAX_SIDE &&
     height <= MAX_SIDE;
   const tooBig = (value: string) => Number(value) > MAX_SIDE;
-  const changed = valid && (width !== saved.width || height !== saved.height);
+  const ratioChanged =
+    valid && (width !== saved.width || height !== saved.height);
+  const changed = ratioChanged || !!staged;
   const shape = chosen ? chosen.value : `${custom.width}:${custom.height}`;
 
-  const upload = async (chosenFile: File) => {
-    setUploading(true);
+  // Leaving with something not saved asks first, whether for another tab or another page
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      changed &&
+      currentLocation.pathname + currentLocation.search !==
+        nextLocation.pathname + nextLocation.search,
+  );
+
+  /** Checks the picture and keeps it to be saved; nothing is sent yet. */
+  const choosePicture = async (chosenFile: File) => {
+    const found = await thumbnailProblem(chosenFile);
+    if (found) {
+      setProblem(t(`config.story.problems.${found}`));
+      return;
+    }
+    setProblem(null);
+    setStaged({ file: chosenFile, url: URL.createObjectURL(chosenFile) });
+  };
+
+  /** Saves the shape first, since the API checks the picture against the saved shape, then the picture cut to it. */
+  const save = async () => {
+    setSaving(true);
+    let step: 'ratio' | 'picture' = 'ratio';
     try {
-      await uploadDefaultThumbnail(chosenFile);
+      if (ratioChanged) await setAspectRatio.mutateAsync({ width, height });
+      if (staged) {
+        step = 'picture';
+        await uploadDefaultThumbnail(
+          await cropToShape(staged.file, width, height),
+        );
+        setStaged(null);
+        setUploaded((count) => count + 1);
+        await refresh();
+      }
+      setProblem(null);
+      toast.success(t('config.story.saved'));
+    } catch (error) {
+      if (step === 'picture') setProblem(describeError(error, t));
+      else toast.error(describeError(error, t));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  /** Puts the delivered thumbnail and the 16:9 shape back, and keeps them. */
+  const reset = async () => {
+    setResetting(true);
+    try {
+      await resetDefaultThumbnail();
+      await setAspectRatio.mutateAsync({
+        width: DEFAULT.width,
+        height: DEFAULT.height,
+      });
+      setChoice(DEFAULT.value);
+      setStaged(null);
+      setProblem(null);
       setUploaded((count) => count + 1);
-      toast.success(t('config.story.thumbnailSaved'));
+      await refresh();
+      toast.success(t('config.story.resetDone'));
+      setConfirmingReset(false);
     } catch (error) {
       toast.error(describeError(error, t));
     } finally {
-      setUploading(false);
+      setResetting(false);
     }
   };
 
@@ -191,25 +272,44 @@ function StoryForm({
               onChange={(event) => {
                 const chosenFile = event.target.files?.[0];
                 event.target.value = '';
-                if (chosenFile) void upload(chosenFile);
+                if (chosenFile) void choosePicture(chosenFile);
               }}
             />
-            <Button
-              variant="secondary"
-              size="sm"
-              className="gap-2 self-start"
-              disabled={!storageConfigured}
-              loading={uploading}
-              onClick={() => file.current?.click()}
-            >
-              <Upload aria-hidden="true" className="size-3.5" />
-              {t('config.story.upload')}
-            </Button>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                variant="secondary"
+                size="sm"
+                className="gap-2"
+                disabled={!editable || !storageConfigured || saving}
+                onClick={() => file.current?.click()}
+              >
+                <Upload aria-hidden="true" className="size-3.5" />
+                {t('config.story.upload')}
+              </Button>
+              {staged && (
+                <span className="flex items-center gap-2 text-[13px] text-text-muted">
+                  {t('config.story.staged', { name: staged.file.name })}
+                  <Button
+                    variant="link"
+                    className="text-[13px]"
+                    disabled={saving}
+                    onClick={() => setStaged(null)}
+                  >
+                    {t('config.story.discardPicture')}
+                  </Button>
+                </span>
+              )}
+            </div>
             <p className="text-xs text-text-muted">
               {storageConfigured
                 ? t('config.story.uploadHint')
                 : t('config.story.noStorage')}
             </p>
+            {problem && (
+              <p role="alert" className="text-[13px] text-danger">
+                {problem}
+              </p>
+            )}
           </section>
           <section className="flex flex-col gap-3">
             <div>
@@ -224,6 +324,7 @@ function StoryForm({
               label={t('config.story.ratio')}
               columns={2}
               variant="plain"
+              disabled={!editable}
               value={choice}
               onValueChange={setChoice}
               options={[
@@ -258,6 +359,7 @@ function StoryForm({
                     <TextField
                       {...control}
                       inputMode="numeric"
+                      disabled={!editable}
                       value={custom.width}
                       onChange={(event) =>
                         setCustom((c) => ({
@@ -284,6 +386,7 @@ function StoryForm({
                     <TextField
                       {...control}
                       inputMode="numeric"
+                      disabled={!editable}
                       value={custom.height}
                       onChange={(event) =>
                         setCustom((c) => ({
@@ -326,30 +429,44 @@ function StoryForm({
           </div>
         </div>
       </div>
-      <div className="flex justify-end gap-3 pt-6">
-        <Button
-          variant="secondary"
-          disabled={choice === DEFAULT.value}
-          onClick={() => setChoice(DEFAULT.value)}
-        >
-          {t('config.story.reset')}
-        </Button>
-        <Button
-          disabled={!changed}
-          loading={setAspectRatio.isPending}
-          onClick={() =>
-            setAspectRatio.mutate(
-              { width, height },
-              {
-                onSuccess: () => toast.success(t('config.story.saved')),
-                onError: (error) => toast.error(describeError(error, t)),
-              },
-            )
-          }
-        >
-          {t('config.saveChanges')}
-        </Button>
-      </div>
+      {editable && (
+        <div className="flex justify-end gap-3 pt-6">
+          <Button
+            variant="secondary"
+            disabled={saving || !storageConfigured}
+            onClick={() => setConfirmingReset(true)}
+          >
+            {t('config.story.reset')}
+          </Button>
+          <Button
+            disabled={!changed}
+            loading={saving}
+            onClick={() => void save()}
+          >
+            {t('config.saveChanges')}
+          </Button>
+        </div>
+      )}
+      <ConfirmDialog
+        open={confirmingReset}
+        title={t('config.story.resetConfirm.title')}
+        confirmLabel={t('config.story.resetConfirm.confirm')}
+        icon={<RotateCcw />}
+        busy={resetting}
+        onClose={() => setConfirmingReset(false)}
+        onConfirm={() => void reset()}
+      >
+        {t('config.story.resetConfirm.body')}
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={blocker.state === 'blocked'}
+        title={t('config.story.unsaved.title')}
+        confirmLabel={t('config.story.unsaved.leave')}
+        onClose={() => blocker.reset?.()}
+        onConfirm={() => blocker.proceed?.()}
+      >
+        {t('config.story.unsaved.body')}
+      </ConfirmDialog>
     </div>
   );
 }

@@ -450,6 +450,39 @@ export class MediaService implements OnApplicationBootstrap {
     return this.view();
   }
 
+  /** Puts the thumbnail that ships with the installation back in place of the one that was set. */
+  async resetThumbnail(by: Caller): Promise<StorySettingsView> {
+    await this.getSettings();
+    this.assertStorage();
+    try {
+      await this.storage.put(
+        DEFAULT_THUMBNAIL_KEY,
+        deliveredThumbnail(),
+        'image/png',
+      );
+    } catch (error) {
+      throw unavailable(error);
+    }
+    await this.settings.manager.transaction(async (manager) => {
+      await manager.update(
+        StorySettings,
+        { id: STORY_SETTINGS_ID },
+        { thumbnailMimeType: 'image/png', thumbnailUpdatedAt: new Date() },
+      );
+      await this.audit.record(
+        {
+          by,
+          action: 'story_settings.thumbnail_reset',
+          entityType: ENTITY,
+          entityId: String(STORY_SETTINGS_ID),
+          changes: {},
+        },
+        manager,
+      );
+    });
+    return this.view();
+  }
+
   /** The default thumbnail, for the route that serves it. */
   async getThumbnail(): Promise<StoredImage> {
     const row = await this.getSettings();

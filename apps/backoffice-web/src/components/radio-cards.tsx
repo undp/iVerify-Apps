@@ -21,6 +21,7 @@ export function RadioCards({
   label,
   columns = 1,
   variant = 'radio',
+  disabled,
   className,
 }: {
   value: string;
@@ -30,10 +31,13 @@ export function RadioCards({
   columns?: 1 | 2;
   /** `radio` shows the round radio button at the left; `plain` shows the card alone */
   variant?: 'radio' | 'plain';
+  /** Shown but not changeable, for people who may only look */
+  disabled?: boolean;
   className?: string;
 }) {
   return (
     <RadioGroup.Root
+      disabled={disabled}
       value={value}
       onValueChange={onValueChange}
       aria-label={label}

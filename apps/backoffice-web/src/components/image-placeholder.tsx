@@ -1,4 +1,5 @@
 import { Image as ImageIcon } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import { cx } from './cx';
 
 const tones = {
@@ -14,14 +15,17 @@ export function ImagePlaceholder({
   tone = 'grey',
   className,
   icon = true,
+  style,
 }: {
   tone?: keyof typeof tones;
   className?: string;
   icon?: boolean;
+  style?: CSSProperties;
 }) {
   return (
     <div
       aria-hidden="true"
+      style={style}
       className={cx(
         'flex items-center justify-center bg-[repeating-linear-gradient(135deg,transparent_0_9px,var(--stripe)_9px_10px)]',
         tones[tone],

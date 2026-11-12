@@ -6,6 +6,7 @@ import { cx } from '../../components/cx';
 import { ImagePlaceholder } from '../../components/image-placeholder';
 import { type VerdictInfo } from '../../components/verdict-badge';
 import { plainText as plain } from '../../lib/clean-html';
+import { useStoryRatio } from '../configurations/configurations-api';
 import { ArticlePage, ScaledPage, type Device } from './article-preview';
 
 /** What the previews show of a story: its texts, its verdict and picture, and who wrote and reviewed it. */
@@ -55,15 +56,26 @@ function Picture({
   src,
   className,
   tone = 'grey',
+  ratio,
 }: {
   src: string | null;
   className?: string;
   tone?: 'grey' | 'tan';
+  /** The shape set in Configurations / Story; without it the shape comes from `className` */
+  ratio?: { width: number; height: number };
 }) {
+  const style = ratio
+    ? { aspectRatio: `${ratio.width} / ${ratio.height}` }
+    : undefined;
   return src ? (
-    <img src={src} alt="" className={cx('object-cover', className)} />
+    <img
+      src={src}
+      alt=""
+      className={cx('object-cover', className)}
+      style={style}
+    />
   ) : (
-    <ImagePlaceholder tone={tone} className={className} />
+    <ImagePlaceholder tone={tone} className={className} style={style} />
   );
 }
 
@@ -180,11 +192,14 @@ const DESCRIPTION_FITS = 160;
 export function WebsiteCardPreview({ data }: { data: PreviewData }) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? 'en';
+  const ratio = useStoryRatio();
   const rows = [
     {
       key: 'cardImage',
       detail: data.imageSrc
-        ? t('story.preview.cropsPortrait')
+        ? t('story.preview.cropsTo', {
+            ratio: `${ratio.width}:${ratio.height}`,
+          })
         : t('story.preview.defaultImage'),
       ok: !!data.imageSrc,
       ready: t('story.preview.ready'),
@@ -215,7 +230,8 @@ export function WebsiteCardPreview({ data }: { data: PreviewData }) {
           <Picture
             src={data.imageSrc}
             tone="tan"
-            className="aspect-[4/5] w-full"
+            className="w-full"
+            ratio={ratio}
           />
           <div className="flex flex-col gap-1.5 p-3">
             <div className="flex items-center justify-between text-[9px]">
@@ -268,6 +284,7 @@ export function WebsiteCardPreview({ data }: { data: PreviewData }) {
 export function MetaCardPreviews({ data }: { data: PreviewData }) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? 'en';
+  const ratio = useStoryRatio();
   const description = plain(data.summaryHtml || data.justificationHtml).slice(
     0,
     DESCRIPTION_FITS * 2,
@@ -299,7 +316,7 @@ export function MetaCardPreviews({ data }: { data: PreviewData }) {
           {label(t('story.preview.socialFeed'))}
           <div className="overflow-hidden rounded-lg border border-line">
             <div className="relative">
-              <Picture src={data.imageSrc} className="aspect-[16/9] w-full" />
+              <Picture src={data.imageSrc} className="w-full" ratio={ratio} />
               {data.verdict && (
                 <span className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-text">
                   <span

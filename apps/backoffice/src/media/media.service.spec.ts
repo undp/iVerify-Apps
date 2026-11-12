@@ -578,6 +578,31 @@ describe('MediaService', () => {
       expect(storage.put).not.toHaveBeenCalled();
     });
 
+    it('puts the delivered thumbnail back, under the same name, and audits it', async () => {
+      await service.resetThumbnail(caller);
+      expect(storage.put).toHaveBeenCalledWith(
+        DEFAULT_THUMBNAIL_KEY,
+        expect.any(Buffer),
+        'image/png',
+      );
+      expect(manager.update).toHaveBeenCalledWith(
+        expect.anything(),
+        { id: 1 },
+        expect.objectContaining({ thumbnailMimeType: 'image/png' }),
+      );
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'story_settings.thumbnail_reset' }),
+        manager,
+      );
+    });
+
+    it('cannot put the delivered thumbnail back without storage', async () => {
+      storage.isConfigured.mockReturnValue(false);
+      await expect(service.resetThumbnail(caller)).rejects.toBeInstanceOf(
+        ServiceUnavailableException,
+      );
+    });
+
     it('cannot replace the thumbnail without storage', async () => {
       storage.isConfigured.mockReturnValue(false);
       await expect(

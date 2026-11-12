@@ -598,7 +598,7 @@
       "cardTitle": "Vista previa de la tarjeta del sitio",
       "cardHint": "Cómo aparece la historia en el listado de verificaciones del sitio web de iVerify.",
       "cardImage": "Imagen de la tarjeta",
-      "cropsPortrait": "se recorta en vertical",
+      "cropsTo": "se recorta a {{ratio}}",
       "cardTitleRow": "Título",
       "verdictLabel": "Etiqueta del veredicto",
       "titleFits": "{{chars}} caracteres, {{lines}} líneas",
@@ -1025,9 +1025,9 @@
       "thumbnail": "Miniatura predeterminada",
       "thumbnailHint": "Se muestra en cualquier historia que no tenga imagen propia.",
       "upload": "Subir imagen",
-      "uploadHint": "JPG, PNG, WebP o SVG. Al menos 1200 px de ancho. Se recorta a la proporción de abajo.",
+      "uploadHint": "JPG, PNG o WebP, de 1200 a 6000 px de ancho y hasta 2 MB. Se recorta a la proporción de abajo.",
       "ratio": "Proporción de la imagen",
-      "ratioHint": "Se usa para las miniaturas y tarjetas de las historias. Las imágenes subidas se recortan.",
+      "ratioHint": "Se usa para las miniaturas y tarjetas de las historias.",
       "ratios": {
         "widescreen": "Panorámica",
         "social": "Tarjetas de enlace social",
@@ -1047,6 +1047,26 @@
       "noStorage": "Todavía no hay dónde guardar imágenes, así que la miniatura no se puede cambiar.",
       "width": "Ancho",
       "height": "Alto",
+      "staged": "{{name}} se guarda con Guardar cambios.",
+      "discardPicture": "Descartar",
+      "problems": {
+        "type": "Use una imagen JPG, PNG o WebP.",
+        "size": "La imagen pesa más de 2 MB.",
+        "small": "La imagen tiene menos de 1200 px de ancho.",
+        "large": "La imagen supera los 6000 px.",
+        "unreadable": "No se pudo leer este archivo como imagen."
+      },
+      "resetDone": "Vuelven la miniatura original y la proporción 16:9",
+      "resetConfirm": {
+        "title": "¿Restablecer los valores?",
+        "body": "La miniatura predeterminada vuelve a la que venía con la instalación y la proporción a 16:9. Se guarda de inmediato.",
+        "confirm": "Restablecer"
+      },
+      "unsaved": {
+        "title": "¿Salir sin guardar?",
+        "body": "La miniatura o la proporción que cambió no se ha guardado. Si sale ahora se perderá.",
+        "leave": "Salir"
+      },
       "sideTooBig": "Use un número entero de 1 a 1000"
     },
     "final": {

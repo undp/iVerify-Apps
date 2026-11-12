@@ -14,6 +14,7 @@ import { Select } from '../../components/select';
 import { TagInput } from '../../components/tag-input';
 import { Textarea, TextField } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
+import { useStoryRatio } from '../configurations/configurations-api';
 import { useStoryTags } from '../stories/stories-api';
 import { useDraft } from './draft-context';
 import { ClaimFrameDialog } from './claim-frame-dialog';
@@ -45,6 +46,8 @@ export function WritingStep() {
   const criteria = useCriteria('REVIEW');
   const { submit } = useStoryActions(story.id);
   const picture = useStoryPicture(story.imageUrl);
+  const ratio = useStoryRatio();
+  const shape = { aspectRatio: `${ratio.width} / ${ratio.height}` };
   const file = useRef<HTMLInputElement>(null);
   const [errors, setErrors] = useState<Record<string, boolean>>({});
   const [uploading, setUploading] = useState(false);
@@ -118,10 +121,11 @@ export function WritingStep() {
                       <img
                         src={picture}
                         alt=""
-                        className="aspect-[16/9] w-full object-cover"
+                        className="w-full object-cover"
+                        style={shape}
                       />
                     ) : (
-                      <ImagePlaceholder className="aspect-[16/9] w-full" />
+                      <ImagePlaceholder className="w-full" style={shape} />
                     )}
                   </div>
                   <div className="flex flex-col gap-3">

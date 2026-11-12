@@ -598,7 +598,7 @@
       "cardTitle": "Aperçu de la carte du site",
       "cardHint": "Comment le dossier apparaît dans la liste des vérifications du site iVerify.",
       "cardImage": "Image de la carte",
-      "cropsPortrait": "recadrée en portrait",
+      "cropsTo": "recadrée en {{ratio}}",
       "cardTitleRow": "Titre",
       "verdictLabel": "Étiquette du verdict",
       "titleFits": "{{chars}} caractères, {{lines}} lignes",
@@ -1025,9 +1025,9 @@
       "thumbnail": "Vignette par défaut",
       "thumbnailHint": "Affichée pour tout dossier qui n'a pas d'image propre.",
       "upload": "Téléverser une image",
-      "uploadHint": "JPG, PNG, WebP ou SVG. Au moins 1200 px de large. Elle est recadrée au format ci-dessous.",
+      "uploadHint": "JPG, PNG ou WebP, de 1200 à 6000 px de large, jusqu’à 2 Mo. Elle est recadrée au format ci-dessous.",
       "ratio": "Format d'image",
-      "ratioHint": "Utilisé pour les vignettes et les cartes. Les images téléversées sont recadrées.",
+      "ratioHint": "Utilisé pour les vignettes et les cartes.",
       "ratios": {
         "widescreen": "Grand écran",
         "social": "Cartes de lien social",
@@ -1047,6 +1047,26 @@
       "noStorage": "Il n’y a pas encore d’endroit où conserver les images, la vignette ne peut donc pas être changée.",
       "width": "Largeur",
       "height": "Hauteur",
+      "staged": "{{name}} est enregistrée avec Enregistrer les modifications.",
+      "discardPicture": "Annuler",
+      "problems": {
+        "type": "Utilisez une image JPG, PNG ou WebP.",
+        "size": "L’image dépasse 2 Mo.",
+        "small": "L’image fait moins de 1200 px de large.",
+        "large": "L’image dépasse 6000 px.",
+        "unreadable": "Ce fichier n’a pas pu être lu comme une image."
+      },
+      "resetDone": "La vignette d’origine et le format 16:9 sont rétablis",
+      "resetConfirm": {
+        "title": "Rétablir les valeurs par défaut ?",
+        "body": "La vignette par défaut redevient celle livrée avec l’installation et le format 16:9. C’est enregistré tout de suite.",
+        "confirm": "Rétablir"
+      },
+      "unsaved": {
+        "title": "Quitter sans enregistrer ?",
+        "body": "La vignette ou le format modifié n’a pas été enregistré. Si vous quittez maintenant, il sera perdu.",
+        "leave": "Quitter"
+      },
       "sideTooBig": "Utilisez un nombre entier de 1 à 1000"
     },
     "final": {

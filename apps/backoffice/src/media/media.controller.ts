@@ -87,7 +87,15 @@ export class StorySettingsController {
     sendImage(response, await this.media.getThumbnail(), { isPublic: false });
   }
 
-  /** Replaces the thumbnail; there is no way to remove it. */
+  /** Puts the thumbnail that shipped with the installation back. */
+  @RequirePermissions('config.manage')
+  @Delete('thumbnail')
+  async resetThumbnail(@CurrentCaller() by: Caller) {
+    const view = await this.media.resetThumbnail(by);
+    return { thumbnailUrl: view.thumbnailUrl };
+  }
+
+  /** Replaces the thumbnail; it is never removed, only replaced or put back to the delivered one. */
   @RequirePermissions('config.manage')
   @Put('thumbnail')
   async setThumbnail(

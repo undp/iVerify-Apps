@@ -277,6 +277,15 @@ export function useStorySettings() {
   });
 }
 
+/** The shape story pictures are shown and cut to: 16:9 until the settings have loaded. */
+export function useStoryRatio(): { width: number; height: number } {
+  const settings = useStorySettings();
+  return {
+    width: settings.data?.aspectWidth ?? 16,
+    height: settings.data?.aspectHeight ?? 9,
+  };
+}
+
 /**
  * Everything that shows a configured list somewhere else (the stories, the dialogs, the Dashboard) reads its own
  * copy, so a change here refreshes those as well.

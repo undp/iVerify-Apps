@@ -20,7 +20,15 @@ export async function removeVerdictIcon(verdictId: string): Promise<void> {
   if (!response.ok) throw await failure(response);
 }
 
-/** Sets the picture used for a story that has none; the API cuts it to the shape that is set. */
+/** Puts the thumbnail that came with the installation back. */
+export async function resetDefaultThumbnail(): Promise<void> {
+  const response = await authorised('/settings/stories/thumbnail', {
+    method: 'DELETE',
+  });
+  if (!response.ok) throw await failure(response);
+}
+
+/** Sets the picture used for a story that has none; it has to be cut to the shape that is saved. */
 export async function uploadDefaultThumbnail(file: File): Promise<void> {
   const response = await authorised('/settings/stories/thumbnail', {
     method: 'PUT',

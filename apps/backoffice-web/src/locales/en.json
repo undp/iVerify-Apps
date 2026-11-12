@@ -597,7 +597,7 @@
       "cardTitle": "Website card preview",
       "cardHint": "How the story appears in the fact-check listings on the iVerify website.",
       "cardImage": "Card image",
-      "cropsPortrait": "crops to portrait",
+      "cropsTo": "cut to {{ratio}}",
       "verdictLabel": "Verdict label",
       "titleFits": "{{chars}} characters, {{lines}} lines",
       "ready": "Ready",
@@ -1022,9 +1022,9 @@
       "thumbnail": "Default thumbnail",
       "thumbnailHint": "Shown for any story that has no image of its own.",
       "upload": "Upload image",
-      "uploadHint": "JPG, PNG, WebP or SVG. At least 1200 px wide. It is cropped to the image ratio below.",
+      "uploadHint": "JPG, PNG or WebP, 1200 to 6000 px wide, up to 2 MB. It is cropped to the image ratio below.",
       "ratio": "Image ratio",
-      "ratioHint": "Used for story thumbnails and cards. Uploaded images are cropped to fit.",
+      "ratioHint": "Used for story thumbnails and cards.",
       "ratios": {
         "widescreen": "Widescreen",
         "social": "Social link cards",
@@ -1044,6 +1044,26 @@
       "noStorage": "There is no place to keep pictures yet, so the thumbnail cannot be changed.",
       "width": "Width",
       "height": "Height",
+      "staged": "{{name}} is saved with Save changes.",
+      "discardPicture": "Discard",
+      "problems": {
+        "type": "Use a JPG, PNG or WebP picture.",
+        "size": "The picture is larger than 2 MB.",
+        "small": "The picture is narrower than 1200 px.",
+        "large": "The picture is larger than 6000 px.",
+        "unreadable": "This file could not be read as a picture."
+      },
+      "resetDone": "The delivered thumbnail and the 16:9 ratio are back",
+      "resetConfirm": {
+        "title": "Reset to defaults?",
+        "body": "The default thumbnail goes back to the one that came with the installation, and the image ratio to 16:9. This is saved at once.",
+        "confirm": "Reset"
+      },
+      "unsaved": {
+        "title": "Leave without saving?",
+        "body": "The thumbnail or image ratio you changed has not been saved. If you leave now it will be lost.",
+        "leave": "Leave"
+      },
       "sideTooBig": "Use a whole number from 1 to 1000"
     },
     "final": {
