@@ -1,5 +1,5 @@
 import { Search, SlidersHorizontal, X } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PHONE } from '../hooks/breakpoints';
 import { useMediaQuery } from '../hooks/use-media-query';
@@ -12,8 +12,8 @@ import { TextField } from './text-field';
 /**
  * The row of filters above a list: each is a small label over its control. With `fill` the filters share the width of
  * each row between them, so a row is never left with a gap at its end, for example when the button that saves the filters
- * (marked `data-filter-action`, which keeps its own size and always sits in the last two columns, at the right edge) has
- * moved to a row of its own.
+ * (marked `data-filter-action`, which keeps its own size and sits at the right edge, in the last column when it fits
+ * in one and in the last two when it does not) has moved to a row of its own. Each filter fills its column.
  *
  * Given its `search` apart from the other filters (`children`), it keeps only the search box in the page on a phone,
  * with a square filter button beside it that opens the rest in a sheet, so the filters do not take the page. `actions`
@@ -43,6 +43,33 @@ export function FilterBar({
   const { t } = useTranslation();
   const phone = useMediaQuery(PHONE);
   const [open, setOpen] = useState(false);
+  const grid = useRef<HTMLDivElement>(null);
+  const buttons = useRef<HTMLDivElement>(null);
+  const [span, setSpan] = useState(2);
+  // The buttons take one column when they fit in it, and two when they do not, so a free column beside the last
+  // filters is used and the buttons are never left on a row of their own for want of room
+  useLayoutEffect(() => {
+    const element = grid.current;
+    const cell = buttons.current;
+    if (!fill || !element || !cell || typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const measure = () => {
+      const tracks = getComputedStyle(element)
+        .gridTemplateColumns.split(' ')
+        .map(parseFloat)
+        .filter((width) => width > 0);
+      if (tracks.length === 0) return;
+      setSpan(
+        tracks.length < 2 || cell.scrollWidth <= Math.min(...tracks) ? 1 : 2,
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    observer.observe(cell);
+    return () => observer.disconnect();
+  });
   const clear = onClear && (
     <Button variant="secondary" className="h-10 gap-2" onClick={onClear}>
       <X aria-hidden="true" className="size-4" />
@@ -52,9 +79,11 @@ export function FilterBar({
   if (!phone || !search) {
     return (
       <div
+        ref={grid}
         className={cx(
           fill
-            ? 'grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] items-end gap-4 [&>*:not([data-filter-action])]:min-w-0'
+            ? // Every filter takes the width of its column, so the right edges line up whatever width each was given
+              'grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] items-end gap-4 [&>*:not([data-filter-action])]:w-full! [&>*:not([data-filter-action])]:min-w-0'
             : 'flex flex-wrap items-end gap-4',
           className,
         )}
@@ -63,11 +92,13 @@ export function FilterBar({
         {children}
         {(clear || actions) && (
           <div
+            ref={buttons}
             data-filter-action
+            style={fill ? { gridColumn: `span ${span} / -1` } : undefined}
             className={cx(
               'flex shrink-0 items-end gap-2',
-              // The two last columns of the grid, so the buttons end at the right edge whatever the last row holds
-              fill ? 'col-[span_2/-1] justify-self-end' : 'ml-auto',
+              // The last column or two of the grid, so the buttons end at the right edge whatever the last row holds
+              fill ? 'justify-self-end' : 'ml-auto',
             )}
           >
             {clear}
