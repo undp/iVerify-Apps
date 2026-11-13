@@ -191,7 +191,11 @@
     "choosePhoto": "Elegir una foto",
     "photoSaved": "Su foto se guardó",
     "photoRemoved": "Su foto se quitó",
-    "photoHint": "Se usa un cuadrado del centro de la foto. PNG, JPEG o WebP."
+    "photoHint": "Se usa un cuadrado del centro de la foto. PNG, JPEG o WebP.",
+    "nameRequired": "Escribe tu nombre.",
+    "nameTooLong": "El nombre puede tener como máximo {{max}} caracteres.",
+    "photoType": "La foto debe ser PNG, JPEG o WebP.",
+    "photoTooBig": "La foto puede pesar como máximo {{max}} KB."
   },
   "editor": {
     "toolbar": "Formato",

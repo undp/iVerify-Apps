@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -313,6 +319,50 @@ describe('ProfilePage', () => {
       target: { files: [new File(['x'], 'big.png', { type: 'image/png' })] },
     });
     expect(await screen.findByText(/at most 512 KB/)).toBeInTheDocument();
+  });
+
+  it('refuses a photo that is not a PNG, JPEG or WebP, or is over 512 KB, without sending it', async () => {
+    const changeAvatar = vi.fn(async () => undefined);
+    renderPage(
+      <ProfilePage />,
+      context({ status: 'signedIn', user: PERSON, changeAvatar }),
+    );
+    const chooser = screen.getByLabelText('Choose a photo');
+    fireEvent.change(chooser, {
+      target: { files: [new File(['x'], 'a.gif', { type: 'image/gif' })] },
+    });
+    expect(
+      await screen.findByText('The photo must be a PNG, JPEG or WebP.'),
+    ).toBeInTheDocument();
+    fireEvent.change(chooser, {
+      target: {
+        files: [
+          new File([new Uint8Array(513 * 1024)], 'big.png', {
+            type: 'image/png',
+          }),
+        ],
+      },
+    });
+    expect(
+      await screen.findByText('The photo must be at most 512 KB.'),
+    ).toBeInTheDocument();
+    expect(changeAvatar).not.toHaveBeenCalled();
+  });
+
+  it('shows an error under the name when it is empty or over 200 characters, and keeps Save off', () => {
+    renderPage(<ProfilePage />, context({ status: 'signedIn', user: PERSON }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    const box = screen.getByRole('textbox', { name: 'Full name' });
+    fireEvent.change(box, { target: { value: '   ' } });
+    expect(screen.getByText('Enter your name.')).toBeInTheDocument();
+    fireEvent.change(box, { target: { value: 'x'.repeat(201) } });
+    expect(
+      screen.getByText('The name can be at most 200 characters.'),
+    ).toBeInTheDocument();
+    const form = box.closest('form') as HTMLElement;
+    expect(within(form).getByRole('button', { name: 'Save' })).toBeDisabled();
+    fireEvent.change(box, { target: { value: 'x'.repeat(200) } });
+    expect(within(form).getByRole('button', { name: 'Save' })).toBeEnabled();
   });
 
   it('keeps Save for the language off until the language is changed', () => {

@@ -16,6 +16,17 @@ import { describeError } from '../api/errors';
 import { formatDate } from '../lib/format';
 import { LANGUAGES, setLanguage, type Language } from '../i18n';
 
+const NAME_MAX = 200;
+const PHOTO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+const PHOTO_MAX_KB = 512;
+
+/** What is wrong with a chosen photo, as the key of the message that says so (the server checks it again) */
+function photoProblem(file: File) {
+  if (!PHOTO_TYPES.includes(file.type)) return 'profile.photoType';
+  if (file.size > PHOTO_MAX_KB * 1024) return 'profile.photoTooBig';
+  return undefined;
+}
+
 function Row({
   label,
   children,
@@ -76,6 +87,12 @@ export function ProfilePage() {
 
   if (!user) return null;
 
+  const nameProblem = !name.trim()
+    ? t('profile.nameRequired')
+    : name.trim().length > NAME_MAX
+      ? t('profile.nameTooLong', { max: NAME_MAX })
+      : undefined;
+
   return (
     <div className="flex max-w-3xl flex-col gap-12">
       <PageHeader
@@ -128,7 +145,10 @@ export function ProfilePage() {
                 onChange={(event) => {
                   const chosen = event.target.files?.[0];
                   event.target.value = '';
-                  if (chosen) {
+                  const problem = chosen && photoProblem(chosen);
+                  if (problem) {
+                    toast.error(t(problem, { max: PHOTO_MAX_KB }));
+                  } else if (chosen) {
                     void withPhoto(
                       () => changeAvatar(chosen),
                       t('profile.photoSaved'),
@@ -173,26 +193,33 @@ export function ProfilePage() {
                 className="flex max-w-md flex-col gap-3"
                 onSubmit={async (event) => {
                   event.preventDefault();
-                  if (!name.trim()) return;
+                  if (nameProblem) return;
                   if (await save({ name: name.trim() })) {
                     setEditing(false);
                     toast.success(t('profile.nameSaved'));
                   }
                 }}
               >
-                <TextField
-                  aria-label={t('profile.fullName')}
-                  value={name}
-                  maxLength={200}
-                  autoFocus
-                  onChange={(event) => setName(event.target.value)}
-                />
+                <FormField
+                  label={t('profile.fullName')}
+                  hideLabel
+                  error={nameProblem}
+                >
+                  {(control) => (
+                    <TextField
+                      {...control}
+                      value={name}
+                      autoFocus
+                      onChange={(event) => setName(event.target.value)}
+                    />
+                  )}
+                </FormField>
                 <div className="flex gap-3">
                   <Button
                     type="submit"
                     size="sm"
                     loading={saving}
-                    disabled={!name.trim() || name.trim() === user.name}
+                    disabled={Boolean(nameProblem) || name.trim() === user.name}
                   >
                     {t('common.save')}
                   </Button>

@@ -191,7 +191,11 @@
     "choosePhoto": "Choose a photo",
     "photoSaved": "Your photo was saved",
     "photoRemoved": "Your photo was removed",
-    "photoHint": "A square from the middle of the photo is used. PNG, JPEG or WebP."
+    "photoHint": "A square from the middle of the photo is used. PNG, JPEG or WebP.",
+    "nameRequired": "Enter your name.",
+    "nameTooLong": "The name can be at most {{max}} characters.",
+    "photoType": "The photo must be a PNG, JPEG or WebP.",
+    "photoTooBig": "The photo must be at most {{max}} KB."
   },
   "editor": {
     "toolbar": "Formatting",
