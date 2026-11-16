@@ -101,9 +101,11 @@ export function Chip({
   className?: string;
 }) {
   return (
+    // A chip stays on one line; a name too long for the room it has is cut short, with the whole of it as a tip
     <span
+      title={typeof children === 'string' ? children : undefined}
       className={cx(
-        'inline-block rounded-md bg-slate-100 px-2 py-0.5 text-xs leading-5 whitespace-nowrap text-text',
+        'inline-block max-w-full min-w-0 truncate rounded-md bg-slate-100 px-2 py-0.5 text-xs leading-5 text-text',
         className,
       )}
     >
@@ -122,8 +124,9 @@ export function CategoryChip({
 }) {
   return (
     <span
+      title={typeof children === 'string' ? children : undefined}
       className={cx(
-        'inline-block rounded-full border border-line-strong bg-white px-3 py-0.5 text-xs leading-5 whitespace-nowrap text-text',
+        'inline-block max-w-full min-w-0 truncate rounded-full border border-line-strong bg-white px-3 py-0.5 text-xs leading-5 text-text',
         className,
       )}
     >

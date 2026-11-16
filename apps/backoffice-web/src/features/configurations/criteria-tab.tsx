@@ -171,6 +171,7 @@ function CriterionDialog({
           details={
             <FormField
               label={t('config.criteria.text')}
+              required
               error={
                 error
                   ? t('config.criteria.textRequired')

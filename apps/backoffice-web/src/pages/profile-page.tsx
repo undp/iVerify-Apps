@@ -35,7 +35,7 @@ function Row({
   children: React.ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-[8.75rem_1fr] gap-4 text-[15px]">
+    <div className="grid grid-cols-[8.75rem_minmax(0,1fr)] gap-4 text-[15px]">
       <dt className="text-text-muted">{label}</dt>
       <dd className="text-text">{children}</dd>
     </div>
@@ -127,10 +127,12 @@ export function ProfilePage() {
         </div>
         <div className="flex items-center gap-6">
           <Avatar name={user.name} size="lg" src={user.avatarUrl} />
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <div className="flex items-center gap-3">
-              <p className="text-xl font-semibold text-ink-soft">{user.name}</p>
-              <Chip className="bg-primary-soft text-primary">
+              <p className="min-w-0 text-xl font-semibold text-ink-soft">
+                {user.name}
+              </p>
+              <Chip className="shrink-0 bg-primary-soft text-primary">
                 {user.roleName}
               </Chip>
             </div>

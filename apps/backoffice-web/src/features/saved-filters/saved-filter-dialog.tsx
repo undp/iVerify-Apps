@@ -177,6 +177,7 @@ export function SavedFilterDialog({
             )}
             <FormField
               label={t('savedFilters.dialog.name')}
+              required
               error={
                 errors.name ? t('savedFilters.dialog.nameRequired') : undefined
               }

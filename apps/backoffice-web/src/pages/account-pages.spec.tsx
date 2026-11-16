@@ -241,6 +241,13 @@ describe('the password form (on the change-password screen)', () => {
       'aria-invalid',
       'true',
     );
+    // the message goes away as soon as the field is typed in
+    fireEvent.change(screen.getByLabelText('Temporary password'), {
+      target: { value: 'something else' },
+    });
+    expect(
+      screen.queryByText('The current password is not correct.'),
+    ).not.toBeInTheDocument();
   });
 
   it('lets the person sign out instead', () => {

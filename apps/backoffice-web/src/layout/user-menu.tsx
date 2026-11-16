@@ -21,9 +21,17 @@ export function UserMenu() {
         className="flex items-center gap-1 rounded-lg p-1 sm:gap-3 text-left outline-none hover:bg-surface focus-visible:ring-2 focus-visible:ring-primary data-[state=open]:bg-surface"
       >
         <Avatar name={user.name} src={user.avatarUrl} />
-        <span className="hidden flex-col text-ink-soft sm:flex">
-          <span className="text-sm leading-5 font-semibold">{user.name}</span>
-          <span className="text-xs leading-4">{user.roleName}</span>
+        {/* A long name or role is cut short with the whole of it as a tip, and does not widen the top bar */}
+        <span className="hidden max-w-44 min-w-0 flex-col text-ink-soft sm:flex">
+          <span
+            className="truncate text-sm leading-5 font-semibold"
+            title={user.name}
+          >
+            {user.name}
+          </span>
+          <span className="truncate text-xs leading-4" title={user.roleName}>
+            {user.roleName}
+          </span>
         </span>
         <ChevronDown aria-hidden="true" className="size-4 text-ink-soft" />
       </RadixMenu.Trigger>

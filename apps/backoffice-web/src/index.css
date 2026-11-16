@@ -3,6 +3,21 @@
 @import './styles/rich-text.css';
 @import './styles/article-preview.css';
 
+/* What people type or choose (a name, a title, an address, a link) may have no space to break at. In the page, the windows,
+   the menus and the top bar it breaks at the edge of its box instead of running out of it. (`break-word` rather than
+   `anywhere`: the second also lets a long text squeeze the labels beside it down to a letter a line.) A table keeps its own
+   rules: its columns grow and the table scrolls sideways, and a cell that must stay short says so (`truncate`). */
+main,
+header,
+[role='dialog'],
+[role='menu'] {
+  overflow-wrap: break-word;
+}
+
+table {
+  overflow-wrap: normal;
+}
+
 /* A menu or a window stops the page scrolling and makes up for the scrollbar that goes by adding its width to the margin
    of the page. Where the browser measures that wrongly (a phone window shown on a desktop screen, or zoomed) the width
    is huge and the page is squeezed into a strip. A scrollbar is never wider than this (17px). */

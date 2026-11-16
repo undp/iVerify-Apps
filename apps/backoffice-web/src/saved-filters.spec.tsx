@@ -81,7 +81,7 @@ describe('Saving a filter', () => {
     ).toBeInTheDocument();
     expect(called('CreateSavedFilter')).toHaveLength(0);
 
-    fireEvent.change(within(dialog).getByLabelText('Folder name'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Folder name( \*|$)/), {
       target: { value: 'Bridge checks' },
     });
     fireEvent.click(within(dialog).getByRole('radio', { name: '#8B5CF6' }));
@@ -119,7 +119,7 @@ describe('Saving a filter', () => {
     open('/intake?channel=whatsapp');
     await heading('Intake');
     const dialog = await openSave();
-    fireEvent.change(within(dialog).getByLabelText('Folder name'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Folder name( \*|$)/), {
       target: { value: 'WhatsApp' },
     });
     fireEvent.click(
@@ -138,7 +138,7 @@ describe('Saving a filter', () => {
     open('/stories?q=bridge');
     await heading('Stories');
     const dialog = await openSave();
-    fireEvent.change(within(dialog).getByLabelText('Folder name'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Folder name( \*|$)/), {
       target: { value: 'Bridge checks' },
     });
     fireEvent.mouseDown(
@@ -174,7 +174,7 @@ describe('Saving a filter', () => {
     expect(
       within(dialog).getByText(/saved as “Last week”/),
     ).toBeInTheDocument();
-    fireEvent.change(within(dialog).getByLabelText('Folder name'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Folder name( \*|$)/), {
       target: { value: 'This week' },
     });
     fireEvent.click(
@@ -193,7 +193,7 @@ describe('Saving a filter', () => {
     expect(
       within(dialog).getByText(/fixed dates 1 Oct 2026 to 9 Oct 2026/),
     ).toBeInTheDocument();
-    fireEvent.change(within(dialog).getByLabelText('Folder name'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Folder name( \*|$)/), {
       target: { value: 'Early October' },
     });
     fireEvent.click(
@@ -365,10 +365,10 @@ describe('Configurations / Saved filters', () => {
     const dialog = await screen.findByRole('dialog', {
       name: 'Edit saved filter',
     });
-    expect(within(dialog).getByLabelText('Folder name')).toHaveValue(
+    expect(within(dialog).getByLabelText(/^Folder name( \*|$)/)).toHaveValue(
       'Needs a verdict',
     );
-    fireEvent.change(within(dialog).getByLabelText('Folder name'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Folder name( \*|$)/), {
       target: { value: 'Waiting for a verdict' },
     });
     fireEvent.click(within(dialog).getByRole('radio', { name: '#10B981' }));

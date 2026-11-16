@@ -443,6 +443,29 @@ describe('Stepper', () => {
   });
 });
 
+describe('Stepper does not move the page', () => {
+  it('only slides its own bar when the step changes, and never scrolls the page on a new render', () => {
+    const scroll = vi.fn();
+    const original = window.HTMLElement.prototype.scrollIntoView;
+    window.HTMLElement.prototype.scrollIntoView = scroll;
+    const steps = [
+      { label: 'Research', to: '/r' },
+      { label: 'Writing the report', to: '/w' },
+    ];
+    const view = (text: string) => (
+      <MemoryRouter>
+        <Stepper current={1} steps={steps} />
+        <input aria-label="Field" value={text} readOnly />
+      </MemoryRouter>
+    );
+    const { rerender } = render(view('a'));
+    rerender(view('ab'));
+    rerender(view('abc'));
+    expect(scroll).not.toHaveBeenCalled();
+    window.HTMLElement.prototype.scrollIntoView = original;
+  });
+});
+
 describe('Toast', () => {
   function Trigger() {
     const toast = useToast();

@@ -130,6 +130,7 @@ function CategoryDialog({
             <div className="flex flex-col gap-5">
               <FormField
                 label={t('config.categories.name')}
+                required
                 error={
                   error
                     ? t('config.categories.nameRequired')
@@ -251,7 +252,7 @@ export function CategoriesTab() {
               {handle}
               <div className="flex min-w-0 flex-1 items-center justify-between gap-6">
                 <div className="flex min-w-0 flex-col gap-1.5">
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
                     <CategoryChip className="rounded-md bg-surface text-[15px]">
                       {category.name}
                     </CategoryChip>
@@ -270,8 +271,8 @@ export function CategoriesTab() {
                     {category.description}
                   </p>
                 </div>
-                <div className="flex items-center gap-6">
-                  <span className="text-[15px] text-text-muted">
+                <div className="flex shrink-0 items-center gap-6">
+                  <span className="text-[15px] whitespace-nowrap text-text-muted">
                     {t('config.categories.stories', {
                       count: category.storyCount,
                     })}

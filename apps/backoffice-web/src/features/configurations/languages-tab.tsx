@@ -106,6 +106,7 @@ function AddLanguageDialog({
       <div className="flex flex-col gap-5">
         <FormField
           label={t('config.languages.name')}
+          required
           error={errors.name ? t('config.languages.nameRequired') : undefined}
         >
           {(control) => (
@@ -114,13 +115,17 @@ function AddLanguageDialog({
               placeholder="Portuguese"
               maxLength={100}
               value={name}
-              onChange={(event) => setName(event.target.value)}
+              onChange={(event) => {
+                setName(event.target.value);
+                setErrors((e) => ({ ...e, name: false }));
+              }}
             />
           )}
         </FormField>
         <FormField
           label={t('config.languages.code')}
           hint={t('config.languages.codeHint')}
+          required
           error={errors.code}
         >
           {(control) => (
@@ -129,7 +134,10 @@ function AddLanguageDialog({
               maxLength={35}
               placeholder="pt"
               value={code}
-              onChange={(event) => setCode(event.target.value.toLowerCase())}
+              onChange={(event) => {
+                setCode(event.target.value.toLowerCase());
+                setErrors((e) => ({ ...e, code: undefined }));
+              }}
             />
           )}
         </FormField>

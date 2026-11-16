@@ -251,6 +251,10 @@ function VerdictDialog({
                   <div className="flex flex-col items-start gap-2">
                     <span className="text-sm font-semibold text-slate-700">
                       {t('config.verdicts.icon')}
+                      <span aria-hidden="true" className="text-danger">
+                        {' *'}
+                      </span>
+                      <span className="sr-only">{`(${t('common.required')})`}</span>
                     </span>
                     <input
                       ref={file}
@@ -318,12 +322,17 @@ function VerdictDialog({
                     }
                     paletteLabel={t('config.verdicts.palette')}
                     value={draft.colour}
-                    onChange={(colour) => setDraft((d) => ({ ...d, colour }))}
+                    required
+                    onChange={(colour) => {
+                      setDraft((d) => ({ ...d, colour }));
+                      setErrors((e) => ({ ...e, colour: false }));
+                    }}
                   />
                 </div>
               </div>
               <FormField
                 label={t('config.verdicts.name')}
+                required
                 error={
                   errors.name
                     ? t('config.verdicts.nameRequired')
@@ -338,6 +347,7 @@ function VerdictDialog({
                     value={draft.name}
                     onChange={(event) => {
                       setDraft((d) => ({ ...d, name: event.target.value }));
+                      setErrors((e) => ({ ...e, name: false }));
                       setTaken(false);
                     }}
                   />
@@ -346,6 +356,7 @@ function VerdictDialog({
               <FormField
                 label={t('config.verdicts.explanation')}
                 hint={t('config.verdicts.explanationHint')}
+                required
                 error={
                   errors.description
                     ? t('config.verdicts.explanationRequired')

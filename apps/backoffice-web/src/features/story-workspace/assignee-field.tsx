@@ -35,7 +35,7 @@ export function AssigneeField({
 
   return (
     <div className="flex items-center gap-2">
-      <label htmlFor={id} className="text-sm text-text-muted">
+      <label htmlFor={id} className="text-sm whitespace-nowrap text-text-muted">
         {t('story.assignee')}
       </label>
       <Select

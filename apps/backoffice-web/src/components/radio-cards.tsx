@@ -62,7 +62,7 @@ export function RadioCards({
             </span>
           )}
           {option.leading}
-          <span className="flex flex-col">
+          <span className="flex min-w-0 flex-col">
             <span className="text-sm font-medium text-text">
               {option.label}
             </span>

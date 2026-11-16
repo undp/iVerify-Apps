@@ -73,7 +73,7 @@ export function PermissionsPage() {
         <div className="overflow-x-auto rounded-xl border border-line bg-white">
           <table
             aria-label={t('permissions.title')}
-            className="w-full min-w-[54rem] table-fixed border-collapse text-left"
+            className="w-full min-w-[58rem] table-fixed border-collapse text-left"
           >
             <thead>
               <tr className="bg-surface align-bottom">
@@ -87,7 +87,7 @@ export function PermissionsPage() {
                   <th
                     key={column.key}
                     scope="col"
-                    className="border-l border-line px-3 py-4 text-center font-normal"
+                    className="border-l border-line px-1 py-4 text-center font-normal"
                   >
                     <span className="block text-[15px] leading-5 font-semibold text-text">
                       {t(`permissions.columns.${column.key}.title`)}
@@ -106,7 +106,7 @@ export function PermissionsPage() {
                   <tr key={role.id} className="border-t border-line">
                     <th
                       scope="row"
-                      className="px-6 py-5 text-left align-middle font-normal"
+                      className="px-6 py-5 text-left align-middle font-normal [overflow-wrap:anywhere]"
                     >
                       <span className="block text-[15px] text-text">
                         {role.name}

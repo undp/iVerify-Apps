@@ -103,10 +103,10 @@ describe('Languages', () => {
       await screen.findByRole('button', { name: /Add Language/ }),
     );
     const dialog = await screen.findByRole('dialog', { name: 'Add Language' });
-    fireEvent.change(within(dialog).getByLabelText('Name'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Name( \*|$)/), {
       target: { value: 'Portuguese' },
     });
-    fireEvent.change(within(dialog).getByLabelText('Code'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Code( \*|$)/), {
       target: { value: 'fr' },
     });
     fireEvent.click(
@@ -115,7 +115,7 @@ describe('Languages', () => {
     expect(
       within(dialog).getByText('This language exists.'),
     ).toBeInTheDocument();
-    fireEvent.change(within(dialog).getByLabelText('Code'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Code( \*|$)/), {
       target: { value: '1' },
     });
     fireEvent.click(
@@ -125,7 +125,7 @@ describe('Languages', () => {
       within(dialog).getByText(/Use 2 or 3 lower-case letters/),
     ).toBeInTheDocument();
     expect(called('CreateLanguage')).toHaveLength(0);
-    fireEvent.change(within(dialog).getByLabelText('Code'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Code( \*|$)/), {
       target: { value: 'pt' },
     });
     fireEvent.click(
@@ -155,7 +155,7 @@ describe('Languages', () => {
       await screen.findByRole('button', { name: /Add Language/ }),
     );
     const again = await screen.findByRole('dialog', { name: 'Add Language' });
-    fireEvent.change(within(again).getByLabelText('Name'), {
+    fireEvent.change(within(again).getByLabelText(/^Name( \*|$)/), {
       target: { value: 'Portuguese' },
     });
     fireEvent.click(within(again).getByRole('button', { name: 'Cancel' }));
@@ -209,7 +209,7 @@ describe('Verdicts', () => {
     open('/settings/configurations');
     fireEvent.click(await screen.findByRole('button', { name: /Add verdict/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Add Verdict' });
-    fireEvent.change(within(dialog).getByLabelText('Colour'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Colour( \*|$)/), {
       target: { value: 'orange' },
     });
     fireEvent.click(
@@ -231,12 +231,15 @@ describe('Verdicts', () => {
     open('/settings/configurations');
     fireEvent.click(await screen.findByRole('button', { name: /Add verdict/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Add Verdict' });
-    fireEvent.change(within(dialog).getByLabelText('Verdict name'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Verdict name( \*|$)/), {
       target: { value: 'Satire' },
     });
-    fireEvent.change(within(dialog).getByLabelText('Verdict explanation'), {
-      target: { value: 'Meant as a joke.' },
-    });
+    fireEvent.change(
+      within(dialog).getByLabelText(/^Verdict explanation( \*|$)/),
+      {
+        target: { value: 'Meant as a joke.' },
+      },
+    );
     URL.createObjectURL = () => 'blob:icon';
     URL.revokeObjectURL = () => undefined;
     fireEvent.change(within(dialog).getByLabelText('Choose an icon'), {
@@ -378,7 +381,7 @@ describe('Categories', () => {
       within(dialog).getByRole('button', { name: 'Save changes' }),
     );
     expect(within(dialog).getByText('Enter a name.')).toBeInTheDocument();
-    fireEvent.change(within(dialog).getByLabelText('Category name'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Category name( \*|$)/), {
       target: { value: 'Health' },
     });
     fireEvent.click(
@@ -439,7 +442,7 @@ describe('Criteria', () => {
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     expect(within(dialog).getByText('Enter the text.')).toBeInTheDocument();
-    fireEvent.change(within(dialog).getByLabelText('Criterion'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Criterion( \*|$)/), {
       target: { value: 'Sources are named' },
     });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
@@ -496,10 +499,10 @@ describe('Story settings', () => {
       '4 / 3',
     );
     fireEvent.click(screen.getByRole('radio', { name: /Custom/ }));
-    fireEvent.change(screen.getByLabelText('Width'), {
+    fireEvent.change(screen.getByLabelText(/^Width( \*|$)/), {
       target: { value: '5' },
     });
-    fireEvent.change(screen.getByLabelText('Height'), {
+    fireEvent.change(screen.getByLabelText(/^Height( \*|$)/), {
       target: { value: '2' },
     });
     expect(screen.getByTestId('card-picture').getAttribute('style')).toContain(
@@ -517,10 +520,10 @@ describe('Story settings', () => {
       input: { width: 191, height: 100 },
     });
     fireEvent.click(await screen.findByRole('radio', { name: /Custom/ }));
-    fireEvent.change(screen.getByLabelText('Width'), {
+    fireEvent.change(screen.getByLabelText(/^Width( \*|$)/), {
       target: { value: '5' },
     });
-    fireEvent.change(screen.getByLabelText('Height'), {
+    fireEvent.change(screen.getByLabelText(/^Height( \*|$)/), {
       target: { value: '2' },
     });
     expect(screen.getByText('Preview · 5:2')).toBeInTheDocument();
@@ -554,7 +557,9 @@ describe('Story settings', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'Use a JPG, PNG or WebP picture.',
       );
-      expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+      expect(
+        screen.getByRole('button', { name: 'Save changes' }),
+      ).toBeDisabled();
     });
 
     it('refuses a picture larger than 2 MB', async () => {
@@ -578,13 +583,18 @@ describe('Story settings', () => {
       ).toHaveAttribute('src', 'blob:picture');
 
       fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-      expect(await screen.findByText('Story settings saved')).toBeInTheDocument();
+      expect(
+        await screen.findByText('Story settings saved'),
+      ).toBeInTheDocument();
       expect(files.uploadDefaultThumbnail).toHaveBeenCalledTimes(1);
     });
 
     it('shows the reason under the button when the API refuses the picture', async () => {
       vi.mocked(files.uploadDefaultThumbnail).mockRejectedValueOnce(
-        new GraphqlError('The thumbnail must be cropped to 16:9', 'BAD_REQUEST'),
+        new GraphqlError(
+          'The thumbnail must be cropped to 16:9',
+          'BAD_REQUEST',
+        ),
       );
       open('/settings/configurations?tab=story');
       await choose(picture('cover.png', 'image/png'));
@@ -593,7 +603,9 @@ describe('Story settings', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent(
         /cropped to 16:9/,
       );
-      expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
+      expect(
+        screen.getByRole('button', { name: 'Save changes' }),
+      ).toBeEnabled();
     });
 
     it('asks before putting the delivered thumbnail and 16:9 back, and does it at once after', async () => {
@@ -601,7 +613,9 @@ describe('Story settings', () => {
       state.storySettings.aspectHeight = 3;
       open('/settings/configurations?tab=story');
       await screen.findByText('Preview · 4:3');
-      fireEvent.click(screen.getByRole('button', { name: 'Reset to defaults' }));
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Reset to defaults' }),
+      );
       const ask = await screen.findByRole('dialog', {
         name: 'Reset to defaults?',
       });
@@ -624,7 +638,9 @@ describe('Story settings', () => {
     it('sends nothing when the reset is cancelled', async () => {
       open('/settings/configurations?tab=story');
       await screen.findByRole('button', { name: 'Save changes' });
-      fireEvent.click(screen.getByRole('button', { name: 'Reset to defaults' }));
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Reset to defaults' }),
+      );
       const ask = await screen.findByRole('dialog', {
         name: 'Reset to defaults?',
       });
@@ -653,9 +669,7 @@ describe('Story settings', () => {
     expect(router.state.location.search).toBe('?tab=story');
 
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Categories' }));
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Leave' }),
-    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Leave' }));
     await waitFor(() =>
       expect(router.state.location.search).toBe('?tab=categories'),
     );
@@ -902,12 +916,15 @@ describe('Tipline', () => {
     );
     expect(within(dialog).getByText('Enter a label.')).toBeInTheDocument();
     expect(within(dialog).getByText('Enter the answer.')).toBeInTheDocument();
-    fireEvent.change(within(dialog).getByLabelText('Label'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Label( \*|$)/), {
       target: { value: 'Contact' },
     });
-    fireEvent.change(within(dialog).getByLabelText('Text of the answer'), {
-      target: { value: 'Write to us at tips@example.org' },
-    });
+    fireEvent.change(
+      within(dialog).getByLabelText(/^Text of the answer( \*|$)/),
+      {
+        target: { value: 'Write to us at tips@example.org' },
+      },
+    );
     fireEvent.click(
       within(dialog).getByRole('button', { name: 'Save changes' }),
     );
@@ -942,7 +959,7 @@ describe('Tipline', () => {
     const dialog = await screen.findByRole('dialog', {
       name: 'Edit Menu Option',
     });
-    fireEvent.change(within(dialog).getByLabelText('Label'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Label( \*|$)/), {
       target: { value: 'About us' },
     });
     fireEvent.click(
@@ -989,7 +1006,7 @@ describe('Tipline', () => {
     const dialog = await screen.findByRole('dialog', {
       name: 'Welcome message',
     });
-    fireEvent.change(within(dialog).getByLabelText('Message'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Message( \*|$)/), {
       target: { value: 'Hello from the tipline.' },
     });
     fireEvent.mouseDown(
@@ -1033,7 +1050,7 @@ describe('Tipline', () => {
     const dialog = await screen.findByRole('dialog', {
       name: 'Welcome message',
     });
-    fireEvent.change(within(dialog).getByLabelText('Message'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Message( \*|$)/), {
       target: { value: ' ' },
     });
     fireEvent.click(

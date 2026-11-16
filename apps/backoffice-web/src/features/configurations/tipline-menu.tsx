@@ -178,6 +178,7 @@ function MenuItemDialog({
             <FormField
               label={t('tipline.menu.label')}
               hint={t('tipline.menu.labelHint')}
+              required
               counter={{ count: draft.label.length, max: LIMITS.label }}
               error={errors.label ? t('tipline.menu.labelRequired') : undefined}
             >
@@ -197,6 +198,7 @@ function MenuItemDialog({
               <FormField
                 label={t('tipline.menu.reply')}
                 hint={t('tipline.menu.replyHint')}
+                required
                 error={
                   errors.reply ? t('tipline.menu.replyRequired') : undefined
                 }

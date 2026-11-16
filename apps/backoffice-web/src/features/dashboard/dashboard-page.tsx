@@ -79,7 +79,7 @@ export function DashboardPage() {
   return (
     <div className="flex flex-col gap-10">
       <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
-        <div className="flex flex-col gap-2">
+        <div className="flex min-w-0 flex-col gap-2">
           <h1 className="text-page-title font-bold tracking-tight text-ink-soft">
             {seesStories ? t(`dashboard.title.${period}`) : t('nav.dashboard')}
           </h1>

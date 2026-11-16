@@ -361,9 +361,12 @@ describe('Research', () => {
     expect(
       within(dialog).getByText('Give the reference a title.'),
     ).toBeInTheDocument();
-    fireEvent.change(within(dialog).getByLabelText('Title / Description'), {
-      target: { value: 'City report' },
-    });
+    fireEvent.change(
+      within(dialog).getByLabelText(/^Title \/ Description( \*|$)/),
+      {
+        target: { value: 'City report' },
+      },
+    );
     fireEvent.change(within(dialog).getByLabelText('URL or Source link'), {
       target: { value: 'https://city.example.org/report' },
     });
@@ -449,9 +452,12 @@ describe('Research', () => {
       const dialog = await screen.findByRole('dialog', {
         name: 'Add Reference/Evidence',
       });
-      fireEvent.change(within(dialog).getByLabelText('Title / Description'), {
-        target: { value: 'Flood photo' },
-      });
+      fireEvent.change(
+        within(dialog).getByLabelText(/^Title \/ Description( \*|$)/),
+        {
+          target: { value: 'Flood photo' },
+        },
+      );
       fireEvent.change(within(dialog).getByLabelText('Choose a file'), {
         target: {
           files: [new File(['jpeg'], 'flood.jpg', { type: 'image/jpeg' })],

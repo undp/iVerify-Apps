@@ -150,7 +150,11 @@ export function AddReferenceDialog({
             )}
           </FormField>
         </div>
-        <FormField label={t('reference.titleLabel')} error={error ?? undefined}>
+        <FormField
+          label={t('reference.titleLabel')}
+          required
+          error={error ?? undefined}
+        >
           {(control) => (
             <TextField
               {...control}

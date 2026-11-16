@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { cx } from './cx';
@@ -20,9 +21,20 @@ export function Stepper({
   current: number;
 }) {
   const { t } = useTranslation();
+  const bar = useRef<HTMLElement>(null);
+  // When the step changes, only the bar slides sideways to bring it to the middle. Scrolling the step itself into view
+  // (as was done on every render) also moved the page, for example on every key typed in a step
+  useEffect(() => {
+    const row = bar.current;
+    const here = row?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (!row || !here) return;
+    const edge = row.getBoundingClientRect();
+    const step = here.getBoundingClientRect();
+    row.scrollLeft += step.left + step.width / 2 - (edge.left + edge.width / 2);
+  }, [current]);
   return (
     // On a phone the steps keep their own width side by side and the bar scrolls, with the current one brought into sight
-    <nav aria-label={t('common.steps')} className="overflow-x-auto">
+    <nav ref={bar} aria-label={t('common.steps')} className="overflow-x-auto">
       <ol className="grid min-w-full grid-flow-col auto-cols-max gap-x-6 border-b border-line sm:auto-cols-fr sm:gap-x-0">
         {steps.map((step, index) => {
           const active = index === current;
@@ -44,15 +56,6 @@ export function Stepper({
             <li
               key={step.label}
               className="whitespace-nowrap sm:whitespace-normal"
-              ref={
-                active
-                  ? (item) =>
-                      item?.scrollIntoView?.({
-                        inline: 'center',
-                        block: 'nearest',
-                      })
-                  : undefined
-              }
             >
               {step.to ? (
                 <Link

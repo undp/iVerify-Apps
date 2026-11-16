@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { AuthProvider } from './auth/auth-provider';
 import { ToastProvider } from './components/toast';
+import { shouldRetry } from './graphql/retry';
 import { routes } from './routes';
 
 export function App() {
@@ -12,7 +13,11 @@ export function App() {
         defaultOptions: {
           // A screen that was left and comes back should not flash old numbers for long, but it need not refetch
           // on every window focus either
-          queries: { staleTime: 30_000, refetchOnWindowFocus: false },
+          queries: {
+            staleTime: 30_000,
+            refetchOnWindowFocus: false,
+            retry: shouldRetry,
+          },
         },
       }),
   );

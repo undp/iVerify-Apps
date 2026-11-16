@@ -348,6 +348,7 @@ function StoryForm({
               <div className="flex items-end gap-3">
                 <FormField
                   label={t('config.story.width')}
+                  required
                   className="w-28"
                   error={
                     tooBig(custom.width)
@@ -375,6 +376,7 @@ function StoryForm({
                 </span>
                 <FormField
                   label={t('config.story.height')}
+                  required
                   className="w-28"
                   error={
                     tooBig(custom.height)

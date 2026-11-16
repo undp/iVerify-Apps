@@ -85,7 +85,10 @@ export function PasswordForm({
             {...control}
             autoComplete="current-password"
             value={current}
-            onChange={(event) => setCurrent(event.target.value)}
+            onChange={(event) => {
+              setCurrent(event.target.value);
+              setErrors((e) => ({ ...e, current: undefined }));
+            }}
           />
         )}
       </FormField>
@@ -96,7 +99,10 @@ export function PasswordForm({
               {...control}
               autoComplete="new-password"
               value={next}
-              onChange={(event) => setNext(event.target.value)}
+              onChange={(event) => {
+                setNext(event.target.value);
+                setErrors((e) => ({ ...e, next: undefined }));
+              }}
             />
           )}
         </FormField>

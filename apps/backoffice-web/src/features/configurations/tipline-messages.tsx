@@ -122,6 +122,7 @@ function MessageDialog({
         details={
           <FormField
             label={t('tipline.messages.text')}
+            required
             hint={message ? t(`tipline.messages.keys.${message.key}.hint`) : ''}
             counter={{ count: text.length, max: limit }}
             error={error ? t('tipline.messages.textRequired') : undefined}

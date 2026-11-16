@@ -14,6 +14,7 @@ export function ColourField({
   paletteLabel,
   value,
   onChange,
+  required,
 }: {
   label: string;
   hint?: string;
@@ -22,9 +23,10 @@ export function ColourField({
   paletteLabel: string;
   value: string;
   onChange: (colour: string) => void;
+  required?: boolean;
 }) {
   return (
-    <FormField label={label} hint={hint} error={error}>
+    <FormField label={label} hint={hint} error={error} required={required}>
       {(control) => (
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2">

@@ -104,7 +104,7 @@ export function DataTable<Row>({
     );
   }
   return (
-    <div className="overflow-x-auto rounded-xl border border-line bg-white">
+    <div className="relative overflow-x-auto rounded-xl border border-line bg-white">
       <table
         aria-label={label}
         aria-busy={loading || undefined}

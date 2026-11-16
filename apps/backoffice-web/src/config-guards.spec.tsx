@@ -23,7 +23,7 @@ describe('A name or text another record already has', () => {
       await screen.findByRole('button', { name: /Add category/i }),
     );
     const dialog = await screen.findByRole('dialog', { name: 'Add Category' });
-    const name = within(dialog).getByLabelText('Category name');
+    const name = within(dialog).getByLabelText(/^Category name( \*|$)/);
     fireEvent.change(name, { target: { value: ' politics ' } });
     fireEvent.click(
       within(dialog).getByRole('button', { name: 'Save changes' }),
@@ -45,12 +45,15 @@ describe('A name or text another record already has', () => {
     open('/settings/configurations');
     fireEvent.click(await screen.findByRole('button', { name: /Add verdict/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Add Verdict' });
-    fireEvent.change(within(dialog).getByLabelText('Verdict name'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Verdict name( \*|$)/), {
       target: { value: 'False' },
     });
-    fireEvent.change(within(dialog).getByLabelText('Verdict explanation'), {
-      target: { value: 'Not the one that exists.' },
-    });
+    fireEvent.change(
+      within(dialog).getByLabelText(/^Verdict explanation( \*|$)/),
+      {
+        target: { value: 'Not the one that exists.' },
+      },
+    );
     URL.createObjectURL = () => 'blob:icon';
     URL.revokeObjectURL = () => undefined;
     fireEvent.change(within(dialog).getByLabelText('Choose an icon'), {
@@ -82,7 +85,7 @@ describe('A name or text another record already has', () => {
     const dialog = await screen.findByRole('dialog', {
       name: 'Add Intake Criteria',
     });
-    fireEvent.change(within(dialog).getByLabelText('Criterion'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Criterion( \*|$)/), {
       target: { value: 'IS THE CLAIM OF PUBLIC INTEREST?' },
     });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
@@ -101,7 +104,7 @@ describe('A name or text another record already has', () => {
     const dialog = await screen.findByRole('dialog', {
       name: 'Edit Intake Criteria',
     });
-    fireEvent.change(within(dialog).getByLabelText('Criterion'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Criterion( \*|$)/), {
       target: { value: 'Is the claim of public interest?' },
     });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
@@ -137,7 +140,7 @@ describe('Closing a window of Configurations that was changed', () => {
       await screen.findByRole('button', { name: /Add category/i }),
     );
     const dialog = await screen.findByRole('dialog', { name: 'Add Category' });
-    fireEvent.change(within(dialog).getByLabelText('Category name'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Category name( \*|$)/), {
       target: { value: 'Health' },
     });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
@@ -150,7 +153,7 @@ describe('Closing a window of Configurations that was changed', () => {
         screen.queryByRole('dialog', { name: 'Close without saving?' }),
       ).not.toBeInTheDocument(),
     );
-    expect(within(dialog).getByLabelText('Category name')).toHaveValue(
+    expect(within(dialog).getByLabelText(/^Category name( \*|$)/)).toHaveValue(
       'Health',
     );
   });
@@ -161,7 +164,7 @@ describe('Closing a window of Configurations that was changed', () => {
       await screen.findByRole('button', { name: /Add category/i }),
     );
     const dialog = await screen.findByRole('dialog', { name: 'Add Category' });
-    fireEvent.change(within(dialog).getByLabelText('Category name'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Category name( \*|$)/), {
       target: { value: 'Health' },
     });
     fireEvent.keyDown(dialog, { key: 'Escape' });
@@ -198,7 +201,7 @@ describe('Closing a window of Configurations that was changed', () => {
     const again = await screen.findByRole('dialog', {
       name: 'Edit Intake Criteria',
     });
-    fireEvent.change(within(again).getByLabelText('Criterion'), {
+    fireEvent.change(within(again).getByLabelText(/^Criterion( \*|$)/), {
       target: { value: 'Is the claim of real public interest?' },
     });
     fireEvent.click(within(again).getByRole('button', { name: 'Cancel' }));
@@ -314,7 +317,7 @@ describe('What a verdict needs', () => {
     open('/settings/configurations');
     fireEvent.click(await screen.findByRole('button', { name: /Add verdict/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Add Verdict' });
-    fireEvent.change(within(dialog).getByLabelText('Verdict name'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Verdict name( \*|$)/), {
       target: { value: 'Satire' },
     });
     fireEvent.click(
@@ -326,9 +329,12 @@ describe('What a verdict needs', () => {
     ).toBeInTheDocument();
     expect(called('CreateVerdict')).toHaveLength(0);
     // typing an explanation and choosing an icon takes the messages away
-    fireEvent.change(within(dialog).getByLabelText('Verdict explanation'), {
-      target: { value: 'Meant as a joke.' },
-    });
+    fireEvent.change(
+      within(dialog).getByLabelText(/^Verdict explanation( \*|$)/),
+      {
+        target: { value: 'Meant as a joke.' },
+      },
+    );
     expect(
       within(dialog).queryByText('Enter an explanation.'),
     ).not.toBeInTheDocument();
@@ -366,9 +372,12 @@ describe('What a verdict needs', () => {
     openMenu('Actions for Correct');
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit Verdict' });
-    fireEvent.change(within(dialog).getByLabelText('Verdict explanation'), {
-      target: { value: '  ' },
-    });
+    fireEvent.change(
+      within(dialog).getByLabelText(/^Verdict explanation( \*|$)/),
+      {
+        target: { value: '  ' },
+      },
+    );
     fireEvent.click(
       within(dialog).getByRole('button', { name: 'Save changes' }),
     );

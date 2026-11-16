@@ -35,8 +35,16 @@ const plain = (html: string) => html.replace(/<[^>]*>/g, '').trim();
 /** Step 2, Writing the report: headline, picture, claim, summary and justification, and the evidence to cite. */
 export function WritingStep() {
   const { t } = useTranslation();
-  const { story, draft, setField, editable, lockedBy, save, saving, dirty } =
-    useDraft();
+  const {
+    story,
+    draft,
+    setField: setDraftField,
+    editable,
+    lockedBy,
+    save,
+    saving,
+    dirty,
+  } = useDraft();
   const { can } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
@@ -50,6 +58,13 @@ export function WritingStep() {
   const shape = { aspectRatio: `${ratio.width} / ${ratio.height}` };
   const file = useRef<HTMLInputElement>(null);
   const [errors, setErrors] = useState<Record<string, boolean>>({});
+  // A field that was refused as empty loses its message as soon as it is typed in
+  const setField = ((...args: Parameters<typeof setDraftField>) => {
+    setDraftField(...args);
+    setErrors((e) =>
+      e[String(args[0])] ? { ...e, [String(args[0])]: false } : e,
+    );
+  }) as typeof setDraftField;
   const [uploading, setUploading] = useState(false);
   const [framing, setFraming] = useState(false);
   const claimMedia = claimMediaOf(story.intakes);
