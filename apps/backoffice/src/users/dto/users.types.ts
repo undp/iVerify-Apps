@@ -119,6 +119,19 @@ export class UserInvitationType {
   link: string | null;
 }
 
+@ObjectType('UpdatedUser')
+export class UpdatedUserType {
+  @Field(() => UserType)
+  user: UserType;
+
+  @Field(() => UserInvitationType, {
+    nullable: true,
+    description:
+      'Only when the email changed while the person was waiting for a link: the new link that was made and sent to the new address, with the old ones withdrawn',
+  })
+  invitation: UserInvitationType | null;
+}
+
 @InputType()
 export class CreateUserInput {
   @Field()

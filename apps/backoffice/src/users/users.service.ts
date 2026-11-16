@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { EntityManager, In, Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { PasswordService } from '../auth/password.service';
 import { RefreshTokensService } from '../auth/refresh-tokens.service';
@@ -271,7 +271,16 @@ export class UsersService {
     return avatarUrlOf(user);
   }
 
-  async update(id: string, changes: UserChanges, by: Caller): Promise<User> {
+  /**
+   * `within` runs in the same transaction as the change, after it, so that what has to happen together with it (the links
+   * sent to the old address being withdrawn, one sent to the new address) is kept or undone with it.
+   */
+  async update(
+    id: string,
+    changes: UserChanges,
+    by: Caller,
+    within?: (manager: EntityManager) => Promise<void>,
+  ): Promise<User> {
     const user = await this.getById(id);
     const data: UserChanges = {};
     const changed: Record<string, [string, string]> = {};
@@ -311,6 +320,7 @@ export class UsersService {
         },
         manager,
       );
+      await within?.(manager);
     });
     return this.getById(id);
   }

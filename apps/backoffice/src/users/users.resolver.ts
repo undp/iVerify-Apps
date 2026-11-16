@@ -14,6 +14,7 @@ import { CurrentCaller, RequirePermissions } from '../common/decorators';
 import {
   CreateUserInput,
   toUserType,
+  UpdatedUserType,
   UpdateUserInput,
   UserInvitationType,
   UserType,
@@ -78,13 +79,22 @@ export class UsersResolver {
     return sent(await this.invitations.invite(input, by));
   }
 
-  @Mutation(() => UserType)
+  /**
+   * Changes a user. When the email changes while the person is still waiting for a link (an invitation they have not used,
+   * or a password reset), the links sent to the old address stop working and a new one is sent to the new address in the
+   * same step, and `invitation` says how that went (the link itself comes back only when no email went out).
+   */
+  @Mutation(() => UpdatedUserType)
   async updateUser(
     @Args('input') input: UpdateUserInput,
     @CurrentCaller() by: Caller,
-  ) {
+  ): Promise<UpdatedUserType> {
     const { id, ...changes } = input;
-    return toUserType(await this.users.update(id, changes, by));
+    const { user, invitation } = await this.invitations.update(id, changes, by);
+    return {
+      user: toUserType(user),
+      invitation: invitation ? sent(invitation) : null,
+    };
   }
 
   /** Deactivating a user also ends their sessions. Nobody can deactivate the last user able to manage users. */

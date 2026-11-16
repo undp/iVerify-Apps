@@ -7,7 +7,7 @@ import {
   UserInvitation,
 } from '@iverify/backoffice-db';
 import { createHash, randomBytes } from 'node:crypto';
-import { In, IsNull, LessThan, Repository } from 'typeorm';
+import { EntityManager, In, IsNull, LessThan, Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { RefreshTokensService } from '../auth/refresh-tokens.service';
 import { Caller } from '../common/caller';
@@ -15,7 +15,7 @@ import { AppConfig } from '../config/configuration';
 import { MailService } from '../mail/mail.service';
 import { accountLinkEmail } from '../notifications/email-templates';
 import { LoginAttemptsService } from '../rate-limit/login-attempts.service';
-import { UsersService } from './users.service';
+import { normaliseEmail, UserChanges, UsersService } from './users.service';
 
 /** What a link in an invitation is, as far as the person who opens it can be told. */
 export type InvitationState = 'valid' | 'expired' | 'used' | 'unknown';
@@ -37,6 +37,13 @@ export interface InvitationOutcome {
   emailSent: boolean;
   /** The link itself, only when no email went out, so that an admin can pass it on. It is not kept anywhere. */
   link: string | null;
+}
+
+/** A link that was made and stored, and not yet sent. */
+interface Issued {
+  link: string;
+  expiresAt: Date;
+  days: number;
 }
 
 /** Links that were used or have long expired are removed after this many days. */
@@ -97,11 +104,88 @@ export class InvitationsService {
     return this.deliver(await this.users.getById(id), purpose, by);
   }
 
+  /**
+   * Changes a user and, when the email changes while a link is waiting to be used (an invitation, or the link of a reset),
+   * withdraws every such link, which went to the old address, and makes a new one for the new address, all in one
+   * transaction: the email is never changed with the old link still working, nor with no new link to follow. The email is
+   * sent once that is saved; if it cannot be sent, the link comes back in the answer for the admin to pass on, as it does
+   * when a user is added.
+   *
+   * Someone who has never signed in is waiting for their invitation even when no link is left (it expired), so they get a
+   * new one. A deactivated person has the old links withdrawn but is sent none: sending is refused until they are active.
+   */
+  async update(
+    id: string,
+    changes: UserChanges,
+    by: Caller,
+  ): Promise<{ user: User; invitation: InvitationOutcome | null }> {
+    const before = await this.users.getById(id);
+    const email =
+      changes.email !== undefined ? normaliseEmail(changes.email) : undefined;
+    if (!email || email === before.email) {
+      return {
+        user: await this.users.update(id, changes, by),
+        invitation: null,
+      };
+    }
+    const waiting = await this.invitations.find({
+      where: { userId: id, usedAt: IsNull() },
+      order: { createdAt: 'DESC' },
+    });
+    const purpose: InvitationPurpose | null =
+      waiting[0]?.purpose ?? (before.lastLoginAt ? null : 'invite');
+    if (!purpose) {
+      return {
+        user: await this.users.update(id, changes, by),
+        invitation: null,
+      };
+    }
+
+    const made: { link: Issued | null } = { link: null };
+    const user = await this.users.update(id, changes, by, async (manager) => {
+      if (before.isActive) {
+        made.link = await this.issue(
+          manager,
+          { ...before, email },
+          purpose,
+          by,
+        );
+      } else {
+        await this.withdraw(manager, id);
+      }
+    });
+    if (!made.link) return { user, invitation: null };
+    await this.removeOld();
+    return {
+      user,
+      invitation: await this.dispatch(user, purpose, made.link),
+    };
+  }
+
   private async deliver(
     user: User,
     purpose: InvitationPurpose,
     by: Caller,
   ): Promise<InvitationOutcome> {
+    const issued = await this.invitations.manager.transaction((manager) =>
+      this.issue(manager, user, purpose, by),
+    );
+    await this.removeOld();
+    return this.dispatch(user, purpose, issued);
+  }
+
+  /** Takes back the links of the person that were not used. */
+  private async withdraw(manager: EntityManager, userId: string) {
+    await manager.delete(UserInvitation, { userId, usedAt: IsNull() });
+  }
+
+  /** Makes the link, in the given transaction, replacing one that was not used. Nothing is sent yet. */
+  private async issue(
+    manager: EntityManager,
+    user: User,
+    purpose: InvitationPurpose,
+    by: Caller,
+  ): Promise<Issued> {
     const { invitationTtlDays: days, publicUrl } = this.config.get('app', {
       infer: true,
     });
@@ -109,35 +193,37 @@ export class InvitationsService {
     const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
     const link = `${publicUrl ?? ''}/invite/${token}`;
 
-    await this.invitations.manager.transaction(async (manager) => {
-      // A new link replaces one that was not used
-      await manager.delete(UserInvitation, {
-        userId: user.id,
-        usedAt: IsNull(),
-      });
-      await manager.insert(UserInvitation, {
-        userId: user.id,
-        tokenHash: hashOf(token),
-        purpose,
-        expiresAt,
-      });
-      await this.audit.record(
-        {
-          by,
-          action: 'user.invitation_sent',
-          entityType: 'user',
-          entityId: user.id,
-          changes: {
-            email: user.email,
-            purpose,
-            expiresAt: expiresAt.toISOString(),
-          },
-        },
-        manager,
-      );
+    // A new link replaces one that was not used
+    await this.withdraw(manager, user.id);
+    await manager.insert(UserInvitation, {
+      userId: user.id,
+      tokenHash: hashOf(token),
+      purpose,
+      expiresAt,
     });
-    await this.removeOld();
+    await this.audit.record(
+      {
+        by,
+        action: 'user.invitation_sent',
+        entityType: 'user',
+        entityId: user.id,
+        changes: {
+          email: user.email,
+          purpose,
+          expiresAt: expiresAt.toISOString(),
+        },
+      },
+      manager,
+    );
+    return { link, expiresAt, days };
+  }
 
+  /** Emails the link made by `issue`, and tells what happened. */
+  private async dispatch(
+    user: User,
+    purpose: InvitationPurpose,
+    { link, expiresAt, days }: Issued,
+  ): Promise<InvitationOutcome> {
     const emailSent = await this.email(user, purpose, link, days);
     // Without an email the admin is given the link, once, to pass on; a link with no address in front of it is no use
     return {

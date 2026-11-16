@@ -41,6 +41,7 @@ describe('InvitationsService', () => {
   let manager: { delete: jest.Mock; insert: jest.Mock };
   let users: {
     create: jest.Mock;
+    update: jest.Mock;
     getById: jest.Mock;
     findById: jest.Mock;
     invalidatePassword: jest.Mock;
@@ -88,6 +89,21 @@ describe('InvitationsService', () => {
     };
     users = {
       create: jest.fn().mockResolvedValue(person()),
+      // Like the real one: the change and what is done "within" it share a transaction
+      update: jest.fn(
+        async (
+          _id: string,
+          changes: { email?: string },
+          _by: Caller,
+          within?: (m: typeof manager) => Promise<void>,
+        ) => {
+          await within?.(manager);
+          return person({
+            email:
+              changes.email?.trim().toLowerCase() ?? 'new.person@example.org',
+          });
+        },
+      ),
       getById: jest.fn().mockResolvedValue(person()),
       findById: jest.fn().mockResolvedValue(person()),
       invalidatePassword: jest.fn().mockResolvedValue(undefined),
@@ -258,6 +274,128 @@ describe('InvitationsService', () => {
     it('refuses someone who is deactivated, and sends nothing', async () => {
       users.getById.mockResolvedValue(person({ isActive: false }));
       await expect(service.send('user-1', by)).rejects.toThrow(/deactivated/);
+      expect(manager.insert).not.toHaveBeenCalled();
+      expect(mail.send).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('update (the email of a user)', () => {
+    const change = { email: ' Corrected@Example.org ' };
+
+    it('withdraws the links sent to the old address and makes one for the new address in the same transaction as the change', async () => {
+      const order: string[] = [];
+      users.update.mockImplementation(async (_id, changes, _by, within) => {
+        order.push('change');
+        await within(manager);
+        order.push('committed');
+        return person({ email: 'corrected@example.org' });
+      });
+      manager.delete.mockImplementation(async () => {
+        order.push('withdraw');
+      });
+      manager.insert.mockImplementation(async () => {
+        order.push('new link');
+      });
+      mail.send.mockImplementation(async () => {
+        order.push('email');
+      });
+
+      const { invitation } = await service.update('user-1', change, by);
+
+      expect(order).toEqual([
+        'change',
+        'withdraw',
+        'new link',
+        'committed',
+        'email',
+      ]);
+      expect(manager.delete.mock.calls[0][1]).toMatchObject({
+        userId: 'user-1',
+      });
+      expect(manager.insert.mock.calls[0][1]).toMatchObject({
+        userId: 'user-1',
+        purpose: 'invite',
+      });
+      expect(mail.send.mock.calls[0][0].to).toBe('corrected@example.org');
+      expect(invitation).toMatchObject({
+        emailSent: true,
+        link: null,
+        purpose: 'invite',
+      });
+    });
+
+    it('records the new link against the new address', async () => {
+      await service.update('user-1', change, by);
+      expect(audit.record.mock.calls[0][0]).toMatchObject({
+        action: 'user.invitation_sent',
+        changes: { email: 'corrected@example.org', purpose: 'invite' },
+      });
+    });
+
+    it('sends nothing, and leaves the old link working, when the change cannot be kept', async () => {
+      manager.insert.mockRejectedValue(new Error('database is down'));
+      await expect(service.update('user-1', change, by)).rejects.toThrow(
+        'database is down',
+      );
+      expect(mail.send).not.toHaveBeenCalled();
+    });
+
+    it('gives the admin the link when no email can go out, so the new address is still reached', async () => {
+      mail.isConfigured.mockReturnValue(false);
+      const { invitation } = await service.update('user-1', change, by);
+      expect(invitation?.emailSent).toBe(false);
+      expect(invitation?.link).toMatch(
+        /^https:\/\/backoffice\.example\.org\/invite\//,
+      );
+    });
+
+    it('sends the new link again as a reset when the one waiting was a reset', async () => {
+      users.getById.mockResolvedValue(
+        person({ lastLoginAt: new Date(), passwordHash: null }),
+      );
+      repo.find.mockResolvedValue([{ purpose: 'reset' }]);
+      const { invitation } = await service.update('user-1', change, by);
+      expect(invitation?.purpose).toBe('reset');
+      expect(manager.insert.mock.calls[0][1].purpose).toBe('reset');
+    });
+
+    it('does not send anything to someone who has signed in and has no link waiting', async () => {
+      users.getById.mockResolvedValue(
+        person({ lastLoginAt: new Date(), passwordHash: 'hash' }),
+      );
+      const { invitation } = await service.update('user-1', change, by);
+      expect(invitation).toBeNull();
+      expect(manager.insert).not.toHaveBeenCalled();
+      expect(mail.send).not.toHaveBeenCalled();
+      expect(users.update.mock.calls[0]).toHaveLength(3);
+    });
+
+    it('does nothing about links when the email stays the same, apart from its case', async () => {
+      const { invitation } = await service.update(
+        'user-1',
+        { email: 'New.Person@Example.org', name: 'Someone' },
+        by,
+      );
+      expect(invitation).toBeNull();
+      expect(manager.delete).not.toHaveBeenCalled();
+      expect(mail.send).not.toHaveBeenCalled();
+    });
+
+    it('does nothing about links when something else is changed', async () => {
+      const { invitation } = await service.update(
+        'user-1',
+        { name: 'Someone' },
+        by,
+      );
+      expect(invitation).toBeNull();
+      expect(manager.delete).not.toHaveBeenCalled();
+    });
+
+    it('takes the old links back from someone who is deactivated, and sends none', async () => {
+      users.getById.mockResolvedValue(person({ isActive: false }));
+      const { invitation } = await service.update('user-1', change, by);
+      expect(invitation).toBeNull();
+      expect(manager.delete).toHaveBeenCalledTimes(1);
       expect(manager.insert).not.toHaveBeenCalled();
       expect(mail.send).not.toHaveBeenCalled();
     });
