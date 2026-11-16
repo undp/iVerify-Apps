@@ -73,7 +73,7 @@ export function PermissionsPage() {
         <div className="overflow-x-auto rounded-xl border border-line bg-white">
           <table
             aria-label={t('permissions.title')}
-            className="w-full min-w-[60rem] table-fixed border-collapse text-left"
+            className="w-full min-w-[54rem] table-fixed border-collapse text-left"
           >
             <thead>
               <tr className="bg-surface align-bottom">
