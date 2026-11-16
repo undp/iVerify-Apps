@@ -55,6 +55,8 @@ const ADMIN = [
 describe('Sidebar', () => {
   it('shows the whole navigation of the design to someone who may use everything', async () => {
     renderSidebar(ADMIN);
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Trash' }));
     for (const name of [
       'Dashboard',
       'Intake',
@@ -83,6 +85,7 @@ describe('Sidebar', () => {
 
   it('leaves out what the person has no permission for, and the groups that are left empty', () => {
     renderSidebar(['story.view']);
+    fireEvent.click(screen.getByRole('button', { name: 'Trash' }));
     expect(screen.getByRole('link', { name: 'Stories' })).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Archived stories' }),
@@ -114,18 +117,36 @@ describe('Sidebar', () => {
     );
   });
 
-  it('folds a group away and opens it again', () => {
+  it('starts with Settings and Trash closed, and opens and folds them away', () => {
     renderSidebar(ADMIN);
     const settings = screen.getByRole('button', { name: 'Settings' });
+    const trash = screen.getByRole('button', { name: 'Trash' });
+    expect(settings).toHaveAttribute('aria-expanded', 'false');
+    expect(trash).toHaveAttribute('aria-expanded', 'false');
+    expect(
+      screen.queryByRole('link', { name: 'Users' }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(settings);
     expect(settings).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('link', { name: 'Users' })).toBeInTheDocument();
 
     fireEvent.click(settings);
     expect(settings).toHaveAttribute('aria-expanded', 'false');
     expect(
       screen.queryByRole('link', { name: 'Users' }),
     ).not.toBeInTheDocument();
+  });
 
-    fireEvent.click(settings);
-    expect(screen.getByRole('link', { name: 'Users' })).toBeInTheDocument();
+  it('keeps the group open that holds the page the person is on', () => {
+    renderSidebar(ADMIN, '/settings/users');
+    expect(screen.getByRole('button', { name: 'Settings' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Trash' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
   });
 });

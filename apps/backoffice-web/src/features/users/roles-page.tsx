@@ -129,6 +129,7 @@ function RoleDialog({
             <FormField
               label={t('roles.dialog.key')}
               hint={t(role ? 'roles.dialog.keyFixed' : 'roles.dialog.keyHint')}
+              required
               error={errors.key}
             >
               {(control) => (
@@ -138,12 +139,16 @@ function RoleDialog({
                   value={key}
                   maxLength={50}
                   disabled={!!role}
-                  onChange={(event) => setKey(event.target.value.toUpperCase())}
+                  onChange={(event) => {
+                    setKey(event.target.value.toUpperCase());
+                    setErrors((e) => ({ ...e, key: undefined }));
+                  }}
                 />
               )}
             </FormField>
             <FormField
               label={t('roles.dialog.name')}
+              required
               error={errors.name ? t('roles.dialog.nameRequired') : undefined}
             >
               {(control) => (

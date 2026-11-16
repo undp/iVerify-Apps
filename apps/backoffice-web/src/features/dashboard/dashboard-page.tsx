@@ -41,24 +41,34 @@ export function DashboardPage() {
   const [params, setParams] = useSearchParams();
   const asked = params.get('period');
   const period = isPeriod(asked) ? asked : DEFAULT_PERIOD;
-  const counts = useStoryCounts({ from: periodStart(period) });
+  // What the role allows decides what there is to show: the story counts and the list need story.view, the new intakes
+  // intake.view. A role with neither still gets a page, with a word on where to start
+  const seesStories = can('story.view');
+  const seesIntake = can('intake.view');
+  const counts = useStoryCounts({
+    from: periodStart(period),
+    enabled: seesStories,
+  });
   const intakes = useQuery({
     queryKey: ['intake-count'],
     queryFn: () => execute(NewIntakesDocument),
-    enabled: can('intake.view'),
+    enabled: seesIntake,
   });
-  const stories = useStories({
-    archived: false,
-    search: '',
-    status: '',
-    categoryId: '',
-    assigneeId: '',
-    from: '',
-    to: '',
-    updatedFirst: true,
-    page: 1,
-    pageSize: 6,
-  });
+  const stories = useStories(
+    {
+      archived: false,
+      search: '',
+      status: '',
+      categoryId: '',
+      assigneeId: '',
+      from: '',
+      to: '',
+      updatedFirst: true,
+      page: 1,
+      pageSize: 6,
+    },
+    { enabled: seesStories },
+  );
   const categories = useCategories();
   const verdicts = useVerdicts();
   const first = user?.name.split(' ')[0] ?? '';
@@ -71,159 +81,176 @@ export function DashboardPage() {
       <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         <div className="flex flex-col gap-2">
           <h1 className="text-page-title font-bold tracking-tight text-ink-soft">
-            {t(`dashboard.title.${period}`)}
+            {seesStories ? t(`dashboard.title.${period}`) : t('nav.dashboard')}
           </h1>
           <p className="text-[17px] text-ink-soft">
-            {t('dashboard.greeting', { name: first })}
+            {t(seesStories ? 'dashboard.greeting' : 'dashboard.greetingPlain', {
+              name: first,
+            })}
           </p>
         </div>
-        <FormField
-          label={t('dashboard.period')}
-          className="w-full shrink-0 sm:w-60"
-        >
-          {(control) => (
-            <Select
-              {...control}
-              value={period}
-              onValueChange={(value) =>
-                setParams(
-                  (current) => {
-                    const next = new URLSearchParams(current);
-                    next.set('period', value);
-                    return next;
-                  },
-                  { replace: true },
-                )
-              }
-              options={PERIODS.map((value) => ({
-                value,
-                label: t(`dashboard.periods.${value}`),
-              }))}
-            />
-          )}
-        </FormField>
+        {seesStories && (
+          <FormField
+            label={t('dashboard.period')}
+            className="w-full shrink-0 sm:w-60"
+          >
+            {(control) => (
+              <Select
+                {...control}
+                value={period}
+                onValueChange={(value) =>
+                  setParams(
+                    (current) => {
+                      const next = new URLSearchParams(current);
+                      next.set('period', value);
+                      return next;
+                    },
+                    { replace: true },
+                  )
+                }
+                options={PERIODS.map((value) => ({
+                  value,
+                  label: t(`dashboard.periods.${value}`),
+                }))}
+              />
+            )}
+          </FormField>
+        )}
       </header>
 
-      {counts.isError ? (
+      {!seesStories && !seesIntake ? (
+        <EmptyState
+          title={t('dashboard.nothing.title')}
+          description={t('dashboard.nothing.body')}
+        />
+      ) : seesStories && counts.isError ? (
         <QueryError
           error={counts.error}
           onRetry={() => void counts.refetch()}
         />
       ) : (
         <div className="grid grid-cols-2 gap-6 xl:grid-cols-4">
-          <StatCard
-            tint="pending"
-            label={t('dashboard.stats.pending')}
-            value={value(intakes.data?.intakes.total)}
-            caption={t('dashboard.stats.pendingCaption')}
-          />
-          <StatCard
-            tint="progress"
-            label={t('dashboard.stats.progress')}
-            value={value(
-              counts.data && counts.data.pending + counts.data.inProgress,
-            )}
-            caption={t('dashboard.stats.progressCaption')}
-          />
-          <StatCard
-            tint="review"
-            label={t('dashboard.stats.review')}
-            value={value(counts.data?.readyForReview)}
-            caption={t('dashboard.stats.reviewCaption')}
-          />
-          <StatCard
-            tint="published"
-            label={t('dashboard.stats.published')}
-            value={value(counts.data?.published)}
-            caption={t(`dashboard.stats.publishedCaption.${period}`)}
-          />
+          {seesIntake && (
+            <StatCard
+              tint="pending"
+              label={t('dashboard.stats.pending')}
+              value={value(intakes.data?.intakes.total)}
+              caption={t('dashboard.stats.pendingCaption')}
+            />
+          )}
+          {seesStories && (
+            <>
+              <StatCard
+                tint="progress"
+                label={t('dashboard.stats.progress')}
+                value={value(
+                  counts.data && counts.data.pending + counts.data.inProgress,
+                )}
+                caption={t('dashboard.stats.progressCaption')}
+              />
+              <StatCard
+                tint="review"
+                label={t('dashboard.stats.review')}
+                value={value(counts.data?.readyForReview)}
+                caption={t('dashboard.stats.reviewCaption')}
+              />
+              <StatCard
+                tint="published"
+                label={t('dashboard.stats.published')}
+                value={value(counts.data?.published)}
+                caption={t(`dashboard.stats.publishedCaption.${period}`)}
+              />
+            </>
+          )}
         </div>
       )}
 
-      <section aria-labelledby="recent" className="flex flex-col gap-5">
-        <div className="flex items-center justify-between">
-          <h2 id="recent" className="text-xl font-semibold text-ink-soft">
-            {t('dashboard.recent')}
-          </h2>
-          <Link
-            to="/stories"
-            className="text-[15px] font-medium text-primary hover:underline"
-          >
-            {t('dashboard.viewAll')}
-          </Link>
-        </div>
-        {stories.isError && !stories.data ? (
-          <QueryError
-            error={stories.error}
-            onRetry={() => void stories.refetch()}
-          />
-        ) : (
-          <DataTable
-            label={t('dashboard.recent')}
-            rows={recent}
-            rowId={(story) => story.id}
-            loading={stories.isPending}
-            loadingRows={4}
-            empty={<EmptyState title={t('stories.empty')} />}
-            columns={[
-              {
-                key: 'story',
-                header: t('dashboard.columns.story'),
-                cell: (story) => (
-                  <div className="flex flex-col gap-0.5">
-                    <Link
-                      to={`/stories/${story.storyId}`}
-                      className="text-[15px] font-medium text-text hover:text-primary"
-                    >
-                      {story.title}
-                    </Link>
-                    <span className="text-[13px] text-text-muted">
-                      {story.storyId}
-                      {categories.data?.find(
-                        (item) => item.id === story.categoryId,
-                      )
-                        ? ` · ${categories.data.find((item) => item.id === story.categoryId)?.name}`
-                        : ''}
-                    </span>
-                  </div>
-                ),
-              },
-              {
-                key: 'status',
-                header: t('dashboard.columns.status'),
-                cell: (story) => (
-                  <StatusBadge status={statusOf(story)}>
-                    {t(`stories.status.${statusOf(story)}`)}
-                  </StatusBadge>
-                ),
-              },
-              {
-                key: 'verdict',
-                header: t('dashboard.columns.verdict'),
-                cell: (story) => (
-                  <VerdictLabel
-                    verdict={verdicts.data?.find(
-                      (item) => item.id === story.verdictId,
-                    )}
-                    fallback={t('stories.notRated')}
-                  />
-                ),
-              },
-              {
-                key: 'assignee',
-                header: t('dashboard.columns.assignee'),
-                cell: (story) =>
-                  story.assignee?.name ?? t('stories.unassigned'),
-              },
-              {
-                key: 'updated',
-                header: t('dashboard.columns.updated'),
-                cell: (story) => formatRelative(story.updatedAt, language),
-              },
-            ]}
-          />
-        )}
-      </section>
+      {seesStories && (
+        <section aria-labelledby="recent" className="flex flex-col gap-5">
+          <div className="flex items-center justify-between">
+            <h2 id="recent" className="text-xl font-semibold text-ink-soft">
+              {t('dashboard.recent')}
+            </h2>
+            <Link
+              to="/stories"
+              className="text-[15px] font-medium text-primary hover:underline"
+            >
+              {t('dashboard.viewAll')}
+            </Link>
+          </div>
+          {stories.isError && !stories.data ? (
+            <QueryError
+              error={stories.error}
+              onRetry={() => void stories.refetch()}
+            />
+          ) : (
+            <DataTable
+              label={t('dashboard.recent')}
+              rows={recent}
+              rowId={(story) => story.id}
+              loading={stories.isPending}
+              loadingRows={4}
+              empty={<EmptyState title={t('stories.empty')} />}
+              columns={[
+                {
+                  key: 'story',
+                  header: t('dashboard.columns.story'),
+                  cell: (story) => (
+                    <div className="flex flex-col gap-0.5">
+                      <Link
+                        to={`/stories/${story.storyId}`}
+                        className="text-[15px] font-medium text-text hover:text-primary"
+                      >
+                        {story.title}
+                      </Link>
+                      <span className="text-[13px] text-text-muted">
+                        {story.storyId}
+                        {categories.data?.find(
+                          (item) => item.id === story.categoryId,
+                        )
+                          ? ` · ${categories.data.find((item) => item.id === story.categoryId)?.name}`
+                          : ''}
+                      </span>
+                    </div>
+                  ),
+                },
+                {
+                  key: 'status',
+                  header: t('dashboard.columns.status'),
+                  cell: (story) => (
+                    <StatusBadge status={statusOf(story)}>
+                      {t(`stories.status.${statusOf(story)}`)}
+                    </StatusBadge>
+                  ),
+                },
+                {
+                  key: 'verdict',
+                  header: t('dashboard.columns.verdict'),
+                  cell: (story) => (
+                    <VerdictLabel
+                      verdict={verdicts.data?.find(
+                        (item) => item.id === story.verdictId,
+                      )}
+                      fallback={t('stories.notRated')}
+                    />
+                  ),
+                },
+                {
+                  key: 'assignee',
+                  header: t('dashboard.columns.assignee'),
+                  cell: (story) =>
+                    story.assignee?.name ?? t('stories.unassigned'),
+                },
+                {
+                  key: 'updated',
+                  header: t('dashboard.columns.updated'),
+                  cell: (story) => formatRelative(story.updatedAt, language),
+                },
+              ]}
+            />
+          )}
+        </section>
+      )}
     </div>
   );
 }

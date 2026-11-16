@@ -105,6 +105,33 @@ describe('Users', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('takes the error away from a field when the person starts typing in it', async () => {
+    open('/settings/users');
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    fireEvent.click(screen.getByRole('button', { name: /Add User/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add New User' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add User' }));
+    expect(
+      within(dialog).getByText('Enter the full name.'),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('Enter a valid email address.'),
+    ).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText(/Full Name/), {
+      target: { value: 'J' },
+    });
+    expect(within(dialog).queryByText('Enter the full name.')).toBeNull();
+    expect(
+      within(dialog).getByText('Enter a valid email address.'),
+    ).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText(/^Email/), {
+      target: { value: 'j' },
+    });
+    expect(
+      within(dialog).queryByText('Enter a valid email address.'),
+    ).toBeNull();
+  });
+
   it('gives the admin the link, once, when no email could be sent', async () => {
     state.mailConfigured = false;
     open('/settings/users');
@@ -214,6 +241,68 @@ describe('Users', () => {
       input: { id: 'p2', email: 'kwame.m@example.org' },
     });
     expect(await screen.findByText('kwame.m@example.org')).toBeInTheDocument();
+  });
+
+  it('sends the new address a new invitation in the same step when the email of an invited person is changed', async () => {
+    open('/settings/users');
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    openMenu('Actions for Tomás Silva');
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit user' });
+    fireEvent.change(within(dialog).getByLabelText(/^Email/), {
+      target: { value: 'tomas.silva@example.org' },
+    });
+    expect(
+      within(dialog).getByText(
+        'The invitation sent to the old address will stop working. When you save, a new invitation is sent to the new address.',
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(
+      await screen.findByText(
+        'An invitation was emailed to tomas.silva@example.org',
+      ),
+    ).toBeInTheDocument();
+    // one request did both; there is no second step for the admin to remember
+    expect(called('UpdateUser')).toHaveLength(1);
+    expect(called('ResetUserPassword')).toHaveLength(0);
+  });
+
+  it('gives the admin the new link when the invitation to the new address could not be emailed', async () => {
+    state.mailConfigured = false;
+    open('/settings/users');
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    openMenu('Actions for Tomás Silva');
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit user' });
+    fireEvent.change(within(dialog).getByLabelText(/^Email/), {
+      target: { value: 'tomas.silva@example.org' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(
+      await screen.findByText(
+        /No email could be sent to Tomás Silva \(tomas\.silva@example\.org\)/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('does not send an invitation when the email of someone who is active is changed', async () => {
+    open('/settings/users');
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    openMenu('Actions for Kwame Mensah');
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit user' });
+    expect(
+      within(dialog).queryByText(/invitation sent to the old address/),
+    ).toBeNull();
+    fireEvent.change(within(dialog).getByLabelText(/^Email/), {
+      target: { value: 'kwame.m@example.org' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(
+      await screen.findByText('Kwame Mensah was updated'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/invitation was emailed/)).toBeNull();
   });
 
   it('sends an invited person their invitation again, at once', async () => {
@@ -347,16 +436,40 @@ describe('User roles', () => {
     ).toBeEnabled();
   });
 
+  it('marks the key and the name as required, says digits are allowed in the key, and takes the key error away when typing', async () => {
+    open('/settings/roles');
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    fireEvent.click(screen.getByRole('button', { name: /Add Role/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add New Role' });
+    expect(within(dialog).getByLabelText(/^Role key/)).toBeRequired();
+    expect(within(dialog).getByLabelText(/^Role name/)).toBeRequired();
+    expect(
+      within(dialog).getByText(/Capital letters, digits and underscores only/),
+    ).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Role' }));
+    expect(
+      within(dialog).getByText(/Use capital letters, digits and underscores/),
+    ).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText(/^Role key/), {
+      target: { value: 'a' },
+    });
+    expect(
+      within(dialog).queryByText(/Use capital letters, digits and underscores/),
+    ).toBeNull();
+  });
+
   it('adds a role with its key, then deletes it', async () => {
     open('/settings/roles');
     await waitFor(() => expect(rows()).toHaveLength(3));
     fireEvent.click(screen.getByRole('button', { name: /Add Role/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Add New Role' });
-    fireEvent.change(within(dialog).getByLabelText('Role key'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Role key/), {
       target: { value: 'translator' },
     });
-    expect(within(dialog).getByLabelText('Role key')).toHaveValue('TRANSLATOR');
-    fireEvent.change(within(dialog).getByLabelText('Role name'), {
+    expect(within(dialog).getByLabelText(/^Role key/)).toHaveValue(
+      'TRANSLATOR',
+    );
+    fireEvent.change(within(dialog).getByLabelText(/^Role name/), {
       target: { value: 'Translator' },
     });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add Role' }));
@@ -411,10 +524,10 @@ describe('User roles', () => {
     const first = state.roles[0];
     fireEvent.click(screen.getByRole('button', { name: `Edit ${first.name}` }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit Role' });
-    const key = within(dialog).getByLabelText('Role key');
+    const key = within(dialog).getByLabelText(/^Role key/);
     expect(key).toHaveValue(first.key);
     expect(key).toBeDisabled();
-    fireEvent.change(within(dialog).getByLabelText('Role name'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Role name/), {
       target: { value: 'Chief Admin' },
     });
     fireEvent.change(within(dialog).getByLabelText('Description'), {
@@ -457,7 +570,7 @@ describe('User roles', () => {
       screen.getByRole('button', { name: `Edit ${state.roles[0].name}` }),
     );
     const dialog = await screen.findByRole('dialog', { name: 'Edit Role' });
-    fireEvent.change(within(dialog).getByLabelText('Role name'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Role name/), {
       target: { value: '  ' },
     });
     fireEvent.click(
@@ -474,15 +587,15 @@ describe('User roles', () => {
     await waitFor(() => expect(rows()).toHaveLength(3));
     fireEvent.click(screen.getByRole('button', { name: /Add Role/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Add New Role' });
-    fireEvent.change(within(dialog).getByLabelText('Role key'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Role key/), {
       target: { value: '1 bad key' },
     });
-    fireEvent.change(within(dialog).getByLabelText('Role name'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Role name/), {
       target: { value: 'Bad' },
     });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add Role' }));
     expect(within(dialog).getByText(/Use capital letters/)).toBeInTheDocument();
-    fireEvent.change(within(dialog).getByLabelText('Role key'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Role key/), {
       target: { value: 'EDITOR' },
     });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add Role' }));

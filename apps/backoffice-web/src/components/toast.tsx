@@ -91,7 +91,9 @@ function Toast({
             aria-hidden="true"
             className={cx('mt-0.5 size-4 shrink-0', icon)}
           />
-          <p className="flex-1 text-text">{item.message}</p>
+          <p className="min-w-0 flex-1 [overflow-wrap:anywhere] text-text">
+            {item.message}
+          </p>
           <button
             type="button"
             aria-label={t('common.dismiss')}

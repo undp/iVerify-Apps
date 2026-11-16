@@ -222,6 +222,11 @@
       "year": "Vérifications de l’année"
     },
     "greeting": "Bonjour {{name}}. Voici où en est chaque dossier.",
+    "greetingPlain": "Bienvenue, {{name}}.",
+    "nothing": {
+      "title": "Rien à afficher pour le moment",
+      "body": "Votre rôle ne comprend ni les dossiers ni les demandes. Utilisez le menu pour ouvrir les pages auxquelles vous avez accès."
+    },
     "stats": {
       "pending": "En attente",
       "pendingCaption": "Demandes en attente dans l'accueil",
@@ -764,7 +769,7 @@
       "added": "{{name}} a été ajouté(e)",
       "saved": "{{name}} a été mis(e) à jour",
       "inviteHint": "La personne reçoit par email un lien à usage unique pour choisir son mot de passe. Il ne fonctionne qu’une fois et expire après 7 jours ; personne n’a à transmettre de mot de passe.",
-      "emailChangedInvited": "L’invitation a été envoyée à l’ancienne adresse. Après l’enregistrement, choisissez Renvoyer l’invitation pour envoyer le lien à la nouvelle.",
+      "emailChangedInvited": "L'invitation envoyée à l'ancienne adresse ne fonctionnera plus. À l'enregistrement, une nouvelle invitation est envoyée à la nouvelle adresse.",
       "emailTaken": "Un utilisateur avec cet e-mail existe déjà."
     },
     "toggled": "{{name}} a été mis(e) à jour",
@@ -820,7 +825,7 @@
     "dialog": {
       "title": "Ajouter un rôle",
       "key": "Clé du rôle",
-      "keyHint": "Majuscules et tirets bas uniquement. Elle ne peut plus être changée ensuite.",
+      "keyHint": "Majuscules, chiffres et tirets bas uniquement, en commençant par une lettre. Elle ne peut plus être changée ensuite.",
       "keyInvalid": "Utilisez des majuscules, des chiffres et des tirets bas, en commençant par une lettre.",
       "keyTaken": "Un rôle avec cette clé existe déjà.",
       "name": "Nom du rôle",

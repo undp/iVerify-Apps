@@ -1243,6 +1243,7 @@ export async function fakeExecute(
         'User not found',
       );
       if (v.input.name) found.name = v.input.name;
+      let invitation: ReturnType<typeof sentLink> | null = null;
       if (v.input.email && v.input.email !== found.email) {
         if (state.users.some((user) => user.email === v.input.email)) {
           throw new GraphqlError(
@@ -1251,9 +1252,18 @@ export async function fakeExecute(
           );
         }
         found.email = v.input.email;
+        // Someone still waiting for their link has it withdrawn and sent again, to the new address
+        if (found.isActive && found.mustChangePassword && !found.lastLoginAt) {
+          found.invitationExpiresAt = new Date(
+            Date.now() + 7 * 86_400_000,
+          ).toISOString();
+          invitation = sentLink(found, 'invite');
+        }
       }
       if (v.input.roleId) found.roleId = v.input.roleId;
-      return { updateUser: { id: found.id, name: found.name } };
+      return {
+        updateUser: { user: { id: found.id, name: found.name }, invitation },
+      };
     }
     case 'SetUserActive': {
       const found = must(

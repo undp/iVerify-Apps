@@ -4,6 +4,7 @@ import { DataTable } from './data-table';
 import { DateRangeField } from './date-range-field';
 import { MediaTile } from './media-tile';
 import { Tooltip } from './tooltip';
+import { Tabs } from './tabs';
 
 describe('Tooltip', () => {
   it('describes what it wraps, also when that is a disabled button', () => {
@@ -33,6 +34,52 @@ describe('Tooltip', () => {
     );
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Admit' })).toBe(button);
+  });
+});
+
+describe('Tabs', () => {
+  it('does not scroll the page or dialog it is in when the content under it changes', () => {
+    const scroll = vi.fn();
+    const original = window.HTMLElement.prototype.scrollIntoView;
+    window.HTMLElement.prototype.scrollIntoView = scroll;
+    const tabs = (text: string) => (
+      <Tabs
+        label="Sections"
+        value="a"
+        onValueChange={() => undefined}
+        tabs={[
+          {
+            value: 'a',
+            label: 'One',
+            content: <input aria-label="Field" value={text} readOnly />,
+          },
+          { value: 'b', label: 'Two', content: null },
+        ]}
+      />
+    );
+    const { rerender } = render(tabs('x'));
+    rerender(tabs('xy'));
+    rerender(tabs('xyz'));
+    expect(scroll).not.toHaveBeenCalled();
+    window.HTMLElement.prototype.scrollIntoView = original;
+  });
+
+  it('takes no focus ring for a tab chosen with the mouse, and keeps it for the keyboard', () => {
+    render(
+      <Tabs
+        label="Sections"
+        value="a"
+        onValueChange={() => undefined}
+        tabs={[{ value: 'a', label: 'One', content: null }]}
+      />,
+    );
+    const list = screen.getByRole('tablist');
+    fireEvent.pointerDown(screen.getByRole('tab', { name: 'One' }));
+    expect(list).toHaveAttribute('data-pointer', 'true');
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'One' }), {
+      key: 'ArrowRight',
+    });
+    expect(list).not.toHaveAttribute('data-pointer');
   });
 });
 

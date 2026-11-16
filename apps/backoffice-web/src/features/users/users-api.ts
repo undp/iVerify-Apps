@@ -102,8 +102,22 @@ const CreateUserDocument = graphql(`
 const UpdateUserDocument = graphql(`
   mutation UpdateUser($input: UpdateUserInput!) {
     updateUser(input: $input) {
-      id
-      name
+      user {
+        id
+        name
+      }
+      # Made and sent in the same step when the email of someone still waiting for a link was changed
+      invitation {
+        purpose
+        expiresAt
+        emailSent
+        link
+        user {
+          id
+          name
+          email
+        }
+      }
     }
   }
 `);
@@ -214,7 +228,9 @@ export function useUserActions() {
       roleId: string;
     }) => execute(UpdateUserDocument, { input }),
     onSuccess: async (data) => {
-      toast.success(t('users.dialog.saved', { name: data.updateUser.name }));
+      toast.success(
+        t('users.dialog.saved', { name: data.updateUser.user.name }),
+      );
       await refreshUsers(queryClient);
     },
   });

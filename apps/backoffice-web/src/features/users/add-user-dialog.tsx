@@ -72,12 +72,14 @@ export function UserDialog({
     if (next.name || next.email || !chosen) return;
     try {
       if (person) {
-        await update.mutateAsync({
+        const { updateUser } = await update.mutateAsync({
           id: person.id,
           name: name.trim(),
           email: email.trim(),
           roleId: chosen.id,
         });
+        // The links sent to the old address were withdrawn and a new one went to the new address, in the same step
+        if (updateUser.invitation) onInvited?.(updateUser.invitation);
       } else {
         const { createUser } = await create.mutateAsync({
           name: name.trim(),
@@ -88,10 +90,7 @@ export function UserDialog({
       }
       onClose();
     } catch (error) {
-      if (
-        error instanceof GraphqlError &&
-        error.code === 'CONFLICT'
-      ) {
+      if (error instanceof GraphqlError && error.code === 'CONFLICT') {
         setTaken(true);
         return;
       }
@@ -129,7 +128,10 @@ export function UserDialog({
               placeholder={t('users.dialog.namePlaceholder')}
               value={name}
               maxLength={200}
-              onChange={(event) => setName(event.target.value)}
+              onChange={(event) => {
+                setName(event.target.value);
+                setErrors((e) => ({ ...e, name: false }));
+              }}
             />
           )}
         </FormField>
@@ -153,6 +155,7 @@ export function UserDialog({
               maxLength={320}
               onChange={(event) => {
                 setEmail(event.target.value);
+                setErrors((e) => ({ ...e, email: false }));
                 setTaken(false);
               }}
             />
@@ -164,7 +167,9 @@ export function UserDialog({
           email.trim().toLowerCase() !== person.email && (
             <p className="flex items-start gap-2 rounded-md border border-line bg-surface px-3 py-2 text-[13px] leading-5 text-text-muted">
               <Mail aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-              {t('users.dialog.emailChangedInvited')}
+              <span className="min-w-0 [overflow-wrap:anywhere]">
+                {t('users.dialog.emailChangedInvited')}
+              </span>
             </p>
           )}
         <div className="flex flex-col gap-2">
@@ -183,13 +188,17 @@ export function UserDialog({
           </FormField>
           <p className="flex items-start gap-2 rounded-md border border-line bg-surface px-3 py-2 text-[13px] leading-5 text-text-muted">
             <Info aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-            {chosen?.description || t('users.dialog.noDescription')}
+            <span className="min-w-0 [overflow-wrap:anywhere]">
+              {chosen?.description || t('users.dialog.noDescription')}
+            </span>
           </p>
         </div>
         {!editing && (
           <p className="flex items-start gap-2 rounded-md border border-line bg-surface px-3 py-2 text-[13px] leading-5 text-text-muted">
             <Mail aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-            {t('users.dialog.inviteHint')}
+            <span className="min-w-0 [overflow-wrap:anywhere]">
+              {t('users.dialog.inviteHint')}
+            </span>
           </p>
         )}
       </div>

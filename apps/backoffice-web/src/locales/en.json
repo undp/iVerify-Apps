@@ -222,6 +222,11 @@
       "year": "Fact-checks this year"
     },
     "greeting": "Good morning, {{name}}. Here is where every story stands.",
+    "greetingPlain": "Welcome, {{name}}.",
+    "nothing": {
+      "title": "Nothing to show here yet",
+      "body": "Your role does not include the stories or the intake. Use the menu to open the pages you can use."
+    },
     "stats": {
       "pending": "Pending",
       "pendingCaption": "Claims waiting in Intake",
@@ -763,7 +768,7 @@
       "added": "{{name}} was added",
       "saved": "{{name}} was updated",
       "inviteHint": "The person is emailed a one-time link to choose their own password. It works once and expires after 7 days; nobody has to pass a password on.",
-      "emailChangedInvited": "The invitation was sent to the old address. After saving, choose Resend invitation to send the link to the new one.",
+      "emailChangedInvited": "The invitation sent to the old address will stop working. When you save, a new invitation is sent to the new address.",
       "emailTaken": "A user with this email already exists."
     },
     "toggled": "{{name}} was updated",
@@ -818,7 +823,7 @@
     "dialog": {
       "title": "Add New Role",
       "key": "Role key",
-      "keyHint": "Capital letters and underscores only. It cannot be changed later.",
+      "keyHint": "Capital letters, digits and underscores only, starting with a letter. It cannot be changed later.",
       "keyInvalid": "Use capital letters, digits and underscores, starting with a letter.",
       "keyTaken": "A role with this key exists.",
       "name": "Role name",

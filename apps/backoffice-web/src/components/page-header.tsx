@@ -52,7 +52,7 @@ export function PageHeader({
           {title}
         </h1>
         {description && (
-          <p className="text-[15px] leading-6 text-ink-soft">{description}</p>
+          <p className="text-sm leading-6 text-ink-soft">{description}</p>
         )}
       </div>
       {action && <div className="shrink-0">{action}</div>}

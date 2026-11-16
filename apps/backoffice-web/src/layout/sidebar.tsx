@@ -132,8 +132,14 @@ function MainLink({ item }: { item: NavLinkItem }) {
 function Group({ group }: { group: NavGroup }) {
   const { t } = useTranslation();
   const { can } = useAuth();
-  const [open, setOpen] = useState(true);
+  const { pathname } = useLocation();
   const items = group.items.filter((item) => visible(item, can));
+  // Closed when the person arrives, unless they are on one of its pages, which then stays in sight
+  const [open, setOpen] = useState(() =>
+    items.some(
+      (item) => pathname === item.to || pathname.startsWith(`${item.to}/`),
+    ),
+  );
   if (!items.length) return null;
   const panel = `nav-${group.id}`;
   return (

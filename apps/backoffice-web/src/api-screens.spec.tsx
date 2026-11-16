@@ -576,6 +576,30 @@ describe('the dashboard', () => {
     expect(new Date(from).getMonth()).toBe(0);
   });
 
+  it('shows only what the role may see: with no story access there are no story counts and no story requests', async () => {
+    open('/', ['intake.view', 'story.review']);
+    await heading('Dashboard');
+    expect(screen.getByText('Welcome, Lucas.')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByText('Pending', { selector: 'p' }),
+      ).toBeInTheDocument(),
+    );
+    expect(screen.queryByText('In progress', { selector: 'p' })).toBeNull();
+    expect(screen.queryByText('Recently updated stories')).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Period' })).toBeNull();
+    expect(called('StoryCounts')).toHaveLength(0);
+    expect(called('Stories')).toHaveLength(0);
+  });
+
+  it('says where to start when the role has neither the stories nor the intake', async () => {
+    open('/', ['user.manage']);
+    await heading('Dashboard');
+    expect(screen.getByText('Nothing to show here yet')).toBeInTheDocument();
+    expect(called('StoryCounts')).toHaveLength(0);
+    expect(called('NewIntakeCount')).toHaveLength(0);
+  });
+
   it('asks for the most recently changed stories for the list', async () => {
     open('/');
     await waitFor(() => expect(rows()).toHaveLength(3));

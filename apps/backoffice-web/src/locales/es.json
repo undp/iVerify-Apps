@@ -222,6 +222,11 @@
       "year": "Verificaciones de este año"
     },
     "greeting": "Buenos días, {{name}}. Así está cada historia.",
+    "greetingPlain": "Bienvenido, {{name}}.",
+    "nothing": {
+      "title": "Todavía no hay nada que mostrar",
+      "body": "Su rol no incluye las historias ni las entradas. Use el menú para abrir las páginas a las que tiene acceso."
+    },
     "stats": {
       "pending": "Pendientes",
       "pendingCaption": "Afirmaciones esperando en Recepción",
@@ -764,7 +769,7 @@
       "added": "{{name}} fue añadido(a)",
       "saved": "{{name}} fue actualizado(a)",
       "inviteHint": "La persona recibe por correo un enlace de un solo uso para elegir su contraseña. Funciona una vez y caduca a los 7 días; nadie tiene que pasar una contraseña.",
-      "emailChangedInvited": "La invitación se envió a la dirección anterior. Después de guardar, elija Reenviar invitación para enviar el enlace a la nueva.",
+      "emailChangedInvited": "La invitación enviada a la dirección anterior dejará de funcionar. Al guardar, se envía una nueva invitación a la nueva dirección.",
       "emailTaken": "Ya existe un usuario con este correo."
     },
     "toggled": "{{name}} fue actualizado(a)",
@@ -820,7 +825,7 @@
     "dialog": {
       "title": "Añadir rol",
       "key": "Clave del rol",
-      "keyHint": "Solo mayúsculas y guiones bajos. No se puede cambiar después.",
+      "keyHint": "Solo mayúsculas, dígitos y guiones bajos, empezando por una letra. No se puede cambiar después.",
       "keyInvalid": "Use mayúsculas, dígitos y guiones bajos, empezando por una letra.",
       "keyTaken": "Ya existe un rol con esta clave.",
       "name": "Nombre del rol",
