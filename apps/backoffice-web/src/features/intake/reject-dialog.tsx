@@ -22,6 +22,8 @@ export function RejectDialog({
   const { reject } = useIntakeActions();
   const [remarks, setRemarks] = useState('');
   const [seen, setSeen] = useState<string | null>(null);
+  // Opened again, it starts empty: the remarks of an intake that was not rejected are not kept
+  if (!intake && seen !== null) setSeen(null);
   if (intake && seen !== intake.id) {
     setSeen(intake.id);
     setRemarks('');

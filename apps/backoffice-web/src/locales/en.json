@@ -209,7 +209,7 @@
     "quote": "Quote",
     "link": "Link",
     "linkPrompt": "Web address (leave it empty to remove the link)",
-    "attach": "Attach a file",
+    "attach": "Attach a file as a reference",
     "clear": "Clear formatting",
     "undo": "Undo",
     "redo": "Redo"
@@ -266,7 +266,7 @@
     "emptyHint": "Try another search, or clear a filter.",
     "filters": {
       "search": "Search",
-      "searchPlaceholder": "Search by Intake ID",
+      "searchPlaceholder": "Search by Intake ID or keyword",
       "tipline": "Tipline",
       "allTiplines": "All tiplines",
       "period": "Time Period"
@@ -300,7 +300,12 @@
       "done": "The story {{id}} was created",
       "hide": "Hide",
       "needChecklist": "Tick every item of the intake checklist to admit this intake as a story.",
-      "needTitle": "Give the story a title to admit it."
+      "needTitle": "Give the story a title to admit it.",
+      "similarHelp": "Tick the submissions that report the same claim. They are admitted together with this intake and become part of the same story.",
+      "stateNew": "New",
+      "stateAdmitted": "Admitted",
+      "stateRejected": "Rejected",
+      "similarClosed": "Already admitted or rejected, so it cannot be added."
     },
     "reject": {
       "title": "Reject Intake",
@@ -487,6 +492,16 @@
       "tipline": "Tipline",
       "received": "Received",
       "admittedBy": "Admitted by",
+      "media": "Received media",
+      "mediaKind": {
+        "image": "Image",
+        "video": "Video",
+        "audio": "Audio",
+        "document": "Document",
+        "file": "File",
+        "link": "Link",
+        "text": "Text only"
+      },
       "noCategory": "No category"
     },
     "writing": {
@@ -494,12 +509,15 @@
       "intro": "Turn your research into the report readers will see. Keep it neutral and cite the evidence for every finding.",
       "headline": "Headline",
       "headlineHint": "A clear, neutral headline that tells readers the verdict.",
+      "headlineTooLong": "The headline can be at most {{max}} characters.",
       "thumbnail": "Thumbnail",
       "altText": "Alt text",
       "altHint": "Describe the image for people who cannot see it.",
       "replaceImage": "Replace image",
       "useFrame": "Use frame from claim",
-      "imageHint": "JPG, PNG or WebP, up to 5 MB. It is cut to the shape set in Configurations.",
+      "imageHint": "JPG, PNG or WebP, up to 5 MB, already cropped to {{ratio}}, the shape set in Configurations.",
+      "imageWrongType": "The picture must be a JPG, PNG or WebP image.",
+      "imageTooBig": "That picture is too big: the limit is {{size}}.",
       "claim": "Claim",
       "claimHint": "Carried over from Research. State the claim exactly as it circulated.",
       "summary": "Summary",
@@ -546,6 +564,7 @@
       "details": "Story details",
       "storyId": "Story ID",
       "factChecker": "Fact-checker",
+      "references": "References",
       "references": "References",
       "cited": "{{count}} cited",
       "viewResearch": "View research and evidence",
@@ -870,7 +889,7 @@
       },
       "reports": {
         "title": "Report Management",
-        "hint": "Archive, Restore and Publish"
+        "hint": "Assign, Archive, Restore and Publish"
       },
       "unpublish": {
         "title": "Unpublish reports",

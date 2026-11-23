@@ -74,6 +74,7 @@ const StoryDocument = graphql(`
         receivedAt
         url
         attachmentUrls
+        attachmentKinds
       }
       reviewChecklist {
         text

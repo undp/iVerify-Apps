@@ -15,6 +15,14 @@ window.HTMLElement.prototype.hasPointerCapture ??= () => false;
 window.HTMLElement.prototype.setPointerCapture ??= () => undefined;
 window.HTMLElement.prototype.releasePointerCapture ??= () => undefined;
 window.HTMLElement.prototype.scrollIntoView ??= () => undefined;
+// ... and what the text editor asks for when it keeps the cursor in view after text is written into it
+Range.prototype.getClientRects ??= () =>
+  ({
+    length: 0,
+    item: () => null,
+    [Symbol.iterator]: [][Symbol.iterator],
+  }) as never;
+Range.prototype.getBoundingClientRect ??= () => new DOMRect();
 globalThis.ResizeObserver ??= class {
   observe() {
     /* nothing to measure in jsdom */

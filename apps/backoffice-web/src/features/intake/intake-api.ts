@@ -50,6 +50,7 @@ const SimilarIntakesDocument = graphql(`
       channel
       description
       receivedAt
+      state
     }
   }
 `);

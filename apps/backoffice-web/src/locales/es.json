@@ -209,7 +209,7 @@
     "quote": "Cita",
     "link": "Enlace",
     "linkPrompt": "Dirección web (déjela vacía para quitar el enlace)",
-    "attach": "Adjuntar un archivo",
+    "attach": "Adjuntar un archivo como referencia",
     "clear": "Borrar formato",
     "undo": "Deshacer",
     "redo": "Rehacer"
@@ -266,7 +266,7 @@
     "emptyHint": "Pruebe otra búsqueda o quite un filtro.",
     "filters": {
       "search": "Buscar",
-      "searchPlaceholder": "Buscar por identificador",
+      "searchPlaceholder": "Buscar por identificador o palabra clave",
       "tipline": "Línea de denuncia",
       "allTiplines": "Todas las líneas",
       "period": "Período"
@@ -300,7 +300,12 @@
       "done": "La historia {{id}} se creó",
       "hide": "Ocultar",
       "needChecklist": "Marque todos los elementos de la lista de control para admitir esta solicitud como historia.",
-      "needTitle": "Ponga un título a la historia para admitirla."
+      "needTitle": "Ponga un título a la historia para admitirla.",
+      "similarHelp": "Marque los envíos que informan de la misma afirmación. Se admiten junto con esta solicitud y pasan a formar parte de la misma historia.",
+      "stateNew": "Nueva",
+      "stateAdmitted": "Admitida",
+      "stateRejected": "Rechazada",
+      "similarClosed": "Ya está admitida o rechazada, así que no se puede añadir."
     },
     "reject": {
       "title": "Rechazar solicitud",
@@ -488,6 +493,16 @@
       "tipline": "Línea de denuncia",
       "received": "Recibida",
       "admittedBy": "Admitida por",
+      "media": "Material recibido",
+      "mediaKind": {
+        "image": "Imagen",
+        "video": "Vídeo",
+        "audio": "Audio",
+        "document": "Documento",
+        "file": "Archivo",
+        "link": "Enlace",
+        "text": "Solo texto"
+      },
       "noCategory": "Sin categoría"
     },
     "writing": {
@@ -495,12 +510,15 @@
       "intro": "Convierta su investigación en el informe que verán los lectores. Sea neutral y cite la prueba de cada hallazgo.",
       "headline": "Titular",
       "headlineHint": "Un titular claro y neutral que diga el veredicto a los lectores.",
+      "headlineTooLong": "El titular puede tener como máximo {{max}} caracteres.",
       "thumbnail": "Miniatura",
       "altText": "Texto alternativo",
       "altHint": "Describa la imagen para quienes no pueden verla.",
       "replaceImage": "Reemplazar imagen",
       "useFrame": "Usar un fotograma de la afirmación",
-      "imageHint": "JPG, PNG o WebP, de hasta 5 MB. Se recorta a la forma definida en Configuración.",
+      "imageHint": "JPG, PNG o WebP, de hasta 5 MB, ya recortada a {{ratio}}, la forma definida en Configuración.",
+      "imageWrongType": "La imagen debe ser JPG, PNG o WebP.",
+      "imageTooBig": "Esa imagen es demasiado grande: el límite es {{size}}.",
       "claim": "Afirmación",
       "claimHint": "Traída de la investigación. Exprese la afirmación tal como circuló.",
       "summary": "Resumen",
@@ -547,6 +565,7 @@
       "details": "Detalles de la historia",
       "storyId": "Identificador de la historia",
       "factChecker": "Verificador",
+      "references": "Referencias",
       "references": "Referencias",
       "cited": "{{count}} citadas",
       "viewResearch": "Ver investigación y pruebas",
@@ -872,7 +891,7 @@
       },
       "reports": {
         "title": "Gestión de informes",
-        "hint": "Archivar, restaurar y publicar"
+        "hint": "Asignar, archivar, restaurar y publicar"
       },
       "unpublish": {
         "title": "Despublicar informes",

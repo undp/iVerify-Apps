@@ -1,3 +1,4 @@
+import { Info } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useChannelLabel } from '../intake/use-channel-label';
@@ -39,8 +40,12 @@ export function LockedNotice({
   return (
     <p
       role="status"
-      className="rounded-xl border border-line bg-surface p-4 text-sm leading-6 text-text"
+      className="flex items-start gap-3 rounded-xl border border-line bg-surface p-4 text-sm leading-6 text-text"
     >
+      <Info
+        aria-hidden="true"
+        className="mt-1 size-4 shrink-0 text-text-muted"
+      />
       {t(`story.locked.${reason}`)}
     </p>
   );
@@ -57,7 +62,7 @@ export function StepIntro({
   return (
     <div className="flex flex-col gap-1">
       <h2 className="text-lg font-semibold text-ink-soft">{title}</h2>
-      <p className="max-w-3xl text-sm leading-5 text-text-muted">{children}</p>
+      <p className="text-sm leading-5 text-text-muted">{children}</p>
     </div>
   );
 }
@@ -80,6 +85,8 @@ export function StepFooter({
   );
 }
 
+const KINDS = ['image', 'video', 'audio', 'document', 'file'];
+
 /** The right-hand card of the first step: the request as it came in, and where it came from. */
 export function OriginalClaimCard({
   story,
@@ -92,6 +99,19 @@ export function OriginalClaimCard({
   const channelLabel = useChannelLabel();
   const language = i18n.resolvedLanguage ?? 'en';
   const first = story.intakes[0];
+  // What the request came with: the kinds of its files, and a link if it had one
+  const received = [
+    ...new Set(
+      story.intakes.flatMap((intake) =>
+        intake.attachmentKinds.map((kind) =>
+          t(`story.research.mediaKind.${KINDS.includes(kind) ? kind : 'file'}`),
+        ),
+      ),
+    ),
+    ...(story.intakes.some((intake) => intake.url)
+      ? [t('story.research.mediaKind.link')]
+      : []),
+  ];
   return (
     <Card className="flex flex-col gap-5">
       <CardEyebrow>{t('story.research.original')}</CardEyebrow>
@@ -125,6 +145,11 @@ export function OriginalClaimCard({
                 {
                   label: t('story.research.tipline'),
                   value: channelLabel(first.channel),
+                },
+                {
+                  label: t('story.research.media'),
+                  value:
+                    received.join(', ') || t('story.research.mediaKind.text'),
                 },
                 {
                   label: t('story.research.received'),

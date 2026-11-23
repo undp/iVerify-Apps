@@ -209,7 +209,7 @@
     "quote": "Citation",
     "link": "Lien",
     "linkPrompt": "Adresse web (laissez vide pour retirer le lien)",
-    "attach": "Joindre un fichier",
+    "attach": "Joindre un fichier comme référence",
     "clear": "Effacer la mise en forme",
     "undo": "Annuler",
     "redo": "Rétablir"
@@ -266,7 +266,7 @@
     "emptyHint": "Essayez une autre recherche ou retirez un filtre.",
     "filters": {
       "search": "Recherche",
-      "searchPlaceholder": "Rechercher par identifiant",
+      "searchPlaceholder": "Rechercher par identifiant ou mot-clé",
       "tipline": "Ligne d'alerte",
       "allTiplines": "Toutes les lignes d'alerte",
       "period": "Période"
@@ -300,7 +300,12 @@
       "done": "Le dossier {{id}} a été créé",
       "hide": "Masquer",
       "needChecklist": "Cochez tous les éléments de la liste de contrôle pour admettre cette demande comme dossier.",
-      "needTitle": "Donnez un titre au dossier pour l'admettre."
+      "needTitle": "Donnez un titre au dossier pour l'admettre.",
+      "similarHelp": "Cochez les envois qui rapportent la même affirmation. Ils sont admis avec cette demande et rejoignent le même dossier.",
+      "stateNew": "Nouvelle",
+      "stateAdmitted": "Admise",
+      "stateRejected": "Rejetée",
+      "similarClosed": "Déjà admise ou rejetée, elle ne peut donc pas être ajoutée."
     },
     "reject": {
       "title": "Rejeter la demande",
@@ -488,6 +493,16 @@
       "tipline": "Ligne d'alerte",
       "received": "Reçu",
       "admittedBy": "Admis par",
+      "media": "Média reçu",
+      "mediaKind": {
+        "image": "Image",
+        "video": "Vidéo",
+        "audio": "Audio",
+        "document": "Document",
+        "file": "Fichier",
+        "link": "Lien",
+        "text": "Texte seulement"
+      },
       "noCategory": "Aucune catégorie"
     },
     "writing": {
@@ -495,12 +510,15 @@
       "intro": "Transformez votre recherche en rapport destiné aux lecteurs. Restez neutre et citez la preuve de chaque constat.",
       "headline": "Titre",
       "headlineHint": "Un titre clair et neutre qui donne le verdict aux lecteurs.",
+      "headlineTooLong": "Le titre peut compter au plus {{max}} caractères.",
       "thumbnail": "Vignette",
       "altText": "Texte alternatif",
       "altHint": "Décrivez l'image pour les personnes qui ne la voient pas.",
       "replaceImage": "Remplacer l'image",
       "useFrame": "Utiliser une image de l’affirmation",
-      "imageHint": "JPG, PNG ou WebP, jusqu'à 5 Mo. Elle est recadrée au format défini dans la configuration.",
+      "imageHint": "JPG, PNG ou WebP, jusqu'à 5 Mo, déjà recadrée à {{ratio}}, le format défini dans la configuration.",
+      "imageWrongType": "L’image doit être au format JPG, PNG ou WebP.",
+      "imageTooBig": "Cette image est trop lourde : la limite est {{size}}.",
       "claim": "Affirmation",
       "claimHint": "Reprise de la recherche. Énoncez l'affirmation telle qu'elle a circulé.",
       "summary": "Résumé",
@@ -547,6 +565,7 @@
       "details": "Détails du dossier",
       "storyId": "Identifiant du dossier",
       "factChecker": "Vérificateur",
+      "references": "Références",
       "references": "Références",
       "cited": "{{count}} citées",
       "viewResearch": "Voir la recherche et les preuves",
@@ -872,7 +891,7 @@
       },
       "reports": {
         "title": "Gestion des rapports",
-        "hint": "Archiver, rétablir et publier"
+        "hint": "Assigner, archiver, rétablir et publier"
       },
       "unpublish": {
         "title": "Dépublier des rapports",

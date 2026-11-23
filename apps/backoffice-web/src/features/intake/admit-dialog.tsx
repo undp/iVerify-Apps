@@ -1,4 +1,4 @@
-import { FileText } from 'lucide-react';
+import { FileText, Info } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCriteria } from '../../api/lookups';
@@ -44,7 +44,9 @@ export function AdmitDialog({
   const [showSimilar, setShowSimilar] = useState(false);
   const [seen, setSeen] = useState<string | null>(null);
 
-  // A new intake starts from its own suggested title and an empty checklist
+  // Every time the dialog is opened it starts from the intake's own suggested title and an empty checklist: what was
+  // changed before it was closed is not kept
+  if (!intake && seen !== null) setSeen(null);
   if (intake && seen !== intake.id) {
     setSeen(intake.id);
     setTitle(intake.suggestedTitle);
@@ -121,7 +123,13 @@ export function AdmitDialog({
     >
       {intake && (
         <div className="flex flex-col gap-6">
-          <FormField label={t('intake.admit.storyTitle')}>
+          <FormField
+            label={
+              <span className="text-xs tracking-wider text-text-muted uppercase">
+                {t('intake.admit.storyTitle')}
+              </span>
+            }
+          >
             {(control) => (
               <TextField
                 {...control}
@@ -145,7 +153,11 @@ export function AdmitDialog({
                   className="flex flex-col gap-3 text-[13px] text-amber-900"
                 >
                   <div className="flex items-start justify-between gap-4">
-                    <span>
+                    <span className="flex min-w-0 items-start gap-2">
+                      <Info
+                        aria-hidden="true"
+                        className="mt-0.5 size-4 shrink-0 text-amber-600"
+                      />
                       {t('intake.admit.similar', { count: others.length })}
                     </span>
                     <button
@@ -162,25 +174,48 @@ export function AdmitDialog({
                     </button>
                   </div>
                   {showSimilar && (
-                    <ul className="flex flex-col gap-2">
-                      {others.map((other) => (
-                        <li key={other.id}>
-                          <Checkbox
-                            checked={!!attach[other.id]}
-                            onCheckedChange={(next) =>
-                              setAttach((all) => ({ ...all, [other.id]: next }))
-                            }
-                            label={
-                              <span>
-                                <b>{other.intakeId}</b> ·{' '}
-                                {channelLabel(other.channel)} ·{' '}
-                                {other.description}
-                              </span>
-                            }
-                          />
-                        </li>
-                      ))}
-                    </ul>
+                    <>
+                      <p>{t('intake.admit.similarHelp')}</p>
+                      <ul className="flex flex-col gap-2">
+                        {others.map((other) => {
+                          // Only an intake that is still new can join a story: the API refuses the others
+                          const open = other.state === 'NEW';
+                          return (
+                            <li key={other.id}>
+                              <Checkbox
+                                className={open ? undefined : 'opacity-60'}
+                                checked={open && !!attach[other.id]}
+                                disabled={!open}
+                                onCheckedChange={(next) =>
+                                  setAttach((all) => ({
+                                    ...all,
+                                    [other.id]: next,
+                                  }))
+                                }
+                                label={
+                                  <span
+                                    title={
+                                      open
+                                        ? undefined
+                                        : t('intake.admit.similarClosed')
+                                    }
+                                  >
+                                    <b>{other.intakeId}</b> ·{' '}
+                                    <b className="font-semibold">
+                                      {t(
+                                        `intake.admit.state${other.state === 'NEW' ? 'New' : other.state === 'ADMITTED' ? 'Admitted' : 'Rejected'}`,
+                                      )}
+                                    </b>{' '}
+                                    · {channelLabel(other.channel)} ·{' '}
+                                    {other.description}
+                                  </span>
+                                }
+                              />
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </>
                   )}
                 </SummaryBox>
               )}

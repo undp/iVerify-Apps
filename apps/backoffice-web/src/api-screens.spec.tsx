@@ -204,6 +204,63 @@ describe('Intake', () => {
     );
   });
 
+  it('starts again from the suggested title and an empty checklist when it is opened again', async () => {
+    open('/intake');
+    await heading('Intake');
+    await waitFor(() => expect(rows()).toHaveLength(5));
+    openMenu('Actions for INTAKE-2026-0001');
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Admit' }));
+    let dialog = await screen.findByRole('dialog', { name: /Admit Intake/ });
+    await within(dialog).findByText('Is the claim of public interest?');
+    fireEvent.change(within(dialog).getByLabelText('Title'), {
+      target: { value: 'Something else' },
+    });
+    fireEvent.click(
+      within(dialog).getByLabelText('Is the claim of public interest?'),
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+
+    openMenu('Actions for INTAKE-2026-0001');
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Admit' }));
+    dialog = await screen.findByRole('dialog', { name: /Admit Intake/ });
+    await within(dialog).findByText('Is the claim of public interest?');
+    expect(within(dialog).getByLabelText('Title')).toHaveValue(
+      '[TEMP] Claim number 1',
+    );
+    expect(
+      within(dialog).getByLabelText('Is the claim of public interest?'),
+    ).not.toBeChecked();
+  });
+
+  it('says what each similar submission is, explains the boxes, and lets only a new one be picked', async () => {
+    const other = state.intakes.find((i) => i.id === 'i2');
+    if (other) other.state = 'REJECTED';
+    open('/intake');
+    await heading('Intake');
+    await waitFor(() => expect(rows()).toHaveLength(5));
+    openMenu('Actions for INTAKE-2026-0001');
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Admit' }));
+    const dialog = await screen.findByRole('dialog', { name: /Admit Intake/ });
+    fireEvent.click(
+      await within(dialog).findByRole('button', { name: 'View all' }),
+    );
+    expect(
+      within(dialog).getByText(
+        /Tick the submissions that report the same claim/,
+      ),
+    ).toBeInTheDocument();
+    const box = within(dialog).getByRole('checkbox', {
+      name: /INTAKE-2026-0002/,
+    });
+    expect(box).toBeDisabled();
+    expect(
+      within(dialog).getByText('Rejected', { selector: 'b' }),
+    ).toBeInTheDocument();
+  });
+
   it('has Reject between Cancel and Admit, and says why Admit is not available yet', async () => {
     open('/intake');
     await heading('Intake');

@@ -698,6 +698,7 @@ function detailOf(found: FakeStory) {
         receivedAt: ago(800),
         url: null,
         attachmentUrls: found.attachmentUrls ?? [],
+        attachmentKinds: (found.attachmentUrls ?? []).map(() => 'video'),
       },
     ],
     reviewChecklist: REVIEW_CRITERIA.map((c) => ({
@@ -787,9 +788,7 @@ export async function fakeExecute(
     case 'SimilarIntakes':
       return {
         similarIntakes:
-          v.id === 'i1'
-            ? state.intakes.filter((i) => i.id === 'i2' && i.state === 'NEW')
-            : [],
+          v.id === 'i1' ? state.intakes.filter((i) => i.id === 'i2') : [],
       };
     case 'AdmitIntake': {
       const input = v.input;

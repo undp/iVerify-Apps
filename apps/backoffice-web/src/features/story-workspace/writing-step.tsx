@@ -18,8 +18,9 @@ import { useStoryRatio } from '../configurations/configurations-api';
 import { useStoryTags } from '../stories/stories-api';
 import { useDraft } from './draft-context';
 import { ClaimFrameDialog } from './claim-frame-dialog';
-import { claimMediaOf } from './evidence';
-import { EvidenceList } from './evidence-list';
+import { claimMediaOf, formatSize } from './evidence';
+import { EvidenceCard } from './evidence-list';
+import { useAttachReference } from './use-add-reference';
 import { LockedNotice, StepFooter, StepGrid, StepIntro } from './step-parts';
 import { lower, useStoryActions } from './story-api';
 import {
@@ -29,7 +30,11 @@ import {
 } from './story-image';
 import { useQueryClient } from '@tanstack/react-query';
 
-const HEADLINE_GUIDE = 90;
+/** The longest headline: the counter under it counts towards this, and a longer one is not saved */
+const HEADLINE_MAX = 90;
+/** What the API keeps as a story picture, so a wrong file is turned away before it is sent */
+const PICTURE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+const PICTURE_MAX_BYTES = 5 * 1024 * 1024;
 const plain = (html: string) => html.replace(/<[^>]*>/g, '').trim();
 
 /** Step 2, Writing the report: headline, picture, claim, summary and justification, and the evidence to cite. */
@@ -70,7 +75,11 @@ export function WritingStep() {
   const claimMedia = claimMediaOf(story.intakes);
   const base = `/stories/${story.storyId}`;
   const status = lower(story.status);
-  const canSubmit = editable && status === 'in_progress';
+  const tooLong = draft.title.trim().length > HEADLINE_MAX;
+  const canSubmit = editable && status === 'in_progress' && !tooLong;
+  const attach = useAttachReference();
+  // Why the last picture chosen was turned away, shown under the buttons until another is chosen
+  const [pictureError, setPictureError] = useState<string | null>(null);
 
   const changePicture = async (action: () => Promise<unknown>) => {
     setUploading(true);
@@ -85,6 +94,7 @@ export function WritingStep() {
   };
 
   const submitForReview = async () => {
+    if (tooLong) return;
     const missing = {
       title: !draft.title.trim(),
       claim: !draft.claim.trim(),
@@ -113,8 +123,14 @@ export function WritingStep() {
                 label={t('story.writing.headline')}
                 required
                 hint={t('story.writing.headlineHint')}
-                counter={{ count: draft.title.length, max: HEADLINE_GUIDE }}
-                error={errors.title ? t('story.writing.required') : undefined}
+                counter={{ count: draft.title.length, max: HEADLINE_MAX }}
+                error={
+                  tooLong
+                    ? t('story.writing.headlineTooLong', { max: HEADLINE_MAX })
+                    : errors.title
+                      ? t('story.writing.required')
+                      : undefined
+                }
               >
                 {(control) => (
                   <TextField
@@ -127,7 +143,7 @@ export function WritingStep() {
               </FormField>
 
               <div className="flex flex-col gap-2">
-                <span className="text-sm font-semibold text-slate-700">
+                <span className="text-base font-semibold text-text">
                   {t('story.writing.thumbnail')}
                 </span>
                 <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-[13.5rem_1fr]">
@@ -171,10 +187,26 @@ export function WritingStep() {
                           onChange={(event) => {
                             const chosen = event.target.files?.[0];
                             event.target.value = '';
-                            if (chosen)
-                              void changePicture(() =>
-                                uploadStoryPicture(story.id, chosen),
+                            if (!chosen) return;
+                            // Said here, under the buttons, before anything is sent
+                            if (!PICTURE_TYPES.includes(chosen.type)) {
+                              setPictureError(
+                                t('story.writing.imageWrongType'),
                               );
+                              return;
+                            }
+                            if (chosen.size > PICTURE_MAX_BYTES) {
+                              setPictureError(
+                                t('story.writing.imageTooBig', {
+                                  size: formatSize(PICTURE_MAX_BYTES),
+                                }),
+                              );
+                              return;
+                            }
+                            setPictureError(null);
+                            void changePicture(() =>
+                              uploadStoryPicture(story.id, chosen),
+                            );
                           }}
                         />
                         <Button
@@ -217,8 +249,18 @@ export function WritingStep() {
                         )}
                       </div>
                     )}
-                    <p className="text-xs text-text-subtle">
-                      {t('story.writing.imageHint')}
+                    <p
+                      role={pictureError ? 'alert' : undefined}
+                      className={
+                        pictureError
+                          ? 'text-xs text-danger'
+                          : 'text-xs text-text-subtle'
+                      }
+                    >
+                      {pictureError ??
+                        t('story.writing.imageHint', {
+                          ratio: `${ratio.width}:${ratio.height}`,
+                        })}
                     </p>
                   </div>
                 </div>
@@ -257,6 +299,7 @@ export function WritingStep() {
                     value={draft.subtitle}
                     onChange={(html) => setField('subtitle', html)}
                     editable={editable}
+                    onAttach={attach.onAttach}
                   />
                 )}
               </FormField>
@@ -279,18 +322,15 @@ export function WritingStep() {
                     value={draft.ratingJustification}
                     onChange={(html) => setField('ratingJustification', html)}
                     editable={editable}
+                    onAttach={attach.onAttach}
                     minHeight={180}
                   />
                 )}
               </FormField>
             </Card>
 
-            <Card className="flex flex-col gap-2">
-              <CardTitle hint={t('story.writing.evidenceHint')}>
-                {t('story.writing.evidence')}
-              </CardTitle>
-              <EvidenceList />
-            </Card>
+            <EvidenceCard />
+            {attach.dialog}
           </>
         }
         aside={
@@ -387,7 +427,7 @@ export function WritingStep() {
             )}
             <Button
               variant="secondary"
-              disabled={!editable || !dirty}
+              disabled={!editable || !dirty || tooLong}
               loading={saving}
               onClick={() => void save()}
             >

@@ -1378,3 +1378,165 @@ describe('after publishing', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('Changes after the first test round', () => {
+  it('says what the request came with on the Research step', async () => {
+    given({ attachmentUrls: ['https://example.org/clip.mp4'] });
+    open(`/stories/${ID}/research`);
+    expect(await screen.findByText('Received media')).toBeInTheDocument();
+    expect(screen.getByText('Video')).toBeInTheDocument();
+  });
+
+  it('says it was text only when nothing came with the request', async () => {
+    given();
+    open(`/stories/${ID}/research`);
+    expect(await screen.findByText('Received media')).toBeInTheDocument();
+    expect(screen.getByText('Text only')).toBeInTheDocument();
+  });
+
+  it('shows the category and the number of references in the story details of the review', async () => {
+    given({ status: 'READY_FOR_REVIEW', categoryId: 'c2' });
+    open(`/stories/${ID}/review`);
+    const label = await screen.findByText('References');
+    const details = label.closest('dl') as HTMLElement;
+    expect(within(details).getByText('Economy')).toBeInTheDocument();
+    expect(label.nextElementSibling).toHaveTextContent('1');
+  });
+
+  it('puts Add reference at the top of the evidence card', async () => {
+    given();
+    open(`/stories/${ID}/writing`);
+    const title = await screen.findByRole('heading', {
+      name: 'Evidence and references',
+    });
+    const card = title.closest('section, div[class*="rounded"]') as HTMLElement;
+    const add = within(card).getByRole('button', { name: /Add reference/ });
+    expect(
+      title.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      add.compareDocumentPosition(
+        screen.getByRole('list', { name: 'Evidence and references' }),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('puts the error of a bad link under the link, and of a missing title under the title', async () => {
+    given();
+    open(`/stories/${ID}/writing`);
+    await screen.findByLabelText(/^Claim/);
+    fireEvent.click(
+      screen.getAllByRole('button', { name: /Add reference/ })[0],
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Add Reference/Evidence',
+    });
+    fireEvent.change(within(dialog).getByLabelText('URL or Source link'), {
+      target: { value: 'not a link' },
+    });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Add reference' }),
+    );
+    expect(
+      within(dialog).getByLabelText('URL or Source link'),
+    ).toHaveAccessibleDescription(/starts with http/);
+    expect(
+      within(dialog).getByLabelText(/^Title \/ Description( \*|$)/),
+    ).toHaveAccessibleDescription('Give the reference a title.');
+    // typing in one takes away only its own message
+    fireEvent.change(within(dialog).getByLabelText('URL or Source link'), {
+      target: { value: 'https://example.org' },
+    });
+    expect(
+      within(dialog).getByLabelText('URL or Source link'),
+    ).not.toHaveAccessibleDescription(/starts with http/);
+    expect(
+      within(dialog).getByLabelText(/^Title \/ Description( \*|$)/),
+    ).toHaveAccessibleDescription('Give the reference a title.');
+  });
+
+  it('does not accept a headline of more than 90 characters', async () => {
+    given();
+    open(`/stories/${ID}/writing`);
+    const headline = await screen.findByLabelText(/^Headline/);
+    fireEvent.change(headline, { target: { value: 'x'.repeat(91) } });
+    expect(
+      screen.getByText('The headline can be at most 90 characters.'),
+    ).toBeInTheDocument();
+    expect(button('Save draft')).toBeDisabled();
+    expect(button('Submit for review')).toBeDisabled();
+    fireEvent.change(headline, { target: { value: 'x'.repeat(90) } });
+    expect(
+      screen.queryByText('The headline can be at most 90 characters.'),
+    ).not.toBeInTheDocument();
+    expect(button('Save draft')).toBeEnabled();
+    expect(button('Submit for review')).toBeEnabled();
+  });
+
+  it('turns away a picture that is not a JPG, PNG or WebP with the reason under the buttons, and sends nothing', async () => {
+    given();
+    const original = globalThis.fetch;
+    const sent = vi.fn();
+    globalThis.fetch = ((...args: unknown[]) => {
+      sent(...args);
+      return Promise.reject(new Error('not expected'));
+    }) as never;
+    try {
+      open(`/stories/${ID}/writing`);
+      const input = await screen.findByLabelText('Choose a picture');
+      fireEvent.change(input, {
+        target: {
+          files: [new File(['x'], 'plan.pdf', { type: 'application/pdf' })],
+        },
+      });
+      expect(
+        await screen.findByText(
+          'The picture must be a JPG, PNG or WebP image.',
+        ),
+      ).toBeInTheDocument();
+      expect(sent).not.toHaveBeenCalled();
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  it('lets the paperclip of the summary add a reference and write its number into the text', async () => {
+    given();
+    open(`/stories/${ID}/writing`);
+    await screen.findByLabelText(/^Claim/);
+    fireEvent.click(
+      screen.getAllByRole('button', {
+        name: 'Attach a file as a reference',
+      })[0],
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Add Reference/Evidence',
+    });
+    fireEvent.change(
+      within(dialog).getByLabelText(/^Title \/ Description( \*|$)/),
+      { target: { value: 'City report' } },
+    );
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Add reference' }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    const list = screen.getByRole('list', { name: 'Evidence and references' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByRole('textbox', { name: 'Summary' })).toHaveTextContent(
+      'What the evidence shows.[2]',
+    );
+  });
+
+  it('also has the paperclip on the methodology and the research notes', async () => {
+    given();
+    open(`/stories/${ID}/research`);
+    await screen.findByRole('textbox', { name: 'Methodology' });
+    const clips = screen.getAllByRole('button', {
+      name: 'Attach a file as a reference',
+    });
+    expect(clips).toHaveLength(2);
+    for (const clip of clips) expect(clip).toBeEnabled();
+  });
+});

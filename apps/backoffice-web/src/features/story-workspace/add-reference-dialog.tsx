@@ -43,6 +43,7 @@ export function AddReferenceDialog({
   const [notes, setNotes] = useState('');
   const [chosen, setChosen] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [linkError, setLinkError] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
 
   const preview = useMemo(
@@ -67,6 +68,7 @@ export function AddReferenceDialog({
     setNotes('');
     setChosen(null);
     setError(null);
+    setLinkError(null);
     setFileError(null);
     onClose();
   };
@@ -99,14 +101,13 @@ export function AddReferenceDialog({
           </Button>
           <Button
             onClick={() => {
-              if (!title.trim()) {
-                setError(t('reference.titleRequired'));
-                return;
-              }
-              if (link.trim() && !/^https?:\/\//i.test(link.trim())) {
-                setError(t('reference.linkInvalid'));
-                return;
-              }
+              // Both are checked, so each says what is wrong under its own field
+              const noTitle = !title.trim();
+              const badLink =
+                !!link.trim() && !/^https?:\/\//i.test(link.trim());
+              setError(noTitle ? t('reference.titleRequired') : null);
+              setLinkError(badLink ? t('reference.linkInvalid') : null);
+              if (noTitle || badLink) return;
               onAdd({
                 type,
                 title: title.trim(),
@@ -168,7 +169,11 @@ export function AddReferenceDialog({
             />
           )}
         </FormField>
-        <FormField label={t('reference.link')} hint={t('reference.linkHint')}>
+        <FormField
+          label={t('reference.link')}
+          hint={t('reference.linkHint')}
+          error={linkError ?? undefined}
+        >
           {(control) => (
             <TextField
               {...control}
@@ -177,7 +182,7 @@ export function AddReferenceDialog({
               value={link}
               onChange={(event) => {
                 setLink(event.target.value);
-                setError(null);
+                setLinkError(null);
               }}
             />
           )}

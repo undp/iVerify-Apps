@@ -2,7 +2,7 @@ import { ChevronLeft } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
-import { useVerdicts } from '../../api/lookups';
+import { useCategories, useVerdicts } from '../../api/lookups';
 import { useAuth } from '../../auth/auth-context';
 import { Button } from '../../components/button';
 import {
@@ -32,6 +32,7 @@ export function ReviewStep() {
   const navigate = useNavigate();
   const actions = useStoryActions(story.id);
   const verdicts = useVerdicts();
+  const categories = useCategories();
   const data = usePreviewData(story, facts);
   const base = `/stories/${story.storyId}`;
   const inReview =
@@ -113,10 +114,9 @@ export function ReviewStep() {
             </Card>
 
             <Card className="flex flex-col gap-4">
-              <CardEyebrow>{t('story.review.criteria')}</CardEyebrow>
-              <p className="-mt-2 text-[13px] text-text-muted">
-                {t('story.review.criteriaHint')}
-              </p>
+              <CardTitle hint={t('story.review.criteriaHint')}>
+                {t('story.review.criteria')}
+              </CardTitle>
               <div className="flex flex-col gap-2">
                 <div className="flex justify-between text-[13px] text-text-muted">
                   <span>{t('story.checked', { count, total })}</span>
@@ -158,8 +158,19 @@ export function ReviewStep() {
                       ]
                     : []),
                   {
+                    label: t('story.research.category'),
+                    value:
+                      (categories.data ?? []).find(
+                        (item) => item.id === story.categoryId,
+                      )?.name ?? t('story.research.noCategory'),
+                  },
+                  {
                     label: t('story.review.factChecker'),
                     value: story.assignee?.name ?? t('stories.unassigned'),
+                  },
+                  {
+                    label: t('story.review.references'),
+                    value: story.evidence.length,
                   },
                 ]}
               />

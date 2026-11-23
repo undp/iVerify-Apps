@@ -81,7 +81,8 @@ export function RichTextEditor({
   minHeight?: number;
   /** false shows the text without the toolbar being usable and without letting it be changed */
   editable?: boolean;
-  onAttach?: () => void;
+  /** The paperclip: gets a function that writes text where the cursor is, for the answer of the dialog it opens */
+  onAttach?: (insert: (text: string) => void) => void;
   id?: string;
   'aria-describedby'?: string;
 }) {
@@ -201,7 +202,17 @@ export function RichTextEditor({
           icon={Paperclip}
           label={t('editor.attach')}
           disabled={!onAttach}
-          onClick={() => onAttach?.()}
+          onClick={() => {
+            // Where the cursor is, if the person was writing in this text; otherwise at the end of it
+            const atCursor = editor.isFocused;
+            onAttach?.((text) =>
+              editor
+                .chain()
+                .focus(atCursor ? undefined : 'end')
+                .insertContent(text)
+                .run(),
+            );
+          }}
         />
         <Tool
           icon={RemoveFormatting}

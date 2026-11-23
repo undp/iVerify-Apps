@@ -35,7 +35,7 @@ export function Tooltip({
           id={id}
           role="tooltip"
           className={cx(
-            'pointer-events-none invisible absolute bottom-full z-50 mb-2 w-64 rounded-md bg-slate-900 px-3 py-2 text-left text-xs leading-5 font-normal whitespace-normal text-white opacity-0 shadow-menu transition-opacity',
+            'pointer-events-none invisible absolute bottom-full z-50 mb-2 w-max max-w-64 rounded-md bg-slate-900 px-3 py-2 text-left text-xs leading-5 font-normal whitespace-normal text-white opacity-0 shadow-menu transition-opacity',
             'group-hover/tip:visible group-hover/tip:opacity-100 group-focus-visible/tip:visible group-focus-visible/tip:opacity-100',
             align === 'start' && 'left-0',
             align === 'center' && 'left-1/2 -translate-x-1/2',
