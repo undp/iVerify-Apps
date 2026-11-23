@@ -1,17 +1,15 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { describeError } from '../../api/errors';
 import { useToast } from '../../components/toast-context';
-import { AddReferenceDialog, type Reference } from './add-reference-dialog';
+import type { Reference } from './add-reference-dialog';
 import { useDraft } from './draft-context';
 import { kindOf, newReferenceId, type EvidenceItem } from './evidence';
 import { uploadEvidenceFile } from './story-image';
 
 /**
- * Adds a reference to the story's list (numbered after the ones it has) and answers with its number. A reference with
- * a file is saved with the story at once, since the file can only be kept with a saved reference; that goes on after
- * the number is given back.
+ * Adds a reference to the story's list. A reference with a file is saved with the story at once, since the file can
+ * only be kept with a saved reference; the file is sent after that.
  */
 export function useAddReference() {
   const { t } = useTranslation();
@@ -19,7 +17,7 @@ export function useAddReference() {
   const queryClient = useQueryClient();
   const { story, draft, setField, save } = useDraft();
 
-  return (reference: Reference): number => {
+  return (reference: Reference): void => {
     const id = newReferenceId();
     const item: EvidenceItem = {
       id,
@@ -46,29 +44,5 @@ export function useAddReference() {
         }
       })();
     }
-    return items.length + 1;
   };
-}
-
-/**
- * The paperclip of a text editor: it opens "Add reference" and, once the reference is added, writes its number ([3])
- * into the text where the cursor was, so the text cites it. Put `dialog` anywhere in the step, and `onAttach` on each
- * editor.
- */
-export function useAttachReference() {
-  const add = useAddReference();
-  const [open, setOpen] = useState(false);
-  const insert = useRef<((text: string) => void) | null>(null);
-  const onAttach = useCallback((insertText: (text: string) => void) => {
-    insert.current = insertText;
-    setOpen(true);
-  }, []);
-  const dialog = (
-    <AddReferenceDialog
-      open={open}
-      onClose={() => setOpen(false)}
-      onAdd={(reference) => insert.current?.(`[${add(reference)}]`)}
-    />
-  );
-  return { onAttach, dialog };
 }

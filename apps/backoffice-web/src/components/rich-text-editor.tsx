@@ -7,7 +7,6 @@ import {
   Link2,
   List,
   ListOrdered,
-  Paperclip,
   Quote,
   Redo2,
   RemoveFormatting,
@@ -59,7 +58,7 @@ const Divider = () => (
 
 /**
  * The text box of the research notes, the summary and the justification: a toolbar (bold, italic, underline,
- * strike, heading, lists, quote, link, attachment, clear formatting, undo, redo) over the text. It reads and writes
+ * strike, heading, lists, quote, link, clear formatting, undo, redo) over the text. It reads and writes
  * HTML for now; which format is stored is still to be decided (plan, section 4.3).
  */
 export function RichTextEditor({
@@ -69,7 +68,6 @@ export function RichTextEditor({
   placeholder,
   minHeight = 88,
   editable = true,
-  onAttach,
   id,
   ...aria
 }: {
@@ -81,8 +79,6 @@ export function RichTextEditor({
   minHeight?: number;
   /** false shows the text without the toolbar being usable and without letting it be changed */
   editable?: boolean;
-  /** The paperclip: gets a function that writes text where the cursor is, for the answer of the dialog it opens */
-  onAttach?: (insert: (text: string) => void) => void;
   id?: string;
   'aria-describedby'?: string;
 }) {
@@ -197,22 +193,6 @@ export function RichTextEditor({
           label={t('editor.link')}
           active={editor.isActive('link')}
           onClick={setLink}
-        />
-        <Tool
-          icon={Paperclip}
-          label={t('editor.attach')}
-          disabled={!onAttach}
-          onClick={() => {
-            // Where the cursor is, if the person was writing in this text; otherwise at the end of it
-            const atCursor = editor.isFocused;
-            onAttach?.((text) =>
-              editor
-                .chain()
-                .focus(atCursor ? undefined : 'end')
-                .insertContent(text)
-                .run(),
-            );
-          }}
         />
         <Tool
           icon={RemoveFormatting}

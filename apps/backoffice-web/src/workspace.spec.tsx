@@ -1499,44 +1499,4 @@ describe('Changes after the first test round', () => {
       globalThis.fetch = original;
     }
   });
-
-  it('lets the paperclip of the summary add a reference and write its number into the text', async () => {
-    given();
-    open(`/stories/${ID}/writing`);
-    await screen.findByLabelText(/^Claim/);
-    fireEvent.click(
-      screen.getAllByRole('button', {
-        name: 'Attach a file as a reference',
-      })[0],
-    );
-    const dialog = await screen.findByRole('dialog', {
-      name: 'Add Reference/Evidence',
-    });
-    fireEvent.change(
-      within(dialog).getByLabelText(/^Title \/ Description( \*|$)/),
-      { target: { value: 'City report' } },
-    );
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Add reference' }),
-    );
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-    );
-    const list = screen.getByRole('list', { name: 'Evidence and references' });
-    expect(within(list).getAllByRole('listitem')).toHaveLength(2);
-    expect(screen.getByRole('textbox', { name: 'Summary' })).toHaveTextContent(
-      'What the evidence shows.[2]',
-    );
-  });
-
-  it('also has the paperclip on the methodology and the research notes', async () => {
-    given();
-    open(`/stories/${ID}/research`);
-    await screen.findByRole('textbox', { name: 'Methodology' });
-    const clips = screen.getAllByRole('button', {
-      name: 'Attach a file as a reference',
-    });
-    expect(clips).toHaveLength(2);
-    for (const clip of clips) expect(clip).toBeEnabled();
-  });
 });

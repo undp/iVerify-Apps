@@ -209,7 +209,6 @@
     "quote": "Citation",
     "link": "Lien",
     "linkPrompt": "Adresse web (laissez vide pour retirer le lien)",
-    "attach": "Joindre un fichier comme référence",
     "clear": "Effacer la mise en forme",
     "undo": "Annuler",
     "redo": "Rétablir"

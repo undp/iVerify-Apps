@@ -20,7 +20,6 @@ import { useDraft } from './draft-context';
 import { ClaimFrameDialog } from './claim-frame-dialog';
 import { claimMediaOf, formatSize } from './evidence';
 import { EvidenceCard } from './evidence-list';
-import { useAttachReference } from './use-add-reference';
 import { LockedNotice, StepFooter, StepGrid, StepIntro } from './step-parts';
 import { lower, useStoryActions } from './story-api';
 import {
@@ -77,7 +76,6 @@ export function WritingStep() {
   const status = lower(story.status);
   const tooLong = draft.title.trim().length > HEADLINE_MAX;
   const canSubmit = editable && status === 'in_progress' && !tooLong;
-  const attach = useAttachReference();
   // Why the last picture chosen was turned away, shown under the buttons until another is chosen
   const [pictureError, setPictureError] = useState<string | null>(null);
 
@@ -299,7 +297,6 @@ export function WritingStep() {
                     value={draft.subtitle}
                     onChange={(html) => setField('subtitle', html)}
                     editable={editable}
-                    onAttach={attach.onAttach}
                   />
                 )}
               </FormField>
@@ -322,7 +319,6 @@ export function WritingStep() {
                     value={draft.ratingJustification}
                     onChange={(html) => setField('ratingJustification', html)}
                     editable={editable}
-                    onAttach={attach.onAttach}
                     minHeight={180}
                   />
                 )}
@@ -330,7 +326,6 @@ export function WritingStep() {
             </Card>
 
             <EvidenceCard />
-            {attach.dialog}
           </>
         }
         aside={

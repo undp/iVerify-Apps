@@ -13,7 +13,6 @@ import {
   OriginalClaimCard,
 } from './step-parts';
 import { useStoryContext } from './story-context';
-import { useAttachReference } from './use-add-reference';
 
 /** Step 1, Research: how the claim was checked (methodology) and what was found (research notes). */
 export function ResearchStep() {
@@ -22,7 +21,6 @@ export function ResearchStep() {
   const { draft, setField, editable, lockedBy, save, saving, dirty } =
     useDraft();
   const navigate = useNavigate();
-  const attach = useAttachReference();
 
   return (
     <>
@@ -47,7 +45,6 @@ export function ResearchStep() {
                     value={draft.methodology}
                     onChange={(html) => setField('methodology', html)}
                     editable={editable}
-                    onAttach={attach.onAttach}
                     minHeight={120}
                   />
                 )}
@@ -64,7 +61,6 @@ export function ResearchStep() {
                     value={draft.researchNotes}
                     onChange={(html) => setField('researchNotes', html)}
                     editable={editable}
-                    onAttach={attach.onAttach}
                     minHeight={160}
                   />
                 )}
@@ -74,7 +70,6 @@ export function ResearchStep() {
         }
         aside={<OriginalClaimCard story={story} facts={facts} />}
       />
-      {attach.dialog}
       <StepFooter
         left={
           <Button

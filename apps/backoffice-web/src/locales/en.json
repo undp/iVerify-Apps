@@ -209,7 +209,6 @@
     "quote": "Quote",
     "link": "Link",
     "linkPrompt": "Web address (leave it empty to remove the link)",
-    "attach": "Attach a file as a reference",
     "clear": "Clear formatting",
     "undo": "Undo",
     "redo": "Redo"
