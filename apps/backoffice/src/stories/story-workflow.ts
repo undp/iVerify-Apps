@@ -32,6 +32,19 @@ export const PERMISSION_TO_MOVE_BACK_FROM: Partial<
 export const canMoveBack = (from: StoryStatus, to: StoryStatus): boolean =>
   MOVES_BACK_TO[from].includes(to);
 
+/**
+ * The checklists a story starts again when it moves back to `to`: the editorial review checklist judges the report,
+ * so it is cleared when the story goes back to be written; the final quality check judges the approved story, so it
+ * is cleared when the story goes back to before final approval. The verdict stays.
+ */
+export const checklistsClearedBy = (
+  to: StoryStatus,
+): ('review' | 'final')[] => {
+  if (to === 'pending' || to === 'in_progress') return ['review', 'final'];
+  if (to === 'ready_for_review') return ['final'];
+  return [];
+};
+
 /** What a user sees for a status, in messages. */
 export const statusLabel = (status: string): string =>
   status.replace(/_/g, ' ');

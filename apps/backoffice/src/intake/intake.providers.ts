@@ -1,7 +1,10 @@
 import { Provider } from '@nestjs/common';
 import { IdCountersService } from '../common/id-counters.service';
 import { AttachmentKindsService } from './attachment-kinds.service';
-import { IntakeAttachmentsResolver } from './intake-attachments.resolver';
+import {
+  IntakeAttachmentsResolver,
+  StoryIntakeAttachmentsResolver,
+} from './intake-attachments.resolver';
 import { IntakeResolver } from './intake.resolver';
 import { IntakeService } from './intake.service';
 
@@ -12,4 +15,5 @@ export const intakeProviders: Provider[] = [
   IntakeResolver,
   AttachmentKindsService,
   IntakeAttachmentsResolver,
+  StoryIntakeAttachmentsResolver,
 ];

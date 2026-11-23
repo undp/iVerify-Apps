@@ -992,6 +992,10 @@ type StoryImportResult {
 
 type StoryIntake {
   """
+  What each attachment is, in the order of attachmentUrls: image, audio, video, document or file
+  """
+  attachmentKinds: [String!]!
+  """
   The files that came with it: web addresses, or paths on this API (/tipline/media/...) that need the access token
   """
   attachmentUrls: [String!]!

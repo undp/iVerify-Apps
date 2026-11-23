@@ -44,6 +44,7 @@ import { VerdictsService } from '../verdicts/verdicts.service';
 import {
   APPROVAL_REQUIRES_VERDICT,
   canMoveBack,
+  checklistsClearedBy,
   missingReportFields,
   PERMISSION_TO_MOVE_BACK_FROM,
   statusLabel,
@@ -872,7 +873,8 @@ export class StoriesService {
   /**
    * Shifts a story left to an earlier status, always with a remark. Who may do it depends on the
    * status it leaves (the person responsible for that step), and only the moves in MOVES_BACK_TO are
-   * allowed. Moving back to Pending takes the assignee off. The verdict and the checklist ticks stay.
+   * allowed. Moving back to Pending takes the assignee off. The verdict stays; the checklists of the steps the story goes
+   * back through are cleared (see checklistsClearedBy), so the report is checked again from the start.
    */
   async moveBack(
     id: string,
@@ -914,8 +916,15 @@ export class StoriesService {
       details.assignee = [previous, null];
     }
 
+    const cleared = checklistsClearedBy(to);
     await this.stories.manager.transaction(async (manager) => {
       await this.change(manager, story, data, { fromStatus: from });
+      if (cleared.length) {
+        await manager.delete(StoryReviewCheck, {
+          storyId: story.id,
+          kind: In(cleared),
+        });
+      }
       await this.audit.record(
         {
           by,

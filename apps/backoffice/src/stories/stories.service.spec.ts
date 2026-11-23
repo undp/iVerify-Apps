@@ -141,6 +141,7 @@ describe('StoriesService', () => {
         }),
       ),
       insert: jest.fn(),
+      delete: jest.fn().mockResolvedValue(undefined),
       find: jest.fn().mockResolvedValue([]),
       createQueryBuilder: jest.fn(() => ({
         ...updateQuery,
@@ -1261,11 +1262,43 @@ describe('StoriesService', () => {
       },
     );
 
-    it('keeps the verdict and the ticks when a story moves back', async () => {
+    it('keeps the verdict when a story moves back', async () => {
       stored = story({ status: 'final_approval', verdictId: 'v' });
       await service.moveBack(STORY, 'in_progress', 'again', supervisor);
       expect(changeData().verdictId).toBeUndefined();
     });
+
+    it.each([
+      ['ready_for_review', 'in_progress', ['review', 'final']],
+      ['final_approval', 'ready_for_review', ['final']],
+      ['final_approval', 'in_progress', ['review', 'final']],
+      ['in_progress', 'pending', ['review', 'final']],
+      ['unpublished', 'final_approval', []],
+      ['unpublished', 'ready_for_review', ['final']],
+    ])(
+      'clears the ticks of a story that goes from %s back to %s: %j',
+      async (from, to, cleared) => {
+        stored = story({ status: from as never });
+        const by =
+          from === 'ready_for_review'
+            ? editor
+            : from === 'in_progress'
+              ? assigner
+              : supervisor;
+        await service.moveBack(STORY, to as never, 'again', by);
+        if (cleared.length === 0) {
+          expect(manager.delete).not.toHaveBeenCalled();
+        } else {
+          expect(manager.delete).toHaveBeenCalledTimes(1);
+          const [, where] = manager.delete.mock.calls[0] as [
+            unknown,
+            { storyId: string; kind: { value: string[] } },
+          ];
+          expect(where.storyId).toBe(stored.id);
+          expect(where.kind.value).toEqual(cleared);
+        }
+      },
+    );
 
     it('refuses moves that are not shifts left', async () => {
       stored = story({ status: 'ready_for_review' });
