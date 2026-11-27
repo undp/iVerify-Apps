@@ -182,6 +182,21 @@ export interface FakeBotMessage {
   texts: Record<string, { text?: string }>;
 }
 
+/** The delivered text of each bot message, as the API sends it (the Greetings one differs from what the test starts with) */
+const MESSAGE_DEFAULTS: Record<
+  string,
+  { languageCode: string; text: string }[]
+> = {
+  welcome: [
+    { languageCode: 'en', text: 'Welcome to the iVerify tipline.' },
+    { languageCode: 'fr', text: 'Bienvenue sur la ligne d’alerte iVerify.' },
+  ],
+  menu_button: [{ languageCode: 'en', text: 'Options' }],
+  inactive: [
+    { languageCode: 'en', text: 'The tipline is not receiving claims.' },
+  ],
+};
+
 export const state = {
   tiplineMenu: [] as FakeMenuItem[],
   tiplineMessages: [] as FakeBotMessage[],
@@ -1771,6 +1786,7 @@ export async function fakeExecute(
           id: message.id,
           key: message.key,
           text: message.texts['en']?.text ?? '',
+          defaults: MESSAGE_DEFAULTS[message.key] ?? [],
           translations: state.languages.map((l) => {
             const own = message.texts[l.code]?.text;
             return {

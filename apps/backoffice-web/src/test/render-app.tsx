@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import i18n from 'i18next';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeAll, expect, vi } from 'vitest';
+import { LanguageSync } from '../layout/language-sync';
 import {
   AuthContext,
   type AuthContextValue,
@@ -37,7 +38,15 @@ const user = (permissions: string[]): AuthUser => ({
   mustChangePassword: false,
 });
 
-export const openApp = (path: string, permissions = ALL) => {
+/**
+ * Opens the app at an address as a signed-in person. `languageSync` also keeps the interface in step with the
+ * configured languages, as the real app does (it asks for the list of languages, so a test of that list leaves it off).
+ */
+export const openApp = (
+  path: string,
+  permissions = ALL,
+  { languageSync = false }: { languageSync?: boolean } = {},
+) => {
   const value: AuthContextValue = {
     status: 'signedIn',
     user: user(permissions),
@@ -57,6 +66,7 @@ export const openApp = (path: string, permissions = ALL) => {
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
+      {languageSync && <LanguageSync />}
       <AuthContext.Provider value={value}>
         <ToastProvider>
           <RouterProvider router={router} />

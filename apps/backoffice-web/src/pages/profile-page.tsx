@@ -14,7 +14,8 @@ import { useToast } from '../components/toast-context';
 import { TextField } from '../components/text-field';
 import { describeError } from '../api/errors';
 import { formatDate } from '../lib/format';
-import { LANGUAGES, setLanguage, type Language } from '../i18n';
+import { useInterfaceLanguages } from '../api/interface-languages';
+import { setLanguage } from '../i18n';
 
 const NAME_MAX = 200;
 const PHOTO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
@@ -50,8 +51,9 @@ export function ProfilePage() {
   const { t, i18n } = useTranslation();
   const { user, updateProfile, changeAvatar, removeAvatar } = useAuth();
   const toast = useToast();
-  const current = (i18n.resolvedLanguage ?? 'en') as Language;
-  const [language, setChosen] = useState<Language>(current);
+  const current = i18n.resolvedLanguage ?? 'en';
+  const languages = useInterfaceLanguages();
+  const [language, setChosen] = useState(current);
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
@@ -272,10 +274,10 @@ export function ProfilePage() {
             <Select
               {...control}
               value={language}
-              onValueChange={(value) => setChosen(value as Language)}
-              options={LANGUAGES.map((code) => ({
+              onValueChange={setChosen}
+              options={languages.map(({ code, name }) => ({
                 value: code,
-                label: t(`language.names.${code}`),
+                label: name,
               }))}
             />
           )}

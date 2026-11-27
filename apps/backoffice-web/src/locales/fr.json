@@ -1195,6 +1195,7 @@
     "menu": {
       "title": "Menu principal",
       "hint": "Ce que le bot propose à une personne qui écrit à la ligne d’alerte, dans cet ordre. Jusqu’à {{max}} options.",
+      "count": "{{used}}/{{max}} options du menu principal disponibles",
       "add": "Ajouter une option",
       "addTitle": "Ajouter une option de menu",
       "editTitle": "Modifier l’option de menu",
@@ -1225,16 +1226,33 @@
     },
     "messages": {
       "title": "Contenu du bot et traductions",
-      "hint": "Les messages que le bot envoie, dans chaque langue du système. Le bot utilise la langue par défaut.",
-      "text": "Message",
+      "hint": "Les messages que le bot envoie. Choisissez une langue pour voir et modifier son texte ; une langue sans texte propre reprend celui de sa langue de base.",
       "textRequired": "Saisissez le message.",
-      "edit": "Modifier {{name}}",
-      "translateIntro": "Traduisez ce message pour chaque langue. Les champs vides reprennent l’anglais.",
-      "languageText": "Message en {{language}}",
       "saved": "Le message a été enregistré",
+      "language": "Langue des textes",
+      "custom": "Réponse personnalisée du bot",
+      "textOf": "{{name}} : réponse personnalisée du bot",
+      "customized": "Personnalisé",
+      "default": "Par défaut",
+      "about": "À propos de {{name}}",
+      "emptyUses": "Laissé vide, le bot envoie le texte en {{language}}.",
+      "imageTitle": "Cliquez ou glissez une image ici pour la téléverser.",
+      "imageSoon": "L’envoi d’une image avec l’accueil n’est pas encore disponible.",
+      "imageRules": "Formats : JPG ou PNG, 5 Mo au plus.",
+      "defaultToggle": "Réponse par défaut du bot",
+      "defaultLabel": "Réponse par défaut du bot :",
+      "restore": "Rétablir le texte par défaut",
+      "savedNote": "Toutes les modifications sont enregistrées",
+      "unsavedNote": "Des modifications ne sont pas enregistrées",
+      "discard": "Annuler les modifications",
+      "unsaved": {
+        "title": "Quitter sans enregistrer ?",
+        "body": "Les messages que vous avez modifiés n’ont pas été enregistrés. Si vous quittez maintenant, ils seront perdus.",
+        "leave": "Quitter"
+      },
       "keys": {
         "welcome": {
-          "title": "Message d’accueil",
+          "title": "Accueil",
           "hint": "La première chose que voit une personne qui écrit à la ligne d’alerte."
         },
         "menu_prompt": {
@@ -1246,7 +1264,7 @@
           "hint": "Le libellé du bouton qui ouvre la liste. 20 caractères au plus."
         },
         "claim_prompt": {
-          "title": "Demande de l’affirmation",
+          "title": "Demande de contenu",
           "hint": "Envoyé quand une personne choisit l’option pour soumettre une affirmation."
         },
         "acknowledgement": {
@@ -1254,7 +1272,7 @@
           "hint": "Envoyé quand une affirmation a été reçue."
         },
         "inactive": {
-          "title": "Bot inactif",
+          "title": "Message d’inactivité / de pause",
           "hint": "Envoyé à toute personne qui écrit pendant que le bot est en pause."
         }
       }

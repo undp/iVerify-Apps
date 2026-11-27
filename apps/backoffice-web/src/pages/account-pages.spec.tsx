@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   fireEvent,
   render,
@@ -50,16 +51,23 @@ const renderPage = (
   path = '/',
 ) =>
   render(
-    <AuthContext.Provider value={value}>
-      <ToastProvider>
-        <MemoryRouter initialEntries={[path]}>
-          <Routes>
-            <Route path="/" element={element} />
-            <Route path="/profile" element={<p>profile page</p>} />
-          </Routes>
-        </MemoryRouter>
-      </ToastProvider>
-    </AuthContext.Provider>,
+    // The language picker asks for the configured languages; with no API here it keeps the delivered three
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <AuthContext.Provider value={value}>
+        <ToastProvider>
+          <MemoryRouter initialEntries={[path]}>
+            <Routes>
+              <Route path="/" element={element} />
+              <Route path="/profile" element={<p>profile page</p>} />
+            </Routes>
+          </MemoryRouter>
+        </ToastProvider>
+      </AuthContext.Provider>
+    </QueryClientProvider>,
   );
 
 const type = (label: string | RegExp, value: string) =>

@@ -1187,6 +1187,10 @@ type TiplineMenuTranslation {
 }
 
 type TiplineMessage {
+  """
+  The text the bot starts with, in each language it has one in (English, French, Spanish). Other languages use their base language’s.
+  """
+  defaults: [TiplineMessageDefault!]!
   id: ID!
 
   """
@@ -1197,6 +1201,11 @@ type TiplineMessage {
   """The text in the language asked for"""
   text: String!
   translations: [TiplineMessageTranslation!]!
+}
+
+type TiplineMessageDefault {
+  languageCode: String!
+  text: String!
 }
 
 input TiplineMessageTextInput {

@@ -24,6 +24,7 @@ import {
   TIPLINE_LIMITS,
   TiplinePlatform,
 } from '../tipline.service';
+import { MESSAGE_DEFAULTS } from '../tipline-defaults';
 
 export enum TiplineMenuKindEnum {
   SUBMIT_CLAIM = 'submit_claim',
@@ -191,6 +192,15 @@ export class TiplineMessageTranslationType {
   inherited: boolean;
 }
 
+@ObjectType('TiplineMessageDefault')
+export class TiplineMessageDefaultType {
+  @Field()
+  languageCode: string;
+
+  @Field()
+  text: string;
+}
+
 @ObjectType('TiplineMessage')
 export class TiplineMessageType {
   @Field(() => ID)
@@ -207,6 +217,12 @@ export class TiplineMessageType {
 
   @Field(() => [TiplineMessageTranslationType])
   translations: TiplineMessageTranslationType[];
+
+  @Field(() => [TiplineMessageDefaultType], {
+    description:
+      'The text the bot starts with, in each language it has one in (English, French, Spanish). Other languages use their base language’s.',
+  })
+  defaults: TiplineMessageDefaultType[];
 }
 
 export const toMessageType = ({
@@ -222,6 +238,9 @@ export const toMessageType = ({
     text: language.texts.text,
     inherited: language.inherited.text,
   })),
+  defaults: Object.entries(MESSAGE_DEFAULTS[message.key] ?? {}).map(
+    ([languageCode, text]) => ({ languageCode, text }),
+  ),
 });
 
 @InputType()

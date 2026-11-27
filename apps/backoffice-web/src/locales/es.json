@@ -1195,6 +1195,7 @@
     "menu": {
       "title": "Menú principal",
       "hint": "Lo que el bot ofrece a quien escribe a la línea de denuncia, en este orden. Hasta {{max}} opciones.",
+      "count": "{{used}}/{{max}} opciones del menú principal disponibles",
       "add": "Añadir opción",
       "addTitle": "Añadir opción de menú",
       "editTitle": "Editar opción de menú",
@@ -1225,16 +1226,33 @@
     },
     "messages": {
       "title": "Contenido del bot y traducciones",
-      "hint": "Los mensajes que envía el bot, en cada idioma del sistema. El bot usa el idioma predeterminado.",
-      "text": "Mensaje",
+      "hint": "Los mensajes que envía el bot. Elija un idioma para ver y cambiar su texto; un idioma sin texto propio usa el de su idioma base.",
       "textRequired": "Escriba el mensaje.",
-      "edit": "Editar {{name}}",
-      "translateIntro": "Traduzca este mensaje para cada idioma. Los campos vacíos usan el inglés.",
-      "languageText": "Mensaje en {{language}}",
       "saved": "El mensaje se guardó",
+      "language": "Idioma de los textos",
+      "custom": "Respuesta personalizada del bot",
+      "textOf": "{{name}}: respuesta personalizada del bot",
+      "customized": "Personalizado",
+      "default": "Predeterminado",
+      "about": "Acerca de {{name}}",
+      "emptyUses": "Si se deja vacío, el bot envía el texto en {{language}}.",
+      "imageTitle": "Haga clic o arrastre una imagen aquí para subirla.",
+      "imageSoon": "Todavía no se puede enviar una imagen con el saludo.",
+      "imageRules": "Permitido: JPG o PNG, hasta 5 MB.",
+      "defaultToggle": "Respuesta predeterminada del bot",
+      "defaultLabel": "Respuesta predeterminada del bot:",
+      "restore": "Restaurar el texto predeterminado",
+      "savedNote": "Todos los cambios están guardados",
+      "unsavedNote": "Hay cambios sin guardar",
+      "discard": "Descartar",
+      "unsaved": {
+        "title": "¿Salir sin guardar?",
+        "body": "Los mensajes que cambió no se han guardado. Si sale ahora, se perderán.",
+        "leave": "Salir"
+      },
       "keys": {
         "welcome": {
-          "title": "Mensaje de bienvenida",
+          "title": "Saludo",
           "hint": "Lo primero que ve una persona que escribe a la línea de denuncia."
         },
         "menu_prompt": {
@@ -1246,7 +1264,7 @@
           "hint": "La etiqueta del botón que abre la lista. Hasta 20 caracteres."
         },
         "claim_prompt": {
-          "title": "Pedir la afirmación",
+          "title": "Solicitud de contenido",
           "hint": "Se envía cuando una persona elige la opción de enviar una afirmación."
         },
         "acknowledgement": {
@@ -1254,7 +1272,7 @@
           "hint": "Se envía cuando se ha recibido una afirmación."
         },
         "inactive": {
-          "title": "Bot inactivo",
+          "title": "Mensaje de inactividad / pausa",
           "hint": "Se envía a quien escribe mientras el bot está en pausa."
         }
       }

@@ -1,11 +1,12 @@
 import { Copy, Download } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import QRCode from 'qrcode';
-import { useState, type ComponentType } from 'react';
+import { useCallback, useState, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MessengerMark, WhatsAppMark } from '../../components/brand-marks';
 import { QueryError } from '../../components/query-error';
 import { Button } from '../../components/button';
+import { ConfirmDialog } from '../../components/confirm-dialog';
 import { cx } from '../../components/cx';
 import { Dialog } from '../../components/dialog';
 import { Skeleton } from '../../components/spinner';
@@ -483,6 +484,10 @@ export function TiplineTab() {
   const { t } = useTranslation();
   const settings = useTiplineSettings();
   const [section, setSection] = useState<Section>('platforms');
+  // The messages page has something typed and not saved: moving to another part asks first
+  const [unsaved, setUnsaved] = useState(false);
+  const [leaving, setLeaving] = useState<Section | null>(null);
+  const onDirtyChange = useCallback((dirty: boolean) => setUnsaved(dirty), []);
 
   return (
     <div className="flex flex-col gap-6">
@@ -508,7 +513,9 @@ export function TiplineTab() {
                 key={key}
                 type="button"
                 aria-current={section === key ? 'page' : undefined}
-                onClick={() => setSection(key)}
+                onClick={() =>
+                  unsaved && key !== section ? setLeaving(key) : setSection(key)
+                }
                 className={cx(
                   'rounded-md px-3.5 py-2.5 text-left text-sm font-medium transition-colors',
                   section === key
@@ -525,10 +532,22 @@ export function TiplineTab() {
           ) : section === 'menu' ? (
             <TiplineMenu />
           ) : (
-            <TiplineMessages />
+            <TiplineMessages onDirtyChange={onDirtyChange} />
           )}
         </div>
       )}
+      <ConfirmDialog
+        open={leaving !== null}
+        title={t('tipline.messages.unsaved.title')}
+        confirmLabel={t('tipline.messages.unsaved.leave')}
+        onClose={() => setLeaving(null)}
+        onConfirm={() => {
+          if (leaving) setSection(leaving);
+          setLeaving(null);
+        }}
+      >
+        {t('tipline.messages.unsaved.body')}
+      </ConfirmDialog>
     </div>
   );
 }

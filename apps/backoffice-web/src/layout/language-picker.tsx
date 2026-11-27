@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import chevronDown from '../assets/chevron-down.svg';
-import { LANGUAGES, setLanguage, type Language } from '../i18n';
+import { useInterfaceLanguages } from '../api/interface-languages';
+import { setLanguage } from '../i18n';
 
 /** The "EN" with a chevron in the header: opens a short list of the interface languages. */
 export function LanguagePicker() {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const current = (i18n.resolvedLanguage ?? 'en') as Language;
+  const languages = useInterfaceLanguages();
+  const current = i18n.resolvedLanguage ?? 'en';
 
   useEffect(() => {
     if (!open) return;
@@ -48,9 +50,9 @@ export function LanguagePicker() {
         <ul
           role="listbox"
           aria-label={t('language.label')}
-          className="absolute right-0 z-20 mt-2 min-w-36 rounded-lg border border-line bg-white py-1 shadow-float-sm"
+          className="absolute right-0 z-20 mt-2 w-max min-w-36 max-w-64 rounded-lg border border-line bg-white py-1 shadow-float-sm"
         >
-          {LANGUAGES.map((language) => (
+          {languages.map(({ code: language, name }) => (
             <li
               key={language}
               role="option"
@@ -62,14 +64,14 @@ export function LanguagePicker() {
                   setLanguage(language);
                   setOpen(false);
                 }}
-                className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-surface ${
+                className={`flex w-full items-center justify-between gap-4 px-3 py-2 text-left text-sm hover:bg-surface ${
                   language === current
                     ? 'font-semibold text-primary'
                     : 'text-ink-soft'
                 }`}
               >
-                {t(`language.names.${language}`)}
-                <span className="text-xs text-text-subtle">
+                {name}
+                <span className="shrink-0 text-xs whitespace-nowrap text-text-subtle">
                   {language.toUpperCase()}
                 </span>
               </button>

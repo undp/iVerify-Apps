@@ -1191,6 +1191,7 @@
     "menu": {
       "title": "Main Menu",
       "hint": "What the bot offers a person who writes to the tipline, in this order. Up to {{max}} options.",
+      "count": "{{used}}/{{max}} main menu options available",
       "add": "Add option",
       "addTitle": "Add Menu Option",
       "editTitle": "Edit Menu Option",
@@ -1221,16 +1222,33 @@
     },
     "messages": {
       "title": "Bot Content & Translations",
-      "hint": "The messages the bot sends, in every language of the system. The bot uses the default language.",
-      "text": "Message",
+      "hint": "The messages the bot sends. Choose a language to see and change its text; a language with no text of its own uses its base language’s.",
       "textRequired": "Enter the message.",
-      "edit": "Edit {{name}}",
-      "translateIntro": "Translate this message for each language. Empty fields fall back to English.",
-      "languageText": "{{language}} message",
       "saved": "The message was saved",
+      "language": "Language of the texts",
+      "custom": "Custom bot response",
+      "textOf": "{{name}}: custom bot response",
+      "customized": "Customized",
+      "default": "Default",
+      "about": "About {{name}}",
+      "emptyUses": "Left empty, the bot sends the text in {{language}}.",
+      "imageTitle": "Click or drag an image here to upload.",
+      "imageSoon": "Sending an image with the greeting is not available yet.",
+      "imageRules": "Allowed: JPG or PNG, up to 5 MB.",
+      "defaultToggle": "Default Bot Response",
+      "defaultLabel": "Default Bot Response:",
+      "restore": "Restore default",
+      "savedNote": "All changes are saved",
+      "unsavedNote": "You have changes that are not saved",
+      "discard": "Discard",
+      "unsaved": {
+        "title": "Leave without saving?",
+        "body": "The messages you changed have not been saved. If you leave now they will be lost.",
+        "leave": "Leave"
+      },
       "keys": {
         "welcome": {
-          "title": "Welcome message",
+          "title": "Greetings",
           "hint": "The first thing a person sees when they write to the tipline."
         },
         "menu_prompt": {
@@ -1242,7 +1260,7 @@
           "hint": "The label of the button that opens the list. Up to 20 characters."
         },
         "claim_prompt": {
-          "title": "Ask for the claim",
+          "title": "Content prompt",
           "hint": "Sent when a person picks the option to submit a claim."
         },
         "acknowledgement": {
@@ -1250,7 +1268,7 @@
           "hint": "Sent when a claim has been received."
         },
         "inactive": {
-          "title": "Inactive bot",
+          "title": "Inactive / Pause Message",
           "hint": "Sent to anyone who writes while the bot is paused."
         }
       }

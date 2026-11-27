@@ -285,6 +285,15 @@ export function TiplineMenu() {
           <p className="text-sm leading-6 text-text-muted">
             {t('tipline.menu.hint', { max: LIMITS.options })}
           </p>
+          <p
+            aria-live="polite"
+            className="text-[13px] font-medium text-text-muted"
+          >
+            {t('tipline.menu.count', {
+              used: menu.data?.length ?? 0,
+              max: LIMITS.options,
+            })}
+          </p>
         </div>
         <Button
           className="shrink-0 gap-2"

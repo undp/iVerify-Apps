@@ -90,6 +90,10 @@ const TiplineMessagesDocument = graphql(`
         text
         inherited
       }
+      defaults {
+        languageCode
+        text
+      }
     }
   }
 `);

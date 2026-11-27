@@ -1,7 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as files from './features/configurations/configurations-files';
 import { GraphqlError } from './graphql/transport';
+import { setLanguage } from './i18n';
 import { resetFakeApi, state } from './test/fake-api';
 import { heading, openApp as open } from './test/render-app';
 
@@ -25,6 +26,8 @@ vi.mock('qrcode', () => ({
 }));
 
 beforeEach(resetFakeApi);
+// A test that switches the interface language must not leave it switched
+afterEach(() => setLanguage('en'));
 
 const called = (name: string) =>
   state.calls.filter((call) => call.name === name);
@@ -180,6 +183,63 @@ describe('Languages', () => {
     await waitFor(() =>
       expect(screen.queryByText('Based on Français')).not.toBeInTheDocument(),
     );
+  });
+
+  it('offers an added language in the language picker, and no longer once it is removed', async () => {
+    open('/settings/configurations?tab=languages');
+    const picker = async () => {
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Interface language' }),
+      );
+      return screen.findByRole('listbox', { name: 'Interface language' });
+    };
+    let list = await picker();
+    expect(
+      within(list).getByRole('option', { name: /Kabuverdianu/ }),
+    ).toBeInTheDocument();
+    fireEvent.keyDown(list, { key: 'Escape' });
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Remove Kabuverdianu' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Remove Language',
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
+    await screen.findByText('Kabuverdianu was removed');
+    list = await picker();
+    expect(
+      within(list).queryByRole('option', { name: /Kabuverdianu/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('opens the interface in an added language with the texts of its base language', async () => {
+    open('/settings/configurations?tab=languages', undefined, {
+      languageSync: true,
+    });
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Interface language' }),
+    );
+    const list = await screen.findByRole('listbox', {
+      name: 'Interface language',
+    });
+    fireEvent.click(within(list).getByRole('button', { name: /Kabuverdianu/ }));
+    // Kabuverdianu is based on French, which has the interface text
+    expect(
+      (await screen.findAllByText('Vérifications')).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getByText('PT-CV')).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe('pt-cv');
+  });
+
+  it('offers an added language on the profile', async () => {
+    open('/profile');
+    fireEvent.click(
+      await screen.findByRole('combobox', { name: /Default language/ }),
+    );
+    expect(
+      await screen.findByRole('option', { name: 'Kabuverdianu' }),
+    ).toBeInTheDocument();
   });
 
   it('says it could not load, and loads when tried again', async () => {
@@ -904,6 +964,9 @@ describe('Tipline', () => {
     expect(
       screen.getByText('This tipline is run by fact-checkers.'),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText('2/10 main menu options available'),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Add option/ }));
     const dialog = await screen.findByRole('dialog', {
       name: 'Add Menu Option',
@@ -992,71 +1055,120 @@ describe('Tipline', () => {
     expect(screen.getByRole('button', { name: /Add option/ })).toBeDisabled();
   });
 
-  it('lists the bot messages and changes one, in English and in another language', async () => {
+  const openBotContent = async () => {
     tipline();
     fireEvent.click(
       await screen.findByRole('button', { name: 'Bot Content & Translations' }),
     );
+    await screen.findByRole('button', { name: 'Greetings' });
+  };
+  const sectionOf = (name: string) =>
+    screen
+      .getByRole('button', { name: name })
+      .closest('section') as HTMLElement;
+  const greeting = () =>
+    screen.getByLabelText('Greetings: custom bot response');
+
+  it('shows each bot message as a section, with whether it is customized and the delivered text', async () => {
+    await openBotContent();
+    expect(greeting()).toHaveValue('Welcome to the tipline.');
     expect(
-      await screen.findByText('Welcome to the tipline.'),
+      within(sectionOf('Greetings')).getByText('Customized'),
+    ).toBeVisible();
+    expect(
+      within(sectionOf('Greetings')).getByText(
+        'Welcome to the iVerify tipline.',
+      ),
     ).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Edit Welcome message' }),
-    );
-    const dialog = await screen.findByRole('dialog', {
-      name: 'Welcome message',
-    });
-    fireEvent.change(within(dialog).getByLabelText(/^Message( \*|$)/), {
+    // The Menu button still has the delivered text, and starts closed
+    expect(within(sectionOf('Menu button')).getByText('Default')).toBeVisible();
+    expect(
+      screen.queryByLabelText('Menu button: custom bot response'),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Menu button' }));
+    expect(
+      screen.getByLabelText('Menu button: custom bot response'),
+    ).toHaveValue('Options');
+  });
+
+  it('keeps changes in two languages until Save changes, then sends them together', async () => {
+    await openBotContent();
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    fireEvent.change(greeting(), {
       target: { value: 'Hello from the tipline.' },
     });
-    fireEvent.mouseDown(
-      within(dialog).getByRole('tab', { name: 'Language support' }),
-    );
-    fireEvent.change(await within(dialog).findByLabelText('Français message'), {
-      target: { value: 'Bonjour.' },
-    });
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Save changes' }),
-    );
+    expect(
+      screen.getByText('You have changes that are not saved'),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Français' }));
+    fireEvent.change(greeting(), { target: { value: 'Bonjour.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(
       await screen.findByText('The message was saved'),
     ).toBeInTheDocument();
-    const sent = called('UpdateTiplineMessage')[0].variables as {
+    const sent = called('UpdateTiplineMessage');
+    expect(sent).toHaveLength(1);
+    expect(sent[0].variables).toEqual({
       input: {
-        id: string;
-        translations: { languageCode: string; text: string | null }[];
-      };
-    };
-    expect(sent.input.id).toBe('bm1');
-    const of = (code: string) =>
-      sent.input.translations.find((item) => item.languageCode === code)?.text;
-    expect(of('en')).toBe('Hello from the tipline.');
-    expect(of('fr')).toBe('Bonjour.');
-    expect(of('es')).toBeNull();
+        id: 'bm1',
+        translations: [
+          { languageCode: 'en', text: 'Hello from the tipline.' },
+          { languageCode: 'fr', text: 'Bonjour.' },
+        ],
+      },
+    });
     expect(
-      await screen.findByText('Hello from the tipline.'),
+      await screen.findByText('All changes are saved'),
     ).toBeInTheDocument();
+    expect(greeting()).toHaveValue('Bonjour.');
   });
 
-  it('wants a message to have text', async () => {
-    tipline();
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Bot Content & Translations' }),
-    );
-    await screen.findByText('Welcome to the tipline.');
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Edit Welcome message' }),
-    );
-    const dialog = await screen.findByRole('dialog', {
-      name: 'Welcome message',
-    });
-    fireEvent.change(within(dialog).getByLabelText(/^Message( \*|$)/), {
-      target: { value: ' ' },
-    });
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Save changes' }),
-    );
-    expect(within(dialog).getByText('Enter the message.')).toBeInTheDocument();
+  it('wants the English text of a message that was changed', async () => {
+    await openBotContent();
+    fireEvent.change(greeting(), { target: { value: ' ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(screen.getByText('Enter the message.')).toBeInTheDocument();
     expect(called('UpdateTiplineMessage')).toHaveLength(0);
+  });
+
+  it('puts the delivered text back, and drops what was typed with Discard', async () => {
+    await openBotContent();
+    fireEvent.click(screen.getByRole('button', { name: 'Restore default' }));
+    expect(greeting()).toHaveValue('Welcome to the iVerify tipline.');
+    expect(
+      screen.queryByRole('button', { name: 'Restore default' }),
+    ).not.toBeInTheDocument();
+    expect(within(sectionOf('Greetings')).getByText('Default')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    expect(greeting()).toHaveValue('Welcome to the tipline.');
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    expect(called('UpdateTiplineMessage')).toHaveLength(0);
+  });
+
+  it('asks before leaving the messages with something not saved', async () => {
+    await openBotContent();
+    fireEvent.change(greeting(), { target: { value: 'Changed.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Main Menu' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Leave without saving?',
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(greeting()).toHaveValue('Changed.');
+    fireEvent.click(screen.getByRole('button', { name: 'Main Menu' }));
+    fireEvent.click(
+      within(
+        await screen.findByRole('dialog', { name: 'Leave without saving?' }),
+      ).getByRole('button', { name: 'Leave' }),
+    );
+    expect(await screen.findByText('Submit a claim')).toBeInTheDocument();
+  });
+
+  it('shows the Greetings image upload as not available yet', async () => {
+    await openBotContent();
+    expect(
+      screen.getByText(
+        'Sending an image with the greeting is not available yet.',
+      ),
+    ).toBeInTheDocument();
   });
 });
