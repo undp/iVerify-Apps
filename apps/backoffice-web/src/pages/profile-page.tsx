@@ -19,12 +19,16 @@ import { setLanguage } from '../i18n';
 
 const NAME_MAX = 200;
 const PHOTO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
-const PHOTO_MAX_KB = 512;
+/**
+ * The photo chosen can be any shape and fairly large (a phone photo is several megabytes): it is cut to a square from the
+ * middle and made small before it is sent, and the server checks what is sent. This only keeps out files too big to open.
+ */
+const PHOTO_MAX_MB = 10;
 
 /** What is wrong with a chosen photo, as the key of the message that says so (the server checks it again) */
 function photoProblem(file: File) {
   if (!PHOTO_TYPES.includes(file.type)) return 'profile.photoType';
-  if (file.size > PHOTO_MAX_KB * 1024) return 'profile.photoTooBig';
+  if (file.size > PHOTO_MAX_MB * 1024 * 1024) return 'profile.photoTooBig';
   return undefined;
 }
 
@@ -128,9 +132,53 @@ export function ProfilePage() {
           )}
         </div>
         <div className="flex items-center gap-6">
-          <Avatar name={user.name} size="lg" src={user.avatarUrl} />
-          <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex items-center gap-3">
+          <div className="relative shrink-0">
+            <Avatar name={user.name} size="lg" src={user.avatarUrl} />
+            <input
+              ref={photo}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="sr-only"
+              aria-label={t('profile.choosePhoto')}
+              onChange={(event) => {
+                const chosen = event.target.files?.[0];
+                event.target.value = '';
+                const problem = chosen && photoProblem(chosen);
+                if (problem) {
+                  toast.error(t(problem, { max: PHOTO_MAX_MB }));
+                } else if (chosen) {
+                  void withPhoto(
+                    () => changeAvatar(chosen),
+                    t('profile.photoSaved'),
+                  );
+                }
+              }}
+            />
+            <button
+              type="button"
+              aria-label={
+                user.avatarUrl
+                  ? t('profile.replacePhoto')
+                  : t('profile.addPhoto')
+              }
+              title={
+                user.avatarUrl
+                  ? t('profile.replacePhoto')
+                  : t('profile.addPhoto')
+              }
+              aria-busy={photoBusy}
+              disabled={photoBusy}
+              onClick={() => photo.current?.click()}
+              className="absolute bottom-0.5 right-0 flex size-7 items-center justify-center rounded-full border border-primary bg-white text-primary shadow-xs outline-none hover:bg-primary-soft focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60"
+            >
+              <Camera
+                aria-hidden="true"
+                className={photoBusy ? 'size-3.5 animate-pulse' : 'size-3.5'}
+              />
+            </button>
+          </div>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <div className="flex flex-wrap items-center gap-3">
               <p className="min-w-0 text-xl font-semibold text-ink-soft">
                 {user.name}
               </p>
@@ -139,55 +187,20 @@ export function ProfilePage() {
               </Chip>
             </div>
             <p className="text-[15px] text-text">{user.email}</p>
-            <div className="mt-1 flex flex-wrap items-center gap-3">
-              <input
-                ref={photo}
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                className="sr-only"
-                aria-label={t('profile.choosePhoto')}
-                onChange={(event) => {
-                  const chosen = event.target.files?.[0];
-                  event.target.value = '';
-                  const problem = chosen && photoProblem(chosen);
-                  if (problem) {
-                    toast.error(t(problem, { max: PHOTO_MAX_KB }));
-                  } else if (chosen) {
-                    void withPhoto(
-                      () => changeAvatar(chosen),
-                      t('profile.photoSaved'),
-                    );
-                  }
-                }}
-              />
+            {user.avatarUrl && (
               <Button
-                variant="secondary"
+                variant="link"
                 size="sm"
-                className="gap-2"
-                loading={photoBusy}
-                onClick={() => photo.current?.click()}
+                className="gap-1.5 self-start text-danger"
+                disabled={photoBusy}
+                onClick={() =>
+                  void withPhoto(removeAvatar, t('profile.photoRemoved'))
+                }
               >
-                <Camera aria-hidden="true" className="size-3.5" />
-                {user.avatarUrl
-                  ? t('profile.replacePhoto')
-                  : t('profile.addPhoto')}
+                <Trash2 aria-hidden="true" className="size-3.5" />
+                {t('profile.removePhoto')}
               </Button>
-              {user.avatarUrl && (
-                <Button
-                  variant="link"
-                  size="sm"
-                  className="gap-1.5 text-danger"
-                  disabled={photoBusy}
-                  onClick={() =>
-                    void withPhoto(removeAvatar, t('profile.photoRemoved'))
-                  }
-                >
-                  <Trash2 aria-hidden="true" className="size-3.5" />
-                  {t('profile.removePhoto')}
-                </Button>
-              )}
-            </div>
-            <p className="text-xs text-text-muted">{t('profile.photoHint')}</p>
+            )}
           </div>
         </div>
         <dl className="flex flex-col gap-4">

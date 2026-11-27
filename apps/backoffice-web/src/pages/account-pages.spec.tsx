@@ -336,7 +336,19 @@ describe('ProfilePage', () => {
     expect(await screen.findByText(/at most 512 KB/)).toBeInTheDocument();
   });
 
-  it('refuses a photo that is not a PNG, JPEG or WebP, or is over 512 KB, without sending it', async () => {
+  it('accepts a large photo of any shape, since it is cut to a square and made small before it is sent', async () => {
+    const value = context({ status: 'signedIn', user: PERSON });
+    renderPage(<ProfilePage />, value);
+    const photo = new File([new Uint8Array(4 * 1024 * 1024)], 'wide.jpg', {
+      type: 'image/jpeg',
+    });
+    fireEvent.change(screen.getByLabelText('Choose a photo'), {
+      target: { files: [photo] },
+    });
+    await waitFor(() => expect(value.changeAvatar).toHaveBeenCalledWith(photo));
+  });
+
+  it('refuses a photo that is not a PNG, JPEG or WebP, or is over 10 MB, without sending it', async () => {
     const changeAvatar = vi.fn(async () => undefined);
     renderPage(
       <ProfilePage />,
@@ -352,14 +364,14 @@ describe('ProfilePage', () => {
     fireEvent.change(chooser, {
       target: {
         files: [
-          new File([new Uint8Array(513 * 1024)], 'big.png', {
+          new File([new Uint8Array(11 * 1024 * 1024)], 'big.png', {
             type: 'image/png',
           }),
         ],
       },
     });
     expect(
-      await screen.findByText('The photo must be at most 512 KB.'),
+      await screen.findByText('The photo must be at most 10 MB.'),
     ).toBeInTheDocument();
     expect(changeAvatar).not.toHaveBeenCalled();
   });

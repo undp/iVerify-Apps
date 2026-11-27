@@ -191,11 +191,10 @@
     "choosePhoto": "Choisir une photo",
     "photoSaved": "Votre photo a été enregistrée",
     "photoRemoved": "Votre photo a été retirée",
-    "photoHint": "Un carré pris au centre de la photo est utilisé. PNG, JPEG ou WebP.",
     "nameRequired": "Saisissez votre nom.",
     "nameTooLong": "Le nom peut compter au plus {{max}} caractères.",
     "photoType": "La photo doit être au format PNG, JPEG ou WebP.",
-    "photoTooBig": "La photo peut peser au plus {{max}} Ko."
+    "photoTooBig": "La photo peut peser au plus {{max}} Mo."
   },
   "editor": {
     "toolbar": "Mise en forme",
