@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Story } from '@iverify/backoffice-db';
 import { StorageError } from '../storage/object-storage';
 import { PublishableBuilder } from './publishable-builder';
@@ -21,6 +22,7 @@ describe('PublishableBuilder', () => {
   let verdicts: { get: jest.Mock };
   let categories: { get: jest.Mock };
   let media: { imageForPublication: jest.Mock };
+  let storage: { get: jest.Mock };
   let builder: PublishableBuilder;
 
   beforeEach(() => {
@@ -34,11 +36,13 @@ describe('PublishableBuilder', () => {
         hash: 'h1',
       }),
     };
+    storage = { get: jest.fn() };
     builder = new PublishableBuilder(
       verdicts as never,
       categories as never,
       media as never,
       { get: () => ({ language: 'fr' }) } as never,
+      storage as never,
     );
   });
 
@@ -61,6 +65,7 @@ describe('PublishableBuilder', () => {
         fileName: 'story-2026-001.png',
         hash: 'h1',
       },
+      evidenceFiles: [],
     });
     expect(verdicts.get).toHaveBeenCalledWith('v1', 'fr');
     expect(categories.get).toHaveBeenCalledWith('c1', 'fr');
@@ -148,6 +153,167 @@ describe('PublishableBuilder', () => {
         hash: 'h2',
       });
       expect(builder.fingerprint(await builder.build(story()))).not.toBe(base);
+    });
+
+    it('is what it was before evidence files were sent, for a story that has none', async () => {
+      const publishable = await builder.build(story());
+      const { image, evidenceFiles, ...rest } = publishable;
+      expect(evidenceFiles).toEqual([]);
+      // The same fingerprint a story published earlier was given, so it does not read as changed
+      const earlier = createHash('sha256')
+        .update(
+          JSON.stringify({
+            ...rest,
+            image: image && { hash: image.hash, mimeType: image.mimeType },
+          }),
+        )
+        .digest('hex');
+      expect(builder.fingerprint(publishable)).toBe(earlier);
+    });
+  });
+
+  describe('the files of the references', () => {
+    const withFiles = (items: unknown[]) =>
+      story({ evidenceItems: items as never });
+    const item = (id: string, file: unknown, extra: object = {}) => ({
+      id,
+      kind: 'media',
+      title: `Reference ${id}`,
+      observed: '',
+      link: 'https://example.org/source',
+      notes: '',
+      file,
+      ...extra,
+    });
+    const photo = {
+      name: 'My private holiday.jpg',
+      mimeType: 'image/jpeg',
+      size: 10,
+      hash: 'photo-hash',
+    };
+    const clip = {
+      name: 'clip.MOV',
+      mimeType: 'video/quicktime',
+      size: 20,
+      hash: 'clip-hash',
+    };
+
+    it('lists the photos and videos in the order of the references, numbered as the text cites them', async () => {
+      const { evidenceFiles } = await builder.build(
+        withFiles([
+          item('a', null),
+          item('b', photo),
+          item('c', clip, { link: '' }),
+        ]),
+      );
+      expect(
+        evidenceFiles.map(({ load, ...rest }) => ({
+          ...rest,
+          loads: typeof load,
+        })),
+      ).toEqual([
+        {
+          number: 2,
+          id: 'b',
+          title: 'Reference b',
+          link: 'https://example.org/source',
+          kind: 'image',
+          mimeType: 'image/jpeg',
+          hash: 'photo-hash',
+          fileName: 'story-2026-001-evidence-2.jpg',
+          loads: 'function',
+        },
+        {
+          number: 3,
+          id: 'c',
+          title: 'Reference c',
+          link: '',
+          kind: 'video',
+          mimeType: 'video/quicktime',
+          hash: 'clip-hash',
+          fileName: 'story-2026-001-evidence-3.mov',
+          loads: 'function',
+        },
+      ]);
+    });
+
+    it('never puts the original name of a file in the name it is given on the site', async () => {
+      const { evidenceFiles } = await builder.build(
+        withFiles([item('b', photo)]),
+      );
+      expect(evidenceFiles[0].fileName).not.toMatch(/holiday|private/i);
+    });
+
+    it('reads nothing from storage until a file is asked for', async () => {
+      const { evidenceFiles } = await builder.build(
+        withFiles([item('b', photo)]),
+      );
+      expect(storage.get).not.toHaveBeenCalled();
+      storage.get.mockResolvedValue({
+        data: Buffer.from('jpeg-bytes'),
+        mimeType: 'image/jpeg',
+      });
+      await expect(evidenceFiles[0].load()).resolves.toEqual(
+        Buffer.from('jpeg-bytes'),
+      );
+      expect(storage.get).toHaveBeenCalledWith(
+        'stories/story-2026-001/evidence/b',
+      );
+    });
+
+    it('says a missing file is missing, naming the reference, and that waiting will not help', async () => {
+      storage.get.mockResolvedValue(null);
+      const { evidenceFiles } = await builder.build(
+        withFiles([item('b', photo)]),
+      );
+      await expect(evidenceFiles[0].load()).rejects.toMatchObject({
+        name: 'PublishingError',
+        retryable: false,
+        message: expect.stringContaining('reference [1] (Reference b)'),
+      });
+    });
+
+    it('turns a failure of storage into a failure to publish, retryable when storage may recover', async () => {
+      const { evidenceFiles } = await builder.build(
+        withFiles([item('b', photo)]),
+      );
+      storage.get.mockRejectedValue(new StorageError('S3 is down', true));
+      await expect(evidenceFiles[0].load()).rejects.toMatchObject({
+        retryable: true,
+        message: expect.stringContaining('S3 is down'),
+      });
+    });
+
+    it('tells a file kept before hashes were added apart by what the story says about it', async () => {
+      const old = { name: 'a.jpg', mimeType: 'image/jpeg', size: 5 };
+      const [first] = (await builder.build(withFiles([item('b', old)])))
+        .evidenceFiles;
+      const [again] = (await builder.build(withFiles([item('b', old)])))
+        .evidenceFiles;
+      const [other] = (
+        await builder.build(withFiles([item('b', { ...old, size: 6 })]))
+      ).evidenceFiles;
+      expect(first.hash).toBe(again.hash);
+      expect(first.hash).not.toBe(other.hash);
+    });
+
+    it('changes the fingerprint when a file is added, replaced or taken off, and not when only the story is read again', async () => {
+      const none = builder.fingerprint(await builder.build(story()));
+      const one = builder.fingerprint(
+        await builder.build(withFiles([item('b', photo)])),
+      );
+      const same = builder.fingerprint(
+        await builder.build(withFiles([item('b', photo)])),
+      );
+      const replaced = builder.fingerprint(
+        await builder.build(
+          withFiles([item('b', { ...photo, hash: 'another' })]),
+        ),
+      );
+      expect(one).not.toBe(none);
+      expect(same).toBe(one);
+      expect(replaced).not.toBe(one);
+      expect(storage.get).not.toHaveBeenCalled();
     });
   });
 });

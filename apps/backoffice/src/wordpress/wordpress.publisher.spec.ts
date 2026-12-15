@@ -1,4 +1,5 @@
 import {
+  PublishableEvidenceFile,
   PublishableStory,
   PublishingError,
 } from '../publishing/content-publisher';
@@ -26,6 +27,7 @@ const story = (
     hash: 'hash-1',
     altText: '',
   },
+  evidenceFiles: [],
   ...overrides,
 });
 
@@ -441,6 +443,225 @@ describe('WordPressPublisher', () => {
     it('does not hide a mistake of our own as a publishing error', async () => {
       client.currentUser.mockRejectedValue(new TypeError('a bug'));
       await expect(publisher.publish(story(), null)).rejects.toThrow(TypeError);
+    });
+  });
+
+  describe('the files of the references', () => {
+    const evidence = (
+      number: number,
+      id: string,
+      over: Partial<PublishableEvidenceFile> = {},
+    ): PublishableEvidenceFile => ({
+      number,
+      id,
+      title: `Reference ${number}`,
+      link: 'https://example.org/source',
+      kind: 'image',
+      mimeType: 'image/jpeg',
+      hash: `hash-${id}`,
+      fileName: `story-2026-001-evidence-${number}.jpg`,
+      load: jest.fn(async () => Buffer.from(`bytes-${id}`)),
+      ...over,
+    });
+
+    beforeEach(() => {
+      let next = 200;
+      client.uploadMedia.mockImplementation(
+        async (_data: Buffer, name: string) => ({
+          id: next++,
+          source_url: `https://site.example/uploads/${name}`,
+        }),
+      );
+      client.mediaAddress = jest.fn().mockResolvedValue(null);
+    });
+
+    it('sends each file once, shows it under the evidence, and keeps what the site gave back', async () => {
+      const photo = evidence(1, 'a');
+      const clip = evidence(2, 'b', {
+        kind: 'video',
+        mimeType: 'video/mp4',
+        fileName: 'story-2026-001-evidence-2.mp4',
+      });
+      const item = await publisher.publish(
+        story({ evidenceFiles: [photo, clip] }),
+        null,
+      );
+
+      // The picture of the story is one upload, the two files are two more
+      const names = client.uploadMedia.mock.calls.map((call) => call[1]);
+      expect(names).toEqual([
+        'story-2026-001.jpg',
+        'story-2026-001-evidence-1.jpg',
+        'story-2026-001-evidence-2.mp4',
+      ]);
+      expect(client.uploadMedia.mock.calls[2][2]).toBe('video/mp4');
+      // What each file shows in words is its title
+      expect(client.setMediaAltText).toHaveBeenCalledWith(201, 'Reference 1');
+      const text = sent().fields.evidence_and_references;
+      expect(text).toContain(
+        'https://site.example/uploads/story-2026-001-evidence-1.jpg',
+      );
+      expect(text).toContain('<video controls');
+      expect(JSON.parse(item.reference).evidence).toEqual({
+        a: {
+          mediaId: 201,
+          hash: 'hash-a',
+          url: 'https://site.example/uploads/story-2026-001-evidence-1.jpg',
+        },
+        b: {
+          mediaId: 202,
+          hash: 'hash-b',
+          url: 'https://site.example/uploads/story-2026-001-evidence-2.mp4',
+        },
+      });
+    });
+
+    it('does not read or send a file that did not change, and still shows it', async () => {
+      const first = await publisher.publish(
+        story({ evidenceFiles: [evidence(1, 'a')] }),
+        null,
+      );
+      client.uploadMedia.mockClear();
+      const again = evidence(1, 'a');
+      await publisher.publish(
+        story({ evidenceFiles: [again] }),
+        first.reference,
+      );
+
+      expect(again.load).not.toHaveBeenCalled();
+      expect(client.uploadMedia).not.toHaveBeenCalled();
+      expect(
+        client.updatePost.mock.calls[0][1].fields.evidence_and_references,
+      ).toContain('story-2026-001-evidence-1.jpg');
+    });
+
+    it('sends a new file and a replaced one, and only those', async () => {
+      const first = await publisher.publish(
+        story({ evidenceFiles: [evidence(1, 'a'), evidence(2, 'b')] }),
+        null,
+      );
+      client.uploadMedia.mockClear();
+      const kept = evidence(1, 'a');
+      const replaced = evidence(2, 'b', { hash: 'a-new-file' });
+      const added = evidence(3, 'c');
+      await publisher.publish(
+        story({ evidenceFiles: [kept, replaced, added] }),
+        first.reference,
+      );
+      expect(kept.load).not.toHaveBeenCalled();
+      expect(replaced.load).toHaveBeenCalledTimes(1);
+      expect(added.load).toHaveBeenCalledTimes(1);
+      expect(client.uploadMedia).toHaveBeenCalledTimes(2);
+    });
+
+    it('sends nothing for the files of a story that has none, and keeps the reference as it was', async () => {
+      const item = await publisher.publish(story(), null);
+      expect(JSON.parse(item.reference)).not.toHaveProperty('evidence');
+      expect(sent().fields.evidence_and_references).toBe('');
+    });
+
+    it.each([
+      [
+        413,
+        false,
+        /refused the file of reference \[2\] \(Reference 2\) \(413\)/,
+      ],
+      [
+        503,
+        true,
+        /refused the file of reference \[2\] \(Reference 2\) \(503\)/,
+      ],
+    ])(
+      'fails with a message that names the reference when the site answers %i, and writes no post',
+      async (status, retryable, message) => {
+        client.uploadMedia.mockImplementation(
+          async (_data: Buffer, name: string) => {
+            if (name.includes('evidence-2')) {
+              throw new WordPressError('Too large', status);
+            }
+            return { id: 300, source_url: `https://site.example/${name}` };
+          },
+        );
+        const failure = await publisher
+          .publish(
+            story({ evidenceFiles: [evidence(1, 'a'), evidence(2, 'b')] }),
+            null,
+          )
+          .catch((error) => error);
+        expect(failure).toBeInstanceOf(PublishingError);
+        expect(failure.message).toMatch(message);
+        expect(failure.retryable).toBe(retryable);
+        expect(client.createPost).not.toHaveBeenCalled();
+      },
+    );
+
+    it('says the site could not be reached, naming the reference', async () => {
+      client.uploadMedia.mockImplementation(
+        async (_data: Buffer, name: string) => {
+          if (name.includes('evidence')) {
+            throw new WordPressError(
+              'WordPress could not be reached: no answer within 300 seconds',
+              null,
+            );
+          }
+          return { id: 300, source_url: `https://site.example/${name}` };
+        },
+      );
+      await expect(
+        publisher.publish(story({ evidenceFiles: [evidence(4, 'd')] }), null),
+      ).rejects.toMatchObject({
+        retryable: true,
+        message: expect.stringContaining(
+          'The file of reference [4] (Reference 4) could not be sent',
+        ),
+      });
+    });
+
+    it('lets a file that cannot be read fail the publication with its own message', async () => {
+      const broken = evidence(1, 'a', {
+        load: async () => {
+          throw new PublishingError(
+            'The file of reference [1] is missing',
+            false,
+          );
+        },
+      });
+      await expect(
+        publisher.publish(story({ evidenceFiles: [broken] }), null),
+      ).rejects.toMatchObject({
+        message: 'The file of reference [1] is missing',
+        retryable: false,
+      });
+    });
+
+    it('asks the site for the address when the upload answer has none, and fails when it has none either', async () => {
+      client.uploadMedia.mockResolvedValue({ id: 210 });
+      client.mediaAddress.mockResolvedValue(
+        'https://site.example/uploads/x.jpg',
+      );
+      await publisher.publish(
+        story({ evidenceFiles: [evidence(1, 'a')] }),
+        null,
+      );
+      expect(client.mediaAddress).toHaveBeenCalledWith(210);
+
+      client.mediaAddress.mockResolvedValue(null);
+      client.createPost.mockClear();
+      await expect(
+        publisher.publish(story({ evidenceFiles: [evidence(1, 'a')] }), null),
+      ).rejects.toMatchObject({
+        retryable: false,
+        message: expect.stringContaining('gave no address'),
+      });
+    });
+
+    it('still sends the file when the site refuses its description', async () => {
+      client.setMediaAltText.mockRejectedValue(new WordPressError('no', 400));
+      const item = await publisher.publish(
+        story({ evidenceFiles: [evidence(1, 'a')] }),
+        null,
+      );
+      expect(JSON.parse(item.reference).evidence.a.hash).toBe('hash-a');
     });
   });
 });

@@ -1,4 +1,7 @@
-import { PublishableStory } from '../publishing/content-publisher';
+import {
+  PublishableEvidenceFile,
+  PublishableStory,
+} from '../publishing/content-publisher';
 import { plainStoryText, renderStoryText } from './story-text';
 
 /**
@@ -24,6 +27,8 @@ export interface PostContext {
   tagIds: number[];
   /** The media item (in the WordPress library) that is the post's picture, if it has one */
   mediaId: number | null;
+  /** The address on the site of each reference's file, by the reference's ID; a file with none is left out of the page */
+  evidenceMedia?: Record<string, string>;
 }
 
 /**
@@ -63,6 +68,44 @@ export interface WordPressPostBody {
  */
 const html = renderStoryText;
 
+const escapeAttribute = (text: string): string =>
+  text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+/**
+ * The photos and videos of the references as the HTML that goes after the evidence text: each one with the number of its
+ * reference, its title and its source link, an image as a picture and a video with a player. The addresses are those the
+ * site gave the files, and the text is escaped, so nothing a person wrote can become markup.
+ */
+export function evidenceFilesHtml(
+  files: PublishableEvidenceFile[],
+  media: Record<string, string>,
+): string {
+  return files
+    .filter((file) => media[file.id])
+    .map((file) => {
+      const source = escapeAttribute(media[file.id]);
+      const label = `[${file.number}] ${file.title}`;
+      const element =
+        file.kind === 'video'
+          ? `<video controls preload="metadata" src="${source}" aria-label="${escapeAttribute(label)}"></video>`
+          : `<img src="${source}" alt="${escapeAttribute(label)}" loading="lazy">`;
+      const caption = [
+        `<strong>[${file.number}]</strong> ${escapeAttribute(file.title)}`,
+        file.link
+          ? `<a href="${escapeAttribute(file.link)}" target="_blank" rel="noopener noreferrer">${escapeAttribute(file.link)}</a>`
+          : '',
+      ]
+        .filter(Boolean)
+        .join(' — ');
+      return `<figure class="evidence-file evidence-${file.kind}">${element}<figcaption>${caption}</figcaption></figure>`;
+    })
+    .join('');
+}
+
 export function buildPost(
   story: PublishableStory,
   context: PostContext,
@@ -85,7 +128,10 @@ export function buildPost(
       // The theme prints the summary inside a heading and on the cards, so it goes as plain words
       subtitle: plainStoryText(story.subtitle),
       rating_justification: html(story.ratingJustification),
-      evidence_and_references: html(story.evidenceAndReferences),
+      // The text is cleaned of pictures on purpose; the files of the references come after it, as the story has them
+      evidence_and_references:
+        html(story.evidenceAndReferences) +
+        evidenceFilesHtml(story.evidenceFiles, context.evidenceMedia ?? {}),
       toxic: 0,
       category: story.category ?? '',
     },
@@ -98,6 +144,8 @@ export interface PostReference {
   /** The media item made for the picture, and which picture it was, so an unchanged one is not sent again */
   mediaId?: number;
   imageHash?: string;
+  /** The files of the references that were sent, by the reference's ID, so an unchanged one is not sent again */
+  evidence?: Record<string, { mediaId: number; hash: string; url: string }>;
 }
 
 export const writeReference = (reference: PostReference): string =>

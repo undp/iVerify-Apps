@@ -1,7 +1,15 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { useProtectedFile } from './api/protected-file';
 import { ArticlePage } from './features/story-workspace/article-preview';
 import type { PreviewData } from './features/story-workspace/story-previews';
+
+// The files are kept behind the sign-in; here they arrive at once, as a local address made from the file's own
+vi.mock('./api/protected-file', () => ({
+  useProtectedFile: vi.fn((address: string | null) =>
+    address ? { url: `blob:${address}`, type: '', size: 0 } : null,
+  ),
+}));
 
 const data = (over: Partial<PreviewData> = {}): PreviewData => ({
   title: 'Water safety',
@@ -119,6 +127,110 @@ describe('The article page preview', () => {
     const container = page({ evidenceHtml: '', category: undefined });
     expect(container.textContent).not.toContain('EVIDENCE AND REFERENCES');
     expect(container.querySelector('.article-category')).toBeNull();
+  });
+
+  describe('the files of the references', () => {
+    const files = [
+      {
+        number: 1,
+        title: 'Flood at the market',
+        link: 'https://example.org/source',
+        kind: 'image' as const,
+        url: '/stories/s1/evidence/a',
+      },
+      {
+        number: 3,
+        title: 'Clip of the water level',
+        link: '',
+        kind: 'video' as const,
+        url: '/stories/s1/evidence/c',
+      },
+    ];
+
+    it('shows an image as a picture and a video with a player, after the evidence text, with the number, title and source', () => {
+      const container = page({ evidenceFiles: files });
+      fireEvent.click(screen.getByRole('button', { name: /Play video/ }));
+      const section = [...container.querySelectorAll('.article-section')].find(
+        (item) => item.textContent?.includes('EVIDENCE AND REFERENCES'),
+      ) as HTMLElement;
+      const picture = section.querySelector('figure.evidence-image img');
+      expect(picture).toHaveAttribute('src', 'blob:/stories/s1/evidence/a');
+      expect(picture).toHaveAttribute('alt', '[1] Flood at the market');
+      const video = section.querySelector('figure.evidence-video video');
+      expect(video).toHaveAttribute('src', 'blob:/stories/s1/evidence/c');
+      expect(video).toHaveAttribute('controls');
+      expect(section.querySelector('figure a')).toHaveAttribute(
+        'href',
+        'https://example.org/source',
+      );
+      const captions = [...section.querySelectorAll('figcaption')].map(
+        (item) => item.textContent,
+      );
+      expect(captions).toEqual([
+        '[1] Flood at the market — https://example.org/source',
+        '[3] Clip of the water level',
+      ]);
+      // They come after the text of the evidence
+      const text = section.textContent ?? '';
+      expect(text.indexOf('Report')).toBeLessThan(text.indexOf('[1] Flood'));
+    });
+
+    it('fetches a photo at once but a video only when it is played', () => {
+      const asked = vi.mocked(useProtectedFile);
+      asked.mockClear();
+      const container = page({ evidenceFiles: files });
+      const addresses = () => asked.mock.calls.map(([address]) => address);
+      expect(addresses()).toContain('/stories/s1/evidence/a');
+      expect(addresses()).not.toContain('/stories/s1/evidence/c');
+      expect(container.querySelector('video')).toBeNull();
+      const play = screen.getByRole('button', {
+        name: 'Play video: [3] Clip of the water level',
+      });
+      fireEvent.click(play);
+      expect(addresses()).toContain('/stories/s1/evidence/c');
+      expect(container.querySelector('video')).toHaveAttribute(
+        'src',
+        'blob:/stories/s1/evidence/c',
+      );
+    });
+
+    it('lets the person press Play again when the video could not be fetched', () => {
+      const asked = vi.mocked(useProtectedFile);
+      asked.mockClear();
+      // The file cannot be read: the hook gives nothing, as it does when the fetch fails
+      asked.mockImplementation(() => null);
+      page({ evidenceFiles: [files[1]] });
+      const play = screen.getByRole('button', { name: /Play video/ });
+      fireEvent.click(play);
+      fireEvent.click(play);
+      const addresses = asked.mock.calls.map(([address]) => address);
+      expect(addresses).toContain('/stories/s1/evidence/c');
+      expect(addresses).toContain('/stories/s1/evidence/c?retry=2');
+      expect(play).toBeEnabled();
+      asked.mockImplementation((address: string | null) =>
+        address ? { url: `blob:${address}`, type: '', size: 0 } : null,
+      );
+    });
+
+    it('does not make a link of a source that is not a web address', () => {
+      const container = page({
+        evidenceFiles: [{ ...files[0], link: 'javascript:alert(1)' }],
+      });
+      expect(container.querySelector('figcaption a')).toBeNull();
+      expect(container.querySelector('figcaption')?.textContent).toContain(
+        'javascript:alert(1)',
+      );
+    });
+
+    it('shows the evidence section for a story that has files and no evidence text', () => {
+      const container = page({ evidenceHtml: '', evidenceFiles: files });
+      expect(container.textContent).toContain('EVIDENCE AND REFERENCES');
+      expect(container.querySelectorAll('figure')).toHaveLength(2);
+    });
+
+    it('shows nothing extra for a story that has none', () => {
+      expect(page().querySelectorAll('figure')).toHaveLength(0);
+    });
   });
 
   it('removes scripts and event handlers from the report', () => {

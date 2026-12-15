@@ -8,6 +8,8 @@ export interface EvidenceFile {
   name: string;
   mimeType: string;
   size: number;
+  /** SHA-256 of the contents, to tell a replaced file from the same one; files kept before it was added have none */
+  hash?: string;
 }
 
 /** One reference of a story: what it is, where it is, and how it bears on the claim. The justification cites it as [n]. */

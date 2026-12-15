@@ -1,8 +1,11 @@
+import { Play } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useProtectedFile } from '../../api/protected-file';
 import { Logo } from '../../components/logo';
 import { cx } from '../../components/cx';
 import { cleanRichHtml, plainText } from '../../lib/clean-html';
-import type { PreviewData } from './story-previews';
+import type { PreviewData, PreviewEvidenceFile } from './story-previews';
 import { SOCIAL_ICONS } from './social-icons';
 
 export type Device = 'desktop' | 'mobile';
@@ -51,6 +54,68 @@ const STATUS_CLASSES: Record<string, string> = {
 
 const statusClass = (name: string | undefined): string =>
   STATUS_CLASSES[(name ?? '').trim().toLowerCase().replace(/\s+/g, '-')] ?? '';
+
+/**
+ * One photo or video of a reference, as the website shows it after the evidence text: the file, then the number of the
+ * reference, its title and its source link. The file is fetched with the person's sign-in; until it is there the space stays
+ * empty. A photo is fetched at once; a video, which can be 50 MB, only when the person asks to play it, so opening a report
+ * with several does not download them all.
+ */
+function EvidenceFileFigure({ file }: { file: PreviewEvidenceFile }) {
+  const { t } = useTranslation();
+  // How many times the person asked to play the video: none yet, then each press asks again, in case the last try failed
+  const [asked, setAsked] = useState(0);
+  const kept = useProtectedFile(
+    file.kind === 'video' && asked === 0
+      ? null
+      : `${file.url}${asked > 1 ? `?retry=${asked}` : ''}`,
+  );
+  const label = `[${file.number}] ${file.title}`;
+  return (
+    <figure className={`evidence-file evidence-${file.kind}`}>
+      {file.kind === 'video' ? (
+        kept ? (
+          // The button it replaces had the focus, so the video takes it
+          <video
+            controls
+            autoPlay
+            autoFocus
+            src={kept.url}
+            aria-label={label}
+          />
+        ) : (
+          <button
+            type="button"
+            className="evidence-play"
+            aria-busy={asked > 0}
+            aria-label={`${t('story.preview.playVideo')}: ${label}`}
+            onClick={() => setAsked((count) => count + 1)}
+          >
+            <Play aria-hidden="true" size={20} />
+            {t('story.preview.playVideo')}
+          </button>
+        )
+      ) : (
+        kept && <img src={kept.url} alt={label} />
+      )}
+      <figcaption>
+        <strong>[{file.number}]</strong> {file.title}
+        {file.link && (
+          <>
+            {' — '}
+            {/^https?:\/\//i.test(file.link) ? (
+              <a href={file.link} target="_blank" rel="noopener noreferrer">
+                {file.link}
+              </a>
+            ) : (
+              file.link
+            )}
+          </>
+        )}
+      </figcaption>
+    </figure>
+  );
+}
 
 /** One content of a page: the HTML of the report as the theme prints it, inside its wrapper. */
 const Wrapper = ({ html }: { html: string }) => (
@@ -134,10 +199,13 @@ export function ArticlePage({
           <h3>{PAGE_TEXT.verdict}</h3>
           <Wrapper html={data.justificationHtml} />
         </div>
-        {plainText(data.evidenceHtml) && (
+        {(plainText(data.evidenceHtml) || !!data.evidenceFiles?.length) && (
           <div className="article-section">
             <h3>{PAGE_TEXT.evidence}</h3>
             <Wrapper html={data.evidenceHtml} />
+            {data.evidenceFiles?.map((file) => (
+              <EvidenceFileFigure key={file.number} file={file} />
+            ))}
           </div>
         )}
       </article>

@@ -53,9 +53,13 @@ export class WordPressPublisher extends ContentPublisher {
 
       const author = await this.client.currentUser();
       const mediaId = await this.mediaId(story, known);
+      const evidence = await this.evidenceMedia(story, known);
       const body = buildPost(story, {
         authorId: author.id,
         mediaId,
+        evidenceMedia: Object.fromEntries(
+          Object.entries(evidence).map(([id, kept]) => [id, kept.url]),
+        ),
         verdictCategoryId: story.verdict
           ? await this.categoryId(story.verdict)
           : null,
@@ -70,6 +74,7 @@ export class WordPressPublisher extends ContentPublisher {
           ...(mediaId === null || !story.image
             ? {}
             : { mediaId, imageHash: story.image.hash }),
+          ...(Object.keys(evidence).length ? { evidence } : {}),
         }),
         url: post.link ?? null,
       };
@@ -117,6 +122,61 @@ export class WordPressPublisher extends ContentPublisher {
         );
     }
     return id;
+  }
+
+  /**
+   * The media items for the files of the story's references: the ones sent last time for a file that has not changed, and a
+   * new upload for each new or replaced file. The file is read only when it has to be sent. When the site refuses a file the
+   * publication fails and the message names the reference, so it is clear which file to look at.
+   */
+  private async evidenceMedia(
+    story: PublishableStory,
+    known: PostReference | null,
+  ): Promise<NonNullable<PostReference['evidence']>> {
+    const sent: NonNullable<PostReference['evidence']> = {};
+    for (const file of story.evidenceFiles) {
+      const before = known?.evidence?.[file.id];
+      if (before && before.hash === file.hash) {
+        sent[file.id] = before;
+        continue;
+      }
+      const place = `reference [${file.number}] (${file.title})`;
+      try {
+        const upload = await this.client.uploadMedia(
+          await file.load(),
+          file.fileName,
+          file.mimeType,
+        );
+        const url =
+          upload.source_url ?? (await this.client.mediaAddress(upload.id));
+        if (!url) {
+          throw new PublishingError(
+            `WordPress took the file of ${place} but gave no address for it`,
+            false,
+          );
+        }
+        // The title is what the file shows in words, for people who cannot see it; a site that refuses it still gets the file
+        await this.client
+          .setMediaAltText(upload.id, file.title)
+          .catch((error: Error) =>
+            this.logger.warn(
+              `${story.storyId}: the description of the file of ${place} was not set: ${error.message}`,
+            ),
+          );
+        sent[file.id] = { mediaId: upload.id, hash: file.hash, url };
+      } catch (error) {
+        if (error instanceof WordPressError) {
+          throw new PublishingError(
+            error.status === null
+              ? `The file of ${place} could not be sent: ${error.message}`
+              : `WordPress refused the file of ${place} (${error.status}): ${error.message}`,
+            error.retryable,
+          );
+        }
+        throw error;
+      }
+    }
+    return sent;
   }
 
   /**

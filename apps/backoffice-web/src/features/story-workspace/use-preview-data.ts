@@ -16,6 +16,21 @@ export function usePreviewData(story: Story, facts: StoryFacts): PreviewData {
     summaryHtml: story.subtitle,
     justificationHtml: story.ratingJustification,
     evidenceHtml: story.evidenceAndReferences,
+    evidenceFiles: story.evidence.flatMap((item, index) =>
+      item.fileUrl && item.fileMimeType
+        ? [
+            {
+              number: index + 1,
+              title: item.title,
+              link: item.link,
+              kind: item.fileMimeType.toLowerCase().startsWith('video/')
+                ? ('video' as const)
+                : ('image' as const),
+              url: item.fileUrl,
+            },
+          ]
+        : [],
+    ),
     verdict,
     verdictText: verdict?.description,
     category: categories.data?.find((item) => item.id === story.categoryId)

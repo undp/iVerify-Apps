@@ -18,6 +18,25 @@ export interface PublishableImage {
   altText: string;
 }
 
+/** A photo or a video kept with a reference of the story, to be shown under the evidence on the site. */
+export interface PublishableEvidenceFile {
+  /** The reference's number in the story's list, as the evidence text cites it ([1], [2]) */
+  number: number;
+  /** The reference's ID, which stays the same when the list is reordered */
+  id: string;
+  title: string;
+  /** The web address of the source the reference points to; empty when there is none */
+  link: string;
+  kind: 'image' | 'video';
+  mimeType: string;
+  /** Tells two files apart without reading them: the same hash is the same file */
+  hash: string;
+  /** A name for the file on the site, such as story-2026-001-evidence-2.mp4; it never carries the original name */
+  fileName: string;
+  /** Reads the file. Called only for a file that has to be sent, so a large video is not read for nothing */
+  load: () => Promise<Buffer>;
+}
+
 export interface PublishableStory {
   /**
    * The readable ID, such as STORY-2026-001. It is unique and never changes, so it is also what a
@@ -42,6 +61,8 @@ export interface PublishableStory {
   category: string | null;
   /** The story's picture, or the default thumbnail when it has none; null when no pictures can be kept */
   image: PublishableImage | null;
+  /** The photos and videos of its references, in the order of the references; empty when there are none */
+  evidenceFiles: PublishableEvidenceFile[];
 }
 
 /** What the site gave back for a published story. */

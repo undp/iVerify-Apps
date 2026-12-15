@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -1847,6 +1848,8 @@ describe('StoriesService', () => {
           name: 'flood.jpg',
           mimeType: 'image/jpeg',
           size: 4,
+          // What tells a replaced file from the same one when the story is published again
+          hash: createHash('sha256').update('jpeg').digest('hex'),
         });
         expect(action()).toMatchObject({ action: 'story.evidence_file_added' });
       });

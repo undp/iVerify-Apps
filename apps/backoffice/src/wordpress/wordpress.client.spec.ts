@@ -204,6 +204,39 @@ describe('WordPressClient', () => {
       expect(Buffer.from(init.body)).toEqual(bytes);
     });
 
+    it('gives back where the site shows an uploaded file', async () => {
+      fetchMock.mockResolvedValue(
+        answer({ id: 32, source_url: 'https://example.org/uploads/a.mp4' }),
+      );
+      await expect(
+        client().uploadMedia(Buffer.from([1]), 'a.mp4', 'video/mp4'),
+      ).resolves.toEqual({
+        id: 32,
+        source_url: 'https://example.org/uploads/a.mp4',
+      });
+    });
+
+    it('waits at least five minutes for an upload, whatever the usual wait is, and no longer than usual for anything else', async () => {
+      const timeout = jest.spyOn(AbortSignal, 'timeout');
+      // A new answer each time: one can only be read once
+      fetchMock.mockImplementation(async () => answer({ id: 1 }));
+      await client({ timeoutSeconds: 30 }).uploadMedia(
+        Buffer.from([1]),
+        'a.mp4',
+        'video/mp4',
+      );
+      expect(timeout).toHaveBeenLastCalledWith(300_000);
+      await client({ timeoutSeconds: 600 }).uploadMedia(
+        Buffer.from([1]),
+        'a.mp4',
+        'video/mp4',
+      );
+      expect(timeout).toHaveBeenLastCalledWith(600_000);
+      await client({ timeoutSeconds: 30 }).currentUser();
+      expect(timeout).toHaveBeenLastCalledWith(30_000);
+      timeout.mockRestore();
+    });
+
     it('updates a post by its ID', async () => {
       fetchMock.mockResolvedValue(
         answer({ id: 9, link: 'l', status: 'publish' }),

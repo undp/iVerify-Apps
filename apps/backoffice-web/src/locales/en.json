@@ -621,6 +621,7 @@
       "desktop": "Desktop",
       "mobile": "Mobile",
       "openNewTab": "Open in new tab",
+      "playVideo": "Play video",
       "factsVerified": "Facts verified",
       "byIverify": "by iVerify · {{date}}",
       "statement": "Statement",

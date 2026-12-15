@@ -118,6 +118,7 @@ describe('the post of a story written in the editor', () => {
     verdict: 'False',
     category: 'Health',
     image: null,
+    evidenceFiles: [],
   };
   const context = {
     authorId: 1,

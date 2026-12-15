@@ -15,6 +15,10 @@
  *   POST /__reset                         forget everything
  *   POST /__control {"failNext": 2, "status": 503}
  *                                         the next 2 API requests answer 503 (any status)
+ *   POST /__control {"maxUploadBytes": 1000000}
+ *                                         refuses a file upload larger than this with 413, as a site with
+ *                                         a small upload limit does (null: no limit)
+ *   GET  /uploads/<file name>             gives back an uploaded file, as the site's media address does
  *   POST /__control {"dropNext": true}    the next post creation is carried out but the connection is
  *                                         cut before the answer, as if the network failed
  *   POST /__control {"subscribers": ["a@example.org"]}
@@ -41,6 +45,7 @@ const reset = () => {
     media: new Map(),
     subscribers: [],
     failNext: 0,
+    maxUploadBytes: null,
     failStatus: 503,
     dropNext: false,
     log: [],
@@ -133,6 +138,9 @@ const server = createServer(async (req, res) => {
   }
   if (path === '/__control') {
     const body = await readBody(req);
+    if (body.maxUploadBytes !== undefined) {
+      state.maxUploadBytes = body.maxUploadBytes;
+    }
     if (body.failNext !== undefined) {
       state.failNext = body.failNext;
       state.failStatus = body.status ?? 503;
@@ -175,6 +183,18 @@ const server = createServer(async (req, res) => {
     return send(res, 200, state.subscribers);
   }
 
+  // ---- an uploaded file, at the address the media item gave (no sign-in, as on a site)
+  if (req.method === 'GET' && path.startsWith('/uploads/')) {
+    const name = decodeURIComponent(path.slice('/uploads/'.length));
+    const item = [...state.media.values()].find((m) => m.fileName === name);
+    if (!item) return wpError(res, 404, 'rest_no_route', 'No such file');
+    res.writeHead(200, {
+      'Content-Type': item.mimeType,
+      'Content-Length': item.data.length,
+    });
+    return res.end(item.data);
+  }
+
   // ---- the REST API
   const prefix = '/wp-json/wp/v2';
   if (!path.startsWith(prefix))
@@ -209,6 +229,14 @@ const server = createServer(async (req, res) => {
     const fileName = /filename="([^"]*)"/.exec(disposition)?.[1];
     if (!fileName || !data.length) {
       return wpError(res, 400, 'rest_upload_no_data', 'No data supplied.');
+    }
+    if (state.maxUploadBytes !== null && data.length > state.maxUploadBytes) {
+      return wpError(
+        res,
+        413,
+        'rest_upload_too_large',
+        'The uploaded file exceeds the upload_max_filesize directive.',
+      );
     }
     const item = {
       id: state.nextId++,

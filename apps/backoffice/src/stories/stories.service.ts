@@ -6,6 +6,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, In, Repository } from 'typeorm';
@@ -665,6 +666,7 @@ export class StoriesService {
                     name,
                     mimeType: file.mimeType,
                     size: file.data.length,
+                    hash: createHash('sha256').update(file.data).digest('hex'),
                   },
                 }
               : candidate,

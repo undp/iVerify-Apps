@@ -58,11 +58,15 @@ interface RequestOptions {
   body?: unknown;
   /** A file sent as the body as it is, with the headers that describe it */
   file?: { data: Buffer; headers: Record<string, string> };
+  /** A least number of seconds to wait for the answer, for a request that takes longer than the usual ones (an upload) */
+  minTimeoutSeconds?: number;
 }
 
 /** The statuses to look in when searching for a post: trashed ones too, so an unpublished post is found. */
 const ALL_POST_STATUSES = 'publish,draft,pending,private,future,trash';
 const TERMS_PER_PAGE = 100;
+/** A video of 50 MB takes a while to send, so an upload is given at least this long whatever the usual wait is */
+const UPLOAD_SECONDS = 300;
 
 /**
  * The conversation with the WordPress REST API: addresses, credentials, timeouts and what the
@@ -108,13 +112,13 @@ export class WordPressClient {
     }
   }
 
-  /** Adds an image to the media library, as the old publisher did, and gives back its media item. */
+  /** Adds an image or a video to the media library and gives back its media item and where the site shows it. */
   async uploadMedia(
     data: Buffer,
     fileName: string,
     mimeType: string,
-  ): Promise<{ id: number }> {
-    return this.request<{ id: number }>('POST', '/media', {
+  ): Promise<{ id: number; source_url?: string }> {
+    return this.request<{ id: number; source_url?: string }>('POST', '/media', {
       file: {
         data,
         headers: {
@@ -122,6 +126,7 @@ export class WordPressClient {
           'Content-Disposition': `attachment; filename="${fileName.replace(/[^\w.-]/g, '_')}"`,
         },
       },
+      minTimeoutSeconds: UPLOAD_SECONDS,
     });
   }
 
@@ -232,10 +237,19 @@ export class WordPressClient {
   private async request<T>(
     method: 'GET' | 'POST' | 'DELETE',
     path: string,
-    { namespace = 'wp/v2', query, body, file }: RequestOptions = {},
+    {
+      namespace = 'wp/v2',
+      query,
+      body,
+      file,
+      minTimeoutSeconds = 0,
+    }: RequestOptions = {},
   ): Promise<T> {
-    const { url, username, applicationPassword, timeoutSeconds } =
-      this.settings;
+    const { url, username, applicationPassword } = this.settings;
+    const timeoutSeconds = Math.max(
+      this.settings.timeoutSeconds,
+      minTimeoutSeconds,
+    );
     if (!this.isConfigured()) {
       throw new WordPressError(
         'WordPress is not set up',

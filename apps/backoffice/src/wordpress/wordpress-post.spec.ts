@@ -1,5 +1,13 @@
-import { PublishableStory } from '../publishing/content-publisher';
-import { buildPost, readReference, writeReference } from './wordpress-post';
+import {
+  PublishableEvidenceFile,
+  PublishableStory,
+} from '../publishing/content-publisher';
+import {
+  buildPost,
+  evidenceFilesHtml,
+  readReference,
+  writeReference,
+} from './wordpress-post';
 
 const story = (
   overrides: Partial<PublishableStory> = {},
@@ -22,6 +30,7 @@ const story = (
     hash: 'hash-1',
     altText: '',
   },
+  evidenceFiles: [],
   ...overrides,
 });
 
@@ -136,5 +145,74 @@ describe('the reference to a post', () => {
     '[]',
   ])('reads %p as no reference', (text) => {
     expect(readReference(text)).toBeNull();
+  });
+});
+
+describe('the files of the references on the post', () => {
+  const file = (over: Partial<PublishableEvidenceFile> = {}) => ({
+    number: 2,
+    id: 'b',
+    title: 'Flood at the market',
+    link: 'https://example.org/source?a=1&b=2',
+    kind: 'image' as const,
+    mimeType: 'image/jpeg',
+    hash: 'h',
+    fileName: 'story-2026-001-evidence-2.jpg',
+    load: async () => Buffer.from('x'),
+    ...over,
+  });
+
+  it('shows an image as a picture and a video with a player, each with the number, the title and the source', () => {
+    const html = evidenceFilesHtml(
+      [file(), file({ number: 3, id: 'c', kind: 'video', link: '' })],
+      { b: 'https://site.example/u/a.jpg', c: 'https://site.example/u/b.mp4' },
+    );
+    expect(html).toContain(
+      '<img src="https://site.example/u/a.jpg" alt="[2] Flood at the market" loading="lazy">',
+    );
+    expect(html).toContain(
+      '<video controls preload="metadata" src="https://site.example/u/b.mp4"',
+    );
+    expect(html).toContain(
+      '<figcaption><strong>[2]</strong> Flood at the market — <a href="https://example.org/source?a=1&amp;b=2" target="_blank" rel="noopener noreferrer">https://example.org/source?a=1&amp;b=2</a></figcaption>',
+    );
+    // A reference with no source link has no link in its caption
+    expect(html).toContain(
+      '<figcaption><strong>[3]</strong> Flood at the market</figcaption>',
+    );
+  });
+
+  it('escapes what a person wrote, so it cannot become markup', () => {
+    const html = evidenceFilesHtml(
+      [file({ title: '"><script>alert(1)</script>' })],
+      { b: 'https://site.example/u/a.jpg' },
+    );
+    expect(html).not.toContain('<script>');
+    expect(html).toContain('&lt;script&gt;');
+  });
+
+  it('leaves out a file the site has no address for', () => {
+    expect(evidenceFilesHtml([file()], {})).toBe('');
+  });
+
+  it('comes after the evidence text, which is still cleaned of pictures', () => {
+    const { fields } = buildPost(
+      story({
+        evidenceAndReferences: '<p>Report <img src="https://evil/x.png"></p>',
+        evidenceFiles: [file()],
+      }),
+      { ...context, evidenceMedia: { b: 'https://site.example/u/a.jpg' } },
+    );
+    const text = fields.evidence_and_references;
+    expect(text.indexOf('<p>Report')).toBe(0);
+    expect(text).not.toContain('evil');
+    expect(text.indexOf('<figure')).toBeGreaterThan(text.indexOf('</p>'));
+  });
+
+  it('leaves the evidence text as it was for a story with no files', () => {
+    expect(
+      buildPost(story({ evidenceAndReferences: '' }), context).fields
+        .evidence_and_references,
+    ).toBe('');
   });
 });

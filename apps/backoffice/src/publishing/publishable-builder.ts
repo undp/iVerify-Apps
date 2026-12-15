@@ -3,11 +3,23 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { CategoriesService } from '../categories/categories.service';
 import { AppConfig } from '../config/configuration';
-import { Story } from '@iverify/backoffice-db';
+import { EvidenceItem, Story } from '@iverify/backoffice-db';
+import { extensionOf } from '../media/image-info';
 import { MediaService } from '../media/media.service';
+import { evidenceFileKey, evidenceOf } from '../stories/evidence';
 import { VerdictsService } from '../verdicts/verdicts.service';
-import { StorageError } from '../storage/object-storage';
-import { PublishableStory, PublishingError } from './content-publisher';
+import { ObjectStorage, StorageError } from '../storage/object-storage';
+import {
+  PublishableEvidenceFile,
+  PublishableStory,
+  PublishingError,
+} from './content-publisher';
+
+const VIDEO_EXTENSIONS: Record<string, string> = {
+  'video/mp4': 'mp4',
+  'video/quicktime': 'mov',
+  'video/webm': 'webm',
+};
 
 /**
  * Assembles the publishing fields of a story: its own texts, and the names of its verdict and
@@ -20,6 +32,7 @@ export class PublishableBuilder {
     private readonly categories: CategoriesService,
     private readonly media: MediaService,
     private readonly config: ConfigService<AppConfig, true>,
+    private readonly storage: ObjectStorage,
   ) {}
 
   async build(story: Story): Promise<PublishableStory> {
@@ -55,7 +68,61 @@ export class PublishableBuilder {
       verdict: verdict?.name ?? null,
       category: category?.name ?? null,
       image,
+      evidenceFiles: this.evidenceFiles(story),
     };
+  }
+
+  /**
+   * The photos and videos of the story's references. Only what tells them apart is read here, since this is built every time
+   * the story is looked at; a file is read when the bridge asks for it (`load`), which it does only for one it has to send.
+   */
+  private evidenceFiles(story: Story): PublishableEvidenceFile[] {
+    const files: PublishableEvidenceFile[] = [];
+    evidenceOf(story).forEach((item: EvidenceItem, index) => {
+      const file = item.file;
+      if (!file) return;
+      const video = /^video\//i.test(file.mimeType);
+      const number = index + 1;
+      const extension = video
+        ? (VIDEO_EXTENSIONS[file.mimeType.toLowerCase()] ?? 'mp4')
+        : extensionOf(file.mimeType.toLowerCase());
+      files.push({
+        number,
+        id: item.id,
+        title: item.title,
+        link: item.link,
+        kind: video ? 'video' : 'image',
+        mimeType: file.mimeType,
+        // Files kept before the hash was added are told apart by what the story says about them
+        hash: file.hash ?? `${file.size}:${file.mimeType}:${file.name}`,
+        fileName: `${story.storyId.toLowerCase()}-evidence-${number}.${extension}`,
+        load: async () => {
+          const label = `The file of reference [${number}] (${item.title})`;
+          let stored;
+          try {
+            stored = await this.storage.get(
+              evidenceFileKey(story.storyId, item.id),
+            );
+          } catch (error) {
+            if (error instanceof StorageError) {
+              throw new PublishingError(
+                `${label} could not be read: ${error.message}`,
+                error.retryable,
+              );
+            }
+            throw error;
+          }
+          if (!stored) {
+            throw new PublishingError(
+              `${label} is missing from storage: add it again`,
+              false,
+            );
+          }
+          return stored.data;
+        },
+      });
+    });
+    return files;
   }
 
   /**
@@ -64,12 +131,27 @@ export class PublishableBuilder {
    */
   fingerprint(publishable: PublishableStory): string {
     // The picture counts by its hash, so the fingerprint stays small
-    const { image, ...rest } = publishable;
+    const { image, evidenceFiles, ...rest } = publishable;
     return createHash('sha256')
       .update(
         JSON.stringify({
           ...rest,
           image: image && { hash: image.hash, mimeType: image.mimeType },
+          // Left out when there are none, so a story published before the files were sent does not read as changed
+          ...(evidenceFiles.length
+            ? {
+                evidenceFiles: evidenceFiles.map(
+                  ({ id, number, hash, mimeType, title, link }) => ({
+                    id,
+                    number,
+                    hash,
+                    mimeType,
+                    title,
+                    link,
+                  }),
+                ),
+              }
+            : {}),
         }),
       )
       .digest('hex');
