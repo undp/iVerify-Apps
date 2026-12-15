@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { PHONE } from '../hooks/breakpoints';
 import { useMediaQuery } from '../hooks/use-media-query';
 import { cx } from './cx';
@@ -26,7 +26,40 @@ export interface Column<Row> {
  *
  * On a phone there is no room for columns, so each row becomes a card: the first column as its title, the others under
  * it as a label and a value, and the column of the row's actions in the corner.
+ *
+ * With `onRowClick` a row can be opened by a click or a tap anywhere in it (not on a button or a link in it, such as the
+ * row's menu, and not while text is being selected). The row itself is not a control for the keyboard or a screen reader: a
+ * list that opens its rows also puts a real button in the row (its ID, say) that does the same, which Tab reaches and Enter
+ * presses. Without `onRowClick` the rows do nothing, as before.
  */
+
+/** Whether a click or a key press was meant for something inside the row (its menu, a link) and not for the row itself. */
+const meantForAControl = (target: EventTarget | null): boolean =>
+  target instanceof Element &&
+  !!target.closest(
+    'button, a, input, select, textarea, label, [role="menu"], [role="menuitem"], [data-no-row-click]',
+  );
+
+/** What makes a row open on a click or a tap; nothing when rows do not open. */
+function rowOpening<Row>(
+  row: Row,
+  onRowClick: ((row: Row) => void) | undefined,
+) {
+  if (!onRowClick) return {};
+  return {
+    onClick: (event: MouseEvent) => {
+      // A click that bubbled out of something shown elsewhere in the page for a part of the row (the menu) is not the row's
+      if (!event.currentTarget.contains(event.target as Node)) return;
+      if (event.defaultPrevented || meantForAControl(event.target)) return;
+      // Someone selecting text to copy it is not asking to open the row
+      if (window.getSelection()?.toString()) return;
+      onRowClick(row);
+    },
+  };
+}
+
+const OPENABLE = 'cursor-pointer hover:bg-surface/70';
+
 export function DataTable<Row>({
   columns,
   rows,
@@ -37,6 +70,7 @@ export function DataTable<Row>({
   loadingRows = 5,
   fixed = false,
   minWidth,
+  onRowClick,
 }: {
   columns: Column<Row>[];
   rows: Row[];
@@ -50,6 +84,8 @@ export function DataTable<Row>({
   fixed?: boolean;
   /** For a `fixed` table: the narrowest it gets, as a class such as 'min-w-[64rem]' */
   minWidth?: string;
+  /** Makes a row open when it is clicked or tapped; give the keyboard a button in the row that does the same */
+  onRowClick?: (row: Row) => void;
 }) {
   const phone = useMediaQuery(PHONE);
   const showEmpty = !loading && rows.length === 0;
@@ -75,7 +111,14 @@ export function DataTable<Row>({
             ))}
           {!loading &&
             rows.map((row) => (
-              <li key={rowId(row)} className="flex flex-col gap-3 px-4 py-4">
+              <li
+                key={rowId(row)}
+                className={cx(
+                  'flex flex-col gap-3 px-4 py-4',
+                  onRowClick && OPENABLE,
+                )}
+                {...rowOpening(row, onRowClick)}
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 text-[14px] leading-5 font-medium text-ink-soft">
                     {title.cell(row)}
@@ -148,7 +191,11 @@ export function DataTable<Row>({
             rows.map((row) => (
               <tr
                 key={rowId(row)}
-                className="border-t border-line align-middle"
+                className={cx(
+                  'border-t border-line align-middle',
+                  onRowClick && OPENABLE,
+                )}
+                {...rowOpening(row, onRowClick)}
               >
                 {columns.map((column) => (
                   <td

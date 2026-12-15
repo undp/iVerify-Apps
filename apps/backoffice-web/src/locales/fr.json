@@ -281,6 +281,12 @@
       "reject": "Rejeter"
     },
     "received": "Reçu {{ago}}",
+    "openRow": "Ouvrir la demande {{id}}",
+    "details": {
+      "title": "Détails de la demande",
+      "received": "Heure de réception",
+      "titleLabel": "Titre"
+    },
     "dialog": {
       "description": "Description de la demande",
       "media": "Médias et contenu joints",

@@ -281,6 +281,12 @@
       "reject": "Reject"
     },
     "received": "Received {{ago}}",
+    "openRow": "Open intake {{id}}",
+    "details": {
+      "title": "Intake details",
+      "received": "Time received",
+      "titleLabel": "Title"
+    },
     "dialog": {
       "description": "Intake description",
       "media": "Attached media & content",

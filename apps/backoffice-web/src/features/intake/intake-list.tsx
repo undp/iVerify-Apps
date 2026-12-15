@@ -24,9 +24,12 @@ import { useChannelLabel } from './use-channel-label';
 export function IntakeList({
   state,
   menu,
+  onOpen,
 }: {
   state: 'NEW' | 'REJECTED';
   menu: (intake: IntakeItem) => MenuItem[];
+  /** Opens the intake of a row that is clicked or tapped, or whose ID button is pressed; without it the rows do nothing */
+  onOpen?: (intake: IntakeItem) => void;
 }) {
   const { t, i18n } = useTranslation();
   const channelLabel = useChannelLabel();
@@ -105,6 +108,7 @@ export function IntakeList({
             rows={intakes.data?.items ?? []}
             rowId={(intake) => intake.id}
             loading={intakes.isPending}
+            onRowClick={onOpen}
             fixed
             minWidth="min-w-[56rem]"
             empty={
@@ -118,9 +122,20 @@ export function IntakeList({
                 key: 'id',
                 header: t('intake.columns.id'),
                 className: 'w-52',
-                cell: (intake) => (
-                  <span className="whitespace-nowrap">{intake.intakeId}</span>
-                ),
+                cell: (intake) =>
+                  onOpen ? (
+                    // A button for the keyboard and screen readers; a click anywhere in the row does the same for the mouse
+                    <button
+                      type="button"
+                      aria-label={t('intake.openRow', { id: intake.intakeId })}
+                      onClick={() => onOpen(intake)}
+                      className="rounded-sm whitespace-nowrap text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    >
+                      {intake.intakeId}
+                    </button>
+                  ) : (
+                    <span className="whitespace-nowrap">{intake.intakeId}</span>
+                  ),
               },
               {
                 key: 'description',

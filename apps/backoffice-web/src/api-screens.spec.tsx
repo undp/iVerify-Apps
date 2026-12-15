@@ -347,6 +347,226 @@ describe('Intake', () => {
     });
   });
 
+  describe('opening an intake from its row', () => {
+    // The dialog has a cross that closes it too: this is the Close button of the footer
+    const footerClose = (dialog: HTMLElement) =>
+      within(dialog)
+        .getAllByRole('button', { name: 'Close' })
+        .find((button) => button.textContent === 'Close') as HTMLElement;
+    const details = () =>
+      screen.findByRole('dialog', { name: 'Intake details' });
+
+    it('shows the claim with its ID, tipline, time, title, description, link and sender', async () => {
+      state.intakes[3] = {
+        ...state.intakes[3],
+        description: 'Line one\nLine two of the whole claim',
+        url: 'https://example.org/story',
+        senderEmail: 'reader@example.org',
+        receivedAt: '2026-12-01T08:30:00.000Z',
+      };
+      open('/intake');
+      await heading('Intake');
+      await waitFor(() => expect(rows()).toHaveLength(5));
+      fireEvent.click(rowOf('INTAKE-2026-0004'));
+      const dialog = await details();
+      expect(
+        within(dialog).getAllByText('INTAKE-2026-0004').length,
+      ).toBeGreaterThan(0);
+      expect(within(dialog).getAllByText('Radio').length).toBeGreaterThan(0);
+      expect(within(dialog).getByText('Radio claim')).toBeInTheDocument();
+      expect(within(dialog).getByText('Time received')).toBeInTheDocument();
+      expect(within(dialog).getByText(/1 Dec 2026/)).toBeInTheDocument();
+      // The whole description, line breaks kept
+      expect(
+        within(dialog).getByText(/Line one\s+Line two of the whole claim/),
+      ).toBeInTheDocument();
+      expect(
+        within(dialog).getByRole('link', { name: 'https://example.org/story' }),
+      ).toHaveAttribute('href', 'https://example.org/story');
+      expect(
+        within(dialog).getByText('reader@example.org'),
+      ).toBeInTheDocument();
+      fireEvent.click(footerClose(dialog));
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('dialog', { name: 'Intake details' }),
+        ).not.toBeInTheDocument(),
+      );
+    });
+
+    it('says what an intake with no text came with, and shows an anonymous sender as such', async () => {
+      state.intakes[0] = {
+        ...state.intakes[0],
+        description: '',
+        attachmentUrls: [],
+        attachmentKinds: ['audio'],
+      };
+      open('/intake');
+      await heading('Intake');
+      await waitFor(() => expect(rows()).toHaveLength(5));
+      fireEvent.click(rowOf('INTAKE-2026-0001'));
+      const dialog = await details();
+      expect(
+        within(dialog).getByText('Audio file received'),
+      ).toBeInTheDocument();
+      expect(within(dialog).getByText('Anonymous')).toBeInTheDocument();
+    });
+
+    it('opens from the keyboard: the Intake ID is a real button, which Tab reaches and Enter or Space presses', async () => {
+      open('/intake');
+      await heading('Intake');
+      await waitFor(() => expect(rows()).toHaveLength(5));
+      const row = rowOf('INTAKE-2026-0002');
+      // The row is not a control itself (a screen reader keeps reading its content); the ID in it is
+      expect(row).not.toHaveAttribute('tabindex');
+      const idButton = within(row).getByRole('button', {
+        name: 'Open intake INTAKE-2026-0002',
+      });
+      idButton.focus();
+      expect(idButton).toHaveFocus();
+      // Enter and Space on a button are a click: it opens once, not twice
+      fireEvent.click(idButton);
+      const dialog = await details();
+      expect(
+        within(dialog).getByRole('link', {
+          name: 'https://example.org/voucher',
+        }),
+      ).toBeInTheDocument();
+      expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    });
+
+    it('gives the focus back to the Intake ID button when the popup is closed', async () => {
+      open('/intake');
+      await heading('Intake');
+      await waitFor(() => expect(rows()).toHaveLength(5));
+      const idButton = within(rowOf('INTAKE-2026-0002')).getByRole('button', {
+        name: 'Open intake INTAKE-2026-0002',
+      });
+      idButton.focus();
+      fireEvent.click(idButton);
+      const dialog = await details();
+      fireEvent.click(footerClose(dialog));
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('dialog', { name: 'Intake details' }),
+        ).toBeNull(),
+      );
+      await waitFor(() => expect(idButton).toHaveFocus());
+    });
+
+    it('leaves the focus in the Admit popup when Admit is chosen in the details popup', async () => {
+      open('/intake');
+      await heading('Intake');
+      await waitFor(() => expect(rows()).toHaveLength(5));
+      const idButton = within(rowOf('INTAKE-2026-0003')).getByRole('button', {
+        name: 'Open intake INTAKE-2026-0003',
+      });
+      idButton.focus();
+      fireEvent.click(idButton);
+      const dialog = await details();
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Admit' }));
+      const admit = await screen.findByRole('dialog', { name: /Admit Intake/ });
+      // Give the closing window time to settle: the focus must not go back to the button behind the new one
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(idButton).not.toHaveFocus();
+      expect(admit.contains(document.activeElement)).toBe(true);
+    });
+
+    it('does not open when the row menu is used, or a key is pressed on the menu button', async () => {
+      open('/intake');
+      await heading('Intake');
+      await waitFor(() => expect(rows()).toHaveLength(5));
+      const button = screen.getByRole('button', {
+        name: 'Actions for INTAKE-2026-0001',
+      });
+      fireEvent.click(button);
+      fireEvent.keyDown(button, { key: 'Enter' });
+      const admit = await screen.findByRole('menuitem', { name: 'Admit' });
+      expect(
+        screen.queryByRole('dialog', { name: 'Intake details' }),
+      ).toBeNull();
+      fireEvent.click(admit);
+      expect(
+        await screen.findByRole('dialog', { name: /Admit Intake/ }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('dialog', { name: 'Intake details' }),
+      ).toBeNull();
+    });
+
+    it('does not open while text of the row is being selected', async () => {
+      open('/intake');
+      await heading('Intake');
+      await waitFor(() => expect(rows()).toHaveLength(5));
+      const selection = vi
+        .spyOn(window, 'getSelection')
+        .mockReturnValue({ toString: () => 'Claim number' } as Selection);
+      fireEvent.click(rowOf('INTAKE-2026-0005'));
+      expect(
+        screen.queryByRole('dialog', { name: 'Intake details' }),
+      ).toBeNull();
+      selection.mockRestore();
+    });
+
+    it('has Admit and Reject for someone who may manage intakes, which open the existing popups', async () => {
+      open('/intake');
+      await heading('Intake');
+      await waitFor(() => expect(rows()).toHaveLength(5));
+      fireEvent.click(rowOf('INTAKE-2026-0003'));
+      let dialog = await details();
+      expect(
+        within(dialog)
+          .getAllByRole('button')
+          .map((b) => b.textContent)
+          .filter((text) => ['Close', 'Reject', 'Admit'].includes(text ?? '')),
+      ).toEqual(['Close', 'Reject', 'Admit']);
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Admit' }));
+      const admit = await screen.findByRole('dialog', { name: /Admit Intake/ });
+      expect(
+        screen.queryByRole('dialog', { name: 'Intake details' }),
+      ).toBeNull();
+      fireEvent.click(within(admit).getByRole('button', { name: 'Cancel' }));
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('dialog', { name: /Admit Intake/ }),
+        ).toBeNull(),
+      );
+      fireEvent.click(rowOf('INTAKE-2026-0003'));
+      dialog = await details();
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Reject' }));
+      expect(
+        await screen.findByRole('dialog', { name: 'Reject Intake' }),
+      ).toBeInTheDocument();
+    });
+
+    it('is only to read for someone who may not manage intakes', async () => {
+      open('/intake', ['intake.view']);
+      await heading('Intake');
+      await waitFor(() => expect(rows()).toHaveLength(5));
+      fireEvent.click(rowOf('INTAKE-2026-0003'));
+      const dialog = await details();
+      expect(
+        within(dialog).queryByRole('button', { name: 'Admit' }),
+      ).toBeNull();
+      expect(
+        within(dialog).queryByRole('button', { name: 'Reject' }),
+      ).toBeNull();
+      expect(footerClose(dialog)).toBeInTheDocument();
+    });
+
+    it('leaves the rejected intakes, which share the list, as they were', async () => {
+      open('/trash/intakes');
+      await heading('Rejected Intakes');
+      await waitFor(() => expect(rows()).toHaveLength(1));
+      const row = rows()[0];
+      expect(
+        within(row).queryByRole('button', { name: /^Open intake/ }),
+      ).toBeNull();
+      fireEvent.click(row);
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+  });
+
   it('offers no menu to someone who may only look', async () => {
     open('/intake', ['intake.view']);
     await heading('Intake');

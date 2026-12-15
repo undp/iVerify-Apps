@@ -1,6 +1,6 @@
 import * as RadixDialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cx } from './cx';
 
@@ -18,7 +18,8 @@ const widths = {
 
 /**
  * A window over the screen with a title bar (a round icon, the title, anything that belongs beside it, a close
- * button), a scrolling body and a footer for the buttons. Escape and a click outside close it unless `locked`.
+ * button), a scrolling body and a footer for the buttons. Escape and a click outside close it unless `locked`. When it
+ * closes, the focus goes back to what had it when it opened (a button the keyboard was on), if that is still there.
  */
 export function Dialog({
   open,
@@ -52,11 +53,31 @@ export function Dialog({
 }) {
   const { t } = useTranslation();
   const keep = (event: Event) => locked && event.preventDefault();
+  // Radix has no trigger to give the focus back to here, so it is remembered when the dialog opens
+  const opener = useRef<HTMLElement | null>(null);
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className="fixed inset-0 z-40 bg-overlay" />
         <RadixDialog.Content
+          onOpenAutoFocus={() => {
+            opener.current =
+              document.activeElement instanceof HTMLElement
+                ? document.activeElement
+                : null;
+          }}
+          onCloseAutoFocus={(event) => {
+            const back = opener.current;
+            opener.current = null;
+            // A menu item that opened it is gone by now: then Radix does what it did before. When another dialog has just
+            // opened (Admit from the details window) the focus is in it, and is left there
+            const now = document.activeElement;
+            const nowhere = !now || now === document.body;
+            if (back && back !== document.body && back.isConnected && nowhere) {
+              event.preventDefault();
+              back.focus();
+            }
+          }}
           onEscapeKeyDown={keep}
           onPointerDownOutside={keep}
           onInteractOutside={keep}

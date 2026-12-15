@@ -71,6 +71,7 @@ export function MediaAndSender({
             href={intake.url}
             target="_blank"
             rel="noopener noreferrer"
+            title={intake.url}
             className="truncate rounded-lg border border-line px-3 py-2 text-xs text-primary hover:underline"
           >
             {intake.url}
@@ -86,7 +87,10 @@ export function MediaAndSender({
         <dl className="flex flex-col gap-3 rounded-lg border border-line p-4 text-[13px]">
           <div className="flex justify-between gap-3">
             <dt className="text-text-muted">{t('intake.dialog.sender')}</dt>
-            <dd className="truncate text-text">
+            <dd
+              className="truncate text-text"
+              title={intake.senderEmail ?? undefined}
+            >
               {intake.senderEmail ?? t('intake.dialog.anonymous')}
             </dd>
           </div>
