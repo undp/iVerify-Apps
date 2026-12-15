@@ -1590,8 +1590,4 @@ export class StoriesService {
       verdictSetBy: detail ? verdictSetByOf(events[index]) : null,
     }));
   }
-
-  private async timeline(storyId: string): Promise<StoryHistoryEntry[]> {
-    return historyOf(await this.audit.forEntity('story', storyId));
-  }
 }

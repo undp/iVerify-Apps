@@ -67,7 +67,7 @@ export function SavedFiltersTab() {
                   key={item.id}
                   className="flex items-center justify-between gap-6"
                 >
-                  <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex min-w-0 flex-wrap items-center gap-3">
                     <FolderIcon
                       scope={item.scope}
                       colour={item.colour}

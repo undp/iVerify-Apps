@@ -542,6 +542,9 @@ type Mutation {
   updateStory(input: UpdateStoryInput!): Story!
   updateTiplineMenuItem(input: UpdateTiplineMenuItemInput!): TiplineMenuItem!
   updateTiplineMessage(input: UpdateTiplineMessageInput!): TiplineMessage!
+  """
+  Changes a user. When the email changes while the person is still waiting for a link (an invitation they have not used, or a password reset), the links sent to the old address stop working and a new one is sent to the new address in the same step, and `invitation` says how that went (the link itself comes back only when no email went out).
+  """
   updateUser(input: UpdateUserInput!): UpdatedUser!
   updateVerdict(input: UpdateVerdictInput!): Verdict!
 }
@@ -992,7 +995,6 @@ type StoryIntake {
   What each attachment is, in the order of attachmentUrls: image, audio, video, document or file
   """
   attachmentKinds: [String!]!
-
   """
   The files that came with it: web addresses, or paths on this API (/tipline/media/...) that need the access token
   """
@@ -1274,6 +1276,14 @@ input UpdateCriterionInput {
   translations: [CriterionTextInput!]!
 }
 
+type UpdatedUser {
+  """
+  Only when the email changed while the person was waiting for a link: the new link that was made and sent to the new address, with the old ones withdrawn
+  """
+  invitation: UserInvitation
+  user: User!
+}
+
 input UpdateLanguageInput {
   baseLanguageId: ID
   id: ID!
@@ -1350,9 +1360,9 @@ input UpdateTiplineMessageInput {
 }
 
 input UpdateUserInput {
-  email: String
   id: ID!
   name: String
+  email: String
   roleId: ID
 }
 
@@ -1362,14 +1372,6 @@ input UpdateVerdictInput {
 
   """Only the languages and fields that are sent are changed"""
   translations: [VerdictTextsInput!]
-}
-
-type UpdatedUser {
-  """
-  Only when the email changed while the person was waiting for a link: the new link that was made and sent to the new address, with the old ones withdrawn
-  """
-  invitation: UserInvitation
-  user: User!
 }
 
 type User {
