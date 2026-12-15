@@ -252,8 +252,8 @@ export function CategoriesTab() {
               {handle}
               <div className="flex min-w-0 flex-1 items-center justify-between gap-6">
                 <div className="flex min-w-0 flex-col gap-1.5">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <CategoryChip className="rounded-md bg-surface text-[15px]">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <CategoryChip className="max-w-full rounded-md bg-surface text-[15px]">
                       {category.name}
                     </CategoryChip>
                     <LanguageChips

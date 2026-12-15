@@ -266,6 +266,7 @@ export const state = {
     {
       at: string;
       byName: string | null;
+      byRole?: string | null;
       kind: string;
       fromStatus: string | null;
       toStatus: string;
@@ -1037,6 +1038,7 @@ export async function fakeExecute(
             id: `${found.id}-0`,
             at: ago(500),
             byName: 'Amina Diallo',
+            byRole: 'Supervisor',
             kind: 'admitted',
             fromStatus: null,
             toStatus: 'PENDING',

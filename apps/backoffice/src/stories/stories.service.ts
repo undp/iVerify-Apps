@@ -53,6 +53,7 @@ import {
   historyOf,
   lastRemarkOf,
   researchSavedAtOf,
+  toHistoryEntry,
   verdictSetByOf,
   StoryHistoryEntry,
   StoryRemark,
@@ -998,7 +999,23 @@ export class StoriesService {
   async history(id: string, user?: AuthUser): Promise<StoryHistoryEntry[]> {
     const story = await this.getEntity(id);
     if (user) assertReach(story, user);
-    return this.timeline(story.id);
+    const events = await this.audit.forEntity('story', story.id);
+    // The log keeps who did it by name; the role is read from the person's account
+    const ids = [...new Set(events.map((e) => e.actorId))].filter(
+      (id): id is string => !!id,
+    );
+    const roles = new Map(
+      (await this.users.findByIds(ids)).map((u) => [
+        u.id,
+        u.role?.name ?? null,
+      ]),
+    );
+    return events.flatMap((event) => {
+      const entry = toHistoryEntry(event);
+      return entry
+        ? [{ ...entry, byRole: roles.get(event.actorId ?? '') ?? null }]
+        : [];
+    });
   }
 
   /** Editorial review: sets the verdict, or clears it with null. */

@@ -114,6 +114,7 @@ const StoryHistoryDocument = graphql(`
       id
       at
       byName
+      byRole
       kind
       fromStatus
       toStatus

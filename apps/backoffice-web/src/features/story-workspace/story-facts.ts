@@ -6,6 +6,8 @@ export interface StoryFacts {
   submittedBy: string | null;
   submittedAt: string | null;
   approvedBy: string | null;
+  /** The role the approver has now */
+  approvedByRole: string | null;
   approvedAt: string | null;
   publishedBy: string | null;
   publishedAt: string | null;
@@ -43,6 +45,7 @@ export function factsOf(story: Story, history: HistoryEntry[]): StoryFacts {
     submittedBy: submitted?.byName ?? story.assignee?.name ?? null,
     submittedAt: submitted?.at ?? story.submittedAt ?? null,
     approvedBy: approved?.byName ?? null,
+    approvedByRole: approved?.byRole ?? null,
     approvedAt: approved?.at ?? null,
     publishedBy,
     publishedAt,

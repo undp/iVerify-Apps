@@ -223,6 +223,12 @@ export class StoryStatusChangeType {
   @Field(() => String, { nullable: true })
   byName: string | null;
 
+  @Field(() => String, {
+    nullable: true,
+    description: 'The role the person has now',
+  })
+  byRole: string | null;
+
   @Field()
   at: Date;
 }
@@ -237,6 +243,7 @@ export const toStoryStatusChangeType = (
   remark: entry.remark,
   details: entry.details,
   byName: entry.byName,
+  byRole: entry.byRole ?? null,
   at: entry.at,
 });
 

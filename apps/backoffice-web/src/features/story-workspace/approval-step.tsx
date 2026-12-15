@@ -100,10 +100,15 @@ function FinalApproval() {
                 )}
               </div>
               {(facts.approvedBy || story.verdictSetByName) && (
-                <div className="flex flex-col items-end gap-1 text-[11px] text-text-subtle">
+                <div className="flex min-w-0 flex-col items-end gap-1 text-right text-[11px] text-text-subtle">
                   {facts.approvedBy && (
                     <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-status-published-text">
-                      • {t('story.approval.confirmedByEditor')}
+                      •{' '}
+                      {facts.approvedByRole
+                        ? t('story.approval.confirmedByRole', {
+                            role: facts.approvedByRole,
+                          })
+                        : t('story.approval.confirmedChip')}
                     </span>
                   )}
                   {story.verdictSetByName && verdict && (

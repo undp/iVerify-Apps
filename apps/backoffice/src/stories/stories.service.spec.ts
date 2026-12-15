@@ -1523,6 +1523,20 @@ describe('StoriesService', () => {
       expect(history[1].details).toEqual({ assignee: [null, 'Fiona'] });
     });
 
+    it("gives each entry the role the person who did it has now, from the user's account", async () => {
+      audited(
+        { ...events.admitted, actorId: 'user-1' },
+        { ...events.back, actorId: 'user-gone' },
+      );
+      users.findByIds.mockResolvedValue([
+        { id: 'user-1', role: { name: 'Supervisor' } },
+      ]);
+      const history = await service.history(STORY);
+
+      expect(users.findByIds).toHaveBeenCalledWith(['user-1', 'user-gone']);
+      expect(history.map((h) => h.byRole)).toEqual(['Supervisor', null]);
+    });
+
     it('shows the remark that came with the move into the current status', async () => {
       audited(events.admitted, events.back);
       const view = await service.get(STORY);

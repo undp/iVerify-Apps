@@ -23,6 +23,8 @@ export interface StoryHistoryEntry {
   /** Extra facts such as the assignee before and after, or the intakes a story was admitted from */
   details: Record<string, unknown> | null;
   byName: string | null;
+  /** The role the person has now, filled in when the whole history is read */
+  byRole?: string | null;
   at: Date;
 }
 

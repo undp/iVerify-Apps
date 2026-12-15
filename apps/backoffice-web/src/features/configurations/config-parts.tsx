@@ -43,7 +43,7 @@ export function LanguageChips({
 }) {
   const { t } = useTranslation();
   return (
-    <span className="flex gap-1.5">
+    <span className="flex min-w-0 flex-wrap gap-1.5">
       {Object.entries(translations).map(([code, done]) => (
         <span
           key={code}

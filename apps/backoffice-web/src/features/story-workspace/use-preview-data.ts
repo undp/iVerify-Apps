@@ -23,7 +23,11 @@ export function usePreviewData(story: Story, facts: StoryFacts): PreviewData {
     author: story.assignee?.name,
     reviewer: facts.approvedBy ?? undefined,
     date: facts.publishedAt ?? facts.submittedAt ?? story.updatedAt,
-    url: story.publication?.state === 'DONE' ? story.publication.url : null,
+    // A story taken off the website has no page to open any more
+    url:
+      story.status === 'PUBLISHED' && story.publication?.state === 'DONE'
+        ? story.publication.url
+        : null,
     imageSrc,
   };
 }

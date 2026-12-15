@@ -106,10 +106,14 @@ export function StoryLayout() {
       at: when(facts.submittedAt),
     });
   } else if (status === 'final_approval') {
-    meta = t('story.approvedBy', {
-      name: facts.approvedBy ?? '–',
-      at: when(facts.approvedAt),
-    });
+    meta = t(
+      facts.approvedByRole ? 'story.approvedByRole' : 'story.approvedBy',
+      {
+        name: facts.approvedBy ?? '–',
+        role: facts.approvedByRole,
+        at: when(facts.approvedAt),
+      },
+    );
   } else if (status === 'published') {
     meta = t('story.publishedBy', {
       name: facts.publishedBy ?? '–',

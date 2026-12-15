@@ -923,6 +923,7 @@ describe('Final approval and publishing', () => {
       {
         at: '2026-10-14T10:00:00Z',
         byName: 'Lucas Martin',
+        byRole: 'Editor',
         kind: 'advanced',
         fromStatus: 'READY_FOR_REVIEW',
         toStatus: 'FINAL_APPROVAL',
@@ -935,6 +936,8 @@ describe('Final approval and publishing', () => {
       await screen.findByText('Given by Kwame Mensah'),
     ).toBeInTheDocument();
     expect(screen.getByText('Confirmed by Lucas Martin')).toBeInTheDocument();
+    // The green label names the role; the name is in the line below it
+    expect(screen.getByText('• Confirmed by Editor')).toBeInTheDocument();
     expect(screen.getByText('Kwame Mensah · 1 reference')).toBeInTheDocument();
     expect(
       screen.getByText('Lucas Martin · 2 of 3 criteria'),
@@ -1304,6 +1307,18 @@ describe('after publishing', () => {
     expect(
       screen.queryByRole('button', { name: 'Unpublish' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('offers no link to the page of a story that was taken off the website', async () => {
+    given({
+      status: 'UNPUBLISHED',
+      verdictId: 'v1',
+      publication: { ...published, action: 'UNPUBLISH' },
+    });
+    open(`/stories/${ID}/approval`);
+    expect(await screen.findByText('Final quality check')).toBeInTheDocument();
+    expect(screen.getByText('Story preview')).toBeInTheDocument();
+    expect(screen.queryByText('Open in new tab')).not.toBeInTheDocument();
   });
 
   it('shows a story that was taken off as a final approval again, and publishes it again', async () => {
