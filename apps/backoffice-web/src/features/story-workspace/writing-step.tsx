@@ -1,7 +1,7 @@
 import { ChevronLeft, Lock, Trash2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { describeError } from '../../api/errors';
 import { useCategories, useCriteria } from '../../api/lookups';
 import { useAuth } from '../../auth/auth-context';
@@ -14,6 +14,7 @@ import { Select } from '../../components/select';
 import { TagInput } from '../../components/tag-input';
 import { Textarea, TextField } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
+import { isBlankRichText } from '../../lib/clean-html';
 import { useStoryRatio } from '../configurations/configurations-api';
 import { useStoryTags } from '../stories/stories-api';
 import { useDraft } from './draft-context';
@@ -91,8 +92,15 @@ export function WritingStep() {
     }
   };
 
+  // The report cannot be submitted without the research, also when the person came straight to this step
+  const [researchMissing, setResearchMissing] = useState(false);
+
   const submitForReview = async () => {
     if (tooLong) return;
+    const withoutResearch =
+      isBlankRichText(draft.methodology) ||
+      isBlankRichText(draft.researchNotes);
+    setResearchMissing(withoutResearch);
     const missing = {
       title: !draft.title.trim(),
       claim: !draft.claim.trim(),
@@ -100,7 +108,7 @@ export function WritingStep() {
       ratingJustification: !plain(draft.ratingJustification),
     };
     setErrors(missing);
-    if (Object.values(missing).some(Boolean)) return;
+    if (withoutResearch || Object.values(missing).some(Boolean)) return;
     if (!(await save(true))) return;
     submit.mutate(undefined, {
       onSuccess: () => navigate(`${base}/review`),
@@ -418,6 +426,14 @@ export function WritingStep() {
             {editable && status === 'pending' && (
               <span className="text-sm text-text-muted">
                 {t('story.writing.assignFirst')}
+              </span>
+            )}
+            {researchMissing && (
+              <span role="alert" className="text-sm text-danger">
+                {t('story.writing.researchMissing')}{' '}
+                <Link to={`${base}/research`} className="font-medium underline">
+                  {t('story.writing.goToResearch')}
+                </Link>
               </span>
             )}
             <Button

@@ -46,6 +46,7 @@ import {
   canMoveBack,
   checklistsClearedBy,
   missingReportFields,
+  missingResearchFields,
   PERMISSION_TO_MOVE_BACK_FROM,
   statusLabel,
 } from './story-workflow';
@@ -756,7 +757,7 @@ export class StoriesService {
     return this.get(story.id);
   }
 
-  /** Step 2 done: the report goes to Ready for Review. It needs a claim text. */
+  /** Step 2 done: the report goes to Ready for Review. It needs the research (methodology and notes) and the report fields. */
   async submitForReview(id: string, by: Caller): Promise<StoryView> {
     const story = await this.getEntity(id);
     assertReach(story, by.user);
@@ -768,7 +769,11 @@ export class StoriesService {
           : `The story is ${statusLabel(story.status)}, so it cannot be submitted`,
       );
     }
-    const missing = missingReportFields(story);
+    // The research comes first: a report cannot be submitted without how it was checked and what was found
+    const missing = [
+      ...missingResearchFields(story),
+      ...missingReportFields(story),
+    ];
     if (missing.length) {
       throw new BadRequestException(
         `Fill in the following before submitting the report: ${missing.join(', ')}`,

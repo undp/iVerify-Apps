@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { Button } from '../../components/button';
 import { Card, CardEyebrow } from '../../components/card';
 import { FormField } from '../../components/form-field';
 import { RichTextEditor } from '../../components/rich-text-editor';
+import { isBlankRichText } from '../../lib/clean-html';
 import { useDraft } from './draft-context';
 import {
   LockedNotice,
@@ -21,6 +23,15 @@ export function ResearchStep() {
   const { draft, setField, editable, lockedBy, save, saving, dirty } =
     useDraft();
   const navigate = useNavigate();
+  // The fields that were refused as empty when the person tried to go on; each loses its message as soon as it is typed in
+  const [errors, setErrors] = useState({
+    methodology: false,
+    researchNotes: false,
+  });
+  const change = (field: 'methodology' | 'researchNotes', html: string) => {
+    setField(field, html);
+    setErrors((now) => (now[field] ? { ...now, [field]: false } : now));
+  };
 
   return (
     <>
@@ -35,7 +46,11 @@ export function ResearchStep() {
               <CardEyebrow>{t('story.research.details')}</CardEyebrow>
               <FormField
                 label={t('story.research.methodology')}
+                required
                 hint={t('story.research.methodologyHint')}
+                error={
+                  errors.methodology ? t('story.research.required') : undefined
+                }
               >
                 {(control) => (
                   <RichTextEditor
@@ -43,7 +58,7 @@ export function ResearchStep() {
                     aria-describedby={control['aria-describedby']}
                     label={t('story.research.methodology')}
                     value={draft.methodology}
-                    onChange={(html) => setField('methodology', html)}
+                    onChange={(html) => change('methodology', html)}
                     editable={editable}
                     minHeight={120}
                   />
@@ -51,7 +66,13 @@ export function ResearchStep() {
               </FormField>
               <FormField
                 label={t('story.research.notes')}
+                required
                 hint={t('story.research.notesHint')}
+                error={
+                  errors.researchNotes
+                    ? t('story.research.required')
+                    : undefined
+                }
               >
                 {(control) => (
                   <RichTextEditor
@@ -59,7 +80,7 @@ export function ResearchStep() {
                     aria-describedby={control['aria-describedby']}
                     label={t('story.research.notes')}
                     value={draft.researchNotes}
-                    onChange={(html) => setField('researchNotes', html)}
+                    onChange={(html) => change('researchNotes', html)}
                     editable={editable}
                     minHeight={160}
                   />
@@ -88,7 +109,16 @@ export function ResearchStep() {
             </span>
             <Button
               onClick={async () => {
-                if (editable && !(await save(true))) return;
+                if (editable) {
+                  // The draft can be saved with these empty, but the report cannot go on without them
+                  const missing = {
+                    methodology: isBlankRichText(draft.methodology),
+                    researchNotes: isBlankRichText(draft.researchNotes),
+                  };
+                  setErrors(missing);
+                  if (missing.methodology || missing.researchNotes) return;
+                  if (!(await save(true))) return;
+                }
                 navigate(`/stories/${story.storyId}/writing`);
               }}
             >

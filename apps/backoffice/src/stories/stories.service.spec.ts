@@ -939,6 +939,8 @@ describe('StoriesService', () => {
         person('fc-1', ['story.edit']),
       ]);
       stored = story({
+        methodology: '<p>How</p>',
+        researchNotes: '<p>What</p>',
         claim: 'The claim',
         subtitle: 'The summary',
         ratingJustification: 'Because',
@@ -1031,6 +1033,8 @@ describe('StoriesService', () => {
 
   describe('submitForReview', () => {
     const complete = {
+      methodology: '<p>Checked three sources</p>',
+      researchNotes: '<p>What was found</p>',
       claim: 'The claim',
       subtitle: 'The summary',
       ratingJustification: 'Because',
@@ -1059,9 +1063,31 @@ describe('StoriesService', () => {
       });
     });
 
-    it('lists what is still missing: title, claim, summary and rating justification (the category is optional)', async () => {
+    it('will not submit a report without the methodology or the research notes, also when the editor left an empty paragraph', async () => {
+      for (const [methodology, researchNotes, said] of [
+        ['', '<p>Found</p>', 'methodology'],
+        ['<p>How</p>', '', 'research notes'],
+        ['<p></p>', '<p><br></p>', 'methodology, research notes'],
+        ['<p>&nbsp;</p>', '<p> </p>', 'methodology, research notes'],
+      ]) {
+        stored = story({ ...complete, methodology, researchNotes });
+        await expect(service.submitForReview(STORY, by)).rejects.toThrow(
+          `Fill in the following before submitting the report: ${said}`,
+        );
+      }
+      expect(updateQuery.execute).not.toHaveBeenCalled();
+    });
+
+    it('does not ask for the research again of a story that is past In Progress', async () => {
+      stored = story({ ...complete, status: 'ready_for_review' });
       await expect(service.submitForReview(STORY, by)).rejects.toThrow(
-        'Fill in the following before submitting the report: claim, summary, rating justification',
+        /so it cannot be submitted/,
+      );
+    });
+
+    it('lists what is still missing: the research, title, claim, summary and rating justification (the category is optional)', async () => {
+      await expect(service.submitForReview(STORY, by)).rejects.toThrow(
+        'Fill in the following before submitting the report: methodology, research notes, claim, summary, rating justification',
       );
       stored = story({ ...complete, title: ' ' });
       await expect(service.submitForReview(STORY, by)).rejects.toThrow(

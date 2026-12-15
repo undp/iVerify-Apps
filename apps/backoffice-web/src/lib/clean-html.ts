@@ -35,6 +35,16 @@ export const cleanRichHtml = (html: string): string =>
     ALLOWED_URI_REGEXP: /^(?:https?:|mailto:)/i,
   });
 
+/** Whether a text written in the editor has nothing in it: it is empty, or only an empty paragraph, line breaks and spaces. */
+export const isBlankRichText = (html: string | null | undefined): boolean =>
+  !(html ?? '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(
+      /&nbsp;|&ensp;|&emsp;|&#160;|&#xa0;|[\u00a0\u2002\u2003\u200b]/gi,
+      ' ',
+    )
+    .trim();
+
 /** The words of a text written in the editor, with a space where a tag was. */
 export const plainText = (html: string): string =>
   html

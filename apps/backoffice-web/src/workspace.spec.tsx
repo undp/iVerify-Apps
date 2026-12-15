@@ -32,6 +32,9 @@ const given = (over: Partial<FakeStory> = {}) => {
   const story = makeStory(9, {
     title: 'Water safety',
     claim: 'The claim as it circulated',
+    // The research a report needs before it is submitted; a test about it gives these empty
+    methodology: '<p>How the claim was checked.</p>',
+    researchNotes: '<p>What was found.</p>',
     subtitle: '<p>What the evidence shows.</p>',
     ratingJustification: '<p>Because the weather office said so.</p>',
     evidence: [
@@ -517,6 +520,63 @@ describe('Research', () => {
     expect(called('UpdateStory')).toHaveLength(0);
   });
 
+  it('will not go on to the writing without the methodology and the research notes, says so under each, and goes on once they are written', async () => {
+    given({ methodology: '', researchNotes: '' });
+    const router = open(`/stories/${ID}/research`);
+    await screen.findByRole('textbox', { name: 'Methodology' });
+    fireEvent.click(button('Continue to writing'));
+    expect(
+      await screen.findAllByText(
+        'This is needed before you can go on to writing the report.',
+      ),
+    ).toHaveLength(2);
+    expect(router.state.location.pathname).toBe(`/stories/${ID}/research`);
+    expect(called('UpdateStory')).toHaveLength(0);
+    // Typing in one clears its message only
+    const [methodology] = screen.getAllByRole('textbox');
+    fireEvent.input(methodology, {
+      target: { textContent: 'How it was checked' },
+    });
+    await waitFor(() =>
+      expect(
+        screen.getAllByText(
+          'This is needed before you can go on to writing the report.',
+        ),
+      ).toHaveLength(1),
+    );
+  });
+
+  it('counts an empty paragraph left by the editor as empty', async () => {
+    given({ methodology: '<p></p>', researchNotes: '<p><br></p>' });
+    const router = open(`/stories/${ID}/research`);
+    await screen.findByRole('textbox', { name: 'Methodology' });
+    fireEvent.click(button('Continue to writing'));
+    await screen.findAllByText(
+      'This is needed before you can go on to writing the report.',
+    );
+    expect(router.state.location.pathname).toBe(`/stories/${ID}/research`);
+  });
+
+  it('still saves a draft with both empty', async () => {
+    given({ methodology: '', researchNotes: '' });
+    open(`/stories/${ID}/research`);
+    await screen.findByRole('textbox', { name: 'Methodology' });
+    expect(button('Save draft')).toBeDisabled();
+    expect(
+      screen.queryByText(/This is needed before you can go on/),
+    ).toBeNull();
+  });
+
+  it('lets someone who may only look at the story move on without the research', async () => {
+    given({ methodology: '', researchNotes: '', status: 'READY_FOR_REVIEW' });
+    const router = open(`/stories/${ID}/research`, ['story.view']);
+    await screen.findByRole('textbox', { name: 'Methodology' });
+    fireEvent.click(button('Continue to writing'));
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/stories/${ID}/writing`),
+    );
+  });
+
   it('says someone else saved first, and keeps what was typed', async () => {
     given();
     open(`/stories/${ID}/writing`);
@@ -719,6 +779,35 @@ describe('Writing the report', () => {
     expect(state.stories.find((s) => s.id === 's9')?.status).toBe(
       'READY_FOR_REVIEW',
     );
+  });
+
+  it('will not submit a report without the research, even when the person came straight to the writing, and points to the Research step', async () => {
+    given({ methodology: '', researchNotes: '<p></p>' });
+    const router = open(`/stories/${ID}/writing`);
+    await screen.findByText('12 / 90');
+    fireEvent.click(button('Submit for review'));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(
+      'The Methodology and the Research notes are needed before the report can be submitted.',
+    );
+    expect(called('SubmitStoryForReview')).toHaveLength(0);
+    expect(called('UpdateStory')).toHaveLength(0);
+    fireEvent.click(
+      within(alert).getByRole('link', { name: 'Go to Research' }),
+    );
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/stories/${ID}/research`),
+    );
+  });
+
+  it('says the claim comes as it circulated, and not that it is carried over from the research', async () => {
+    given();
+    open(`/stories/${ID}/writing`);
+    await screen.findByLabelText(/^Claim/);
+    expect(
+      screen.getByText('State the claim exactly as it circulated.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Carried over/)).toBeNull();
   });
 
   it('saves what changed before it submits', async () => {

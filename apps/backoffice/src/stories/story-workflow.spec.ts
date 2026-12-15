@@ -2,7 +2,9 @@ import { PERMISSIONS } from '../common/permissions';
 import { STORY_STATUSES, StoryStatus } from '@iverify/backoffice-db';
 import {
   canMoveBack,
+  isBlankText,
   missingReportFields,
+  missingResearchFields,
   MOVES_BACK_TO,
   PERMISSION_TO_MOVE_BACK_FROM,
   statusLabel,
@@ -64,6 +66,46 @@ describe('story workflow', () => {
           expect(PERMISSIONS).toContain(PERMISSION_TO_MOVE_BACK_FROM[from]);
         }
       }
+    });
+  });
+
+  describe('the research a report needs', () => {
+    it('is empty when the methodology and the research notes are written', () => {
+      expect(
+        missingResearchFields({
+          methodology: '<p>Checked three sources</p>',
+          researchNotes: 'Notes',
+        }),
+      ).toEqual([]);
+    });
+
+    it('names each one that is missing, the methodology first', () => {
+      expect(
+        missingResearchFields({ methodology: '', researchNotes: '' }),
+      ).toEqual(['methodology', 'research notes']);
+      expect(
+        missingResearchFields({ methodology: 'How', researchNotes: ' ' }),
+      ).toEqual(['research notes']);
+    });
+
+    it('counts what the editor leaves behind as empty: an empty paragraph, line breaks and spaces', () => {
+      for (const blank of [
+        '',
+        '   ',
+        '<p></p>',
+        '<p><br></p>',
+        '<p>&nbsp;</p>',
+        '<p> </p><p>\u00a0</p>',
+        '<p>&#xA0;</p>',
+        '<p>&ensp;&emsp;</p>',
+        '<p>\u200b</p>',
+        null,
+        undefined,
+      ]) {
+        expect(isBlankText(blank)).toBe(true);
+      }
+      expect(isBlankText('<p>a</p>')).toBe(false);
+      expect(isBlankText('0')).toBe(false);
     });
   });
 

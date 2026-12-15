@@ -350,7 +350,9 @@ true` for Archived Stories), `storyCounts`, `story(id)` (with `lastRemark`) and 
   removes it. Taking a reference off removes its file. The picture's alt text is sent to WordPress with the picture.
   `archiveStory` takes an optional `reason`, shown in the archive list and cleared on restore.
 - **Submit** (`submitStoryForReview`, `story.edit`): In Progress becomes Ready for Review, and is refused until the
-  **title, claim and rating justification** are filled in (the message lists what is missing). The category is optional.
+  **methodology and research notes** (listed first) and the **title, claim, summary and rating justification** are filled
+  in (the message lists what is missing; a text that is only an empty paragraph counts as empty). The research is checked
+  only here: approving and publishing look at the report fields alone. The category is optional.
 - **Review**: `setStoryReviewChecks` and `setStoryVerdict` (`story.review`, `story.set_verdict`) work while the story is
   Ready for Review. **Approve** (`approveStoryReview`, `story.review`) moves it to Final Approval, and the server refuses
   unless **every review checklist item is ticked**, the required fields are still filled in and **a verdict is set**.

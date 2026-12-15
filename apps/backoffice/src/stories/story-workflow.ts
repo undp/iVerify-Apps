@@ -63,6 +63,36 @@ export const REQUIRED_REPORT_FIELDS: {
   { field: 'ratingJustification', label: 'rating justification' },
 ];
 
+/**
+ * The research a report is built on: how the claim was checked and what was found. It has to be written before the report
+ * is submitted; it is not part of `missingReportFields`, which approving and publishing use as well.
+ */
+export const REQUIRED_RESEARCH_FIELDS: {
+  field: 'methodology' | 'researchNotes';
+  label: string;
+}[] = [
+  { field: 'methodology', label: 'methodology' },
+  { field: 'researchNotes', label: 'research notes' },
+];
+
+/** Whether a text written in the editor has nothing in it: no words, only tags (an empty paragraph) or spaces. */
+export const isBlankText = (text: string | null | undefined): boolean =>
+  !(text ?? '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(
+      /&nbsp;|&ensp;|&emsp;|&#160;|&#xa0;|[\u00a0\u2002\u2003\u200b]/gi,
+      ' ',
+    )
+    .trim();
+
+/** The labels of the research fields that are still empty: methodology and research notes. */
+export const missingResearchFields = (
+  story: Pick<Story, 'methodology' | 'researchNotes'>,
+): string[] =>
+  REQUIRED_RESEARCH_FIELDS.filter(({ field }) => isBlankText(story[field])).map(
+    ({ label }) => label,
+  );
+
 /** The labels of the required fields that are still empty: title, claim, summary and rating justification. */
 export const missingReportFields = (
   story: Pick<Story, 'title' | 'claim' | 'subtitle' | 'ratingJustification'>,
