@@ -741,7 +741,7 @@ describe('Stories', () => {
     await waitFor(() => expect(rows()).toHaveLength(3));
     await choose(
       screen.getByRole('combobox', { name: 'Assign STORY-2026-001 to' }),
-      'Priya Nair',
+      'Priya Nair, Fact-checker',
     );
     expect(
       await screen.findByText('STORY-2026-001 was given to Priya Nair'),
@@ -755,6 +755,30 @@ describe('Stories', () => {
         within(rowOf('STORY-2026-001')).getByRole('combobox'),
       ).toHaveTextContent('Priya Nair'),
     );
+    expect(
+      within(rowOf('STORY-2026-001')).getByRole('combobox'),
+    ).not.toHaveTextContent('Fact-checker');
+  });
+
+  it('shows the role of each person beside the name in the assignee list of a story', async () => {
+    open('/stories');
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    await waitFor(() =>
+      expect(
+        screen.getByRole('combobox', { name: 'Assign STORY-2026-001 to' }),
+      ).toBeEnabled(),
+    );
+    fireEvent.keyDown(
+      screen.getByRole('combobox', { name: 'Assign STORY-2026-001 to' }),
+      { key: 'Enter' },
+    );
+    const amina = await screen.findByRole('option', {
+      name: 'Amina Diallo, Supervisor',
+    });
+    expect(within(amina).getByText('Supervisor')).toBeInTheDocument();
+    expect(
+      screen.getByRole('option', { name: 'Kwame Mensah, Fact-checker' }),
+    ).toBeInTheDocument();
   });
 
   it('shows who has a published story with a lock and the reason, not a drop-down it would refuse', async () => {

@@ -186,6 +186,7 @@ export function StoryList({
             options={(people.data ?? []).map((person) => ({
               value: person.id,
               label: person.name,
+              description: person.roleName,
             }))}
           />
         ) : (

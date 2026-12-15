@@ -111,6 +111,78 @@ describe('Select', () => {
     fireEvent.click(screen.getByRole('option', { name: 'All roles' }));
     expect(onValueChange).toHaveBeenCalledWith('');
   });
+
+  describe('an option with a description', () => {
+    const people = [
+      { value: 'p1', label: 'Fiona Diop', description: 'Fact-Checker' },
+      {
+        value: 'p2',
+        label: 'Maria Fernanda Rodriguez Castellanos',
+        description: 'Senior Editorial Reviewer and Publisher',
+      },
+      { value: 'p3', label: 'Lucas Martin' },
+    ];
+
+    it('shows it beside the label in the list, and a screen reader reads both', () => {
+      render(
+        <Select
+          aria-label="Assign to"
+          value=""
+          onValueChange={() => undefined}
+          options={people}
+        />,
+      );
+      fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+      const fiona = screen.getByRole('option', {
+        name: 'Fiona Diop, Fact-Checker',
+      });
+      expect(within(fiona).getByText('Fact-Checker')).toBeInTheDocument();
+      expect(fiona).toHaveAttribute('title', 'Fiona Diop, Fact-Checker');
+      // An option with none is as it was: its name only
+      const lucas = screen.getByRole('option', { name: 'Lucas Martin' });
+      expect(lucas).not.toHaveAttribute('title');
+    });
+
+    it('shows only the label in the box once it is chosen', () => {
+      render(
+        <Select
+          aria-label="Assign to"
+          value="p1"
+          onValueChange={() => undefined}
+          options={people}
+        />,
+      );
+      const box = screen.getByRole('combobox', { name: 'Assign to' });
+      expect(box).toHaveTextContent('Fiona Diop');
+      expect(box).not.toHaveTextContent('Fact-Checker');
+    });
+
+    it('lets a long name wrap, cuts a long role short, and keeps the whole of both in the hint', () => {
+      render(
+        <Select
+          aria-label="Assign to"
+          value=""
+          onValueChange={() => undefined}
+          options={people}
+        />,
+      );
+      fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+      const long = screen.getByRole('option', {
+        name: 'Maria Fernanda Rodriguez Castellanos, Senior Editorial Reviewer and Publisher',
+      });
+      expect(long).toHaveAttribute(
+        'title',
+        'Maria Fernanda Rodriguez Castellanos, Senior Editorial Reviewer and Publisher',
+      );
+      // The name is shown whole, over as many lines as it needs
+      expect(
+        within(long).getByText('Maria Fernanda Rodriguez Castellanos'),
+      ).not.toHaveClass('truncate');
+      expect(
+        within(long).getByText('Senior Editorial Reviewer and Publisher'),
+      ).toHaveClass('truncate');
+    });
+  });
 });
 
 describe('Checkbox', () => {

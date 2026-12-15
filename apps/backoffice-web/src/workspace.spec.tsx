@@ -134,7 +134,7 @@ describe('The assignee in the header of a story', () => {
   it('lets someone who may assign stories give it to another person, and says who has it after', async () => {
     given();
     open(`/stories/${ID}/research`);
-    await choose(await assignee(), 'Priya Nair');
+    await choose(await assignee(), 'Priya Nair, Fact-checker');
     await waitFor(() => expect(called('AssignStory')).toHaveLength(1));
     expect(called('AssignStory')[0].variables).toEqual({
       id: 's9',
@@ -148,26 +148,46 @@ describe('The assignee in the header of a story', () => {
         screen.getByRole('combobox', { name: `Assign ${ID} to` }),
       ).toHaveTextContent('Priya Nair'),
     );
+    // Once chosen the box shows the name alone, without the role the list had beside it
+    expect(
+      screen.getByRole('combobox', { name: `Assign ${ID} to` }),
+    ).not.toHaveTextContent('Fact-checker');
+  });
+
+  it('shows the role of each person beside the name in the list', async () => {
+    given();
+    open(`/stories/${ID}/research`);
+    fireEvent.keyDown(await assignee(), { key: 'Enter' });
+    const amina = await screen.findByRole('option', {
+      name: 'Amina Diallo, Supervisor',
+    });
+    expect(within(amina).getByText('Supervisor')).toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole('option', { name: 'Priya Nair, Fact-checker' }),
+      ).getByText('Fact-checker'),
+    ).toBeInTheDocument();
   });
 
   it('offers the people a story can be given to, and not the person who has it twice', async () => {
     given();
     open(`/stories/${ID}/research`);
     fireEvent.keyDown(await assignee(), { key: 'Enter' });
-    const names = (await screen.findAllByRole('option')).map(
-      (option) => option.textContent,
+    const names = (await screen.findAllByRole('option')).map((option) =>
+      option.getAttribute('aria-label'),
     );
+    // Each name with the role beside it, which a screen reader reads too
     expect(names.sort()).toEqual([
-      'Amina Diallo',
-      'Kwame Mensah',
-      'Priya Nair',
+      'Amina Diallo, Supervisor',
+      'Kwame Mensah, Fact-checker',
+      'Priya Nair, Fact-checker',
     ]);
   });
 
   it('does nothing when the person who has it is picked again', async () => {
     given();
     open(`/stories/${ID}/research`);
-    await choose(await assignee(), 'Kwame Mensah');
+    await choose(await assignee(), 'Kwame Mensah, Fact-checker');
     expect(called('AssignStory')).toHaveLength(0);
   });
 
@@ -239,7 +259,7 @@ describe('The assignee in the header of a story', () => {
     open(`/stories/${ID}/research`);
     const box = await assignee();
     expect(box).toHaveTextContent('Unassigned');
-    await choose(box, 'Amina Diallo');
+    await choose(box, 'Amina Diallo, Supervisor');
     await waitFor(() => expect(called('AssignStory')).toHaveLength(1));
     expect(called('AssignStory')[0].variables).toMatchObject({ userId: 'u1' });
   });
