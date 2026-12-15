@@ -63,13 +63,6 @@ export const REQUIRED_REPORT_FIELDS: {
   { field: 'ratingJustification', label: 'rating justification' },
 ];
 
-/**
- * Whether approving the editorial review needs a verdict. The client puts the verdict in the review
- * step and has not yet said whether it is required there, so it is not required for now; switch this
- * on when they answer.
- */
-export const APPROVAL_REQUIRES_VERDICT = false;
-
 /** The labels of the required fields that are still empty: title, claim, summary and rating justification. */
 export const missingReportFields = (
   story: Pick<Story, 'title' | 'claim' | 'subtitle' | 'ratingJustification'>,

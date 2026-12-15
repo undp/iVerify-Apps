@@ -353,8 +353,8 @@ true` for Archived Stories), `storyCounts`, `story(id)` (with `lastRemark`) and 
   **title, claim and rating justification** are filled in (the message lists what is missing). The category is optional.
 - **Review**: `setStoryReviewChecks` and `setStoryVerdict` (`story.review`, `story.set_verdict`) work while the story is
   Ready for Review. **Approve** (`approveStoryReview`, `story.review`) moves it to Final Approval, and the server refuses
-  unless **every review checklist item is ticked** and the required fields are still filled in. Whether a verdict is
-  also required is not decided yet (the client has to say): `APPROVAL_REQUIRES_VERDICT` in `story-workflow.ts` switches it on.
+  unless **every review checklist item is ticked**, the required fields are still filled in and **a verdict is set**.
+  `publishStory` is refused without a verdict too, also when a published story is sent again.
 - **Final quality check**: `setStoryFinalChecks` (`story.publish`) ticks the `FINAL` checklist while the story is in Final
   Approval, and `finalChecklist` on the story says what is ticked. `publishStory` is refused until every item is ticked (an
   empty list asks for nothing). The ticks are kept in the same table as the review ticks, told apart by `kind`.

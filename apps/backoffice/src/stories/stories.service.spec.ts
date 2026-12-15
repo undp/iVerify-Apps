@@ -1088,6 +1088,7 @@ describe('StoriesService', () => {
         claim: 'The claim',
         subtitle: 'The summary',
         ratingJustification: 'Because',
+        verdictId: 'v1',
       });
     const ticks = (...checked: boolean[]) =>
       checked.map((value, i) => ({ criterionId: `c${i + 1}`, checked: value }));
@@ -1118,9 +1119,12 @@ describe('StoriesService', () => {
       });
     });
 
-    it('does not need a verdict yet (the client has not decided)', async () => {
+    it('refuses a story that has no verdict, and changes nothing', async () => {
       stored = { ...ready(), verdictId: null } as Story;
-      await expect(service.approveReview(STORY, by)).resolves.toBeDefined();
+      await expect(service.approveReview(STORY, by)).rejects.toThrow(
+        'Set the verdict before approving',
+      );
+      expect(updateQuery.execute).not.toHaveBeenCalled();
     });
 
     it('refuses while a review item is not ticked, and says how many are left', async () => {

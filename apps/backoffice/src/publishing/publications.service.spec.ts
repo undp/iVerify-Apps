@@ -18,6 +18,7 @@ const story = (overrides: Partial<Story> = {}): Story =>
     claim: 'The tap water is unsafe',
     subtitle: 'What the evidence shows',
     ratingJustification: 'Because',
+    verdictId: '33333333-3333-4333-8333-333333333333',
     status: 'final_approval',
     archivedAt: null,
     ...overrides,
@@ -198,6 +199,23 @@ describe('PublicationsService', () => {
       stored = story({ status: 'published' });
       await expect(service.requestPublish(STORY, by)).resolves.toBeDefined();
     });
+
+    it.each([
+      ['final_approval', 'Set the verdict before publishing'],
+      [
+        'published',
+        'Set the verdict before sending the story again: unpublish',
+      ],
+    ])(
+      'refuses a story without a verdict that is %s, sent for the first time or again',
+      async (status, message) => {
+        stored = story({ status, verdictId: null });
+        await expect(service.requestPublish(STORY, by)).rejects.toThrow(
+          message,
+        );
+        expect(manager.save).not.toHaveBeenCalled();
+      },
+    );
 
     it.each(['pending', 'in_progress', 'ready_for_review', 'unpublished'])(
       'refuses a story that is %s',

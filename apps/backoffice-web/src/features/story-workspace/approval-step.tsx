@@ -44,6 +44,8 @@ function FinalApproval() {
   // Taken off the website: its text cannot be changed until it is returned, and publishing it again returns it first
   const takenOff = story.status === 'UNPUBLISHED';
   const mayPublish = atThisStep && can('story.publish');
+  // The verdict is set in the editorial review; a story without one goes back there
+  const hasVerdict = !!story.verdictId;
   const {
     items,
     ticks,
@@ -189,6 +191,10 @@ function FinalApproval() {
                 <span className="text-sm text-danger">
                   {t('story.approval.notConfigured')}
                 </span>
+              ) : !hasVerdict ? (
+                <span className="text-sm text-danger">
+                  {t('story.approval.needVerdict')}
+                </span>
               ) : (
                 !all && (
                   <span className="text-sm text-text-subtle">
@@ -197,7 +203,9 @@ function FinalApproval() {
                 )
               )}
               <Button
-                disabled={!all || saving > 0 || configured.data === false}
+                disabled={
+                  !all || !hasVerdict || saving > 0 || configured.data === false
+                }
                 onClick={() => setConfirming(true)}
               >
                 {t('story.approval.publish')}

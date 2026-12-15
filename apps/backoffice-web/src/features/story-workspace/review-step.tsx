@@ -45,6 +45,8 @@ export function ReviewStep() {
   );
   // A review with no criteria cannot be approved
   const all = total > 0 && count === total;
+  // The editor sets the rating in this step, and a story without one cannot be approved
+  const hasVerdict = !!story.verdictId;
 
   const [notes, setNotes] = useState('');
   const [notesError, setNotesError] = useState(false);
@@ -218,13 +220,19 @@ export function ReviewStep() {
         right={
           mayReview ? (
             <>
-              {!all && (
+              {(!all || !hasVerdict) && (
                 <span className="text-sm text-text-muted">
-                  {t('story.review.checkAll')}
+                  {t(
+                    !hasVerdict
+                      ? all
+                        ? 'story.review.needVerdict'
+                        : 'story.review.needVerdictAndChecks'
+                      : 'story.review.checkAll',
+                  )}
                 </span>
               )}
               <Button
-                disabled={!all || saving > 0}
+                disabled={!all || !hasVerdict || saving > 0}
                 loading={actions.approve.isPending}
                 onClick={() =>
                   actions.approve.mutate(undefined, {

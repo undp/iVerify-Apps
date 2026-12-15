@@ -42,7 +42,6 @@ import {
 import { UsersService } from '../users/users.service';
 import { VerdictsService } from '../verdicts/verdicts.service';
 import {
-  APPROVAL_REQUIRES_VERDICT,
   canMoveBack,
   checklistsClearedBy,
   missingReportFields,
@@ -822,7 +821,8 @@ export class StoriesService {
         `Fill in the following before approving: ${missing.join(', ')}`,
       );
     }
-    if (APPROVAL_REQUIRES_VERDICT && !story.verdictId) {
+    // The editor sets the rating during the editorial review, so a story without one does not go on
+    if (!story.verdictId) {
       throw new BadRequestException('Set the verdict before approving');
     }
     const items = await this.criteria.list('review');

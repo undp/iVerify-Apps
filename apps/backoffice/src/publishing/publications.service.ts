@@ -107,6 +107,14 @@ export class PublicationsService
         `Fill in the following before publishing: ${missing.join(', ')}`,
       );
     }
+    // Also when a published story is sent again: the rating is part of what the site shows
+    if (!story.verdictId) {
+      throw new BadRequestException(
+        story.status === 'published'
+          ? 'Set the verdict before sending the story again: unpublish it, then return it to the editorial review to set one'
+          : 'Set the verdict before publishing: return the story to the editorial review to set it',
+      );
+    }
     await this.stories.assertFinalCheckDone(story.id);
     await this.enqueue(story, 'publish', null, by);
     return this.stories.get(story.id);

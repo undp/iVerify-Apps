@@ -803,8 +803,27 @@ describe('Editorial review', () => {
     }
   });
 
-  it('approves only when every criterion is ticked, saving the ticks one after the other', async () => {
+  it('will not approve a story without a verdict, says what is missing, and approves once one is chosen', async () => {
     given({ status: 'READY_FOR_REVIEW' });
+    open(`/stories/${ID}/review`);
+    const approve = await screen.findByRole('button', { name: 'Approve' });
+    expect(
+      screen.getByText('Choose a verdict and check all criteria to approve'),
+    ).toBeInTheDocument();
+    for (const box of await screen.findAllByRole('checkbox'))
+      fireEvent.click(box);
+    // every criterion ticked, and still the verdict is missing
+    expect(
+      await screen.findByText('Choose a verdict to approve'),
+    ).toBeInTheDocument();
+    expect(approve).toBeDisabled();
+    fireEvent.click(screen.getByRole('radio', { name: /Correct/ }));
+    await waitFor(() => expect(approve).toBeEnabled());
+    expect(screen.queryByText('Choose a verdict to approve')).toBeNull();
+  });
+
+  it('approves only when every criterion is ticked, saving the ticks one after the other', async () => {
+    given({ status: 'READY_FOR_REVIEW', verdictId: 'v2' });
     const router = open(`/stories/${ID}/review`);
     const approve = await screen.findByRole('button', { name: 'Approve' });
     expect(approve).toBeDisabled();
@@ -971,6 +990,38 @@ describe('Final approval and publishing', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText('Final quality check')).not.toBeInTheDocument();
     expect(called('PublishStory')[0].variables).toEqual({ id: 's9' });
+  });
+
+  it('will not publish a story that has no verdict, and says to return it to the editorial review', async () => {
+    given({ status: 'FINAL_APPROVAL', categoryId: 'c1' });
+    open(`/stories/${ID}/approval`);
+    const publish = await screen.findByRole('button', {
+      name: 'Publish to website',
+    });
+    for (const box of await screen.findAllByRole('checkbox'))
+      fireEvent.click(box);
+    expect(screen.getByText('5 of 5 checked')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'This story has no verdict: return it to the editorial review to set one',
+      ),
+    ).toBeInTheDocument();
+    expect(publish).toBeDisabled();
+  });
+
+  it('shows the verdict in the publish confirmation', async () => {
+    const story = ready();
+    state.finalTicks[story.id] = ['f1', 'f2', 'f3', 'f4', 'f5'];
+    open(`/stories/${ID}/approval`);
+    const publish = await screen.findByRole('button', {
+      name: 'Publish to website',
+    });
+    await waitFor(() => expect(publish).toBeEnabled());
+    fireEvent.click(publish);
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Publish fact-check',
+    });
+    expect(within(dialog).getByText('Misleading')).toBeInTheDocument();
   });
 
   it('keeps the ticks of the final check on the story', async () => {
