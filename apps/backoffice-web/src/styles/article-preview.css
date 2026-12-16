@@ -402,6 +402,17 @@
   object-fit: contain;
   background: #f3f3f3;
 }
+.article-preview .evidence-file audio {
+  display: block;
+  width: 100%;
+}
+.article-preview .evidence-file .evidence-document-link {
+  display: inline-block;
+  font-size: 14px;
+  text-decoration: underline;
+  pointer-events: auto;
+}
+
 .article-preview .evidence-file figcaption {
   margin-top: 8px;
   font-size: 14px;
@@ -409,7 +420,7 @@
   color: #3b3c4a;
   overflow-wrap: anywhere;
 }
-/* A video is fetched only when it is asked for: until then, a button where it will be */
+/* A video or a recording is fetched only when it is asked for: until then, a button where it will be */
 .article-preview .evidence-file .evidence-play {
   display: flex;
   align-items: center;
@@ -427,8 +438,9 @@
   cursor: progress;
   opacity: 0.7;
 }
-/* The preview does not take clicks (its links must not open), but the person has to be able to play a video there */
+/* The preview does not take clicks (its links must not open), but the person has to be able to play a file there */
 .article-preview .evidence-file .evidence-play,
-.article-preview .evidence-file video {
+.article-preview .evidence-file video,
+.article-preview .evidence-file audio {
   pointer-events: auto;
 }

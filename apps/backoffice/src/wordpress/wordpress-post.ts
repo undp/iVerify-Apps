@@ -75,10 +75,29 @@ const escapeAttribute = (text: string): string =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
+/** What shows one file on the page. The name (`label`) is already escaped. */
+function fileElement(
+  kind: PublishableEvidenceFile['kind'],
+  source: string,
+  label: string,
+): string {
+  switch (kind) {
+    case 'video':
+      return `<video controls preload="metadata" src="${source}" aria-label="${label}"></video>`;
+    case 'audio':
+      return `<audio controls preload="metadata" src="${source}" aria-label="${label}"></audio>`;
+    case 'document':
+      // The words are the page's own, which are in English like "Media" and "Source" beside them
+      return `<a class="evidence-document-link" href="${source}" target="_blank" rel="noopener noreferrer" aria-label="Open the PDF: ${label}">Open the PDF</a>`;
+    default:
+      return `<img src="${source}" alt="${label}" loading="lazy">`;
+  }
+}
+
 /**
- * The photos and videos of the references as the HTML that goes after the evidence text: each one with the number of its
- * reference, its title and its source link, an image as a picture and a video with a player. The addresses are those the
- * site gave the files, and the text is escaped, so nothing a person wrote can become markup.
+ * The files of the references as the HTML that goes after the evidence text: each one with the number of its reference,
+ * its title and its source link, an image as a picture, a video or a recording with a player and a PDF as a link. The
+ * addresses are those the site gave the files, and the text is escaped, so nothing a person wrote can become markup.
  */
 export function evidenceFilesHtml(
   files: PublishableEvidenceFile[],
@@ -89,10 +108,7 @@ export function evidenceFilesHtml(
     .map((file) => {
       const source = escapeAttribute(media[file.id]);
       const label = `[${file.number}] ${file.title}`;
-      const element =
-        file.kind === 'video'
-          ? `<video controls preload="metadata" src="${source}" aria-label="${escapeAttribute(label)}"></video>`
-          : `<img src="${source}" alt="${escapeAttribute(label)}" loading="lazy">`;
+      const element = fileElement(file.kind, source, escapeAttribute(label));
       const caption = [
         `<strong>[${file.number}]</strong> ${escapeAttribute(file.title)}`,
         file.link

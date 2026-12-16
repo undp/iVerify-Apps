@@ -1,5 +1,9 @@
 export const VIDEO = /\.(mp4|mov|webm|m4v|avi)$/i;
 
+/** The videos and recordings a browser may be able to play. */
+export const PLAYABLE_VIDEO = /\.(mp4|mov|webm|m4v)$/i;
+export const AUDIO = /\.(mp3|m4a|aac|ogg|oga|opus|wav)$/i;
+
 /** What a browser can draw in an <img>. */
 export const IMAGE = /\.(png|jpe?g|gif|webp|avif|bmp)$/i;
 

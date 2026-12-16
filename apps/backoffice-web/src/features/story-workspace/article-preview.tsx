@@ -24,6 +24,7 @@ const PAGE_TEXT = {
   claim: 'CLAIM',
   verdict: 'VERDICT AND VERIFICATION PROCESS',
   evidence: 'EVIDENCE AND REFERENCES',
+  openPdf: 'Open the PDF',
 };
 
 /**
@@ -56,44 +57,72 @@ const statusClass = (name: string | undefined): string =>
   STATUS_CLASSES[(name ?? '').trim().toLowerCase().replace(/\s+/g, '-')] ?? '';
 
 /**
- * One photo or video of a reference, as the website shows it after the evidence text: the file, then the number of the
- * reference, its title and its source link. The file is fetched with the person's sign-in; until it is there the space stays
- * empty. A photo is fetched at once; a video, which can be 50 MB, only when the person asks to play it, so opening a report
- * with several does not download them all.
+ * One file of a reference, as the website shows it after the evidence text: the file, then the number of the reference, its
+ * title and its source link. The file is fetched with the person's sign-in; until it is there the space stays empty. A photo
+ * or a PDF is fetched at once; a video or a recording, which can be 50 MB, only when the person asks to play it, so opening a
+ * report with several does not download them all.
  */
 function EvidenceFileFigure({ file }: { file: PreviewEvidenceFile }) {
   const { t } = useTranslation();
-  // How many times the person asked to play the video: none yet, then each press asks again, in case the last try failed
+  // How many times the person asked to play it: none yet, then each press asks again, in case the last try failed
   const [asked, setAsked] = useState(0);
+  const playable = file.kind === 'video' || file.kind === 'audio';
   const kept = useProtectedFile(
-    file.kind === 'video' && asked === 0
+    playable && asked === 0
       ? null
       : `${file.url}${asked > 1 ? `?retry=${asked}` : ''}`,
   );
   const label = `[${file.number}] ${file.title}`;
+  const play = t(
+    file.kind === 'audio'
+      ? 'story.preview.playAudio'
+      : 'story.preview.playVideo',
+  );
   return (
     <figure className={`evidence-file evidence-${file.kind}`}>
-      {file.kind === 'video' ? (
+      {playable ? (
         kept ? (
-          // The button it replaces had the focus, so the video takes it
-          <video
-            controls
-            autoPlay
-            autoFocus
-            src={kept.url}
-            aria-label={label}
-          />
+          // The button it replaces had the focus, so the player takes it
+          file.kind === 'video' ? (
+            <video
+              controls
+              autoPlay
+              autoFocus
+              src={kept.url}
+              aria-label={label}
+            />
+          ) : (
+            <audio
+              controls
+              autoPlay
+              autoFocus
+              src={kept.url}
+              aria-label={label}
+            />
+          )
         ) : (
           <button
             type="button"
             className="evidence-play"
             aria-busy={asked > 0}
-            aria-label={`${t('story.preview.playVideo')}: ${label}`}
+            aria-label={`${play}: ${label}`}
             onClick={() => setAsked((count) => count + 1)}
           >
             <Play aria-hidden="true" size={20} />
-            {t('story.preview.playVideo')}
+            {play}
           </button>
+        )
+      ) : file.kind === 'document' ? (
+        kept && (
+          <a
+            className="evidence-document-link"
+            href={kept.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`${PAGE_TEXT.openPdf}: ${label}`}
+          >
+            {PAGE_TEXT.openPdf}
+          </a>
         )
       ) : (
         kept && <img src={kept.url} alt={label} />

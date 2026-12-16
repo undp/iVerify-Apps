@@ -182,6 +182,23 @@ describe('the files of the references on the post', () => {
     );
   });
 
+  it('shows a recording with a player and a PDF as a link, each with its caption', () => {
+    const html = evidenceFilesHtml(
+      [
+        file({ id: 'a', number: 1, kind: 'audio', title: 'Voice "note"' }),
+        file({ id: 'd', number: 2, kind: 'document', link: '' }),
+      ],
+      { a: 'https://site.example/u/a.ogg', d: 'https://site.example/u/d.pdf' },
+    );
+    expect(html).toContain(
+      '<figure class="evidence-file evidence-audio"><audio controls preload="metadata" src="https://site.example/u/a.ogg" aria-label="[1] Voice &quot;note&quot;"></audio>',
+    );
+    expect(html).toContain(
+      '<figure class="evidence-file evidence-document"><a class="evidence-document-link" href="https://site.example/u/d.pdf" target="_blank" rel="noopener noreferrer" aria-label="Open the PDF: [2] Flood at the market">Open the PDF</a><figcaption><strong>[2]</strong> Flood at the market</figcaption></figure>',
+    );
+    expect(html).not.toContain('<img');
+  });
+
   it('escapes what a person wrote, so it cannot become markup', () => {
     const html = evidenceFilesHtml(
       [file({ title: '"><script>alert(1)</script>' })],

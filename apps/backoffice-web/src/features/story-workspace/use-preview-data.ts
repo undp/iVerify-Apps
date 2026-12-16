@@ -1,4 +1,5 @@
 import { useCategories, useVerdicts } from '../../api/lookups';
+import { evidenceFileKind } from './evidence';
 import type { Story } from './story-api';
 import type { StoryFacts } from './story-facts';
 import { useStoryPicture } from './story-image';
@@ -23,9 +24,7 @@ export function usePreviewData(story: Story, facts: StoryFacts): PreviewData {
               number: index + 1,
               title: item.title,
               link: item.link,
-              kind: item.fileMimeType.toLowerCase().startsWith('video/')
-                ? ('video' as const)
-                : ('image' as const),
+              kind: evidenceFileKind(item.fileMimeType) ?? 'image',
               url: item.fileUrl,
             },
           ]

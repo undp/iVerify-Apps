@@ -32,19 +32,57 @@ export const EVIDENCE_LIMITS = {
   image: 10 * MEGABYTE,
   /** A video (MP4, MOV, WebM) */
   video: 50 * MEGABYTE,
+  /** A recording (MP3, M4A, OGG, WAV) */
+  audio: 50 * MEGABYTE,
+  /** A PDF */
+  document: 25 * MEGABYTE,
 };
+
+/** What a kept file is: it decides how big it may be and how it is shown. */
+export type EvidenceFileKind = 'image' | 'video' | 'audio' | 'document';
+
+/** Other names browsers and systems give the same types of file */
+const TYPE_ALIASES: Record<string, string> = {
+  'audio/mp3': 'audio/mpeg',
+  'audio/m4a': 'audio/mp4',
+  'audio/x-m4a': 'audio/mp4',
+  'application/ogg': 'audio/ogg',
+  'audio/wave': 'audio/wav',
+  'audio/x-wav': 'audio/wav',
+  'audio/vnd.wave': 'audio/wav',
+};
+
+/** The type a file is kept under: one name for each, so the players and the website are told the same thing. */
+export function evidenceMimeType(mimeType: string): string {
+  const type = mimeType.trim().toLowerCase();
+  return TYPE_ALIASES[type] ?? type;
+}
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const WEB_ADDRESS = /^https?:\/\/\S+$/i;
 
-/** The kinds of file that can be kept, and how big each may be. */
-export function evidenceFileLimit(mimeType: string): number | null {
-  if (/^image\/(jpeg|png|webp)$/i.test(mimeType)) return EVIDENCE_LIMITS.image;
-  if (/^video\/(mp4|quicktime|webm)$/i.test(mimeType)) {
-    return EVIDENCE_LIMITS.video;
-  }
-  return null;
+/** The kind of a file that can be kept, or null when it cannot be. */
+export function evidenceFileKind(mimeType: string): EvidenceFileKind | null {
+  const type = evidenceMimeType(mimeType);
+  if (/^image\/(jpeg|png|webp)$/.test(type)) return 'image';
+  if (/^video\/(mp4|quicktime|webm)$/.test(type)) return 'video';
+  if (/^audio\/(mpeg|mp4|ogg|wav)$/.test(type)) return 'audio';
+  return type === 'application/pdf' ? 'document' : null;
 }
+
+/** How big a file of this type may be, or null when it cannot be kept. */
+export function evidenceFileLimit(mimeType: string): number | null {
+  const kind = evidenceFileKind(mimeType);
+  return kind && EVIDENCE_LIMITS[kind];
+}
+
+/** The largest file of any kind: what an upload is read up to before its type is looked at */
+export const LARGEST_EVIDENCE_FILE = Math.max(
+  EVIDENCE_LIMITS.image,
+  EVIDENCE_LIMITS.video,
+  EVIDENCE_LIMITS.audio,
+  EVIDENCE_LIMITS.document,
+);
 
 export const evidenceFileKey = (storyId: string, referenceId: string): string =>
   `stories/${storyId.toLowerCase()}/evidence/${referenceId}`;

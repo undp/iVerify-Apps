@@ -1,4 +1,11 @@
-import { FileImage, Plus, Trash2 } from 'lucide-react';
+import {
+  AudioLines,
+  FileImage,
+  FileText,
+  Film,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useProtectedFile } from '../../api/protected-file';
@@ -8,6 +15,7 @@ import { Card, CardTitle } from '../../components/card';
 import { AddReferenceDialog } from './add-reference-dialog';
 import { useDraft } from './draft-context';
 import {
+  evidenceFileKind,
   formatObserved,
   formatSize,
   type EvidenceItem,
@@ -15,31 +23,63 @@ import {
 } from './evidence';
 import { useAddReference } from './use-add-reference';
 
-/** The photo or video kept with a reference: a small picture for a photo, and a link to open either. */
+const FILE_ICONS = {
+  image: FileImage,
+  video: Film,
+  audio: AudioLines,
+  document: FileText,
+};
+
+/**
+ * The file kept with a reference: a small picture for a photo, a player for a video or a recording, and a link that opens
+ * any of them (a PDF among them) in a new tab.
+ */
 function FileTile({ file }: { file: NonNullable<EvidenceItem['file']> }) {
   const { t } = useTranslation();
   const kept = useProtectedFile(file.url);
+  const kind = evidenceFileKind(file.mimeType) ?? 'image';
+  const Icon = FILE_ICONS[kind];
   return (
-    <div className="mt-1 flex items-center gap-3 text-xs text-text-muted">
-      <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded border border-line bg-surface">
-        {kept && file.mimeType.startsWith('image/') ? (
-          <img src={kept.url} alt="" className="size-full object-cover" />
-        ) : (
-          <FileImage aria-hidden="true" className="size-4 text-slate-400" />
+    <div className="mt-1 flex flex-col gap-2">
+      <div className="flex items-center gap-3 text-xs text-text-muted">
+        <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded border border-line bg-surface">
+          {kept && kind === 'image' ? (
+            <img src={kept.url} alt="" className="size-full object-cover" />
+          ) : (
+            <Icon aria-hidden="true" className="size-4 text-slate-400" />
+          )}
+        </span>
+        <span className="truncate">
+          {file.name} · {formatSize(file.size)}
+        </span>
+        {kept && (
+          <a
+            href={kept.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="shrink-0 text-primary hover:underline"
+          >
+            {t('common.preview')}
+          </a>
         )}
-      </span>
-      <span className="truncate">
-        {file.name} · {formatSize(file.size)}
-      </span>
-      {kept && (
-        <a
-          href={kept.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="shrink-0 text-primary hover:underline"
-        >
-          {t('common.preview')}
-        </a>
+      </div>
+      {kept && kind === 'video' && (
+        <video
+          controls
+          preload="metadata"
+          src={kept.url}
+          aria-label={file.name}
+          className="max-h-60 w-full max-w-md rounded-md bg-black"
+        />
+      )}
+      {kept && kind === 'audio' && (
+        <audio
+          controls
+          preload="metadata"
+          src={kept.url}
+          aria-label={file.name}
+          className="w-full max-w-md"
+        />
       )}
     </div>
   );
@@ -47,8 +87,8 @@ function FileTile({ file }: { file: NonNullable<EvidenceItem['file']> }) {
 
 /**
  * The references of a story, numbered as the justification cites them ([1], [2], ...): what each is, where it is,
- * what it shows. "Add reference" is at the top of the card and adds one to the list (with a photo or video if there is
- * one), and the bin takes one off. A reference with a file is saved with the story at once, since the file can only be
+ * what it shows. "Add reference" is at the top of the card and adds one to the list (with a file if there is one), and
+ * the bin takes one off. A reference with a file is saved with the story at once, since the file can only be
  * kept with a saved reference.
  */
 export function EvidenceCard() {

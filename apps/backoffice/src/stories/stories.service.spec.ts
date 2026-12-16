@@ -2139,7 +2139,35 @@ describe('StoriesService', () => {
         expect(action()).toMatchObject({ action: 'story.evidence_file_added' });
       });
 
-      it('wants the reference saved first, a photo or a video, and not too big', async () => {
+      it('keeps a recording and a PDF, a recording under one name for its type', async () => {
+        stored = saved();
+        await service.attachEvidenceFile(
+          ID,
+          'r1',
+          { ...photo, name: 'note.m4a', mimeType: 'audio/x-m4a' },
+          by,
+        );
+        expect(storage.put).toHaveBeenLastCalledWith(
+          'stories/story-2026-001/evidence/r1',
+          photo.data,
+          'audio/mp4',
+        );
+        expect(changeData().evidenceItems[0].file.mimeType).toBe('audio/mp4');
+        stored = saved();
+        await service.attachEvidenceFile(
+          ID,
+          'r1',
+          { ...photo, name: 'report.pdf', mimeType: 'application/pdf' },
+          by,
+        );
+        expect(storage.put).toHaveBeenLastCalledWith(
+          'stories/story-2026-001/evidence/r1',
+          photo.data,
+          'application/pdf',
+        );
+      });
+
+      it('wants the reference saved first, a file of an accepted type, and not too big', async () => {
         stored = story();
         await expect(
           service.attachEvidenceFile(ID, 'r1', photo, by),
@@ -2149,10 +2177,22 @@ describe('StoriesService', () => {
           service.attachEvidenceFile(
             ID,
             'r1',
-            { ...photo, mimeType: 'application/pdf' },
+            { ...photo, mimeType: 'application/msword' },
             by,
           ),
-        ).rejects.toThrow(/photo.*or a video/);
+        ).rejects.toThrow(/photo.*or a PDF/);
+        await expect(
+          service.attachEvidenceFile(
+            ID,
+            'r1',
+            {
+              ...photo,
+              mimeType: 'application/pdf',
+              data: Buffer.alloc(25 * 1024 * 1024 + 1),
+            },
+            by,
+          ),
+        ).rejects.toThrow(/at most 25 MB/);
         await expect(
           service.attachEvidenceFile(
             ID,

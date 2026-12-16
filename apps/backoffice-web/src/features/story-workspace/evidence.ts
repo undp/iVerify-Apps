@@ -44,15 +44,61 @@ export const sameEvidence = (a: EvidenceItem[], b: EvidenceItem[]): boolean =>
 export const EVIDENCE_FILE = {
   image: 10 * 1024 * 1024,
   video: 50 * 1024 * 1024,
+  audio: 50 * 1024 * 1024,
+  document: 25 * 1024 * 1024,
 };
 
-/** The limit for a kind of file, or null when it cannot be kept. */
-export const evidenceFileLimit = (mimeType: string): number | null =>
-  /^image\/(jpeg|png|webp)$/i.test(mimeType)
-    ? EVIDENCE_FILE.image
-    : /^video\/(mp4|quicktime|webm)$/i.test(mimeType)
-      ? EVIDENCE_FILE.video
-      : null;
+export type EvidenceFileKind = keyof typeof EVIDENCE_FILE;
+
+/** What the file chooser offers: the endings too, since not every system names these types */
+export const EVIDENCE_ACCEPT =
+  'image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm,audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,audio/wav,application/pdf,.mp3,.m4a,.ogg,.wav,.pdf';
+
+/** Other names browsers and systems give the same types of file (as the API takes them) */
+const TYPE_ALIASES: Record<string, string> = {
+  'audio/mp3': 'audio/mpeg',
+  'audio/m4a': 'audio/mp4',
+  'audio/x-m4a': 'audio/mp4',
+  'application/ogg': 'audio/ogg',
+  'audio/wave': 'audio/wav',
+  'audio/x-wav': 'audio/wav',
+  'audio/vnd.wave': 'audio/wav',
+};
+
+const TYPE_BY_ENDING: Record<string, string> = {
+  mp3: 'audio/mpeg',
+  m4a: 'audio/mp4',
+  ogg: 'audio/ogg',
+  wav: 'audio/wav',
+  pdf: 'application/pdf',
+};
+
+/**
+ * The type of a chosen file under one name. A system that gives none, or one that is not kept (`video/ogg` for an OGG
+ * recording), is answered by the ending of the file's name.
+ */
+export function evidenceFileType(file: { type: string; name: string }): string {
+  const given = file.type.toLowerCase();
+  const type = TYPE_ALIASES[given] ?? given;
+  if (evidenceFileKind(type)) return type;
+  const ending = /\.([a-z0-9]+)$/i.exec(file.name)?.[1].toLowerCase() ?? '';
+  return TYPE_BY_ENDING[ending] ?? type;
+}
+
+/** The kind of a file that can be kept, or null when it cannot be. */
+export function evidenceFileKind(mimeType: string): EvidenceFileKind | null {
+  const type = TYPE_ALIASES[mimeType.toLowerCase()] ?? mimeType.toLowerCase();
+  if (/^image\/(jpeg|png|webp)$/.test(type)) return 'image';
+  if (/^video\/(mp4|quicktime|webm)$/.test(type)) return 'video';
+  if (/^audio\/(mpeg|mp4|ogg|wav)$/.test(type)) return 'audio';
+  return type === 'application/pdf' ? 'document' : null;
+}
+
+/** The limit for a type of file, or null when it cannot be kept. */
+export const evidenceFileLimit = (mimeType: string): number | null => {
+  const kind = evidenceFileKind(mimeType);
+  return kind && EVIDENCE_FILE[kind];
+};
 
 export const formatSize = (bytes: number): string =>
   bytes >= 1024 * 1024

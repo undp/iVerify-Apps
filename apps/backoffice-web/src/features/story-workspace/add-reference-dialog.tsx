@@ -1,4 +1,10 @@
-import { FileText, Image as ImageIcon, Upload } from 'lucide-react';
+import {
+  AudioLines,
+  FileText,
+  Film,
+  Image as ImageIcon,
+  Upload,
+} from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/button';
@@ -6,7 +12,14 @@ import { Dialog } from '../../components/dialog';
 import { FormField } from '../../components/form-field';
 import { Select } from '../../components/select';
 import { Textarea, TextField } from '../../components/text-field';
-import { evidenceFileLimit, formatSize, type ReferenceType } from './evidence';
+import {
+  EVIDENCE_ACCEPT,
+  evidenceFileKind,
+  evidenceFileLimit,
+  evidenceFileType,
+  formatSize,
+  type ReferenceType,
+} from './evidence';
 import { parseDateString, toDateString } from '../../lib/date-range';
 
 const TYPES: ReferenceType[] = ['Media', 'Document', 'Source'];
@@ -17,7 +30,7 @@ export interface Reference {
   link: string;
   notes: string;
   observed: string;
-  /** A photo or a video of the evidence, to be kept with the reference */
+  /** A photo, video, recording or PDF of the evidence, to be kept with the reference */
   file: File | null;
 }
 
@@ -25,9 +38,9 @@ export interface Reference {
 const FIRST_DAY = '1000-01-01';
 
 /**
- * Add Reference/Evidence: what kind it is, when it was observed or published, its title and link, a photo or video of
- * the evidence, and the notes on how it supports or refutes the claim. Only the title is required. The reference is
- * added to the story's list, numbered, so the justification can cite it as [1].
+ * Add Reference/Evidence: what kind it is, when it was observed or published, its title and link, a file of the evidence
+ * (photo, video, recording or PDF), and the notes on how it supports or refutes the claim. Only the title is required. The
+ * reference is added to the story's list, numbered, so the justification can cite it as [1].
  */
 export function AddReferenceDialog({
   open,
@@ -52,6 +65,15 @@ export function AddReferenceDialog({
   const [linkError, setLinkError] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
 
+  const chosenKind = chosen && evidenceFileKind(evidenceFileType(chosen));
+  const ChosenIcon =
+    chosenKind === 'video'
+      ? Film
+      : chosenKind === 'audio'
+        ? AudioLines
+        : chosenKind === 'document'
+          ? FileText
+          : ImageIcon;
   const preview = useMemo(
     () =>
       chosen && chosen.type.startsWith('image/')
@@ -81,7 +103,7 @@ export function AddReferenceDialog({
   };
 
   const choose = (picked: File) => {
-    const limit = evidenceFileLimit(picked.type);
+    const limit = evidenceFileLimit(evidenceFileType(picked));
     if (!limit) {
       setFileError(t('reference.fileWrongType'));
       return;
@@ -224,7 +246,7 @@ export function AddReferenceDialog({
             {preview ? (
               <img src={preview} alt="" className="size-full object-cover" />
             ) : (
-              <ImageIcon className="size-7" />
+              <ChosenIcon className="size-7" />
             )}
           </span>
           <div className="flex flex-col items-start gap-2">
@@ -234,7 +256,7 @@ export function AddReferenceDialog({
             <input
               ref={file}
               type="file"
-              accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"
+              accept={EVIDENCE_ACCEPT}
               className="sr-only"
               aria-label={t('reference.chooseFile')}
               onChange={(event) => {

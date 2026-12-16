@@ -645,7 +645,61 @@ describe('Research', () => {
     }
   });
 
-  it('refuses a file that is not a photo or a video, or is too big', async () => {
+  it('takes a recording and a PDF, and sends a recording under one name for its type', async () => {
+    given();
+    const original = globalThis.fetch;
+    const sent: (string | undefined)[] = [];
+    globalThis.fetch = vi.fn(async (_url: string, init?: RequestInit) => {
+      sent.push(
+        (init?.headers as Record<string, string> | undefined)?.['Content-Type'],
+      );
+      return new Response(JSON.stringify({ fileUrl: 'x' }), { status: 200 });
+    }) as never;
+    try {
+      open(`/stories/${ID}/writing`);
+      await screen.findByLabelText(/^Claim/);
+      fireEvent.click(
+        screen.getAllByRole('button', { name: /Add reference/ })[0],
+      );
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Add Reference/Evidence',
+      });
+      const chooser = within(dialog).getByLabelText('Choose a file');
+      expect(chooser.getAttribute('accept')).toContain('application/pdf');
+      expect(chooser.getAttribute('accept')).toContain('.ogg');
+      fireEvent.change(chooser, {
+        target: {
+          files: [new File(['x'], 'report.pdf', { type: 'application/pdf' })],
+        },
+      });
+      expect(within(dialog).getByText(/report\.pdf/)).toBeInTheDocument();
+      // A system that calls an OGG recording a video is answered by the ending of its name
+      fireEvent.change(chooser, {
+        target: {
+          files: [new File(['x'], 'note.ogg', { type: 'video/ogg' })],
+        },
+      });
+      expect(within(dialog).getByText(/note\.ogg/)).toBeInTheDocument();
+      fireEvent.change(chooser, {
+        target: {
+          files: [new File(['x'], 'voice.m4a', { type: 'audio/x-m4a' })],
+        },
+      });
+      expect(within(dialog).getByText(/voice\.m4a/)).toBeInTheDocument();
+      fireEvent.change(
+        within(dialog).getByLabelText(/^Title \/ Description( \*|$)/),
+        { target: { value: 'Voice note' } },
+      );
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: 'Add reference' }),
+      );
+      await waitFor(() => expect(sent).toEqual(['audio/mp4']));
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  it('refuses a file of another type, or one that is too big', async () => {
     given();
     open(`/stories/${ID}/writing`);
     await screen.findByLabelText(/^Claim/);
@@ -657,11 +711,19 @@ describe('Research', () => {
     });
     fireEvent.change(within(dialog).getByLabelText('Choose a file'), {
       target: {
-        files: [new File(['x'], 'notes.pdf', { type: 'application/pdf' })],
+        files: [new File(['x'], 'notes.doc', { type: 'application/msword' })],
       },
     });
     expect(
-      within(dialog).getByText(/Use a photo \(JPG, PNG, WebP\) or a video/),
+      within(dialog).getByText(/Use a photo \(JPG, PNG, WebP\), a video/),
+    ).toBeInTheDocument();
+    const scan = new File(['x'], 'scan.pdf', { type: 'application/pdf' });
+    Object.defineProperty(scan, 'size', { value: 26 * 1024 * 1024 });
+    fireEvent.change(within(dialog).getByLabelText('Choose a file'), {
+      target: { files: [scan] },
+    });
+    expect(
+      within(dialog).getByText('That file is too big: the limit is 25.0 MB.'),
     ).toBeInTheDocument();
     const big = new File(['x'], 'big.jpg', { type: 'image/jpeg' });
     Object.defineProperty(big, 'size', { value: 11 * 1024 * 1024 });
@@ -878,6 +940,47 @@ describe('Writing the report', () => {
     expect(called('UpdateStory')[0].variables).toEqual({
       input: { id: 's9', imageAltText: 'A flooded street', baseVersion: 1 },
     });
+  });
+
+  it('plays a recording and a video kept with a reference, and opens a PDF in a new tab', async () => {
+    const reference = (id: string, name: string, mimeType: string) => ({
+      id,
+      kind: 'MEDIA' as const,
+      title: name,
+      file: { name, mimeType, size: 2048 },
+    });
+    given({
+      evidence: [
+        reference('a', 'voice.ogg', 'audio/ogg'),
+        reference('v', 'clip.mp4', 'video/mp4'),
+        reference('d', 'report.pdf', 'application/pdf'),
+      ],
+    });
+    const original = globalThis.fetch;
+    globalThis.fetch = vi.fn(async () => new Response('x')) as never;
+    URL.createObjectURL = vi.fn(() => 'blob:kept');
+    URL.revokeObjectURL = vi.fn();
+    try {
+      open(`/stories/${ID}/writing`);
+      const list = await screen.findByRole('list', {
+        name: 'Evidence and references',
+      });
+      await waitFor(() =>
+        expect(
+          within(list).getAllByRole('link', { name: 'Preview' }),
+        ).toHaveLength(3),
+      );
+      const [audio, video, pdf] = within(list).getAllByRole('listitem');
+      expect(audio.querySelector('audio')).toHaveAttribute('src', 'blob:kept');
+      expect(audio.querySelector('audio')).toHaveAttribute('controls');
+      expect(video.querySelector('video')).toHaveAttribute('controls');
+      expect(pdf.querySelector('audio, video')).toBeNull();
+      expect(
+        within(pdf).getByRole('link', { name: 'Preview' }),
+      ).toHaveAttribute('target', '_blank');
+    } finally {
+      globalThis.fetch = original;
+    }
   });
 
   it('takes the picture of the story from a photo the claim came with', async () => {

@@ -7,6 +7,7 @@ import { ImagePlaceholder } from '../../components/image-placeholder';
 import { type VerdictInfo } from '../../components/verdict-badge';
 import { plainText as plain } from '../../lib/clean-html';
 import { useStoryRatio } from '../configurations/configurations-api';
+import type { EvidenceFileKind } from './evidence';
 import { ArticlePage, ScaledPage, type Device } from './article-preview';
 
 /** A photo or a video kept with a reference, shown under the evidence as the website will show it. */
@@ -15,7 +16,7 @@ export interface PreviewEvidenceFile {
   number: number;
   title: string;
   link: string;
-  kind: 'image' | 'video';
+  kind: EvidenceFileKind;
   /** Where the API keeps the file; it is fetched with the person's sign-in */
   url: string;
 }
@@ -27,7 +28,7 @@ export interface PreviewData {
   summaryHtml: string;
   justificationHtml: string;
   evidenceHtml: string;
-  /** The photos and videos of the references, in the order of the references; none when left out */
+  /** The files of the references, in the order of the references; none when left out */
   evidenceFiles?: PreviewEvidenceFile[];
   verdict?: VerdictInfo;
   category?: string;

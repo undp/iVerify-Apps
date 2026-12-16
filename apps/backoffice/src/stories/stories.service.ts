@@ -36,6 +36,7 @@ import {
   cleanEvidence,
   evidenceFileKey,
   evidenceFileLimit,
+  evidenceMimeType,
   EvidenceInput,
   evidenceHtml,
   evidenceOf,
@@ -651,10 +652,11 @@ export class StoriesService {
     if (!item) {
       throw new NotFoundException('Save the reference with the story first');
     }
-    const limit = evidenceFileLimit(file.mimeType);
+    const mimeType = evidenceMimeType(file.mimeType);
+    const limit = evidenceFileLimit(mimeType);
     if (!limit) {
       throw new BadRequestException(
-        'The file must be a photo (JPG, PNG, WebP) or a video (MP4, MOV, WebM)',
+        'The file must be a photo (JPG, PNG, WebP), a video (MP4, MOV, WebM), a recording (MP3, M4A, OGG, WAV) or a PDF',
       );
     }
     if (file.data.length > limit) {
@@ -666,7 +668,7 @@ export class StoriesService {
     await this.storage.put(
       evidenceFileKey(story.storyId, referenceId),
       file.data,
-      file.mimeType,
+      mimeType,
     );
     await this.stories.manager.transaction(async (manager) => {
       await this.change(
@@ -679,7 +681,7 @@ export class StoriesService {
                   ...candidate,
                   file: {
                     name,
-                    mimeType: file.mimeType,
+                    mimeType,
                     size: file.data.length,
                     hash: createHash('sha256').update(file.data).digest('hex'),
                   },

@@ -2,7 +2,9 @@ import { BadRequestException } from '@nestjs/common';
 import {
   cleanEvidence,
   EvidenceItem,
+  evidenceFileKind,
   evidenceFileLimit,
+  evidenceMimeType,
   evidenceHtml,
   evidenceOf,
   legacyEvidence,
@@ -215,11 +217,41 @@ describe('evidenceOf', () => {
   });
 });
 
-describe('evidenceFileLimit', () => {
-  it('allows photos up to 10 MB and videos up to 50 MB, and nothing else', () => {
-    expect(evidenceFileLimit('image/jpeg')).toBe(10 * 1024 * 1024);
-    expect(evidenceFileLimit('video/mp4')).toBe(50 * 1024 * 1024);
-    expect(evidenceFileLimit('application/pdf')).toBeNull();
-    expect(evidenceFileLimit('image/gif')).toBeNull();
+describe('the files a reference can keep', () => {
+  const MB = 1024 * 1024;
+
+  it('allows photos up to 10 MB, videos and recordings up to 50 MB and PDFs up to 25 MB', () => {
+    expect(evidenceFileLimit('image/jpeg')).toBe(10 * MB);
+    expect(evidenceFileLimit('video/mp4')).toBe(50 * MB);
+    for (const type of ['audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/wav']) {
+      expect(evidenceFileLimit(type)).toBe(50 * MB);
+      expect(evidenceFileKind(type)).toBe('audio');
+    }
+    expect(evidenceFileLimit('application/pdf')).toBe(25 * MB);
+    expect(evidenceFileKind('application/pdf')).toBe('document');
+  });
+
+  it('takes the other names of the audio types as the one they stand for', () => {
+    expect(evidenceMimeType('audio/x-m4a')).toBe('audio/mp4');
+    expect(evidenceMimeType('audio/mp3')).toBe('audio/mpeg');
+    expect(evidenceMimeType('audio/x-wav')).toBe('audio/wav');
+    expect(evidenceMimeType('application/ogg')).toBe('audio/ogg');
+    expect(evidenceMimeType('Audio/OGG')).toBe('audio/ogg');
+    expect(evidenceFileLimit('audio/x-m4a')).toBe(50 * MB);
+  });
+
+  it('refuses everything else', () => {
+    for (const type of [
+      'image/gif',
+      'image/svg+xml',
+      'audio/aac',
+      'audio/webm',
+      'text/html',
+      'application/msword',
+      'application/zip',
+      '',
+    ]) {
+      expect(evidenceFileLimit(type)).toBeNull();
+    }
   });
 });

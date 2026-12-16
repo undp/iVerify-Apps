@@ -348,9 +348,11 @@ true` for Archived Stories), `storyCounts`, `story(id)` (with `lastRemark`) and 
   is published is written from it. `observed` is the day it was observed or published, as `YYYY-MM-DD`,
   or empty: a new or changed one must be a real day and not in the future (allowing for the clocks up to 14 hours ahead of
   UTC). A date typed as text before this is kept, and can be saved, as long as it is not changed. The published text shows
-  a day as "14 Aug 2019". A reference can keep one photo (JPG/PNG/WebP, up to 10 MB) or video (MP4/MOV/WebM, up to
-  50 MB) with `PUT /stories/:id/evidence/:refId?name=…` (the raw file as the body, signed in); `GET` returns it and `DELETE`
-  removes it. Taking a reference off removes its file. The picture's alt text is sent to WordPress with the picture.
+  a day as "14 Aug 2019". A reference can keep one file: a photo (JPG/PNG/WebP, up to 10 MB), a video
+  (MP4/MOV/WebM, up to 50 MB), a recording (MP3/M4A/OGG/WAV, up to 50 MB) or a PDF (up to 25 MB), sent with
+  `PUT /stories/:id/evidence/:refId?name=…` (the raw file as the body, its type as `Content-Type`, signed in); `GET`
+  returns it and `DELETE` removes it. Other names for the same type (`audio/x-m4a`, `audio/x-wav`, `audio/mp3`) are kept
+  under one (`audio/mp4`, `audio/wav`, `audio/mpeg`). The type is the one the client declares: the content is not examined. Taking a reference off removes its file. The picture's alt text is sent to WordPress with the picture.
   `archiveStory` takes an optional `reason`, shown in the archive list and cleared on restore.
 - **Submit** (`submitStoryForReview`, `story.edit`): In Progress becomes Ready for Review, and is refused until the
   **methodology and research notes** (listed first) and the **title, claim, summary and rating justification** are filled
@@ -446,9 +448,9 @@ service user, never a personal account. Also `PUBLISHING_LANGUAGE`, `PUBLISHING_
   none (read from S3; with no bucket the post has no picture). The bridge uploads it to the site's media library (the standard `/media` endpoint, as the old publisher did) before
   it writes the post, and remembers the media item and which picture it was, so sending a story again does not upload the
   same picture twice. A changed picture is a new upload.
-- **The files of the references.** A photo or a video kept with a reference (up to 10 MB and 50 MB) is uploaded to the same
-  media library and shown under the evidence text of the post, after it: an image as a picture, a video with a player, each
-  with the number of its reference, its title and its source link (`figure` elements in the `evidence_and_references`
+- **The files of the references.** A file kept with a reference (photo, video, recording or PDF) is uploaded to the same
+  media library and shown under the evidence text of the post, after it: an image as a picture, a video or a recording with a
+  player, a PDF as an "Open the PDF" link, each with the number of its reference, its title and its source link (`figure` elements in the `evidence_and_references`
   field; the text itself is still cleaned of pictures). The files are named `<story ID>-evidence-<n>.<ext>` on the site, never
   with the name they were uploaded with, which can hold private details. Each file is remembered with its hash (kept with
   the file when it is attached), so sending a story again uploads only a new or replaced file, and a file is read from S3 only
@@ -459,8 +461,8 @@ service user, never a personal account. Also `PUBLISHING_LANGUAGE`, `PUBLISHING_
   attempt uploads the earlier files again as new media items (the old ones stay in the library). A reused file is trusted:
   if someone deletes its media item on the site, the page shows a broken file until the file is replaced. The site's
   limits are in `deploy/wordpress/php.ini` and `deploy/nginx/wordpress.conf.template` (64 MB per file). In the back-office
-  previews a photo is shown at once and a video only when it is played, so a report with several large videos does not
-  download them all.
+  previews a photo and a PDF's link are ready at once and a video or a recording is fetched only when it is played, so a
+  report with several large files of those kinds does not download them all.
 
 **Not covered yet:** the live preview. The theme's `toxic` flag is never set, because the back office does not track it.
 

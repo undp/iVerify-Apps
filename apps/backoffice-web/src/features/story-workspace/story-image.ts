@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { refreshSession } from '../../auth/refresh';
 import { session } from '../../auth/session';
 import { apiAddress, GraphqlError } from '../../graphql/transport';
+import { evidenceFileType } from './evidence';
 
 /** Sends a request to a file route of the API with the access token, refreshing it once if it has expired. */
 export async function authorised(
@@ -112,7 +113,7 @@ export async function removeStoryPicture(storyId: string): Promise<void> {
   if (!response.ok) throw await failure(response);
 }
 
-/** Keeps a photo or video with a reference of a story; the API checks the type and the size. */
+/** Keeps a file with a reference of a story; the API checks the type and the size. */
 export async function uploadEvidenceFile(
   storyId: string,
   referenceId: string,
@@ -120,7 +121,11 @@ export async function uploadEvidenceFile(
 ): Promise<void> {
   const response = await authorised(
     `/stories/${encodeURIComponent(storyId)}/evidence/${encodeURIComponent(referenceId)}?name=${encodeURIComponent(file.name)}`,
-    { method: 'PUT', headers: { 'Content-Type': file.type }, body: file },
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': evidenceFileType(file) },
+      body: file,
+    },
   );
   if (!response.ok) throw await failure(response);
 }

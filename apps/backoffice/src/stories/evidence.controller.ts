@@ -21,12 +21,12 @@ import {
   sendImage,
   UploadRequest,
 } from '../common/upload';
-import { EVIDENCE_LIMITS } from './evidence';
+import { LARGEST_EVIDENCE_FILE } from './evidence';
 import { StoriesService } from './stories.service';
 import { toStoryType } from './dto/stories.types';
 
 /**
- * The photo or video kept with a reference of a story. Like a story's picture it travels as the body of a plain HTTP
+ * The file (photo, video, recording or PDF) kept with a reference of a story. Like a story's picture it travels as the body of a plain HTTP
  * request with its type as Content-Type (the name of the file in `?name=`), and reading it needs the permission to
  * read the story, because the story may not be public yet.
  */
@@ -64,8 +64,8 @@ export class EvidenceController {
     )[0];
     const data = await readBody(
       request,
-      EVIDENCE_LIMITS.video,
-      `The file must be at most ${EVIDENCE_LIMITS.video / (1024 * 1024)} MB`,
+      LARGEST_EVIDENCE_FILE,
+      `The file must be at most ${LARGEST_EVIDENCE_FILE / (1024 * 1024)} MB`,
     );
     const view = await this.stories.attachEvidenceFile(
       id,

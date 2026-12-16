@@ -6,7 +6,11 @@ import { AppConfig } from '../config/configuration';
 import { EvidenceItem, Story } from '@iverify/backoffice-db';
 import { extensionOf } from '../media/image-info';
 import { MediaService } from '../media/media.service';
-import { evidenceFileKey, evidenceOf } from '../stories/evidence';
+import {
+  evidenceFileKey,
+  evidenceFileKind,
+  evidenceOf,
+} from '../stories/evidence';
 import { VerdictsService } from '../verdicts/verdicts.service';
 import { ObjectStorage, StorageError } from '../storage/object-storage';
 import {
@@ -15,10 +19,16 @@ import {
   PublishingError,
 } from './content-publisher';
 
-const VIDEO_EXTENSIONS: Record<string, string> = {
+/** The endings of the files that are not pictures; the website tells a file's type by its ending */
+const FILE_EXTENSIONS: Record<string, string> = {
   'video/mp4': 'mp4',
   'video/quicktime': 'mov',
   'video/webm': 'webm',
+  'audio/mpeg': 'mp3',
+  'audio/mp4': 'm4a',
+  'audio/ogg': 'ogg',
+  'audio/wav': 'wav',
+  'application/pdf': 'pdf',
 };
 
 /**
@@ -73,7 +83,7 @@ export class PublishableBuilder {
   }
 
   /**
-   * The photos and videos of the story's references. Only what tells them apart is read here, since this is built every time
+   * The files of the story's references. Only what tells them apart is read here, since this is built every time
    * the story is looked at; a file is read when the bridge asks for it (`load`), which it does only for one it has to send.
    */
   private evidenceFiles(story: Story): PublishableEvidenceFile[] {
@@ -81,17 +91,16 @@ export class PublishableBuilder {
     evidenceOf(story).forEach((item: EvidenceItem, index) => {
       const file = item.file;
       if (!file) return;
-      const video = /^video\//i.test(file.mimeType);
+      const kind = evidenceFileKind(file.mimeType) ?? 'image';
       const number = index + 1;
-      const extension = video
-        ? (VIDEO_EXTENSIONS[file.mimeType.toLowerCase()] ?? 'mp4')
-        : extensionOf(file.mimeType.toLowerCase());
+      const mimeType = file.mimeType.toLowerCase();
+      const extension = FILE_EXTENSIONS[mimeType] ?? extensionOf(mimeType);
       files.push({
         number,
         id: item.id,
         title: item.title,
         link: item.link,
-        kind: video ? 'video' : 'image',
+        kind,
         mimeType: file.mimeType,
         // Files kept before the hash was added are told apart by what the story says about them
         hash: file.hash ?? `${file.size}:${file.mimeType}:${file.name}`,

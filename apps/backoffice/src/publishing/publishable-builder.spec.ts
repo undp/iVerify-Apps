@@ -237,6 +237,26 @@ describe('PublishableBuilder', () => {
       ]);
     });
 
+    it('tells recordings and PDFs apart and gives each the ending of its type', async () => {
+      const of = (mimeType: string) => ({ ...photo, mimeType });
+      const { evidenceFiles } = await builder.build(
+        withFiles([
+          item('a', of('audio/mpeg')),
+          item('b', of('audio/mp4')),
+          item('c', of('audio/ogg')),
+          item('d', of('audio/wav')),
+          item('e', of('application/pdf')),
+        ]),
+      );
+      expect(evidenceFiles.map((file) => [file.kind, file.fileName])).toEqual([
+        ['audio', 'story-2026-001-evidence-1.mp3'],
+        ['audio', 'story-2026-001-evidence-2.m4a'],
+        ['audio', 'story-2026-001-evidence-3.ogg'],
+        ['audio', 'story-2026-001-evidence-4.wav'],
+        ['document', 'story-2026-001-evidence-5.pdf'],
+      ]);
+    });
+
     it('never puts the original name of a file in the name it is given on the site', async () => {
       const { evidenceFiles } = await builder.build(
         withFiles([item('b', photo)]),

@@ -194,6 +194,43 @@ describe('The article page preview', () => {
       );
     });
 
+    it('shows a recording with a player once it is asked for, and a PDF as a link', () => {
+      const asked = vi.mocked(useProtectedFile);
+      asked.mockClear();
+      const container = page({
+        evidenceFiles: [
+          {
+            number: 1,
+            title: 'Voice note',
+            link: '',
+            kind: 'audio' as const,
+            url: '/stories/s1/evidence/n',
+          },
+          {
+            number: 2,
+            title: 'Official report',
+            link: '',
+            kind: 'document' as const,
+            url: '/stories/s1/evidence/r',
+          },
+        ],
+      });
+      const addresses = () => asked.mock.calls.map(([address]) => address);
+      expect(addresses()).not.toContain('/stories/s1/evidence/n');
+      expect(
+        screen.getByRole('link', {
+          name: 'Open the PDF: [2] Official report',
+        }),
+      ).toHaveAttribute('href', 'blob:/stories/s1/evidence/r');
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Play audio: [1] Voice note' }),
+      );
+      expect(
+        container.querySelector('figure.evidence-audio audio'),
+      ).toHaveAttribute('src', 'blob:/stories/s1/evidence/n');
+      expect(container.querySelector('img[alt^="[2]"]')).toBeNull();
+    });
+
     it('lets the person press Play again when the video could not be fetched', () => {
       const asked = vi.mocked(useProtectedFile);
       asked.mockClear();
