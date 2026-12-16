@@ -126,6 +126,19 @@ export class StoriesResolver {
   }
 
   /**
+   * Takes a submitted report back to In Progress so it can be edited, until the editor starts the review (ticks a
+   * criterion or sets the verdict). `StoryType.reviewStarted` says whether it can still be done.
+   */
+  @RequirePermissions('story.edit')
+  @Mutation(() => StoryType)
+  async withdrawStoryFromReview(
+    @Args('id', { type: () => ID }) id: string,
+    @CurrentCaller() by: Caller,
+  ) {
+    return toStoryType(await this.stories.withdrawFromReview(id, by));
+  }
+
+  /**
    * The editor passes the editorial review: Ready for Review becomes Final Approval. Every item of
    * the review checklist must be ticked.
    */

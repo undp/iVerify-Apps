@@ -723,6 +723,14 @@
     "inArchive": "In Archived stories",
     "inUnpublished": "In the Unpublished folder",
     "movedBack": "The story was moved back",
+    "withdraw": {
+      "button": "Withdraw report",
+      "title": "Withdraw this report?",
+      "text": "The report goes back to In progress so you can edit it. The editor has not started the review yet. Submit it again when it is ready.",
+      "confirm": "Withdraw",
+      "done": "The report was withdrawn. You can edit it again.",
+      "started": "The editor has started the review, so only the editor can send the report back."
+    },
     "remarkBanner": {
       "label": "Note from the last move",
       "sentBack": "Sent back from {{from}} to {{to}}",

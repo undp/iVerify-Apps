@@ -6,6 +6,7 @@ export type HistoryKind =
   | 'imported'
   | 'advanced'
   | 'sent_back'
+  | 'withdrawn'
   | 'reassigned'
   | 'archived'
   | 'restored';
@@ -130,6 +131,15 @@ export function toHistoryEntry(event: AuditEvent): StoryHistoryEntry | null {
           details: detailsOf(changes, ['assignee']),
         })
       );
+    case 'story.withdrawn':
+      // The person who submitted the report took it back before the review started
+      return (
+        status &&
+        entry('withdrawn', status[0], status[1], {
+          remark: null,
+          details: null,
+        })
+      );
     case 'story.archived':
       return (
         status &&
@@ -156,7 +166,9 @@ export const historyOf = (events: AuditEvent[]): StoryHistoryEntry[] =>
 export function lastRemarkOf(history: StoryHistoryEntry[]): StoryRemark | null {
   const move = [...history]
     .reverse()
-    .find((e) => ['admitted', 'advanced', 'sent_back'].includes(e.kind));
+    .find((e) =>
+      ['admitted', 'advanced', 'sent_back', 'withdrawn'].includes(e.kind),
+    );
   return move?.remark
     ? {
         remark: move.remark,
@@ -195,6 +207,23 @@ export function researchSavedAtOf(events: AuditEvent[]): Date | null {
       latest = event.occurredAt;
   }
   return latest;
+}
+
+/**
+ * Whether the editor has started the review of the report as it was last submitted: ticked a criterion or set the
+ * verdict since the latest submission (events oldest first). Unticking and clearing the verdict count too, since the
+ * editor has been at work. From then on only the editor can send the story back; the earlier rounds do not count.
+ */
+export function reviewStartedOf(events: AuditEvent[]): boolean {
+  let from = 0;
+  events.forEach((event, index) => {
+    if (event.action === 'story.submitted') from = index + 1;
+  });
+  return events
+    .slice(from)
+    .some((event) =>
+      ['story.review_checked', 'story.verdict_set'].includes(event.action),
+    );
 }
 
 /** Who set the verdict the story has now: the person of the last event that set one (not one that cleared it). */

@@ -1108,6 +1108,244 @@ describe('StoriesService', () => {
     });
   });
 
+  describe('withdrawFromReview', () => {
+    const logged = (action: string, at: string) => ({
+      id: `event-${action}-${at}`,
+      action,
+      reason: null,
+      actorName: 'Someone',
+      occurredAt: new Date(at),
+      changes: {},
+    });
+    const submitted = (at: string) => logged('story.submitted', at);
+    const ticked = (at: string) => logged('story.review_checked', at);
+    const verdictSet = (at: string) => logged('story.verdict_set', at);
+    const movedBack = (at: string) => logged('story.moved_back', at);
+
+    beforeEach(() => {
+      stored = story({ status: 'ready_for_review' });
+    });
+
+    it('takes a submitted report back to In Progress, only if nothing has changed since it was read', async () => {
+      audit.forEntity.mockResolvedValue([submitted('2026-10-14T09:00:00Z')]);
+      await service.withdrawFromReview(STORY, by);
+
+      expect(changeData()).toEqual({
+        status: 'in_progress',
+        version: expect.any(Function),
+      });
+      expect(updateQuery.andWhere).toHaveBeenCalledWith(
+        'status = :fromStatus',
+        { fromStatus: 'ready_for_review' },
+      );
+      expect(updateQuery.andWhere).toHaveBeenCalledWith(
+        'version = :baseVersion',
+        { baseVersion: 3 },
+      );
+      expect(action()).toMatchObject({
+        action: 'story.withdrawn',
+        changes: { status: ['ready_for_review', 'in_progress'] },
+      });
+      expect(action().reason).toBeUndefined();
+      expect(history()).toEqual([
+        expect.objectContaining({
+          kind: 'withdrawn',
+          fromStatus: 'ready_for_review',
+          toStatus: 'in_progress',
+          byName: 'Supervisor',
+          remark: null,
+        }),
+      ]);
+    });
+
+    it('keeps the assignee, and works for a report that was never submitted through the screen (no event at all)', async () => {
+      stored = story({ status: 'ready_for_review', assigneeId: 'fiona' });
+      audit.forEntity.mockResolvedValue([]);
+      await service.withdrawFromReview(STORY, by);
+      expect(changeData()).not.toHaveProperty('assigneeId');
+      expect(action().action).toBe('story.withdrawn');
+    });
+
+    it('is refused once the editor has ticked a criterion', async () => {
+      audit.forEntity.mockResolvedValue([
+        submitted('2026-10-14T09:00:00Z'),
+        ticked('2026-10-14T10:00:00Z'),
+      ]);
+      await expect(service.withdrawFromReview(STORY, by)).rejects.toThrow(
+        'The editor has started the review, so only the editor can send the story back',
+      );
+      expect(updateQuery.set).not.toHaveBeenCalled();
+      expect(audit.record).not.toHaveBeenCalled();
+    });
+
+    it('is refused once the editor has set the verdict', async () => {
+      audit.forEntity.mockResolvedValue([
+        submitted('2026-10-14T09:00:00Z'),
+        verdictSet('2026-10-14T10:00:00Z'),
+      ]);
+      await expect(
+        service.withdrawFromReview(STORY, by),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(audit.record).not.toHaveBeenCalled();
+    });
+
+    it('counts only the review of the report as it was last submitted', async () => {
+      // The editor ticked and sent it back; it was submitted again and the editor has not started on it
+      audit.forEntity.mockResolvedValue([
+        submitted('2026-10-14T09:00:00Z'),
+        ticked('2026-10-14T10:00:00Z'),
+        verdictSet('2026-10-14T10:05:00Z'),
+        movedBack('2026-10-14T10:10:00Z'),
+        submitted('2026-10-15T09:00:00Z'),
+      ]);
+      await service.withdrawFromReview(STORY, by);
+      expect(action().action).toBe('story.withdrawn');
+    });
+
+    it('can be done again after the story is sent back and submitted again', async () => {
+      audit.forEntity.mockResolvedValue([
+        submitted('2026-10-14T09:00:00Z'),
+        logged('story.withdrawn', '2026-10-14T09:30:00Z'),
+        submitted('2026-10-14T11:00:00Z'),
+      ]);
+      await service.withdrawFromReview(STORY, by);
+      expect(action().action).toBe('story.withdrawn');
+    });
+
+    it('is only possible while the story is Ready for Review and not archived', async () => {
+      for (const status of [
+        'pending',
+        'in_progress',
+        'final_approval',
+        'published',
+        'unpublished',
+      ] as const) {
+        stored = story({ status });
+        await expect(
+          service.withdrawFromReview(STORY, by),
+        ).rejects.toBeInstanceOf(ConflictException);
+      }
+      stored = story({
+        status: 'ready_for_review',
+        archivedAt: new Date('2026-10-01T00:00:00Z'),
+      });
+      await expect(service.withdrawFromReview(STORY, by)).rejects.toThrow(
+        /archived/,
+      );
+      expect(audit.record).not.toHaveBeenCalled();
+    });
+
+    it('says a story assigned to someone else is not found, for a person who may not see them all', async () => {
+      stored = story({
+        status: 'ready_for_review',
+        assigneeId: 'someone-else',
+      });
+      await expect(
+        service.withdrawFromReview(STORY, caller('story.view', 'story.edit')),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('lets only one of two people who act at the same moment succeed', async () => {
+      // The editor ticked between the story being read and this change: the version no longer matches
+      audit.forEntity.mockResolvedValue([submitted('2026-10-14T09:00:00Z')]);
+      updateQuery.execute.mockResolvedValue({ affected: 0 });
+      await expect(service.withdrawFromReview(STORY, by)).rejects.toThrow(
+        'Someone else has changed this story at the same time',
+      );
+      expect(audit.record).not.toHaveBeenCalled();
+    });
+
+    it('is shown to the screen as long as the review has not started', async () => {
+      audit.forEntity.mockResolvedValue([submitted('2026-10-14T09:00:00Z')]);
+      expect((await service.get(STORY)).reviewStarted).toBe(false);
+      audit.forEntity.mockResolvedValue([
+        submitted('2026-10-14T09:00:00Z'),
+        ticked('2026-10-14T10:00:00Z'),
+      ]);
+      expect((await service.get(STORY)).reviewStarted).toBe(true);
+    });
+  });
+
+  describe('the editor and a withdrawal at the same moment', () => {
+    it('reassigns a story only while it is still in the status it was read in', async () => {
+      stored = story({ status: 'ready_for_review', assigneeId: 'fiona' });
+      users.findById.mockResolvedValue(writer({ id: 'new-person' }));
+      await service.assign(STORY, '22222222-2222-4222-8222-222222222222', by);
+      expect(updateQuery.andWhere).toHaveBeenCalledWith(
+        'status = :fromStatus',
+        { fromStatus: 'ready_for_review' },
+      );
+      // so a report withdrawn at this moment keeps its new status
+      updateQuery.execute.mockResolvedValue({ affected: 0 });
+      await expect(
+        service.assign(STORY, '22222222-2222-4222-8222-222222222222', by),
+      ).rejects.toThrow('at the same time');
+    });
+
+    it('only sets the verdict while the story is still in review', async () => {
+      stored = story({ status: 'ready_for_review' });
+      await service.setVerdict(
+        '11111111-1111-4111-8111-111111111111',
+        '44444444-4444-4444-8444-444444444444',
+        by,
+      );
+      expect(updateQuery.andWhere).toHaveBeenCalledWith(
+        'status = :fromStatus',
+        { fromStatus: 'ready_for_review' },
+      );
+    });
+
+    it('is refused when the story was withdrawn between reading it and saving the verdict', async () => {
+      stored = story({ status: 'ready_for_review' });
+      updateQuery.execute.mockResolvedValue({ affected: 0 });
+      await expect(
+        service.setVerdict(
+          '11111111-1111-4111-8111-111111111111',
+          '44444444-4444-4444-8444-444444444444',
+          by,
+        ),
+      ).rejects.toThrow('at the same time');
+      expect(audit.record).not.toHaveBeenCalled();
+    });
+
+    it('only ticks the review criteria while the story is still in review, and the final ones in final approval', async () => {
+      stored = story({ status: 'ready_for_review' });
+      await service.setReviewChecks(
+        STORY,
+        [{ criterionId: 'c1', checked: true }],
+        by,
+      );
+      expect(updateQuery.andWhere).toHaveBeenCalledWith(
+        'status = :fromStatus',
+        { fromStatus: 'ready_for_review' },
+      );
+      updateQuery.andWhere.mockClear();
+      stored = story({ status: 'final_approval' });
+      await service.setFinalChecks(
+        STORY,
+        [{ criterionId: 'c1', checked: true }],
+        by,
+      );
+      expect(updateQuery.andWhere).toHaveBeenCalledWith(
+        'status = :fromStatus',
+        { fromStatus: 'final_approval' },
+      );
+    });
+
+    it('is refused when the story was withdrawn between reading it and ticking', async () => {
+      stored = story({ status: 'ready_for_review' });
+      updateQuery.execute.mockResolvedValue({ affected: 0 });
+      await expect(
+        service.setReviewChecks(
+          STORY,
+          [{ criterionId: 'c1', checked: true }],
+          by,
+        ),
+      ).rejects.toThrow('at the same time');
+      expect(audit.record).not.toHaveBeenCalled();
+    });
+  });
+
   describe('approveReview', () => {
     const ready = () =>
       story({

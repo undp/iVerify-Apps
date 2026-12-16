@@ -54,6 +54,7 @@ import {
   historyOf,
   lastRemarkOf,
   researchSavedAtOf,
+  reviewStartedOf,
   toHistoryEntry,
   verdictSetByOf,
   StoryHistoryEntry,
@@ -164,6 +165,8 @@ export interface StoryView {
   researchSavedAt: Date | null;
   /** Who set the verdict the story has; only filled in when one story is asked for */
   verdictSetBy: string | null;
+  /** Whether the editor has started the review of the report as last submitted; only filled in for one story */
+  reviewStarted: boolean;
 }
 
 export interface StoryCounts {
@@ -490,7 +493,14 @@ export class StoriesService {
     const status = story.status === 'pending' ? 'in_progress' : story.status;
 
     await this.stories.manager.transaction(async (manager) => {
-      await this.change(manager, story, { assigneeId: user.id, status }, {});
+      // The status written is the one read above: only while the story is still in it, so a report withdrawn or moved at
+      // this moment is not put back
+      await this.change(
+        manager,
+        story,
+        { assigneeId: user.id, status },
+        { fromStatus: story.status as StoryStatus },
+      );
       await this.audit.record(
         {
           by,
@@ -811,6 +821,52 @@ export class StoriesService {
   }
 
   /**
+   * Takes a submitted report back: Ready for Review becomes In Progress again, with the same assignee, so it can be
+   * edited. Allowed to whoever could have submitted it, until the editor starts the review (ticks a criterion or sets
+   * the verdict); after that only the editor can send it back. No remark is needed. If the editor acts at the same
+   * moment, only one of the two succeeds: every change raises the version, and this one only happens if the version
+   * is still the one read before the audit log was checked.
+   */
+  async withdrawFromReview(id: string, by: Caller): Promise<StoryView> {
+    const story = await this.getEntity(id);
+    assertReach(story, by.user);
+    this.assertWorkable(story);
+    if (story.status !== 'ready_for_review') {
+      throw new ConflictException(
+        `The story is ${statusLabel(story.status)}, so it cannot be withdrawn`,
+      );
+    }
+    if (reviewStartedOf(await this.audit.forEntity('story', story.id))) {
+      throw new ConflictException(
+        'The editor has started the review, so only the editor can send the story back',
+      );
+    }
+
+    await this.stories.manager.transaction(async (manager) => {
+      await this.change(
+        manager,
+        story,
+        { status: 'in_progress' },
+        { fromStatus: 'ready_for_review', baseVersion: story.version },
+      );
+      await this.audit.record(
+        {
+          by,
+          action: 'story.withdrawn',
+          entityType: 'story',
+          entityId: story.id,
+          changes: {
+            storyId: story.storyId,
+            status: ['ready_for_review', 'in_progress'],
+          },
+        },
+        manager,
+      );
+    });
+    return this.get(story.id);
+  }
+
+  /**
    * The editor passes the editorial review: Ready for Review becomes Final Approval. Every item of
    * the review checklist must be ticked and the required report fields filled in.
    */
@@ -1050,11 +1106,12 @@ export class StoriesService {
       : null;
 
     await this.stories.manager.transaction(async (manager) => {
+      // Only while the story is still in review, so a report withdrawn at this moment is not changed
       await this.change(
         manager,
         story,
         { verdictId: verdict?.verdict.id ?? null },
-        {},
+        { fromStatus: 'ready_for_review' },
       );
       await this.audit.record(
         {
@@ -1139,7 +1196,8 @@ export class StoriesService {
         .values(lines)
         .orUpdate(['checked', 'text', 'position'], ['storyId', 'criterionId'])
         .execute();
-      await this.change(manager, story, {}, {});
+      // Raises the version, and only while the story is still in this step: a report withdrawn at this moment is not ticked
+      await this.change(manager, story, {}, { fromStatus: expected });
       await this.audit.record(
         {
           by,
@@ -1595,6 +1653,7 @@ export class StoriesService {
       lastRemark: detail ? lastRemarkOf(historyOf(events[index])) : null,
       researchSavedAt: detail ? researchSavedAtOf(events[index]) : null,
       verdictSetBy: detail ? verdictSetByOf(events[index]) : null,
+      reviewStarted: detail ? reviewStartedOf(events[index]) : false,
     }));
   }
 }

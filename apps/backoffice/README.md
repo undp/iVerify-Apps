@@ -353,6 +353,16 @@ true` for Archived Stories), `storyCounts`, `story(id)` (with `lastRemark`) and 
   **methodology and research notes** (listed first) and the **title, claim, summary and rating justification** are filled
   in (the message lists what is missing; a text that is only an empty paragraph counts as empty). The research is checked
   only here: approving and publishing look at the report fields alone. The category is optional.
+- **Withdraw** (`withdrawStoryFromReview(id)`, `story.edit`, and the story must be one the person can reach): Ready for
+  Review goes back to In Progress, with the same assignee and no remark, so the report can be edited and submitted again.
+  It is allowed until the **review has started**: the editor has ticked (or unticked) a criterion or set the verdict since
+  the latest submission; `Story.reviewStarted` says so (false in lists). After that only the editor can send the story
+  back, and the call is refused. It is recorded as `story.withdrawn` and the history shows it as kind `withdrawn`, with who
+  and when. When the editor and the fact-checker act at the same moment only one succeeds: every change to the story raises
+  its version, withdrawing happens only if the version is still the one read before the log was checked, and the verdict,
+  the review ticks and a reassignment only happen while the story is still in the status they were read in (the final
+  ticks, in Final Approval). Anyone with `story.edit` who can reach the story may withdraw it, including an editor or
+  supervisor for someone else's report; the assignee is not notified.
 - **Review**: `setStoryReviewChecks` and `setStoryVerdict` (`story.review`, `story.set_verdict`) work while the story is
   Ready for Review. **Approve** (`approveStoryReview`, `story.review`) moves it to Final Approval, and the server refuses
   unless **every review checklist item is ticked**, the required fields are still filled in and **a verdict is set**.

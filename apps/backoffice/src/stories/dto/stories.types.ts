@@ -195,7 +195,7 @@ export class StoryStatusChangeType {
 
   @Field({
     description:
-      'admitted, advanced, sent_back, reassigned, archived or restored',
+      'admitted, advanced, sent_back, withdrawn, reassigned, archived or restored',
   })
   kind: string;
 
@@ -396,6 +396,12 @@ export class StoryType extends StorySummaryType {
       'When the claim, the research notes, the evidence or the category were last saved; null if they never were',
   })
   researchSavedAt: Date | null;
+
+  @Field({
+    description:
+      'Whether the editor has started the review of the report as it was last submitted (ticked a criterion or set the verdict). Until then the person who submitted it can withdraw it. False in lists',
+  })
+  reviewStarted: boolean;
 }
 
 export const toStorySummaryType = ({
@@ -462,6 +468,7 @@ export const toStoryType = (view: StoryView): StoryType => ({
   reviewChecklist: view.reviewChecklist,
   finalChecklist: view.finalChecklist,
   researchSavedAt: view.researchSavedAt,
+  reviewStarted: view.reviewStarted,
   lastRemark: view.lastRemark && {
     ...view.lastRemark,
     fromStatus: view.lastRemark.fromStatus as StoryStatusEnum | null,

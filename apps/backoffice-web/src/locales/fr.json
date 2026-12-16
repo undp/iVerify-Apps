@@ -724,6 +724,14 @@
     "inArchive": "Dans les dossiers archivés",
     "inUnpublished": "Dans le dossier Dépublié",
     "movedBack": "Le dossier a été renvoyé à une étape précédente",
+    "withdraw": {
+      "button": "Retirer le rapport",
+      "title": "Retirer ce rapport ?",
+      "text": "Le rapport repasse à « En cours » pour que vous puissiez le modifier. L'éditeur n'a pas encore commencé la relecture. Soumettez-le de nouveau quand il est prêt.",
+      "confirm": "Retirer",
+      "done": "Le rapport a été retiré. Vous pouvez de nouveau le modifier.",
+      "started": "L'éditeur a commencé la relecture : lui seul peut renvoyer le rapport."
+    },
     "remarkBanner": {
       "label": "Remarque du dernier retour",
       "sentBack": "Renvoyé de {{from}} à {{to}}",

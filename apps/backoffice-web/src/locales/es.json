@@ -724,6 +724,14 @@
     "inArchive": "En Historias archivadas",
     "inUnpublished": "En la carpeta Despublicadas",
     "movedBack": "La historia se devolvió a un paso anterior",
+    "withdraw": {
+      "button": "Retirar el informe",
+      "title": "¿Retirar este informe?",
+      "text": "El informe vuelve a «En curso» para que pueda editarlo. El editor aún no ha empezado la revisión. Vuelva a enviarlo cuando esté listo.",
+      "confirm": "Retirar",
+      "done": "El informe se retiró. Puede volver a editarlo.",
+      "started": "El editor ya empezó la revisión, así que solo él puede devolver el informe."
+    },
     "remarkBanner": {
       "label": "Nota del último retroceso",
       "sentBack": "Devuelta de {{from}} a {{to}}",

@@ -67,6 +67,8 @@ export interface FakeStory {
   publication?: Record<string, unknown> | null;
   lastRemark?: Record<string, unknown> | null;
   researchSavedAt?: string | null;
+  /** The editor has ticked a criterion or set the verdict since the report was submitted */
+  reviewStarted?: boolean;
 }
 
 const now = Date.now();
@@ -670,6 +672,8 @@ function advance(
     remark,
   });
   found.status = to;
+  // A report that is submitted has not been looked at yet
+  if (to === 'READY_FOR_REVIEW') found.reviewStarted = false;
   found.updatedAt = new Date().toISOString();
 }
 
@@ -706,6 +710,7 @@ function detailOf(found: FakeStory) {
     createdAt: ago(900),
     submittedAt: null,
     researchSavedAt: found.researchSavedAt ?? null,
+    reviewStarted: found.reviewStarted ?? false,
     intakes: [
       {
         id: 'i1',
@@ -1099,8 +1104,28 @@ export async function fakeExecute(
       advance(found, 'READY_FOR_REVIEW', 'advanced', null);
       return { submitStoryForReview: { id: found.id, status: found.status } };
     }
+    case 'WithdrawStoryFromReview': {
+      const found = find(v.id);
+      if (found.status !== 'READY_FOR_REVIEW') {
+        throw new GraphqlError(
+          'The story is not ready for review, so it cannot be withdrawn',
+          'CONFLICT',
+        );
+      }
+      if (found.reviewStarted) {
+        throw new GraphqlError(
+          'The editor has started the review, so only the editor can send the story back',
+          'CONFLICT',
+        );
+      }
+      advance(found, 'IN_PROGRESS', 'withdrawn', null);
+      return {
+        withdrawStoryFromReview: { id: found.id, status: found.status },
+      };
+    }
     case 'SetStoryReviewChecks': {
       const found = find(v.id);
+      found.reviewStarted = true;
       state.ticks[found.id] = v.checks
         .filter((c: { checked: boolean }) => c.checked)
         .map((c: { criterionId: string }) => c.criterionId);
@@ -1115,6 +1140,7 @@ export async function fakeExecute(
     }
     case 'SetStoryVerdict': {
       const found = find(v.id);
+      found.reviewStarted = true;
       found.verdictId = v.verdictId ?? null;
       return { setStoryVerdict: { id: found.id, verdictId: found.verdictId } };
     }

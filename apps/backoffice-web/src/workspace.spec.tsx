@@ -1092,6 +1092,186 @@ describe('Writing the report', () => {
   });
 });
 
+describe('Withdrawing a submitted report', () => {
+  const withdraw = () =>
+    screen.findByRole('button', { name: 'Withdraw report' });
+
+  it('takes the report back to In progress, after asking, and opens it for editing', async () => {
+    given({ status: 'READY_FOR_REVIEW' });
+    const router = open(`/stories/${ID}/review`);
+    fireEvent.click(await withdraw());
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Withdraw this report?',
+    });
+    // nothing is sent until it is confirmed
+    expect(called('WithdrawStoryFromReview')).toHaveLength(0);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Withdraw' }));
+    await waitFor(() =>
+      expect(called('WithdrawStoryFromReview')).toHaveLength(1),
+    );
+    expect(called('WithdrawStoryFromReview')[0].variables).toEqual({
+      id: 's9',
+    });
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/stories/${ID}/writing`),
+    );
+    expect(state.stories.find((s) => s.id === 's9')?.status).toBe(
+      'IN_PROGRESS',
+    );
+    // the report can be edited again, and submitted again
+    expect(
+      await screen.findByText(
+        'The report was withdrawn. You can edit it again.',
+      ),
+    ).toBeInTheDocument();
+    expect(await screen.findByLabelText(/^Claim/)).toBeEnabled();
+    expect(button('Submit for review')).toBeEnabled();
+    expect(
+      screen.queryByRole('button', { name: 'Withdraw report' }),
+    ).not.toBeInTheDocument();
+    // the withdrawal is in the story's history
+    expect(state.history.s9.at(-1)).toMatchObject({
+      kind: 'withdrawn',
+      fromStatus: 'READY_FOR_REVIEW',
+      toStatus: 'IN_PROGRESS',
+    });
+  });
+
+  it('is not done when the question is cancelled', async () => {
+    given({ status: 'READY_FOR_REVIEW' });
+    open(`/stories/${ID}/review`);
+    fireEvent.click(await withdraw());
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expect(called('WithdrawStoryFromReview')).toHaveLength(0);
+    expect(state.stories.find((s) => s.id === 's9')?.status).toBe(
+      'READY_FOR_REVIEW',
+    );
+  });
+
+  it('is offered on the writing step as well', async () => {
+    given({ status: 'READY_FOR_REVIEW' });
+    open(`/stories/${ID}/writing`);
+    expect(await withdraw()).toBeInTheDocument();
+  });
+
+  it('is replaced by a line saying only the editor can send it back, once the editor has started, for the person who wrote it', async () => {
+    given({ status: 'READY_FOR_REVIEW', reviewStarted: true });
+    open(`/stories/${ID}/review`, ['story.view', 'story.edit']);
+    expect(
+      await screen.findByText(
+        'The editor has started the review, so only the editor can send the report back.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Withdraw report' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('does not tell the editor, who knows, that the editor has started', async () => {
+    given({ status: 'READY_FOR_REVIEW', reviewStarted: true });
+    open(`/stories/${ID}/review`);
+    await screen.findByRole('button', { name: 'Send back to fact-checker' });
+    expect(
+      screen.queryByText(/The editor has started the review/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Withdraw report' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('loses its button when the editor ticks a criterion, without reloading the page', async () => {
+    given({ status: 'READY_FOR_REVIEW' });
+    open(`/stories/${ID}/review`);
+    await withdraw();
+    fireEvent.click(
+      await screen.findByRole('checkbox', {
+        name: 'The headline matches the verdict',
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Withdraw report' }),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  it('says why when the editor started at the same moment, and leaves the report where it is', async () => {
+    given({ status: 'READY_FOR_REVIEW' });
+    open(`/stories/${ID}/review`);
+    fireEvent.click(await withdraw());
+    // the editor ticks between the screen being drawn and the answer
+    const target = state.stories.find((s) => s.id === 's9');
+    if (target) target.reviewStarted = true;
+    fireEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: 'Withdraw',
+      }),
+    );
+    expect(
+      await screen.findByText(
+        'The editor has started the review, so only the editor can send the story back',
+      ),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expect(state.stories.find((s) => s.id === 's9')?.status).toBe(
+      'READY_FOR_REVIEW',
+    );
+    // the screen is read again after the refusal, so the button is gone
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Withdraw report' }),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  it('is not offered to a person who may not edit stories, nor on a story that is not in review', async () => {
+    given({ status: 'READY_FOR_REVIEW' });
+    open(`/stories/${ID}/review`, ['story.view', 'story.review']);
+    await screen.findByText('Editorial review');
+    expect(
+      screen.queryByRole('button', { name: 'Withdraw report' }),
+    ).not.toBeInTheDocument();
+    cleanup();
+    resetFakeApi();
+    given({ status: 'IN_PROGRESS' });
+    open(`/stories/${ID}/writing`);
+    await screen.findByText('12 / 90');
+    expect(
+      screen.queryByRole('button', { name: 'Withdraw report' }),
+    ).not.toBeInTheDocument();
+    cleanup();
+    resetFakeApi();
+    given({ status: 'FINAL_APPROVAL' });
+    open(`/stories/${ID}/review`);
+    await screen.findByText('Editorial review');
+    expect(
+      screen.queryByRole('button', { name: 'Withdraw report' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the dialog in French', async () => {
+    given({ status: 'READY_FOR_REVIEW' });
+    await i18n.changeLanguage('fr');
+    try {
+      open(`/stories/${ID}/review`);
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Retirer le rapport' }),
+      );
+      expect(
+        await screen.findByRole('dialog', { name: 'Retirer ce rapport ?' }),
+      ).toBeInTheDocument();
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
+});
+
 describe('Editorial review', () => {
   it('sets the verdict when one is chosen', async () => {
     given({ status: 'READY_FOR_REVIEW' });

@@ -1,5 +1,10 @@
 import { AuditEvent } from '@iverify/backoffice-db';
-import { historyOf, lastRemarkOf, toHistoryEntry } from './story-history';
+import {
+  historyOf,
+  lastRemarkOf,
+  reviewStartedOf,
+  toHistoryEntry,
+} from './story-history';
 
 const event = (
   action: string,
@@ -177,5 +182,80 @@ describe('lastRemarkOf', () => {
 
   it('is empty for a story that has no history', () => {
     expect(lastRemarkOf([])).toBeNull();
+  });
+
+  it('is cleared by a withdrawal, which comes with no remark', () => {
+    const withdrawn = event('story.withdrawn', {
+      changes: { status: ['ready_for_review', 'in_progress'] },
+    });
+    expect(lastRemarkOf(entries(back, submitted, withdrawn))).toBeNull();
+  });
+});
+
+describe('a withdrawal in the history', () => {
+  it('shows who took the report back and when', () => {
+    expect(
+      toHistoryEntry(
+        event('story.withdrawn', {
+          actorName: 'Fiona',
+          occurredAt: new Date('2026-10-14T11:30:00Z'),
+          changes: { status: ['ready_for_review', 'in_progress'] },
+        }),
+      ),
+    ).toEqual({
+      id: 'id-story.withdrawn',
+      kind: 'withdrawn',
+      fromStatus: 'ready_for_review',
+      toStatus: 'in_progress',
+      remark: null,
+      details: null,
+      byName: 'Fiona',
+      at: new Date('2026-10-14T11:30:00Z'),
+    });
+  });
+});
+
+describe('reviewStartedOf', () => {
+  const submitted = event('story.submitted');
+  const ticked = event('story.review_checked');
+  const verdict = event('story.verdict_set');
+  const back = event('story.moved_back');
+  const withdrawn = event('story.withdrawn');
+
+  it('is false until a criterion is ticked or the verdict is set', () => {
+    expect(reviewStartedOf([])).toBe(false);
+    expect(reviewStartedOf([event('story.updated'), submitted])).toBe(false);
+  });
+
+  it('is true after a tick, or after the verdict', () => {
+    expect(reviewStartedOf([submitted, ticked])).toBe(true);
+    expect(reviewStartedOf([submitted, verdict])).toBe(true);
+  });
+
+  it('does not count the final quality check, which is later', () => {
+    expect(reviewStartedOf([submitted, event('story.final_checked')])).toBe(
+      false,
+    );
+  });
+
+  it('counts only what came after the latest submission', () => {
+    expect(reviewStartedOf([submitted, ticked, verdict, back, submitted])).toBe(
+      false,
+    );
+    expect(
+      reviewStartedOf([
+        submitted,
+        ticked,
+        back,
+        submitted,
+        withdrawn,
+        submitted,
+      ]),
+    ).toBe(false);
+    expect(reviewStartedOf([submitted, back, submitted, verdict])).toBe(true);
+  });
+
+  it('counts a tick of a story that came in already in review (no submission event)', () => {
+    expect(reviewStartedOf([event('story.imported'), ticked])).toBe(true);
   });
 });

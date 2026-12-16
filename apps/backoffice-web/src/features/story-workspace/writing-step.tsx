@@ -24,6 +24,7 @@ import { claimMediaOf, formatSize } from './evidence';
 import { EvidenceCard } from './evidence-list';
 import { LockedNotice, StepFooter, StepGrid, StepIntro } from './step-parts';
 import { lower, useStoryActions } from './story-api';
+import { WithdrawReport } from './withdraw-report';
 import {
   removeStoryPicture,
   uploadStoryPicture,
@@ -437,6 +438,7 @@ export function WritingStep() {
         }
         right={
           <>
+            <WithdrawReport />
             {editable && status === 'pending' && (
               <span className="text-sm text-text-muted">
                 {t('story.writing.assignFirst')}

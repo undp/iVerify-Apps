@@ -21,6 +21,7 @@ import { lower, useStoryActions } from './story-api';
 import { StepFooter, StepGrid, StepIntro } from './step-parts';
 import { useStoryContext } from './story-context';
 import { useChecklist } from './use-checklist';
+import { WithdrawReport } from './withdraw-report';
 import { ReportPreview } from './story-previews';
 import { usePreviewData } from './use-preview-data';
 
@@ -196,26 +197,29 @@ export function ReviewStep() {
       />
       <StepFooter
         left={
-          mayReview && (
-            <Button
-              variant="secondary"
-              className="gap-2"
-              loading={actions.moveBack.isPending}
-              onClick={() => {
-                if (!notes.trim()) {
-                  setNotesError(true);
-                  return;
-                }
-                actions.moveBack.mutate(
-                  { toStatus: 'IN_PROGRESS', remark: notes.trim() },
-                  { onSuccess: () => navigate(`${base}/writing`) },
-                );
-              }}
-            >
-              <ChevronLeft aria-hidden="true" className="size-4" />
-              {t('story.review.sendBack')}
-            </Button>
-          )
+          <div className="flex flex-wrap items-center gap-3">
+            {mayReview && (
+              <Button
+                variant="secondary"
+                className="gap-2"
+                loading={actions.moveBack.isPending}
+                onClick={() => {
+                  if (!notes.trim()) {
+                    setNotesError(true);
+                    return;
+                  }
+                  actions.moveBack.mutate(
+                    { toStatus: 'IN_PROGRESS', remark: notes.trim() },
+                    { onSuccess: () => navigate(`${base}/writing`) },
+                  );
+                }}
+              >
+                <ChevronLeft aria-hidden="true" className="size-4" />
+                {t('story.review.sendBack')}
+              </Button>
+            )}
+            <WithdrawReport />
+          </div>
         }
         right={
           mayReview ? (

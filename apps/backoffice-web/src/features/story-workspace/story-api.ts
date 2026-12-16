@@ -61,6 +61,7 @@ const StoryDocument = graphql(`
       updatedAt
       submittedAt
       researchSavedAt
+      reviewStarted
       archivedAt
       archivedByName
       assignee {
@@ -166,6 +167,15 @@ const UpdateStoryDocument = graphql(`
 const SubmitDocument = graphql(`
   mutation SubmitStoryForReview($id: ID!) {
     submitStoryForReview(id: $id) {
+      id
+      status
+    }
+  }
+`);
+
+const WithdrawDocument = graphql(`
+  mutation WithdrawStoryFromReview($id: ID!) {
+    withdrawStoryFromReview(id: $id) {
       id
       status
     }
@@ -350,6 +360,15 @@ export function useStoryActions(id: string) {
       mutationFn: () => execute(SubmitDocument, { id }),
       onSuccess: done(t('story.writing.submitted')),
       onError: failed,
+    }),
+    withdraw: useMutation({
+      mutationFn: () => execute(WithdrawDocument, { id }),
+      onSuccess: done(t('story.withdraw.done')),
+      // The editor may have started a moment ago: show the screen as it is now, without the button
+      onError: (error) => {
+        failed(error);
+        return queryClient.invalidateQueries({ queryKey: ['story'] });
+      },
     }),
     setChecks: useMutation({
       mutationFn: (checks: { criterionId: string; checked: boolean }[]) =>

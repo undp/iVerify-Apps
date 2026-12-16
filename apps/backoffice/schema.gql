@@ -547,6 +547,7 @@ type Mutation {
   """
   updateUser(input: UpdateUserInput!): UpdatedUser!
   updateVerdict(input: UpdateVerdictInput!): Verdict!
+  withdrawStoryFromReview(id: ID!): Story!
 }
 
 type Notification {
@@ -897,6 +898,11 @@ type Story {
 
   """The review checklist as ticked in editorial review"""
   reviewChecklist: [ChecklistLine!]!
+
+  """
+  Whether the editor has started the review of the report as it was last submitted (ticked a criterion or set the verdict). Until then the person who submitted it can withdraw it. False in lists
+  """
+  reviewStarted: Boolean!
   status: StoryStatus!
 
   """The readable ID, such as STO-2026-0031"""
@@ -1099,7 +1105,9 @@ type StoryStatusChange {
   fromStatus: StoryStatus
   id: ID!
 
-  """admitted, advanced, sent_back, reassigned, archived or restored"""
+  """
+  admitted, advanced, sent_back, withdrawn, reassigned, archived or restored
+  """
   kind: String!
   remark: String
 
