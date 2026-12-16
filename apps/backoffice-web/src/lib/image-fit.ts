@@ -1,4 +1,4 @@
-/** What the API takes for the default thumbnail: PNG, JPEG or WebP, up to 2 MB and 6,000 px a side. */
+/** What the API takes for the default thumbnail: PNG, JPEG or WebP, up to 2 MB and 6,000 px a side (a story picture is held to the same side). */
 export const THUMBNAIL_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 export const THUMBNAIL_MAX_BYTES = 2 * 1024 * 1024;
 export const THUMBNAIL_MAX_SIDE = 6000;
@@ -35,10 +35,7 @@ export async function thumbnailProblem(
   if (typeof createImageBitmap === 'function' && !size) return 'unreadable';
   if (size) {
     if (size.width < THUMBNAIL_MIN_WIDTH) return 'small';
-    if (
-      size.width > THUMBNAIL_MAX_SIDE ||
-      size.height > THUMBNAIL_MAX_SIDE
-    ) {
+    if (size.width > THUMBNAIL_MAX_SIDE || size.height > THUMBNAIL_MAX_SIDE) {
       return 'large';
     }
   }
@@ -68,6 +65,7 @@ export async function cropToShape(
   file: File,
   width: number,
   height: number,
+  maxBytes: number = THUMBNAIL_MAX_BYTES,
 ): Promise<File> {
   const size = await readImageSize(file);
   if (!size || hasShape(size, width, height)) return file;
@@ -78,9 +76,16 @@ export async function cropToShape(
     const wanted = width / height;
     const cutWidth = Math.min(size.width, Math.round(size.height * wanted));
     const cutHeight = Math.min(size.height, Math.round(cutWidth / wanted));
+    // A cut larger than the API takes (6,000 px a side) is shrunk to fit, keeping the shape
+    const scale = Math.min(
+      1,
+      THUMBNAIL_MAX_SIDE / Math.max(cutWidth, cutHeight),
+    );
+    const outWidth = Math.round(cutWidth * scale);
+    const outHeight = Math.round(cutHeight * scale);
     const canvas = document.createElement('canvas');
-    canvas.width = cutWidth;
-    canvas.height = cutHeight;
+    canvas.width = outWidth;
+    canvas.height = outHeight;
     const context = canvas.getContext('2d');
     if (!context) return file;
     context.drawImage(
@@ -91,13 +96,13 @@ export async function cropToShape(
       cutHeight,
       0,
       0,
-      cutWidth,
-      cutHeight,
+      outWidth,
+      outHeight,
     );
     // Cutting can make a PNG larger than the limit; WebP keeps it small
     for (const type of [file.type, 'image/webp']) {
       const blob = await encode(canvas, type);
-      if (blob && blob.type === type && blob.size <= THUMBNAIL_MAX_BYTES) {
+      if (blob && blob.type === type && blob.size <= maxBytes) {
         return new File([blob], file.name, { type });
       }
     }
@@ -105,4 +110,25 @@ export async function cropToShape(
   } finally {
     bitmap.close();
   }
+}
+
+/** What the API keeps as a story picture: up to 5 MB (the default thumbnail is held to 2 MB). */
+export const STORY_PICTURE_MAX_BYTES = 5 * 1024 * 1024;
+
+/**
+ * The picture of a story cut to the shape, from its middle. Null where the browser could read the picture but could not
+ * cut it to the shape within the limit, so the person is told instead of the API refusing a picture that was meant to
+ * be cut here. Where the browser cannot read pictures at all, the file is returned and the API decides.
+ */
+export async function cropStoryPicture(
+  file: File,
+  width: number,
+  height: number,
+): Promise<File | null> {
+  const cut = await cropToShape(file, width, height, STORY_PICTURE_MAX_BYTES);
+  // A picture that had the shape already is sent as it is, so its size is held to the limit here too
+  if (cut.size > STORY_PICTURE_MAX_BYTES) return null;
+  const size = await readImageSize(cut);
+  if (size && !hasShape(size, width, height)) return null;
+  return cut;
 }

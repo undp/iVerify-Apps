@@ -491,8 +491,10 @@ them on.
   off. `GET /stories/:id/image` (`story.view`) serves it. The story's `imageUrl` is that address (null while it has no
   picture of its own). A picture can be set while the story can be edited, including after it is Published.
 - A picture must be a PNG, JPEG or WebP image of at most 5 MB and 6000 pixels a side, and it must have the **configured
-  shape** (16:9 unless changed): the crop is done where the picture is chosen and the server refuses one that was not
-  cropped to it, saying what shape it has.
+  shape** (16:9 unless changed). The back office screen cuts a picture of any shape to it, from its middle, before it
+  is sent (a picture chosen by hand, a photo of the claim or a frame of a claim video; the cut keeps to the 5 MB). The
+  server does not crop: it refuses a picture that was not cut to the shape, saying what shape it has, so an API
+  client has to crop first.
 - `storySettings { aspectWidth aspectHeight thumbnailUrl }` (anyone signed in) and `setStoryAspectRatio` (`config.manage`)
   read and change the shape. Pictures already on stories are not touched when it changes.
 - `PUT /settings/stories/thumbnail` (`config.manage`, at most 2 MB, same shape rule) replaces the default thumbnail. It

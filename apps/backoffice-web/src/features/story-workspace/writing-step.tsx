@@ -15,6 +15,7 @@ import { TagInput } from '../../components/tag-input';
 import { Textarea, TextField } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
 import { isBlankRichText } from '../../lib/clean-html';
+import { cropStoryPicture, STORY_PICTURE_MAX_BYTES } from '../../lib/image-fit';
 import { useStoryRatio } from '../configurations/configurations-api';
 import { useStoryTags } from '../stories/stories-api';
 import { useDraft } from './draft-context';
@@ -34,7 +35,6 @@ import { useQueryClient } from '@tanstack/react-query';
 const HEADLINE_MAX = 90;
 /** What the API keeps as a story picture, so a wrong file is turned away before it is sent */
 const PICTURE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
-const PICTURE_MAX_BYTES = 5 * 1024 * 1024;
 const plain = (html: string) => html.replace(/<[^>]*>/g, '').trim();
 
 /** Step 2, Writing the report: headline, picture, claim, summary and justification, and the evidence to cite. */
@@ -90,6 +90,33 @@ export function WritingStep() {
     } finally {
       setUploading(false);
     }
+  };
+
+  /** Cuts the picture to the configured shape, from its middle, and sets it; true when it was set. */
+  const sendPicture = async (chosen: File): Promise<boolean> => {
+    let sent = false;
+    setPictureError(null);
+    // Said before anything is cut or sent; a photo of the claim is checked too
+    if (chosen.size > STORY_PICTURE_MAX_BYTES) {
+      const message = t('story.writing.imageTooBig', {
+        size: formatSize(STORY_PICTURE_MAX_BYTES),
+      });
+      setPictureError(message);
+      toast.error(message);
+      return false;
+    }
+    await changePicture(async () => {
+      const cut = await cropStoryPicture(chosen, ratio.width, ratio.height);
+      if (!cut) {
+        // Under the buttons, and as a message too, since the frame dialog covers them
+        setPictureError(t('story.writing.imageCannotCrop'));
+        toast.error(t('story.writing.imageCannotCrop'));
+        return;
+      }
+      await uploadStoryPicture(story.id, cut);
+      sent = true;
+    });
+    return sent;
   };
 
   // The report cannot be submitted without the research, also when the person came straight to this step
@@ -152,7 +179,7 @@ export function WritingStep() {
                 <span className="text-base font-semibold text-text">
                   {t('story.writing.thumbnail')}
                 </span>
-                <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-[13.5rem_1fr]">
+                <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 sm:grid-cols-[13.5rem_minmax(0,1fr)]">
                   <div className="overflow-hidden rounded-lg border border-line bg-surface">
                     {picture ? (
                       <img
@@ -165,7 +192,7 @@ export function WritingStep() {
                       <ImagePlaceholder className="w-full" style={shape} />
                     )}
                   </div>
-                  <div className="flex flex-col gap-3">
+                  <div className="flex min-w-0 flex-col gap-3">
                     <FormField
                       label={t('story.writing.altText')}
                       hint={t('story.writing.altTextHint')}
@@ -183,7 +210,7 @@ export function WritingStep() {
                       )}
                     </FormField>
                     {can('story.edit') && (
-                      <div className="flex items-center gap-3">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                         <input
                           ref={file}
                           type="file"
@@ -201,18 +228,7 @@ export function WritingStep() {
                               );
                               return;
                             }
-                            if (chosen.size > PICTURE_MAX_BYTES) {
-                              setPictureError(
-                                t('story.writing.imageTooBig', {
-                                  size: formatSize(PICTURE_MAX_BYTES),
-                                }),
-                              );
-                              return;
-                            }
-                            setPictureError(null);
-                            void changePicture(() =>
-                              uploadStoryPicture(story.id, chosen),
-                            );
+                            void sendPicture(chosen);
                           }}
                         />
                         <Button
@@ -405,9 +421,7 @@ export function WritingStep() {
         busy={uploading}
         onClose={() => setFraming(false)}
         onUse={(file) =>
-          void changePicture(() => uploadStoryPicture(story.id, file)).then(
-            () => setFraming(false),
-          )
+          void sendPicture(file).then((sent) => sent && setFraming(false))
         }
       />
       <StepFooter

@@ -6,7 +6,7 @@ import {
   within,
 } from '@testing-library/react';
 import i18n from 'i18next';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GraphqlError } from './graphql/transport';
 import {
   makeStory,
@@ -776,6 +776,222 @@ describe('Writing the report', () => {
     } finally {
       globalThis.fetch = original;
     }
+  });
+
+  describe('the picture is cropped to the configured shape', () => {
+    // jsdom draws nothing: a picture is a file whose text starts with its size ("2000x2000;"), which the fake decoder
+    // reads, and the fake canvas writes the size of the cut the same way
+    const sizeOf = (blob: Blob) =>
+      new Promise<string>((resolve) => {
+        const reader = new FileReader();
+        // A photo that came through a fetch Response is a Blob of Node's, which a jsdom File keeps as the text
+        // "[object Blob]": the claim photo of the test below is 1000x1000
+        reader.onload = () =>
+          resolve(
+            String(reader.result) === '[object Blob]'
+              ? '1000x1000'
+              : (/^(\d+x\d+);/.exec(String(reader.result))?.[1] ?? ''),
+          );
+        reader.readAsText(blob);
+      });
+    let cutBytes = 1000;
+    let puts: { body: Blob; type?: string }[] = [];
+    const original = globalThis.fetch;
+
+    beforeEach(() => {
+      cutBytes = 1000;
+      puts = [];
+      vi.stubGlobal('createImageBitmap', async (blob: Blob) => {
+        const [width, height] = (await sizeOf(blob)).split('x').map(Number);
+        return { width, height, close: vi.fn() };
+      });
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+        (() => ({ drawImage: vi.fn() })) as never,
+      );
+      vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(
+        function (
+          this: HTMLCanvasElement,
+          callback: BlobCallback,
+          type?: string,
+        ) {
+          const head = `${this.width}x${this.height};`;
+          callback(new Blob([head.padEnd(cutBytes, ' ')], { type }));
+        } as never,
+      );
+      globalThis.fetch = vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method === 'PUT') {
+          puts.push({
+            body: init.body as Blob,
+            type: (init.headers as Record<string, string>)['Content-Type'],
+          });
+          return new Response(
+            JSON.stringify({ imageUrl: '/stories/s9/image' }),
+          );
+        }
+        return new Response(new Blob(['x'], { type: 'image/jpeg' }));
+      }) as never;
+      URL.createObjectURL = vi.fn(() => 'blob:picture');
+      URL.revokeObjectURL = vi.fn();
+    });
+
+    afterEach(() => {
+      globalThis.fetch = original;
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
+    const choose = async (file: File) => {
+      fireEvent.change(await screen.findByLabelText('Choose a picture'), {
+        target: { files: [file] },
+      });
+    };
+
+    it('says that the picture will be cropped, not that it must be cropped already', async () => {
+      given();
+      open(`/stories/${ID}/writing`);
+      expect(
+        await screen.findByText(
+          'JPG, PNG or WebP, up to 5 MB. Any shape is accepted: it is cropped from the middle to 16:9, the shape set in Configurations.',
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it('accepts a square picture and sends it cut to 16:9', async () => {
+      given();
+      open(`/stories/${ID}/writing`);
+      await choose(
+        new File(['2000x2000;'], 'square.png', { type: 'image/png' }),
+      );
+      await waitFor(() => expect(puts).toHaveLength(1));
+      expect(await sizeOf(puts[0].body)).toBe('2000x1125');
+      expect(puts[0].type).toBe('image/png');
+    });
+
+    it('accepts a tall picture and sends it cut to 16:9', async () => {
+      given();
+      open(`/stories/${ID}/writing`);
+      await choose(new File(['900x2700;'], 'tall.jpg', { type: 'image/jpeg' }));
+      await waitFor(() => expect(puts).toHaveLength(1));
+      expect(await sizeOf(puts[0].body)).toBe('900x506');
+    });
+
+    it('follows the shape set in Configurations', async () => {
+      state.storySettings = {
+        ...state.storySettings,
+        aspectWidth: 1,
+        aspectHeight: 1,
+      };
+      given();
+      open(`/stories/${ID}/writing`);
+      expect(
+        await screen.findByText(/cropped from the middle to 1:1/),
+      ).toBeInTheDocument();
+      await choose(new File(['1600x900;'], 'wide.png', { type: 'image/png' }));
+      await waitFor(() => expect(puts).toHaveLength(1));
+      expect(await sizeOf(puts[0].body)).toBe('900x900');
+    });
+
+    it('sends a picture that has the shape as it is', async () => {
+      given();
+      open(`/stories/${ID}/writing`);
+      const file = new File(['1920x1080;'], 'ready.png', { type: 'image/png' });
+      await choose(file);
+      await waitFor(() => expect(puts).toHaveLength(1));
+      expect(puts[0].body).toBe(file);
+    });
+
+    it('still turns away a file that is not a picture or is over 5 MB', async () => {
+      given();
+      open(`/stories/${ID}/writing`);
+      await choose(new File(['x'], 'clip.gif', { type: 'image/gif' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'The picture must be a JPG, PNG or WebP image.',
+      );
+      await choose(
+        new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'big.png', {
+          type: 'image/png',
+        }),
+      );
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'That picture is too big: the limit is 5.0 MB.',
+      );
+      expect(puts).toHaveLength(0);
+    });
+
+    it('says so when the cut cannot be made small enough, and sends nothing', async () => {
+      cutBytes = 9 * 1024 * 1024;
+      given();
+      open(`/stories/${ID}/writing`);
+      await choose(new File(['4000x4000;'], 'huge.png', { type: 'image/png' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'That picture could not be cropped here. Try a smaller picture, or crop it first.',
+      );
+      expect(puts).toHaveLength(0);
+    });
+
+    it('turns away a photo of the claim that is over 5 MB, saying why', async () => {
+      given({ attachmentUrls: ['/tipline/media/wamid.1'] });
+      globalThis.fetch = vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method === 'PUT') {
+          puts.push({ body: init.body as Blob });
+          return new Response(
+            JSON.stringify({ imageUrl: '/stories/s9/image' }),
+          );
+        }
+        // Bytes, not a Blob: a jsdom Blob handed to Node's Response loses its content
+        return new Response(new Uint8Array(5 * 1024 * 1024 + 1), {
+          headers: { 'content-type': 'image/jpeg' },
+        });
+      }) as never;
+      open(`/stories/${ID}/writing`);
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Use frame from claim' }),
+      );
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Use the claim as the picture',
+      });
+      fireEvent.click(
+        await within(dialog).findByRole('button', { name: 'Use this image' }),
+      );
+      expect(
+        await screen.findByText(
+          'That picture is too big: the limit is 5.0 MB.',
+        ),
+      ).toBeInTheDocument();
+      expect(puts).toHaveLength(0);
+      // The dialog stays open so another file can be chosen
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('crops a photo taken from the claim too', async () => {
+      given({ attachmentUrls: ['/tipline/media/wamid.1'] });
+      globalThis.fetch = vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method === 'PUT') {
+          puts.push({
+            body: init.body as Blob,
+            type: (init.headers as Record<string, string>)['Content-Type'],
+          });
+          return new Response(
+            JSON.stringify({ imageUrl: '/stories/s9/image' }),
+          );
+        }
+        return new Response(new Blob(['1000x1000;'], { type: 'image/jpeg' }), {
+          headers: { 'content-type': 'image/jpeg' },
+        });
+      }) as never;
+      open(`/stories/${ID}/writing`);
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Use frame from claim' }),
+      );
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Use the claim as the picture',
+      });
+      fireEvent.click(
+        await within(dialog).findByRole('button', { name: 'Use this image' }),
+      );
+      await waitFor(() => expect(puts).toHaveLength(1));
+      expect(await sizeOf(puts[0].body)).toBe('1000x563');
+    });
   });
 
   it('offers no frame from the claim when it came with no file of ours', async () => {

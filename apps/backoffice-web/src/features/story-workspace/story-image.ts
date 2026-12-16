@@ -85,7 +85,7 @@ export function useStoryPicture(
   return imageUrl && loaded?.from === imageUrl ? loaded.url : null;
 }
 
-/** Sets the picture of a story; the API checks the type and size and cuts it to the configured shape. */
+/** Sets the picture of a story; the API checks the type, the size and that it has the configured shape (the screen cuts it to the shape before this). */
 export async function uploadStoryPicture(
   storyId: string,
   file: File,
