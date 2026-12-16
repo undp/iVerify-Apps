@@ -115,6 +115,25 @@ describe('Saving a filter', () => {
     ).toBeInTheDocument();
   });
 
+  it('keeps the verdict filter in a saved filter', async () => {
+    open('/stories?verdict=v2');
+    await heading('Stories');
+    const dialog = await openSave();
+    fireEvent.change(within(dialog).getByLabelText(/^Folder name( \*|$)/), {
+      target: { value: 'Correct ones' },
+    });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Save filter' }),
+    );
+    await waitFor(() => expect(called('CreateSavedFilter')).toHaveLength(1));
+    expect(called('CreateSavedFilter')[0].variables).toMatchObject({
+      input: {
+        scope: 'STORY',
+        filters: [{ key: 'verdict', value: 'v2' }],
+      },
+    });
+  });
+
   it('saves from the Intake list as an Intake folder', async () => {
     open('/intake?channel=whatsapp');
     await heading('Intake');
@@ -250,6 +269,19 @@ describe('Saved filters in the navigation', () => {
     expect(plain).toHaveAttribute('data-icon', 'folder');
     expect(plain).toHaveClass('lucide-folder');
     expect(plain).toHaveStyle({ color: '#25d366' });
+  });
+
+  it('counts a folder that filters by verdict with that verdict', async () => {
+    state.stories[0].verdictId = 'v2';
+    seed({ filters: [{ key: 'verdict', value: 'v2' }] });
+    const live = state.stories.filter((story) => !story.archivedAt);
+    const matching = live.filter((story) => story.verdictId === 'v2').length;
+    // Fewer than all of them, so a folder that left the verdict out would show another number
+    expect(matching).toBeLessThan(live.length);
+    open('/', ['story.view', 'intake.view']);
+    expect(
+      await screen.findByRole('link', { name: `Needs a verdict ${matching}` }),
+    ).toHaveAttribute('href', '/stories?verdict=v2');
   });
 
   it('shows how many rows each folder opens, beside its name', async () => {

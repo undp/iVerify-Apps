@@ -165,6 +165,14 @@ describe('SavedFiltersService', () => {
       expect(manager.save).not.toHaveBeenCalled();
     });
 
+    it('keeps a verdict among the filters of the Stories list', async () => {
+      await service.create(input({ filters: { verdict: 'v1' } }), by);
+      expect(manager.create).toHaveBeenCalledWith(
+        SavedFilter,
+        expect.objectContaining({ filters: { verdict: 'v1' } }),
+      );
+    });
+
     it('keeps a relative period as it is, so it stays the last week whenever the filter is used', async () => {
       await service.create(input({ filters: { period: 'week' } }), by);
       expect(manager.create).toHaveBeenCalledWith(

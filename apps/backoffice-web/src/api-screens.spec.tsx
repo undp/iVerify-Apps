@@ -676,6 +676,52 @@ describe('Stories', () => {
     );
   });
 
+  it('filters by verdict together with the other filters, and can be cleared', async () => {
+    state.stories[0].verdictId = 'v2';
+    state.stories[1].verdictId = 'v2';
+    state.stories[0].categoryId = 'c2';
+    state.stories[1].categoryId = 'c1';
+    state.stories[2].verdictId = 'v1';
+    open('/stories');
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    await choose(screen.getByRole('combobox', { name: 'Verdict' }), 'Correct');
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    expect(called('Stories').at(-1)?.variables).toMatchObject({
+      filter: { archived: false, verdictId: 'v2' },
+    });
+    await choose(screen.getByRole('combobox', { name: 'Category' }), 'Economy');
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(called('Stories').at(-1)?.variables).toMatchObject({
+      filter: { verdictId: 'v2', categoryId: 'c2' },
+    });
+    await choose(
+      screen.getByRole('combobox', { name: 'Verdict' }),
+      'All verdicts',
+    );
+    await waitFor(() =>
+      expect(
+        called('Stories').at(-1)?.variables as {
+          filter: { verdictId?: string };
+        },
+      ).toMatchObject({ filter: { verdictId: undefined } }),
+    );
+  });
+
+  it('says the dates are publishing dates once Published is chosen', async () => {
+    open('/stories');
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(
+      screen.getByRole('button', { name: 'Time Period' }),
+    ).toBeInTheDocument();
+    await choose(screen.getByRole('combobox', { name: 'Status' }), 'Published');
+    expect(
+      await screen.findByRole('button', { name: 'Publishing date' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Time Period' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('filters by the tipline a story came through', async () => {
     open('/stories');
     await waitFor(() => expect(rows()).toHaveLength(3));
@@ -813,6 +859,20 @@ describe('Stories', () => {
     expect(
       screen.queryByText(/cannot be changed once it is published/),
     ).not.toBeInTheDocument();
+  });
+
+  it('filters the archived stories by verdict', async () => {
+    state.stories[0].archivedAt = new Date().toISOString();
+    state.stories[1].archivedAt = new Date().toISOString();
+    state.stories[1].verdictId = 'v2';
+    open('/trash/stories');
+    await heading('Archived Stories');
+    await waitFor(() => expect(rows().length).toBeGreaterThan(1));
+    await choose(screen.getByRole('combobox', { name: 'Verdict' }), 'Correct');
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(called('Stories').at(-1)?.variables).toMatchObject({
+      filter: { archived: true, verdictId: 'v2' },
+    });
   });
 
   it('lists the archived ones, and restores one after showing who archived it', async () => {

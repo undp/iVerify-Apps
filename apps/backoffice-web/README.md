@@ -199,6 +199,12 @@ sees, and can edit, only the stories assigned to them.
   YYYY-MM-DD in the person's own time zone (`lib/date-range.ts`).
 - **Stories** can also be filtered by tipline, the channel the story's intake came through.
 
+## Story filters
+
+Stories and Archived stories filter by search, category, verdict, tipline, tag and time period; Stories also by status and,
+for those who may assign, by assignee. The dates are when the story was created, except with the status Published chosen,
+when they are the publishing dates and the field is labelled so.
+
 ## Saved filters
 
 Intake and Stories list their saved filters as links under their entry in the navigation (`layout/sidebar.tsx`), each with

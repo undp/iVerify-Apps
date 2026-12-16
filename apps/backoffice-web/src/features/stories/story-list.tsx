@@ -49,8 +49,8 @@ const STATUSES: StoryStatus[] = [
  * The list the Stories and the Archived stories screens share. Stories has an assignee filter and a drop-down in
  * each row to give the story to someone (for those who may); the archive has neither and a row menu with Restore
  * instead.
- * Filters: search, status, category, the tipline the story came through, the assignee and the time period (when the
- * story was created).
+ * Filters: search, status, category, verdict, the tipline the story came through, the tag, the assignee and the time
+ * period (when the story was created; among the published ones, when it was published, and the field then says so).
  */
 export function StoryList({
   archived,
@@ -65,13 +65,14 @@ export function StoryList({
     q: '',
     status: '',
     category: '',
+    verdict: '',
     channel: '',
     tag: '',
     assignee: '',
     from: '',
     to: '',
   });
-  const { q, status, category, channel, tag, assignee, from, to } =
+  const { q, status, category, verdict, channel, tag, assignee, from, to } =
     list.filters;
   const channelLabel = useChannelLabel();
   const stories = useStories({
@@ -79,6 +80,7 @@ export function StoryList({
     search: q,
     status: status as StoryStatus | '',
     categoryId: category,
+    verdictId: verdict,
     channel,
     tag,
     assigneeId: assignee,
@@ -275,6 +277,20 @@ export function StoryList({
               />
             )}
           </FormField>
+          <FormField label={t('stories.filters.verdict')} className="w-60">
+            {(control) => (
+              <Select
+                {...control}
+                value={verdict}
+                onValueChange={(value) => list.setFilter('verdict', value)}
+                emptyLabel={t('stories.filters.allVerdicts')}
+                options={(verdicts.data ?? []).map((item) => ({
+                  value: item.id,
+                  label: item.name,
+                }))}
+              />
+            )}
+          </FormField>
           <FormField label={t('stories.filters.tipline')} className="w-60">
             {(control) => (
               <Select
@@ -319,7 +335,14 @@ export function StoryList({
               )}
             </FormField>
           )}
-          <FormField label={t('stories.filters.period')}>
+          <FormField
+            // The API goes by the publishing date among the published stories, so the field says which date it is
+            label={t(
+              status === 'published'
+                ? 'stories.filters.publishedPeriod'
+                : 'stories.filters.period',
+            )}
+          >
             {(control) => (
               <DateRangeField
                 id={control.id}

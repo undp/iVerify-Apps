@@ -956,6 +956,7 @@ export async function fakeExecute(
           !!s.archivedAt === !!f.archived &&
           (!f.categoryId || s.categoryId === f.categoryId) &&
           (!f.assigneeId || s.assignee?.id === f.assigneeId) &&
+          (!f.verdictId || s.verdictId === f.verdictId) &&
           (!f.channel || (s.channels ?? ['website']).includes(f.channel)) &&
           (!f.tag || (s.tags ?? []).includes(f.tag)) &&
           (!f.status ||

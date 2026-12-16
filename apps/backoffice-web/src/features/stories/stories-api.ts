@@ -104,6 +104,8 @@ export interface StoryFilters {
   status: StoryStatus | '';
   categoryId: string;
   assigneeId: string;
+  /** A verdict's ID, or '' for every one */
+  verdictId?: string;
   /** A tag the story carries, or '' for any */
   tag?: string;
   /** The tipline the story came through (website, whatsapp, ...), or '' for every one */
@@ -138,6 +140,7 @@ export function useStories(
             updatedFirst: filters.updatedFirst || undefined,
             categoryId: filters.categoryId || undefined,
             assigneeId: filters.assigneeId || undefined,
+            verdictId: filters.verdictId || undefined,
             channel: filters.channel || undefined,
             tag: filters.tag || undefined,
           },

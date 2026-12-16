@@ -23,6 +23,7 @@ export function useSavedFilterCount(
       status: (list.status ?? '') as StoryStatus | '',
       categoryId: list.category ?? '',
       assigneeId: list.assignee ?? '',
+      verdictId: list.verdict ?? '',
       channel: list.channel ?? '',
       tag: list.tag ?? '',
       from: list.from ?? '',
