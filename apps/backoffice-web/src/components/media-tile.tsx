@@ -37,7 +37,9 @@ export function MediaTile({
     ? kept.type.startsWith('video/')
     : VIDEO.test(fileNameOf(address));
   const kind = kept
-    ? (kept.type.split('/')[0] || 'file').toUpperCase()
+    ? kept.saveAs
+      ? (kept.saveAs.split('.')[1]?.toUpperCase() ?? t('common.file'))
+      : (kept.type.split('/')[0] || 'file').toUpperCase()
     : internal
       ? t('common.file')
       : kindOf(address);
@@ -86,6 +88,7 @@ export function MediaTile({
         {kept && (
           <a
             href={kept.url}
+            download={kept.saveAs}
             target="_blank"
             rel="noopener noreferrer"
             className="shrink-0 text-primary hover:underline"
