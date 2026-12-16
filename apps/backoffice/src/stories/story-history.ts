@@ -226,6 +226,65 @@ export function reviewStartedOf(events: AuditEvent[]): boolean {
     );
 }
 
+/** What came of emailing the people who sent the claim in, as the story shows it. Never holds an address. */
+export interface SubmitterNotice {
+  state: 'sent' | 'failed' | 'no_address' | 'not_configured';
+  /** How many people have been emailed, in all */
+  count: number;
+  /** How many could not be reached */
+  failed: number;
+  at: Date;
+}
+
+/**
+ * The latest outcome of emailing the senders, from the audit log (events oldest first): null when none was recorded,
+ * as for a story published before it was. The notifier records `story.submitters_notified` when some were told and
+ * `story.submitters_not_notified`, with a reason, when nobody was and there is something to say.
+ */
+export function submitterNoticeOf(
+  events: AuditEvent[],
+): SubmitterNotice | null {
+  const last = [...events]
+    .reverse()
+    .find((event) =>
+      ['story.submitters_notified', 'story.submitters_not_notified'].includes(
+        event.action,
+      ),
+    );
+  if (!last) return null;
+  const changes = (last.changes ?? {}) as Changes;
+  const number = (value: unknown) => (typeof value === 'number' ? value : 0);
+  if (last.action === 'story.submitters_notified') {
+    // When the email last went to someone: a later run that only failed again does not move the date
+    const sentAt = [...events]
+      .reverse()
+      .find(
+        (event) =>
+          event.action === 'story.submitters_notified' &&
+          number(((event.changes ?? {}) as Changes)['count']) > 0,
+      )?.occurredAt;
+    return {
+      state: 'sent',
+      // To how many in all; an older record has only the number of its own run
+      count: number(changes['total']) || number(changes['count']),
+      failed: number(changes['failed']),
+      at: sentAt ?? last.occurredAt,
+    };
+  }
+  const state =
+    changes['reason'] === 'not_configured'
+      ? 'not_configured'
+      : changes['reason'] === 'no_address'
+        ? 'no_address'
+        : 'failed';
+  return {
+    state,
+    count: 0,
+    failed: number(changes['failed']),
+    at: last.occurredAt,
+  };
+}
+
 /** Who set the verdict the story has now: the person of the last event that set one (not one that cleared it). */
 export function verdictSetByOf(events: AuditEvent[]): string | null {
   let latest: AuditEvent | null = null;

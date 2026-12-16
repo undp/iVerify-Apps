@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { describeError } from '../../api/errors';
@@ -62,6 +63,12 @@ const StoryDocument = graphql(`
       submittedAt
       researchSavedAt
       reviewStarted
+      submitterNotice {
+        state
+        count
+        failed
+        at
+      }
       archivedAt
       archivedByName
       assignee {
@@ -272,15 +279,55 @@ const ArchiveDocument = graphql(`
 /** A publication that is still on its way: the screen asks again every few seconds until it is done or has failed. */
 const PUBLISHING = new Set(['QUEUED', 'WORKING']);
 
+/**
+ * The people who sent the claim are emailed just after the publication is done, so what came of it arrives a moment
+ * later: the screen keeps asking for a short while until there is something newer than the publication.
+ */
+const NOTICE_WAIT_MS = 60_000;
+/** A publication finished this short a while ago (by this computer's clock) may still be sending its email */
+const JUST_PUBLISHED_MS = 2 * 60_000;
+
+type Polled = {
+  status: string;
+  submitterNotice?: { at: string } | null;
+  publication?: { state: string; publishedAt?: string | null } | null;
+};
+const lacksNotice = (story: Polled) =>
+  story.status === 'PUBLISHED' &&
+  story.publication?.state === 'DONE' &&
+  !!story.publication.publishedAt &&
+  (!story.submitterNotice ||
+    Date.parse(story.submitterNotice.at) <
+      Date.parse(story.publication.publishedAt));
+
 export function useStory(id: string) {
+  // Whether this screen saw the publication on its way, and since when it has been waiting for what came of the email.
+  // The wait is timed here, so the server's clock and this computer's need not agree.
+  const sent = useRef(false);
+  const waiting = useRef<{ for: string; since: number } | null>(null);
   return useQuery({
     queryKey: ['story', id],
     queryFn: async () => (await execute(StoryDocument, { id })).story,
-    refetchInterval: (query) =>
-      query.state.data?.publication &&
-      PUBLISHING.has(query.state.data.publication.state)
-        ? 3000
-        : false,
+    refetchInterval: (query) => {
+      const story = query.state.data;
+      if (!story) return false;
+      if (story.publication && PUBLISHING.has(story.publication.state)) {
+        sent.current = true;
+        return 3000;
+      }
+      if (!lacksNotice(story)) return false;
+      const publishedAt = story.publication?.publishedAt ?? '';
+      if (
+        !sent.current &&
+        Math.abs(Date.now() - Date.parse(publishedAt)) > JUST_PUBLISHED_MS
+      ) {
+        return false;
+      }
+      if (waiting.current?.for !== publishedAt) {
+        waiting.current = { for: publishedAt, since: Date.now() };
+      }
+      return Date.now() - waiting.current.since < NOTICE_WAIT_MS ? 3000 : false;
+    },
   });
 }
 

@@ -24,23 +24,51 @@ export class SubmitterNotifier {
     private readonly config: ConfigService<AppConfig, true>,
   ) {}
 
-  /** Emails every sender of the story's intakes who has not been told yet. Gives how many were. */
+  /**
+   * Emails every sender of the story's intakes who has not been told yet. Gives how many were. What came of it is
+   * kept in the audit log, so the story can show it (see `submitterNoticeOf`): `story.submitters_notified` when some
+   * have been told (to how many in all, and how many could not be reached this time),
+   * `story.submitters_not_notified` when nobody has been and there is a reason to say so: email is not set up, the
+   * claim came with no address, or sending failed. Nothing is recorded when the senders were all told before, so an
+   * earlier "sent" is not hidden by a later publication.
+   */
   async storyPublished(story: Story, address: string | null): Promise<number> {
-    if (!address || !this.mail.isConfigured()) return 0;
-
-    const waiting = await this.intakes
+    const withAddress = await this.intakes
       .createQueryBuilder('intake')
       .where('intake.storyId = :id', { id: story.id })
       .andWhere('intake.senderEmail IS NOT NULL')
       .andWhere("intake.senderEmail <> ''")
-      .andWhere('intake.publishedNotifiedAt IS NULL')
       .getMany();
-    if (!waiting.length) return 0;
+    const waiting = withAddress.filter((intake) => !intake.publishedNotifiedAt);
+    // Everyone was told before: nothing to send, and nothing to record over what was said then
+    if (withAddress.length && !waiting.length) return 0;
+    if (!this.mail.isConfigured()) {
+      await this.notNotified(story, 'not_configured');
+      return 0;
+    }
+    if (!withAddress.length) {
+      await this.notNotified(story, 'no_address');
+      return 0;
+    }
+    // Who has been told so far, at an earlier publication
+    const reached = new Set(
+      withAddress.filter((intake) => intake.publishedNotifiedAt).map(addressOf),
+    );
+    if (!address) {
+      // Nothing to point the reader to: nobody is told, and it is said
+      await this.outcome(story, {
+        told: 0,
+        total: reached.size,
+        failed: new Set(waiting.map(addressOf)).size,
+        reason: 'no_link',
+      });
+      return 0;
+    }
 
     // Several intakes can come from one person: they get one email
     const byEmail = new Map<string, Intake[]>();
     for (const intake of waiting) {
-      const key = (intake.senderEmail as string).trim().toLowerCase();
+      const key = addressOf(intake);
       byEmail.set(key, [...(byEmail.get(key) ?? []), intake]);
     }
 
@@ -60,30 +88,105 @@ export class SubmitterNotifier {
     });
 
     let told = 0;
+    let failed = 0;
+    let code: number | undefined;
     for (const [recipient, rows] of byEmail) {
       try {
         await this.mail.send({ ...email, to: recipient });
+      } catch (error) {
+        failed += 1;
+        code = (error as { responseCode?: number }).responseCode;
+        // The address is not logged: it is the sender's contact detail
+        this.logger.warn(
+          `${story.storyId}: could not email a submitter: ${withoutAddresses((error as Error).message)}`,
+        );
+        continue;
+      }
+      told += 1;
+      reached.add(recipient);
+      // The email has gone: not being able to note that it has is not a failed email
+      try {
         await this.intakes.update(
           { id: In(rows.map((row) => row.id)) },
           { publishedNotifiedAt: new Date() },
         );
-        told += 1;
       } catch (error) {
-        // The address is not logged: it is the sender's contact detail
         this.logger.warn(
-          `${story.storyId}: could not email a submitter: ${(error as Error).message}`,
+          `${story.storyId}: a submitter was emailed but it could not be noted: ${withoutAddresses((error as Error).message)}`,
         );
       }
     }
-    if (told) {
-      await this.audit.record({
-        by: null,
-        action: 'story.submitters_notified',
-        entityType: 'story',
-        entityId: story.id,
-        changes: { storyId: story.storyId, count: told },
-      });
-    }
+    await this.outcome(story, {
+      told,
+      total: reached.size,
+      failed,
+      reason: 'failed',
+      code,
+    });
     return told;
   }
+
+  /**
+   * Records what came of a run. Once anyone has been told, now or at an earlier publication, the story says to how
+   * many, with those who could not be reached this time. Otherwise it says why nobody was. What the mail server said
+   * is not kept, since it can quote the address: only its response code.
+   */
+  private async outcome(
+    story: Story,
+    run: {
+      told: number;
+      total: number;
+      failed: number;
+      reason: 'failed' | 'no_link';
+      code?: number;
+    },
+  ): Promise<void> {
+    const { told, total, failed, reason, code } = run;
+    if (!total) {
+      if (failed) {
+        await this.notNotified(story, reason, {
+          failed,
+          ...(code ? { code } : {}),
+        });
+      }
+      return;
+    }
+    await this.audit.record({
+      by: null,
+      action: 'story.submitters_notified',
+      entityType: 'story',
+      entityId: story.id,
+      changes: {
+        storyId: story.storyId,
+        count: told,
+        total,
+        ...(failed ? { failed } : {}),
+        ...(code ? { code } : {}),
+      },
+    });
+  }
+
+  private async notNotified(
+    story: Story,
+    reason: 'not_configured' | 'no_address' | 'no_link' | 'failed',
+    more: { failed?: number; code?: number } = {},
+  ): Promise<void> {
+    await this.audit.record({
+      by: null,
+      action: 'story.submitters_not_notified',
+      entityType: 'story',
+      entityId: story.id,
+      changes: { storyId: story.storyId, reason, ...more },
+    });
+  }
 }
+
+const addressOf = (intake: Intake): string =>
+  (intake.senderEmail as string).trim().toLowerCase();
+
+/** What the mail server said with anything that looks like an email address taken out, for the server log. */
+const withoutAddresses = (message: string): string =>
+  message
+    .replace(/"[^"]*"@[^\s<>]+/g, '[address]')
+    .replace(/[^\s<>]+@[^\s<>]+/g, '[address]')
+    .slice(0, 200);

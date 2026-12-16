@@ -519,9 +519,17 @@ Email is sent over SMTP and is switched off without `MAIL_HOST`, which then need
 
 - **The person who sent a claim in** is told when the story has been published: the title and the address of the post.
   This happens once per sender (the intake records that it was done), however often the story is sent again or
-  unpublished and published, and a sender who sent the claim in several times gets one email. The audit log notes
-  `story.submitters_notified` with a count, never an address. If the mail server refuses, the story is published all the
-  same and the sender is told the next time the story is published.
+  unpublished and published, and a sender who sent the claim in several times gets one email. If the mail server
+  refuses, the story is published all the same and that sender is told the next time the story is published from Final
+  Approval (after it has been unpublished, moved back and approved again). Sending the changes of a story that is already
+  published does not email anyone, so an intake attached after publication is not emailed either.
+- **What came of it** is kept in the audit log, never with an address: `story.submitters_notified` with how many were
+  told in that run (`count`) and in all (`total`), and how many could not be reached (`failed`), or `story.submitters_not_notified` with a `reason`
+  (`not_configured`, `no_address`, `no_link` when the site gave no address for the post, or `failed`). What the mail
+  server said is not kept, as it can quote the address: only its response code (`code`). `Story.submitterNotice` gives the latest one (`SENT`, `FAILED`,
+  `NO_EMAIL_ADDRESS` or `NOT_CONFIGURED`, with the counts and the time) and the published story shows it. It is null
+  when nothing was recorded, as for a story published before this was kept. It arrives a moment after the publication is
+  done.
 - **The daily digest** lists what the site published in the last 24 hours (title, picture, date) and goes to the
   subscribers of the site's newsletter plugin, in batches of 50 with the addresses hidden from each other. Both the list
   and the posts come from the WordPress site, as before, so it needs the WordPress settings and `SUBSCRIBE_API_KEY` (the key

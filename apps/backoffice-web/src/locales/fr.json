@@ -678,6 +678,16 @@
       "retried": "Nouvelle tentative de publication"
     },
     "published": {
+      "email": {
+        "title": "E-mail aux personnes qui ont envoyé l’affirmation",
+        "sent_one": "Envoyé à {{count}} personne le {{at}}.",
+        "sent_other": "Envoyé à {{count}} personnes le {{at}}.",
+        "someFailed_one": "{{count}} autre personne n’a pas pu être jointe.",
+        "someFailed_other": "{{count}} autres personnes n’ont pas pu être jointes.",
+        "failed": "L’e-mail n’a pas pu être envoyé ({{at}}). Le dossier est publié tout de même.",
+        "noAddress": "L’affirmation est arrivée sans adresse e-mail : personne n’a été prévenu.",
+        "notConfigured": "L’e-mail n’est pas configuré sur ce système : personne n’a été prévenu."
+      },
       "banner": "Publié sur le site iVerify",
       "bannerBody": "La vérification est en ligne et peut être consultée sur le <site>site public</site>. Vous pouvez maintenant la partager sur les comptes officiels du projet sur les réseaux sociaux.",
       "share": "Partager sur les réseaux sociaux",

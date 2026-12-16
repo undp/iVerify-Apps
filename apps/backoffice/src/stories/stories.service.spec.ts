@@ -1266,6 +1266,27 @@ describe('StoriesService', () => {
     });
   });
 
+  describe('what came of emailing the senders', () => {
+    it('is shown with the story, with no address, and is null when nothing was recorded', async () => {
+      audit.forEntity.mockResolvedValue([]);
+      expect((await service.get(STORY)).submitterNotice).toBeNull();
+      audit.forEntity.mockResolvedValue([
+        {
+          id: 'e1',
+          action: 'story.submitters_notified',
+          occurredAt: new Date('2026-10-14T12:00:00Z'),
+          changes: { storyId: 'STORY-2026-001', count: 2 },
+        },
+      ]);
+      expect((await service.get(STORY)).submitterNotice).toEqual({
+        state: 'sent',
+        count: 2,
+        failed: 0,
+        at: new Date('2026-10-14T12:00:00Z'),
+      });
+    });
+  });
+
   describe('the editor and a withdrawal at the same moment', () => {
     it('reassigns a story only while it is still in the status it was read in', async () => {
       stored = story({ status: 'ready_for_review', assigneeId: 'fiona' });

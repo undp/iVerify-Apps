@@ -908,6 +908,11 @@ type Story {
   """The readable ID, such as STO-2026-0031"""
   storyId: String!
   submittedAt: DateTime
+
+  """
+  What came of emailing the people who sent the claim in when the story was published (no address is given); null when nothing was recorded, as for a story published before this was kept
+  """
+  submitterNotice: SubmitterNotice
   subtitle: String!
   tags: [String!]!
   title: String!
@@ -1147,6 +1152,28 @@ type StoryTag {
 
   """Lower case, as stories keep it"""
   tag: String!
+}
+
+type SubmitterNotice {
+  """When it was done"""
+  at: DateTime!
+
+  """How many people were emailed"""
+  count: Int!
+
+  """How many could not be reached"""
+  failed: Int!
+  state: SubmitterNoticeState!
+}
+
+"""
+SENT when at least one person was emailed, FAILED when sending did not work, NO_EMAIL_ADDRESS when the claim came with none, NOT_CONFIGURED when email is not set up on this server
+"""
+enum SubmitterNoticeState {
+  FAILED
+  NOT_CONFIGURED
+  NO_EMAIL_ADDRESS
+  SENT
 }
 
 """A tipline channel whose bot can be switched on and off"""

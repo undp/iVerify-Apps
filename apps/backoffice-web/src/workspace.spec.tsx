@@ -1647,6 +1647,125 @@ describe('Final approval and publishing', () => {
   });
 });
 
+describe('the email to the people who sent the claim', () => {
+  const at = '2026-10-02T16:21:00.000Z';
+  const showWith = (
+    notice: Record<string, unknown> | null,
+    over: Partial<FakeStory> = {},
+  ) => {
+    given({
+      status: 'PUBLISHED',
+      verdictId: 'v1',
+      publication: published,
+      submitterNotice: notice,
+      ...over,
+    });
+    open(`/stories/${ID}/approval`);
+    return screen.findByText('Published on the iVerify website');
+  };
+  const heading = 'Email to the people who sent the claim';
+
+  it('says to how many people it was sent and when', async () => {
+    await showWith({ state: 'SENT', count: 2, failed: 0, at });
+    expect(await screen.findByText(heading)).toBeInTheDocument();
+    expect(screen.getByText(/^Sent to 2 people on .*2026/)).toBeInTheDocument();
+    expect(screen.queryByText(/could not be reached/)).not.toBeInTheDocument();
+    // no address anywhere in the card
+    expect(screen.getByText(heading).closest('div')?.textContent).not.toContain(
+      '@',
+    );
+  });
+
+  it('counts the one person, and says when others could not be reached', async () => {
+    await showWith({ state: 'SENT', count: 1, failed: 2, at });
+    expect(
+      await screen.findByText(/^Sent to 1 person on /),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('2 other people could not be reached.'),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      'FAILED',
+      /^The email could not be sent \(.*2026.*\)\. The story is published all the same\.$/,
+    ],
+    [
+      'NO_EMAIL_ADDRESS',
+      'The claim came with no email address, so nobody was emailed.',
+    ],
+    [
+      'NOT_CONFIGURED',
+      'Email is not set up on this system, so nobody was emailed.',
+    ],
+  ])('says so when it is %s', async (state, text) => {
+    await showWith({ state, count: 0, failed: 1, at });
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    // the story is published all the same
+    expect(
+      screen.getByText('Published on the iVerify website'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows nothing when nothing was recorded', async () => {
+    await showWith(null);
+    expect(screen.queryByText(heading)).not.toBeInTheDocument();
+  });
+
+  it('asks again for a moment after publishing until what came of the email is there', async () => {
+    await showWith(null, {
+      publication: { ...published, publishedAt: new Date().toISOString() },
+    });
+    const story = state.stories.find((s) => s.id === 's9');
+    if (story)
+      story.submitterNotice = { state: 'SENT', count: 1, failed: 0, at };
+    expect(
+      await screen.findByText(/^Sent to 1 person on /, {}, { timeout: 6000 }),
+    ).toBeInTheDocument();
+  }, 10000);
+
+  it('keeps asking after a second publication while the notice is the one from the first', async () => {
+    await showWith(
+      { state: 'FAILED', count: 0, failed: 1, at },
+      { publication: { ...published, publishedAt: new Date().toISOString() } },
+    );
+    expect(
+      await screen.findByText(/^The email could not be sent/),
+    ).toBeInTheDocument();
+    const story = state.stories.find((s) => s.id === 's9');
+    if (story) {
+      story.submitterNotice = {
+        state: 'SENT',
+        count: 1,
+        failed: 0,
+        at: new Date(Date.now() + 1000).toISOString(),
+      };
+    }
+    expect(
+      await screen.findByText(/^Sent to 1 person on /, {}, { timeout: 6000 }),
+    ).toBeInTheDocument();
+  }, 10000);
+
+  it('is shown in French', async () => {
+    await i18n.changeLanguage('fr');
+    try {
+      given({
+        status: 'PUBLISHED',
+        verdictId: 'v1',
+        publication: published,
+        submitterNotice: { state: 'SENT', count: 3, failed: 0, at },
+      });
+      open(`/stories/${ID}/approval`);
+      expect(
+        await screen.findByText(/^Envoyé à 3 personnes le /),
+      ).toBeInTheDocument();
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
+});
+
 describe('after publishing', () => {
   it('shows the address, a post text to share, and copies the link', async () => {
     given({ status: 'PUBLISHED', verdictId: 'v1', publication: published });

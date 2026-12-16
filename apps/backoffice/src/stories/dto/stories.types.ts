@@ -187,6 +187,34 @@ export class StoryRemarkType {
   toStatus: StoryStatusEnum;
 }
 
+export enum SubmitterNoticeStateEnum {
+  SENT = 'sent',
+  FAILED = 'failed',
+  NO_EMAIL_ADDRESS = 'no_address',
+  NOT_CONFIGURED = 'not_configured',
+}
+registerEnumType(SubmitterNoticeStateEnum, {
+  name: 'SubmitterNoticeState',
+  description:
+    'SENT when at least one person was emailed, FAILED when sending did not work, NO_EMAIL_ADDRESS when the claim came with none, NOT_CONFIGURED when email is not set up on this server',
+});
+
+/** What came of emailing the people who sent the claim in, when the story was published. Holds no address. */
+@ObjectType('SubmitterNotice')
+export class SubmitterNoticeType {
+  @Field(() => SubmitterNoticeStateEnum)
+  state: SubmitterNoticeStateEnum;
+
+  @Field(() => Int, { description: 'How many people were emailed' })
+  count: number;
+
+  @Field(() => Int, { description: 'How many could not be reached' })
+  failed: number;
+
+  @Field({ description: 'When it was done' })
+  at: Date;
+}
+
 /** One entry of a story's history. */
 @ObjectType('StoryStatusChange')
 export class StoryStatusChangeType {
@@ -397,6 +425,13 @@ export class StoryType extends StorySummaryType {
   })
   researchSavedAt: Date | null;
 
+  @Field(() => SubmitterNoticeType, {
+    nullable: true,
+    description:
+      'What came of emailing the people who sent the claim in when the story was published (no address is given); null when nothing was recorded, as for a story published before this was kept',
+  })
+  submitterNotice: SubmitterNoticeType | null;
+
   @Field({
     description:
       'Whether the editor has started the review of the report as it was last submitted (ticked a criterion or set the verdict). Until then the person who submitted it can withdraw it. False in lists',
@@ -469,6 +504,12 @@ export const toStoryType = (view: StoryView): StoryType => ({
   finalChecklist: view.finalChecklist,
   researchSavedAt: view.researchSavedAt,
   reviewStarted: view.reviewStarted,
+  submitterNotice: view.submitterNotice && {
+    state: view.submitterNotice.state as SubmitterNoticeStateEnum,
+    count: view.submitterNotice.count,
+    failed: view.submitterNotice.failed,
+    at: view.submitterNotice.at,
+  },
   lastRemark: view.lastRemark && {
     ...view.lastRemark,
     fromStatus: view.lastRemark.fromStatus as StoryStatusEnum | null,

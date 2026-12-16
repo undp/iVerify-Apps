@@ -677,6 +677,16 @@
       "retried": "Trying to publish again"
     },
     "published": {
+      "email": {
+        "title": "Email to the people who sent the claim",
+        "sent_one": "Sent to {{count}} person on {{at}}.",
+        "sent_other": "Sent to {{count}} people on {{at}}.",
+        "someFailed_one": "{{count}} other person could not be reached.",
+        "someFailed_other": "{{count}} other people could not be reached.",
+        "failed": "The email could not be sent ({{at}}). The story is published all the same.",
+        "noAddress": "The claim came with no email address, so nobody was emailed.",
+        "notConfigured": "Email is not set up on this system, so nobody was emailed."
+      },
       "banner": "Published on the iVerify website",
       "bannerBody": "The fact-check is live and can be viewed in <site>Public site</site>. Now you can share it on the project's official social media accounts.",
       "share": "Share on social media",

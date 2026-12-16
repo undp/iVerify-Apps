@@ -69,6 +69,8 @@ export interface FakeStory {
   researchSavedAt?: string | null;
   /** The editor has ticked a criterion or set the verdict since the report was submitted */
   reviewStarted?: boolean;
+  /** What came of emailing the senders */
+  submitterNotice?: Record<string, unknown> | null;
 }
 
 const now = Date.now();
@@ -711,6 +713,7 @@ function detailOf(found: FakeStory) {
     submittedAt: null,
     researchSavedAt: found.researchSavedAt ?? null,
     reviewStarted: found.reviewStarted ?? false,
+    submitterNotice: found.submitterNotice ?? null,
     intakes: [
       {
         id: 'i1',

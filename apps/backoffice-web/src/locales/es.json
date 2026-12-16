@@ -678,6 +678,16 @@
       "retried": "Intentando publicar de nuevo"
     },
     "published": {
+      "email": {
+        "title": "Correo a quienes enviaron la afirmación",
+        "sent_one": "Enviado a {{count}} persona el {{at}}.",
+        "sent_other": "Enviado a {{count}} personas el {{at}}.",
+        "someFailed_one": "No se pudo contactar a {{count}} persona más.",
+        "someFailed_other": "No se pudo contactar a otras {{count}} personas.",
+        "failed": "No se pudo enviar el correo ({{at}}). La historia se publicó de todos modos.",
+        "noAddress": "La afirmación llegó sin dirección de correo, así que no se avisó a nadie.",
+        "notConfigured": "El correo no está configurado en este sistema, así que no se avisó a nadie."
+      },
       "banner": "Publicada en el sitio web de iVerify",
       "bannerBody": "La verificación está en línea y puede verse en el <site>sitio público</site>. Ahora puede compartirla en las cuentas oficiales de redes sociales del proyecto.",
       "share": "Compartir en redes sociales",

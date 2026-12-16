@@ -15,6 +15,7 @@ import { ApprovalTrail } from './approval-trail';
 import { RemarkDialog } from './remark-dialog';
 import { ShareButtons } from './share-buttons';
 import { StepGrid } from './step-parts';
+import { SubmitterNoticeCard } from './submitter-notice-card';
 import { lower, useStoryActions } from './story-api';
 import { useStoryContext } from './story-context';
 import { usePreviewData } from './use-preview-data';
@@ -326,6 +327,7 @@ export function PublishedView() {
                 </a>
               )}
             </Card>
+            <SubmitterNoticeCard />
             <ApprovalTrail story={story} facts={facts} links={false} />
           </>
         }

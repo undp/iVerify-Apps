@@ -3,6 +3,7 @@ import {
   historyOf,
   lastRemarkOf,
   reviewStartedOf,
+  submitterNoticeOf,
   toHistoryEntry,
 } from './story-history';
 
@@ -257,5 +258,99 @@ describe('reviewStartedOf', () => {
 
   it('counts a tick of a story that came in already in review (no submission event)', () => {
     expect(reviewStartedOf([event('story.imported'), ticked])).toBe(true);
+  });
+});
+
+describe('submitterNoticeOf', () => {
+  const at = (hour: number) =>
+    new Date(`2026-10-14T${String(hour).padStart(2, '0')}:00:00Z`);
+  const told = (count: number, hour: number, failed?: number) =>
+    event('story.submitters_notified', {
+      occurredAt: at(hour),
+      changes: { storyId: 'S', count, ...(failed ? { failed } : {}) },
+    });
+  const not = (changes: object, hour: number) =>
+    event('story.submitters_not_notified', {
+      occurredAt: at(hour),
+      changes: { storyId: 'S', ...changes },
+    });
+
+  it('is null when nothing was recorded, as for a story published before it was kept', () => {
+    expect(submitterNoticeOf([])).toBeNull();
+    expect(submitterNoticeOf([event('story.published')])).toBeNull();
+  });
+
+  it('says how many were emailed and when', () => {
+    expect(submitterNoticeOf([told(3, 12)])).toEqual({
+      state: 'sent',
+      count: 3,
+      failed: 0,
+      at: at(12),
+    });
+  });
+
+  it('gives everyone told so far, dated when the email last went to someone', () => {
+    const run = (hour: number, count: number, total: number) =>
+      event('story.submitters_notified', {
+        occurredAt: at(hour),
+        changes: { storyId: 'S', count, total, failed: 3 - total },
+      });
+    expect(submitterNoticeOf([run(9, 2, 2), run(15, 1, 3)])).toEqual({
+      state: 'sent',
+      count: 3,
+      failed: 0,
+      at: at(15),
+    });
+    // a later attempt that only failed again keeps the date of the email
+    expect(submitterNoticeOf([run(9, 2, 2), run(15, 0, 2)])).toEqual({
+      state: 'sent',
+      count: 2,
+      failed: 1,
+      at: at(9),
+    });
+  });
+
+  it('says how many could not be reached when some could not', () => {
+    expect(submitterNoticeOf([told(2, 12, 1)])).toMatchObject({
+      state: 'sent',
+      count: 2,
+      failed: 1,
+    });
+  });
+
+  it('reads each reason for nobody being emailed', () => {
+    expect(
+      submitterNoticeOf([not({ reason: 'not_configured' }, 9)]),
+    ).toMatchObject({ state: 'not_configured', count: 0 });
+    expect(submitterNoticeOf([not({ reason: 'no_address' }, 9)])).toMatchObject(
+      { state: 'no_address', count: 0 },
+    );
+    expect(
+      submitterNoticeOf([not({ reason: 'failed', failed: 2, error: 'x' }, 9)]),
+    ).toEqual({ state: 'failed', count: 0, failed: 2, at: at(9) });
+    expect(
+      submitterNoticeOf([not({ reason: 'no_link', failed: 1 }, 9)]),
+    ).toMatchObject({ state: 'failed', failed: 1 });
+  });
+
+  it('is the latest outcome: a failure that was retried and went through is shown as sent', () => {
+    expect(
+      submitterNoticeOf([not({ reason: 'failed', failed: 1 }, 9), told(1, 15)]),
+    ).toMatchObject({ state: 'sent', count: 1 });
+    expect(
+      submitterNoticeOf([told(1, 9), not({ reason: 'failed', failed: 1 }, 15)]),
+    ).toMatchObject({ state: 'failed' });
+  });
+
+  it('never carries anything but the state, the counts and the time', () => {
+    const notice = submitterNoticeOf([
+      not({ reason: 'failed', failed: 1, error: 'cannot reach [address]' }, 9),
+    ]);
+    expect(Object.keys(notice ?? {}).sort()).toEqual([
+      'at',
+      'count',
+      'failed',
+      'state',
+    ]);
   });
 });

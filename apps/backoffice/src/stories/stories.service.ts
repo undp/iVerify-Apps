@@ -55,6 +55,8 @@ import {
   lastRemarkOf,
   researchSavedAtOf,
   reviewStartedOf,
+  submitterNoticeOf,
+  type SubmitterNotice,
   toHistoryEntry,
   verdictSetByOf,
   StoryHistoryEntry,
@@ -167,6 +169,8 @@ export interface StoryView {
   verdictSetBy: string | null;
   /** Whether the editor has started the review of the report as last submitted; only filled in for one story */
   reviewStarted: boolean;
+  /** What came of emailing the senders when the story was published; only filled in for one story */
+  submitterNotice: SubmitterNotice | null;
 }
 
 export interface StoryCounts {
@@ -1654,6 +1658,7 @@ export class StoriesService {
       researchSavedAt: detail ? researchSavedAtOf(events[index]) : null,
       verdictSetBy: detail ? verdictSetByOf(events[index]) : null,
       reviewStarted: detail ? reviewStartedOf(events[index]) : false,
+      submitterNotice: detail ? submitterNoticeOf(events[index]) : null,
     }));
   }
 }
