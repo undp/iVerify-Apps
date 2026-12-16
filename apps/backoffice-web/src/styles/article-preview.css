@@ -391,6 +391,14 @@
 }
 
 /* The photos and videos of the references, which the website prints after the evidence text */
+/* The pictures placed in the text of the report */
+.article-preview .article-content-wrapper img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 16px 0;
+}
+
 .article-preview .evidence-file {
   margin: 24px 0 0;
 }

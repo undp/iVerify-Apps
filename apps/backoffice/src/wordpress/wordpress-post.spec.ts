@@ -31,6 +31,7 @@ const story = (
     altText: '',
   },
   evidenceFiles: [],
+  textImages: [],
   ...overrides,
 });
 

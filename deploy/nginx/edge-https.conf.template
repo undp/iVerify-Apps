@@ -51,7 +51,7 @@ server {
     }
     # Pictures, evidence files and verdict icons, and the files people sent to the tipline (for signed-in staff).
     # Only these exact shapes: /stories/<id> and /stories/<id>/research are screens of the web app, which a reload asks for
-    location ~ ^/stories/[^/]+/(image|evidence/[^/]+)$ {
+    location ~ ^/stories/[^/]+/(image|evidence/[^/]+|text-images(/[^/]+)?)$ {
         proxy_pass $backoffice;
     }
     location = /settings/stories/thumbnail {

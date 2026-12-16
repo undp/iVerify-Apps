@@ -3,6 +3,7 @@ import StarterKit from '@tiptap/starter-kit';
 import {
   Bold,
   Heading1,
+  ImagePlus,
   Italic,
   Link2,
   List,
@@ -15,9 +16,11 @@ import {
   Undo2,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cx } from './cx';
+import { AddPictureDialog } from './add-picture-dialog';
+import { storyPicture } from './rich-text-picture';
 
 function Tool({
   icon: Icon,
@@ -69,6 +72,7 @@ export function RichTextEditor({
   minHeight = 88,
   editable = true,
   id,
+  pictures,
   ...aria
 }: {
   value: string;
@@ -81,13 +85,27 @@ export function RichTextEditor({
   editable?: boolean;
   id?: string;
   'aria-describedby'?: string;
+  /** Given where pictures can be placed in the text: the story they belong to, and how one is sent (answers its address) */
+  pictures?: { storyId: string; upload: (file: File) => Promise<string> };
 }) {
   const { t } = useTranslation();
+  const [adding, setAdding] = useState(false);
+  // Whether the person has put the cursor in the text: without one, a picture goes to the end of it
+  const placed = useRef(false);
+  const storyId = pictures?.storyId;
+  // No list of dependencies: with one the editor is no longer told of a new description, language or placeholder. The
+  // story cannot change under it, since the screen gives each story its own editor (see `key` where pictures are on).
   const editor = useEditor({
-    extensions: [StarterKit.configure({ heading: { levels: [1] } })],
+    extensions: [
+      StarterKit.configure({ heading: { levels: [1] } }),
+      ...(storyId ? [storyPicture(storyId)] : []),
+    ],
     content: value,
     editable,
     onUpdate: ({ editor: current }) => onChange?.(current.getHTML()),
+    onFocus: () => {
+      placed.current = true;
+    },
     editorProps: {
       attributes: {
         id: id ?? '',
@@ -126,6 +144,24 @@ export function RichTextEditor({
     else chain().extendMarkRange('link').setLink({ href }).run();
   };
 
+  const addPicture = async (file: File, alt: string) => {
+    if (!pictures) return;
+    const src = await pictures.upload(file);
+    // After what is selected, never in its place
+    const at = placed.current
+      ? editor.state.selection.to
+      : editor.state.doc.content.size;
+    editor
+      .chain()
+      .focus()
+      // With a paragraph after it, so that what is typed next does not take the picture's place
+      .insertContentAt(at, [
+        { type: 'image', attrs: { src, alt } },
+        { type: 'paragraph' },
+      ])
+      .run();
+  };
+
   return (
     <div className="overflow-hidden rounded-lg border border-line-strong bg-white shadow-xs focus-within:border-primary focus-within:outline-2 focus-within:outline-azure-200">
       <div
@@ -134,7 +170,7 @@ export function RichTextEditor({
         // Nothing in the toolbar can be used while the text cannot be changed
         inert={!editable}
         className={cx(
-          'flex items-center gap-0.5 border-b border-line bg-surface px-2 py-1.5',
+          'flex flex-wrap items-center gap-0.5 border-b border-line bg-surface px-2 py-1.5',
           !editable && 'opacity-50',
         )}
       >
@@ -194,6 +230,13 @@ export function RichTextEditor({
           active={editor.isActive('link')}
           onClick={setLink}
         />
+        {pictures && (
+          <Tool
+            icon={ImagePlus}
+            label={t('editor.addImage')}
+            onClick={() => setAdding(true)}
+          />
+        )}
         <Tool
           icon={RemoveFormatting}
           label={t('editor.clear')}
@@ -215,6 +258,13 @@ export function RichTextEditor({
         </span>
       </div>
       <EditorContent editor={editor} />
+      {pictures && (
+        <AddPictureDialog
+          open={adding}
+          onClose={() => setAdding(false)}
+          onAdd={addPicture}
+        />
+      )}
     </div>
   );
 }

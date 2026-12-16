@@ -197,6 +197,18 @@
     "photoTooBig": "The photo must be at most {{max}} MB."
   },
   "editor": {
+    "addImage": "Add image",
+    "removeImage": "Remove the image: {{alt}}",
+    "imageFile": "Image file",
+    "imageChoose": "Choose image",
+    "imageHint": "JPG, PNG or WebP, up to 5 MB.",
+    "imageAlt": "Alt text",
+    "imageAltHint": "Say what the image shows, for people who cannot see it.",
+    "imageSubmit": "Add image",
+    "imageRequired": "Choose an image.",
+    "imageAltRequired": "Say what the image shows.",
+    "imageWrongType": "Use a JPG, PNG or WebP image.",
+    "imageTooBig": "That image is too big: the limit is 5 MB.",
     "toolbar": "Formatting",
     "bold": "Bold",
     "italic": "Italic",

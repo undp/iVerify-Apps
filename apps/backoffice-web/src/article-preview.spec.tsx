@@ -9,6 +9,13 @@ vi.mock('./api/protected-file', () => ({
   useProtectedFile: vi.fn((address: string | null) =>
     address ? { url: `blob:${address}`, type: '', size: 0 } : null,
   ),
+  // Every picture of a text is there at once, at a local address made from its own
+  useTextPictures: (html: string) =>
+    Object.fromEntries(
+      (html.match(/\/stories\/[\w-]+\/text-images\/[a-f0-9]{32}/g) ?? []).map(
+        (address) => [address, `blob:${address}`],
+      ),
+    ),
 }));
 
 const data = (over: Partial<PreviewData> = {}): PreviewData => ({
@@ -229,6 +236,19 @@ describe('The article page preview', () => {
         container.querySelector('figure.evidence-audio audio'),
       ).toHaveAttribute('src', 'blob:/stories/s1/evidence/n');
       expect(container.querySelector('img[alt^="[2]"]')).toBeNull();
+    });
+
+    it('shows the pictures of the justification with their words, and no picture from elsewhere', () => {
+      const address = `/stories/s1/text-images/${'a'.repeat(32)}`;
+      const container = page({
+        justificationHtml: `<p>See.</p><img src="${address}" alt="A map"><img src="https://example.org/x.png" alt="Theirs">`,
+      });
+      const pictures = container.querySelectorAll(
+        '.article-content-wrapper img',
+      );
+      expect(pictures).toHaveLength(1);
+      expect(pictures[0]).toHaveAttribute('src', `blob:${address}`);
+      expect(pictures[0]).toHaveAttribute('alt', 'A map');
     });
 
     it('lets the person press Play again when the video could not be fetched', () => {

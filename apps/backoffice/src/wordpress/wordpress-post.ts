@@ -29,6 +29,8 @@ export interface PostContext {
   mediaId: number | null;
   /** The address on the site of each reference's file, by the reference's ID; a file with none is left out of the page */
   evidenceMedia?: Record<string, string>;
+  /** The address on the site of each picture of the justification, by the address the text has for it */
+  textImages?: Record<string, string>;
 }
 
 /**
@@ -143,7 +145,7 @@ export function buildPost(
       claim: story.claim,
       // The theme prints the summary inside a heading and on the cards, so it goes as plain words
       subtitle: plainStoryText(story.subtitle),
-      rating_justification: html(story.ratingJustification),
+      rating_justification: html(story.ratingJustification, context.textImages),
       // The text is cleaned of pictures on purpose; the files of the references come after it, as the story has them
       evidence_and_references:
         html(story.evidenceAndReferences) +
@@ -162,6 +164,8 @@ export interface PostReference {
   imageHash?: string;
   /** The files of the references that were sent, by the reference's ID, so an unchanged one is not sent again */
   evidence?: Record<string, { mediaId: number; hash: string; url: string }>;
+  /** The pictures of the justification that were sent, by the picture's ID */
+  textImages?: Record<string, { mediaId: number; url: string }>;
 }
 
 export const writeReference = (reference: PostReference): string =>

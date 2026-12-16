@@ -54,11 +54,18 @@ export class WordPressPublisher extends ContentPublisher {
       const author = await this.client.currentUser();
       const mediaId = await this.mediaId(story, known);
       const evidence = await this.evidenceMedia(story, known);
+      const textImages = await this.textImageMedia(story, known);
       const body = buildPost(story, {
         authorId: author.id,
         mediaId,
         evidenceMedia: Object.fromEntries(
           Object.entries(evidence).map(([id, kept]) => [id, kept.url]),
+        ),
+        textImages: Object.fromEntries(
+          story.textImages.map(({ id, address }) => [
+            address,
+            textImages[id].url,
+          ]),
         ),
         verdictCategoryId: story.verdict
           ? await this.categoryId(story.verdict)
@@ -75,6 +82,7 @@ export class WordPressPublisher extends ContentPublisher {
             ? {}
             : { mediaId, imageHash: story.image.hash }),
           ...(Object.keys(evidence).length ? { evidence } : {}),
+          ...(Object.keys(textImages).length ? { textImages } : {}),
         }),
         url: post.link ?? null,
       };
@@ -170,6 +178,57 @@ export class WordPressPublisher extends ContentPublisher {
             error.status === null
               ? `The file of ${place} could not be sent: ${error.message}`
               : `WordPress refused the file of ${place} (${error.status}): ${error.message}`,
+            error.retryable,
+          );
+        }
+        throw error;
+      }
+    }
+    return sent;
+  }
+
+  /**
+   * The media items for the pictures of the justification: the ones sent before, and a new upload for each new picture. A
+   * picture is named by its content, so one with an ID that was sent has not changed.
+   */
+  private async textImageMedia(
+    story: PublishableStory,
+    known: PostReference | null,
+  ): Promise<NonNullable<PostReference['textImages']>> {
+    const sent: NonNullable<PostReference['textImages']> = {};
+    for (const [index, image] of story.textImages.entries()) {
+      const before = known?.textImages?.[image.id];
+      if (before) {
+        sent[image.id] = before;
+        continue;
+      }
+      const place = `picture ${index + 1} of the justification`;
+      try {
+        const { data, fileName, mimeType } = await image.load();
+        const upload = await this.client.uploadMedia(data, fileName, mimeType);
+        const url =
+          upload.source_url ?? (await this.client.mediaAddress(upload.id));
+        if (!url) {
+          throw new PublishingError(
+            `WordPress took ${place} but gave no address for it`,
+            false,
+          );
+        }
+        // The library's own description; the page has its own, so a site that refuses this still gets the picture
+        await this.client
+          .setMediaAltText(upload.id, image.alt)
+          .catch((error: Error) =>
+            this.logger.warn(
+              `${story.storyId}: the description of ${place} was not set: ${error.message}`,
+            ),
+          );
+        sent[image.id] = { mediaId: upload.id, url };
+      } catch (error) {
+        if (error instanceof WordPressError) {
+          throw new PublishingError(
+            error.status === null
+              ? `${place[0].toUpperCase()}${place.slice(1)} could not be sent: ${error.message}`
+              : `WordPress refused ${place} (${error.status}): ${error.message}`,
             error.retryable,
           );
         }

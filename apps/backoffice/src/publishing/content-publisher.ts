@@ -39,6 +39,18 @@ export interface PublishableEvidenceFile {
   load: () => Promise<Buffer>;
 }
 
+/** A picture placed in the justification, to be shown where the text has it. */
+export interface PublishableTextImage {
+  /** Names the file: the same picture keeps the same ID */
+  id: string;
+  /** The address the text has for it, to be replaced by the one the site gives */
+  address: string;
+  /** What it shows, in words */
+  alt: string;
+  /** Reads the picture, with the name it is given on the site. Only a picture that has to be sent is read. */
+  load(): Promise<{ data: Buffer; mimeType: string; fileName: string }>;
+}
+
 export interface PublishableStory {
   /**
    * The readable ID, such as STORY-2026-001. It is unique and never changes, so it is also what a
@@ -65,6 +77,8 @@ export interface PublishableStory {
   image: PublishableImage | null;
   /** The files of its references, in the order of the references; empty when there are none */
   evidenceFiles: PublishableEvidenceFile[];
+  /** The pictures placed in the justification; empty when there are none */
+  textImages: PublishableTextImage[];
 }
 
 /** What the site gave back for a published story. */

@@ -19,6 +19,7 @@ export default defineConfig({
       // The few files the API serves itself; the paths of the screens (/stories, /settings) are not proxied
       '^/stories/[^/]+/image': target,
       '^/stories/[^/]+/evidence/': target,
+      '^/stories/[^/]+/text-images': target,
       '^/users/[^/]+/avatar': target,
       '^/verdicts/[^/]+/icon': target,
       '^/settings/stories/thumbnail': target,

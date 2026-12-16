@@ -197,6 +197,18 @@
     "photoTooBig": "La foto puede pesar como máximo {{max}} MB."
   },
   "editor": {
+    "addImage": "Añadir imagen",
+    "removeImage": "Quitar la imagen: {{alt}}",
+    "imageFile": "Archivo de imagen",
+    "imageChoose": "Elegir imagen",
+    "imageHint": "JPG, PNG o WebP, de hasta 5 MB.",
+    "imageAlt": "Texto alternativo",
+    "imageAltHint": "Describa lo que muestra la imagen, para quienes no pueden verla.",
+    "imageSubmit": "Añadir la imagen",
+    "imageRequired": "Elija una imagen.",
+    "imageAltRequired": "Describa lo que muestra la imagen.",
+    "imageWrongType": "Use una imagen JPG, PNG o WebP.",
+    "imageTooBig": "Esa imagen es demasiado grande: el límite es de 5 MB.",
     "toolbar": "Formato",
     "bold": "Negrita",
     "italic": "Cursiva",

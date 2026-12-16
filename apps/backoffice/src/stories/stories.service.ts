@@ -41,6 +41,13 @@ import {
   evidenceHtml,
   evidenceOf,
 } from './evidence';
+import { inspectImage } from '../media/image-info';
+import {
+  TEXT_IMAGE_ID,
+  TEXT_IMAGE_MAX_BYTES,
+  textImageAddress,
+  textImageKey,
+} from './text-images';
 import { UsersService } from '../users/users.service';
 import { VerdictsService } from '../verdicts/verdicts.service';
 import {
@@ -625,6 +632,79 @@ export class StoriesService {
       await this.storage.delete(key).catch(() => undefined);
     }
     return this.get(story.id);
+  }
+
+  // ------------------------------------------------------------ pictures in the text
+
+  /**
+   * Keeps a picture for the text of a story and answers the address the text is to hold. The story itself is not changed:
+   * the picture is part of it once the text with the address is saved. It is named by its content, so adding the same
+   * picture again is the same file.
+   */
+  async addTextImage(
+    id: string,
+    data: Buffer,
+    mimeType: string,
+    by: Caller,
+  ): Promise<string> {
+    const story = await this.getEntity(id);
+    assertReach(story, by.user);
+    this.assertEditable(story);
+    if (!this.storage.isConfigured()) {
+      throw new ServiceUnavailableException(
+        'There is no place to keep files yet, so the picture cannot be added',
+      );
+    }
+    const claimed = mimeType.trim().toLowerCase();
+    // What the file is, not only what it says it is: this is published
+    const info = inspectImage(data);
+    if (!info || info.mimeType !== claimed) {
+      throw new BadRequestException(
+        'The picture must be a PNG, JPEG or WebP image',
+      );
+    }
+    if (data.length > TEXT_IMAGE_MAX_BYTES) {
+      throw new BadRequestException(
+        `The picture must be at most ${TEXT_IMAGE_MAX_BYTES / (1024 * 1024)} MB`,
+      );
+    }
+    const imageId = createHash('sha256')
+      .update(data)
+      .digest('hex')
+      .slice(0, 32);
+    await this.storage.put(
+      textImageKey(story.storyId, imageId),
+      data,
+      info.mimeType,
+    );
+    await this.audit.record({
+      by,
+      action: 'story.text_image_added',
+      entityType: 'story',
+      entityId: story.id,
+      changes: {
+        storyId: story.storyId,
+        type: info.mimeType,
+        size: data.length,
+      },
+    });
+    return textImageAddress(story.id, imageId);
+  }
+
+  /** A picture of a story's text, for those who may see the story. */
+  async textImage(
+    id: string,
+    imageId: string,
+    user: AuthUser,
+  ): Promise<{ data: Buffer; mimeType: string }> {
+    const story = await this.getEntity(id);
+    assertReach(story, user);
+    const file =
+      TEXT_IMAGE_ID.test(imageId) && this.storage.isConfigured()
+        ? await this.storage.get(textImageKey(story.storyId, imageId))
+        : null;
+    if (!file) throw new NotFoundException('The picture is not found');
+    return file;
   }
 
   // ------------------------------------------------------------ evidence files

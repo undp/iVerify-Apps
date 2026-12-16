@@ -353,6 +353,11 @@ true` for Archived Stories), `storyCounts`, `story(id)` (with `lastRemark`) and 
   `PUT /stories/:id/evidence/:refId?name=…` (the raw file as the body, its type as `Content-Type`, signed in); `GET`
   returns it and `DELETE` removes it. Other names for the same type (`audio/x-m4a`, `audio/x-wav`, `audio/mp3`) are kept
   under one (`audio/mp4`, `audio/wav`, `audio/mpeg`). The type is the one the client declares: the content is not examined. Taking a reference off removes its file. The picture's alt text is sent to WordPress with the picture.
+  **Pictures in the justification:** `POST /stories/:id/text-images` (the raw file as the body, its type as
+  `Content-Type`; PNG, JPEG or WebP up to 5 MB, the content is checked) keeps one and answers its address, and
+  `GET /stories/:id/text-images/:imageId` returns it to someone who may see the story. The justification holds the address
+  in an `<img src alt>`; the picture is named by its content, so the same picture is the same file. Files are not removed
+  when a picture is taken out of a text, so that undoing brings it back.
   `archiveStory` takes an optional `reason`, shown in the archive list and cleared on restore.
 - **Submit** (`submitStoryForReview`, `story.edit`): In Progress becomes Ready for Review, and is refused until the
   **methodology and research notes** (listed first) and the **title, claim, summary and rating justification** are filled
@@ -448,6 +453,9 @@ service user, never a personal account. Also `PUBLISHING_LANGUAGE`, `PUBLISHING_
   none (read from S3; with no bucket the post has no picture). The bridge uploads it to the site's media library (the standard `/media` endpoint, as the old publisher did) before
   it writes the post, and remembers the media item and which picture it was, so sending a story again does not upload the
   same picture twice. A changed picture is a new upload.
+- **The pictures of the justification.** Each picture of this story that the justification shows is uploaded to the media
+  library and the post has the site's address for it, with its alt text. A picture already sent is not sent again. Every
+  other picture (from another website or another story) is left out.
 - **The files of the references.** A file kept with a reference (photo, video, recording or PDF) is uploaded to the same
   media library and shown under the evidence text of the post, after it: an image as a picture, a video or a recording with a
   player, a PDF as an "Open the PDF" link, each with the number of its reference, its title and its source link (`figure` elements in the `evidence_and_references`

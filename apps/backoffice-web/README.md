@@ -104,6 +104,10 @@ publishing it again first returns it to final approval, which the API requires, 
 Research holds the methodology and the research notes, as in the design; the claim, the picture with its alt text, the
 summary, the justification and the evidence are written in step 2.
 
+The justification can hold pictures, added from the editor's toolbar with a required alt text. Only pictures of the story
+itself are kept when a text is pasted. Their addresses need the sign-in, so the editor and the previews draw them from
+local copies.
+
 Evidence is a list of references (type, date, title, link, notes and an optional photo, video, recording or PDF), numbered so
 the justification can cite them as [1]. A video or a recording has a player, in the list and, for the files that came with a
 claim, on the intake; a PDF opens in a new tab. "Use frame from claim" makes the picture of the story from a photo or video the claim came with. Archiving

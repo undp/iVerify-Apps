@@ -1,5 +1,6 @@
 import {
   PublishableEvidenceFile,
+  PublishableTextImage,
   PublishableStory,
   PublishingError,
 } from '../publishing/content-publisher';
@@ -28,6 +29,7 @@ const story = (
     altText: '',
   },
   evidenceFiles: [],
+  textImages: [],
   ...overrides,
 });
 
@@ -443,6 +445,89 @@ describe('WordPressPublisher', () => {
     it('does not hide a mistake of our own as a publishing error', async () => {
       client.currentUser.mockRejectedValue(new TypeError('a bug'));
       await expect(publisher.publish(story(), null)).rejects.toThrow(TypeError);
+    });
+  });
+
+  describe('the pictures of the justification', () => {
+    const picture = (id: string, over: Partial<PublishableTextImage> = {}) => ({
+      id,
+      address: `/stories/s1/text-images/${id}`,
+      alt: `Picture ${id}`,
+      load: jest.fn(async () => ({
+        data: Buffer.from(id),
+        mimeType: 'image/png',
+        fileName: `story-2026-001-text-${id}.png`,
+      })),
+      ...over,
+    });
+    const withPictures = (...ids: string[]) =>
+      story({
+        ratingJustification: ids
+          .map((id) => `<img src="/stories/s1/text-images/${id}" alt="${id}">`)
+          .join('<p>and</p>'),
+        textImages: ids.map((id) => picture(id)),
+      });
+
+    beforeEach(() => {
+      let next = 300;
+      client.uploadMedia.mockImplementation(
+        async (_data: Buffer, name: string) => ({
+          id: next++,
+          source_url: `https://site.example/uploads/${name}`,
+        }),
+      );
+      client.mediaAddress = jest.fn().mockResolvedValue(null);
+    });
+
+    it('sends each picture and puts the address of the site in the text', async () => {
+      const item = await publisher.publish(withPictures('a', 'b'), null);
+      const text = sent().fields.rating_justification;
+      expect(text).toContain(
+        'src="https://site.example/uploads/story-2026-001-text-a.png"',
+      );
+      expect(text).toContain(
+        'src="https://site.example/uploads/story-2026-001-text-b.png"',
+      );
+      expect(text).not.toContain('/text-images/');
+      expect(client.setMediaAltText).toHaveBeenCalledWith(301, 'Picture a');
+      expect(JSON.parse(item.reference).textImages).toEqual({
+        a: {
+          mediaId: 301,
+          url: 'https://site.example/uploads/story-2026-001-text-a.png',
+        },
+        b: {
+          mediaId: 302,
+          url: 'https://site.example/uploads/story-2026-001-text-b.png',
+        },
+      });
+    });
+
+    it('does not send a picture again, only a new one', async () => {
+      const first = await publisher.publish(withPictures('a'), null);
+      client.uploadMedia.mockClear();
+      const again = withPictures('a', 'c');
+      await publisher.publish(again, first.reference);
+      expect(again.textImages[0].load).not.toHaveBeenCalled();
+      expect(client.uploadMedia).toHaveBeenCalledTimes(1);
+      expect(
+        client.updatePost.mock.calls[0][1].fields.rating_justification,
+      ).toContain('story-2026-001-text-a.png');
+    });
+
+    it('fails the publication and names the picture when the site refuses it', async () => {
+      // The first upload is the picture of the story
+      client.uploadMedia
+        .mockResolvedValueOnce({ id: 1 })
+        .mockRejectedValueOnce(new WordPressError('Too large', 413));
+      await expect(
+        publisher.publish(withPictures('a'), null),
+      ).rejects.toThrow(/refused picture 1 of the justification \(413\)/);
+      expect(client.createPost).not.toHaveBeenCalled();
+    });
+
+    it('keeps the reference as it was for a story with no pictures', async () => {
+      const item = await publisher.publish(story(), null);
+      expect(JSON.parse(item.reference)).not.toHaveProperty('textImages');
     });
   });
 

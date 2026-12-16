@@ -7,11 +7,14 @@ import { renderMarkdown } from './markdown';
  * a `#` or a `-`, so they are not taken for HTML.
  */
 const HTML_START =
-  /^\s*<(p|h[1-6]|ul|ol|blockquote|pre|hr|div|table)(\s[^>]*)?\/?>/i;
+  /^\s*<(p|h[1-6]|ul|ol|blockquote|pre|hr|div|table|img)(\s[^>]*)?\/?>/i;
 
 export const looksLikeHtml = (text: string): boolean => HTML_START.test(text);
 
-/** What the editor can write, and nothing else: no scripts, no styles, no pictures, no event handlers. */
+/**
+ * What the editor can write, and nothing else: no scripts, no styles, no event handlers. A picture is kept only when it is
+ * one of those given to be shown, under the address the site has for it.
+ */
 const ALLOWED_TAGS = [
   'p',
   'br',
@@ -35,18 +38,40 @@ const ALLOWED_TAGS = [
   'a',
 ];
 
-const cleanHtml = (html: string): string =>
+const cleanHtml = (html: string, images: Record<string, string>): string =>
   sanitizeHtml(html, {
-    allowedTags: ALLOWED_TAGS,
-    allowedAttributes: { a: ['href', 'target', 'rel'] },
+    allowedTags: [...ALLOWED_TAGS, 'img'],
+    allowedAttributes: {
+      a: ['href', 'target', 'rel'],
+      img: ['src', 'alt', 'loading', 'style'],
+    },
     allowedSchemes: ['http', 'https', 'mailto'],
     allowProtocolRelative: false,
+    // A picture left without an address was not one to show
+    exclusiveFilter: ({ tag, attribs }) => tag === 'img' && !attribs.src,
     // Strikethrough is <del> on the published pages, as it was with Markdown
     transformTags: {
       s: 'del',
       strike: 'del',
       b: 'strong',
       i: 'em',
+      img: (tagName, attributes): sanitizeHtml.Tag => {
+        const address = Object.hasOwn(images, attributes.src ?? '')
+          ? images[attributes.src]
+          : '';
+        return {
+          tagName,
+          attribs: address
+            ? {
+                src: address,
+                alt: attributes.alt ?? '',
+                loading: 'lazy',
+                // No wider than the text, whatever the theme says
+                style: 'max-width:100%;height:auto',
+              }
+            : {},
+        };
+      },
       // Every link opens in a new window, as the published fact-checks always did
       a: (tagName, attributes) => ({
         tagName,
@@ -61,11 +86,15 @@ const cleanHtml = (html: string): string =>
 
 /**
  * A story's text as the HTML the theme prints: HTML from the editor is cleaned down to the tags it can write, and
- * anything else is Markdown, with any raw HTML in it shown as text.
+ * anything else is Markdown, with any raw HTML in it shown as text. `images` gives, for each picture of the text that is
+ * to be shown, the address the site has for it; every other picture is left out.
  */
-export function renderStoryText(text: string): string {
+export function renderStoryText(
+  text: string,
+  images: Record<string, string> = {},
+): string {
   if (!text.trim()) return '';
-  return looksLikeHtml(text) ? cleanHtml(text) : renderMarkdown(text);
+  return looksLikeHtml(text) ? cleanHtml(text, images) : renderMarkdown(text);
 }
 
 const ENTITIES: Record<string, string> = {

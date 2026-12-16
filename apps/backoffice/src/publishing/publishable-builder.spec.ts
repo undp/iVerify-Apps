@@ -66,6 +66,7 @@ describe('PublishableBuilder', () => {
         hash: 'h1',
       },
       evidenceFiles: [],
+      textImages: [],
     });
     expect(verdicts.get).toHaveBeenCalledWith('v1', 'fr');
     expect(categories.get).toHaveBeenCalledWith('c1', 'fr');
@@ -157,7 +158,8 @@ describe('PublishableBuilder', () => {
 
     it('is what it was before evidence files were sent, for a story that has none', async () => {
       const publishable = await builder.build(story());
-      const { image, evidenceFiles, ...rest } = publishable;
+      const { image, evidenceFiles, textImages, ...rest } = publishable;
+      expect(textImages).toEqual([]);
       expect(evidenceFiles).toEqual([]);
       // The same fingerprint a story published earlier was given, so it does not read as changed
       const earlier = createHash('sha256')
@@ -255,6 +257,43 @@ describe('PublishableBuilder', () => {
         ['audio', 'story-2026-001-evidence-4.wav'],
         ['document', 'story-2026-001-evidence-5.pdf'],
       ]);
+    });
+
+    it('lists the pictures of the justification, reads one only when asked, and leaves the fingerprint of a text without them as it was', async () => {
+      const id = 'a'.repeat(32);
+      const plain = await builder.build(withFiles([]));
+      expect(plain.textImages).toEqual([]);
+      const { textImages: _none, ...before } = plain;
+      expect(builder.fingerprint(plain)).toBe(
+        builder.fingerprint({ ...before, textImages: [] }),
+      );
+
+      const story = withFiles([]);
+      story.ratingJustification = `<p>See</p><img src="/stories/${story.id}/text-images/${id}" alt="A map">`;
+      const { textImages } = await builder.build(story);
+      expect(textImages.map(({ load, ...rest }) => rest)).toEqual([
+        {
+          id,
+          address: `/stories/${story.id}/text-images/${id}`,
+          alt: 'A map',
+        },
+      ]);
+      storage.get.mockClear();
+      storage.get.mockResolvedValueOnce({
+        data: Buffer.from('png'),
+        mimeType: 'image/png',
+      });
+      await expect(textImages[0].load()).resolves.toMatchObject({
+        fileName: 'story-2026-001-text-1.png',
+        mimeType: 'image/png',
+      });
+      expect(storage.get).toHaveBeenCalledWith(
+        `stories/story-2026-001/text/${id}`,
+      );
+      storage.get.mockResolvedValueOnce(null);
+      await expect(textImages[0].load()).rejects.toThrow(
+        /Picture 1 of the justification is missing/,
+      );
     });
 
     it('never puts the original name of a file in the name it is given on the site', async () => {

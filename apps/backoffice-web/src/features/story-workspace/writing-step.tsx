@@ -29,6 +29,7 @@ import {
   removeStoryPicture,
   uploadStoryPicture,
   useStoryPicture,
+  uploadTextPicture,
 } from './story-image';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -345,6 +346,12 @@ export function WritingStep() {
                     onChange={(html) => setField('ratingJustification', html)}
                     editable={editable}
                     minHeight={180}
+                    // Its own editor for each story: the pictures it takes are that story's
+                    key={story.id}
+                    pictures={{
+                      storyId: story.id,
+                      upload: (file) => uploadTextPicture(story.id, file),
+                    }}
                   />
                 )}
               </FormField>

@@ -983,6 +983,107 @@ describe('Writing the report', () => {
     }
   });
 
+  it('places a picture in the justification with its alt text, which is required, and saves it', async () => {
+    given({ ratingJustification: '<p>Because.</p>' });
+    const address = `/stories/s9/text-images/${'a'.repeat(32)}`;
+    const original = globalThis.fetch;
+    const sent: { url: string; method?: string }[] = [];
+    globalThis.fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      sent.push({ url, method: init?.method });
+      return init?.method === 'POST'
+        ? new Response(JSON.stringify({ url: address }))
+        : new Response('x');
+    }) as never;
+    URL.createObjectURL = vi.fn(() => 'blob:map');
+    URL.revokeObjectURL = vi.fn();
+    try {
+      open(`/stories/${ID}/writing`);
+      await screen.findByLabelText(/^Claim/);
+      // Only the justification takes pictures
+      expect(screen.getAllByRole('button', { name: 'Add image' })).toHaveLength(
+        1,
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Add image' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Add image' });
+      const chooser = within(dialog).getByLabelText('Image file');
+      const add = within(dialog).getByRole('button', { name: 'Add image' });
+      fireEvent.change(chooser, {
+        target: {
+          files: [new File(['x'], 'a.gif', { type: 'image/gif' })],
+        },
+      });
+      expect(
+        within(dialog).getByText('Use a JPG, PNG or WebP image.'),
+      ).toBeInTheDocument();
+      fireEvent.change(chooser, {
+        target: {
+          files: [new File(['png'], 'map.png', { type: 'image/png' })],
+        },
+      });
+      fireEvent.click(add);
+      expect(
+        within(dialog).getByText('Say what the image shows.'),
+      ).toBeInTheDocument();
+      expect(sent).toHaveLength(0);
+      fireEvent.change(within(dialog).getByLabelText(/^Alt text( \*|$)/), {
+        target: { value: 'Map of the dam' },
+      });
+      fireEvent.click(add);
+      const picture = await screen.findByRole('img', {
+        name: 'Map of the dam',
+      });
+      await waitFor(() => expect(picture).toHaveAttribute('src', 'blob:map'));
+      expect(sent[0]).toEqual({
+        url: expect.stringMatching(/\/stories\/s9\/text-images$/),
+        method: 'POST',
+      });
+      fireEvent.click(button('Save draft'));
+      await waitFor(() => expect(called('UpdateStory')).toHaveLength(1));
+      const { input } = called('UpdateStory')[0].variables as {
+        input: { ratingJustification: string };
+      };
+      expect(input.ratingJustification).toContain(
+        `<img src="${address}" alt="Map of the dam">`,
+      );
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  it('keeps the pictures of this story when it is opened again, and drops any other', async () => {
+    const own = `/stories/s9/text-images/${'a'.repeat(32)}`;
+    given({
+      ratingJustification: `<p>See.</p><img src="${own}" alt="Our map"><img src="https://example.org/x.png" alt="Their map"><img src="/stories/s1/text-images/${'b'.repeat(32)}" alt="Another story">`,
+    });
+    const original = globalThis.fetch;
+    globalThis.fetch = vi.fn(async () => new Response('x')) as never;
+    URL.createObjectURL = vi.fn(() => 'blob:map');
+    URL.revokeObjectURL = vi.fn();
+    try {
+      open(`/stories/${ID}/writing`);
+      expect(
+        await screen.findByRole('img', { name: 'Our map' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('img', { name: 'Their map' }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('img', { name: 'Another story' }),
+      ).not.toBeInTheDocument();
+      // It can be taken out again
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Remove the image: Our map' }),
+      );
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('img', { name: 'Our map' }),
+        ).not.toBeInTheDocument(),
+      );
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
   it('takes the picture of the story from a photo the claim came with', async () => {
     given({ attachmentUrls: ['/tipline/media/wamid.1'] });
     const original = globalThis.fetch;

@@ -11,11 +11,13 @@ import {
   evidenceFileKind,
   evidenceOf,
 } from '../stories/evidence';
+import { textImageKey, textImagesIn } from '../stories/text-images';
 import { VerdictsService } from '../verdicts/verdicts.service';
 import { ObjectStorage, StorageError } from '../storage/object-storage';
 import {
   PublishableEvidenceFile,
   PublishableStory,
+  PublishableTextImage,
   PublishingError,
 } from './content-publisher';
 
@@ -79,7 +81,48 @@ export class PublishableBuilder {
       category: category?.name ?? null,
       image,
       evidenceFiles: this.evidenceFiles(story),
+      textImages: this.textImages(story),
     };
+  }
+
+  /**
+   * The pictures the justification shows. As with the files of the references, only what tells them apart is read here; a
+   * picture is read when the bridge asks for it.
+   */
+  private textImages(story: Story): PublishableTextImage[] {
+    return textImagesIn(story.ratingJustification, story.id).map(
+      (image, index) => ({
+        ...image,
+        load: async () => {
+          const label = `Picture ${index + 1} of the justification`;
+          let stored;
+          try {
+            stored = await this.storage.get(
+              textImageKey(story.storyId, image.id),
+            );
+          } catch (error) {
+            if (error instanceof StorageError) {
+              throw new PublishingError(
+                `${label} could not be read: ${error.message}`,
+                error.retryable,
+              );
+            }
+            throw error;
+          }
+          if (!stored) {
+            throw new PublishingError(
+              `${label} is missing from storage: add it again`,
+              false,
+            );
+          }
+          return {
+            data: stored.data,
+            mimeType: stored.mimeType,
+            fileName: `${story.storyId.toLowerCase()}-text-${index + 1}.${extensionOf(stored.mimeType)}`,
+          };
+        },
+      }),
+    );
   }
 
   /**
@@ -145,6 +188,8 @@ export class PublishableBuilder {
       .update(
         JSON.stringify({
           ...rest,
+          // Left out: the pictures of the justification are in its text, by addresses that change when they do
+          textImages: undefined,
           image: image && { hash: image.hash, mimeType: image.mimeType },
           // Left out when there are none, so a story published before the files were sent does not read as changed
           ...(evidenceFiles.length

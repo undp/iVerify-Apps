@@ -35,3 +35,8 @@
   float: left;
   height: 0;
 }
+
+/* A picture placed in the text: it can only be taken out while the text can be changed */
+.rich-text[contenteditable='false'] .rich-text-picture-remove {
+  display: none;
+}

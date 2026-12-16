@@ -1,7 +1,7 @@
 import { Play } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useProtectedFile } from '../../api/protected-file';
+import { useProtectedFile, useTextPictures } from '../../api/protected-file';
 import { Logo } from '../../components/logo';
 import { cx } from '../../components/cx';
 import { cleanRichHtml, plainText } from '../../lib/clean-html';
@@ -147,12 +147,15 @@ function EvidenceFileFigure({ file }: { file: PreviewEvidenceFile }) {
 }
 
 /** One content of a page: the HTML of the report as the theme prints it, inside its wrapper. */
-const Wrapper = ({ html }: { html: string }) => (
-  <div
-    className="article-content-wrapper"
-    dangerouslySetInnerHTML={{ __html: cleanRichHtml(html) }}
-  />
-);
+function Wrapper({ html }: { html: string }) {
+  const pictures = useTextPictures(html);
+  return (
+    <div
+      className="article-content-wrapper"
+      dangerouslySetInnerHTML={{ __html: cleanRichHtml(html, pictures) }}
+    />
+  );
+}
 
 /**
  * The article page of the website with the story's texts in it: the picture and the card that floats over it, the summary,

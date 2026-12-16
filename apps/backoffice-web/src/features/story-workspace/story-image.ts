@@ -130,6 +130,19 @@ export async function uploadEvidenceFile(
   if (!response.ok) throw await failure(response);
 }
 
+/** Keeps a picture for the text of a report; answers the address the text is to hold. */
+export async function uploadTextPicture(
+  storyId: string,
+  file: File,
+): Promise<string> {
+  const response = await authorised(
+    `/stories/${encodeURIComponent(storyId)}/text-images`,
+    { method: 'POST', headers: { 'Content-Type': file.type }, body: file },
+  );
+  if (!response.ok) throw await failure(response);
+  return ((await response.json()) as { url: string }).url;
+}
+
 export async function removeEvidenceFile(
   storyId: string,
   referenceId: string,

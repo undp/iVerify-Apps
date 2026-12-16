@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { authorised } from '../features/story-workspace/story-image';
+import { TEXT_IMAGE_ADDRESSES } from '../lib/text-images';
 
 /** An address on this API (`/tipline/media/...`), as opposed to a web address from outside. */
 export const isInternalAddress = (address: string): boolean =>
@@ -97,4 +98,51 @@ export function useProtectedFile(
         saveAs: loaded.saveAs,
       }
     : null;
+}
+
+/**
+ * The pictures a text shows, each with a local address to draw it from, by the address the text has for it. Those that
+ * are still loading, or cannot be read, are not there.
+ */
+export function useTextPictures(html: string): Record<string, string> {
+  const wanted = [...new Set(html.match(TEXT_IMAGE_ADDRESSES) ?? [])].join(' ');
+  const [loaded, setLoaded] = useState<{
+    for: string;
+    pictures: Record<string, string>;
+  }>({ for: '', pictures: {} });
+  useEffect(() => {
+    if (!wanted) return;
+    const made: string[] = [];
+    let current = true;
+    void (async () => {
+      const found = await Promise.all(
+        wanted.split(' ').map(async (address) => {
+          try {
+            const response = await authorised(address, {});
+            if (!response.ok || !current) return null;
+            const url = URL.createObjectURL(
+              harmless(await response.blob()).file,
+            );
+            made.push(url);
+            return [address, url] as const;
+          } catch {
+            return null;
+          }
+        }),
+      );
+      if (current) {
+        setLoaded({
+          for: wanted,
+          pictures: Object.fromEntries(found.filter((entry) => !!entry)),
+        });
+      } else {
+        made.forEach((url) => URL.revokeObjectURL(url));
+      }
+    })();
+    return () => {
+      current = false;
+      made.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [wanted]);
+  return loaded.for === wanted ? loaded.pictures : {};
 }

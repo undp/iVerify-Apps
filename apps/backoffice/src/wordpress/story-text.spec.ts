@@ -56,6 +56,25 @@ describe('renderStoryText', () => {
     );
   });
 
+  it('shows a picture it is given, at the address the site has for it, with its words', () => {
+    const ours = '/stories/s1/text-images/abc';
+    const html = renderStoryText(
+      `<p>Before</p><img src="${ours}" alt="A map &quot;here&quot;"><p><img src="https://evil.example/x.png" alt="x">after</p>`,
+      { [ours]: 'https://site.example/uploads/map.png' },
+    );
+    expect(html).toContain(
+      '<img src="https://site.example/uploads/map.png" alt="A map &quot;here&quot;" loading="lazy" style="max-width:100%;height:auto"',
+    );
+    expect(html).not.toContain('evil');
+    expect(html.match(/<img/g)).toHaveLength(1);
+  });
+
+  it('leaves out a picture it was not given, and reads a text that starts with one as HTML', () => {
+    const text = '<img src="/stories/s1/text-images/abc" alt="A map"><p>Words</p>';
+    expect(renderStoryText(text)).toBe('<p>Words</p>');
+    expect(renderStoryText(text, { constructor: 'x' })).toBe('<p>Words</p>');
+  });
+
   it('removes scripts, event handlers, styles, pictures and unsafe links', () => {
     const html = renderStoryText(
       '<p onclick="x()" style="color:red">hi<script>alert(1)</script><img src=x onerror=alert(1)><iframe src="https://evil.example"></iframe> <a href="javascript:alert(1)">bad</a> <a href="data:text/html;base64,AAAA">worse</a></p>',
@@ -119,6 +138,7 @@ describe('the post of a story written in the editor', () => {
     category: 'Health',
     image: null,
     evidenceFiles: [],
+    textImages: [],
   };
   const context = {
     authorId: 1,

@@ -1,4 +1,5 @@
 import DOMPurify from 'dompurify';
+import { TEXT_IMAGE_ADDRESS } from './text-images';
 
 /** The tags the rich-text editor writes, and a few more the website's pages can show; nothing else gets through. */
 const ALLOWED_TAGS = [
@@ -24,16 +25,40 @@ const ALLOWED_TAGS = [
   'a',
 ];
 
+/** The addresses kept: a web or mail link, and a picture the API keeps for the text of a report. */
+const KEPT_ADDRESS =
+  /^(?:https?:|mailto:|\/stories\/[\w-]+\/text-images\/[a-f0-9]{32}$)/i;
+
 /**
  * Text written in the rich-text editor, cleaned for showing: it comes from the API, and what is stored there is not
- * trusted, so only the tags above and the address of a link are kept (and only an http, https or mailto one).
+ * trusted, so only the tags above and the address of a link are kept (and only an http, https or mailto one). Of pictures,
+ * only those the API keeps for the text stay. Their addresses need the sign-in, so `pictures` gives the local address of
+ * each; one that is not there yet is left without an address and shows its words.
  */
-export const cleanRichHtml = (html: string): string =>
-  DOMPurify.sanitize(html, {
-    ALLOWED_TAGS,
-    ALLOWED_ATTR: ['href'],
-    ALLOWED_URI_REGEXP: /^(?:https?:|mailto:)/i,
+export function cleanRichHtml(
+  html: string,
+  pictures: Record<string, string> = {},
+): string {
+  const cleaned = DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: [...ALLOWED_TAGS, 'img'],
+    ALLOWED_ATTR: ['href', 'src', 'alt'],
+    ALLOWED_URI_REGEXP: KEPT_ADDRESS,
+    RETURN_DOM_FRAGMENT: true,
   });
+  // Done before the pieces are anywhere a browser would load them from
+  for (const picture of cleaned.querySelectorAll('img')) {
+    const address = picture.getAttribute('src') ?? '';
+    if (!TEXT_IMAGE_ADDRESS.test(address)) picture.remove();
+    else if (pictures[address]) picture.setAttribute('src', pictures[address]);
+    else picture.removeAttribute('src');
+  }
+  for (const link of cleaned.querySelectorAll('a[href^="/"]')) {
+    link.removeAttribute('href');
+  }
+  const box = cleaned.ownerDocument.createElement('div');
+  box.append(cleaned);
+  return box.innerHTML;
+}
 
 /** Whether a text written in the editor has nothing in it: it is empty, or only an empty paragraph, line breaks and spaces. */
 export const isBlankRichText = (html: string | null | undefined): boolean =>

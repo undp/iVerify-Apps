@@ -1,3 +1,4 @@
+import { solidPng } from '../media/image-info';
 import { createHash } from 'node:crypto';
 import {
   BadRequestException,
@@ -2108,6 +2109,63 @@ describe('StoriesService', () => {
       });
       await service.update(ID, { evidence: [reference], baseVersion: 3 }, by);
       expect(updateQuery.set).not.toHaveBeenCalled();
+    });
+
+    describe('the pictures in the text', () => {
+      const png = solidPng(2, 2, [10, 20, 30]);
+      const name = createHash('sha256').update(png).digest('hex').slice(0, 32);
+
+      it('keeps a picture under a name made from it and answers the address for the text', async () => {
+        stored = story();
+        await expect(
+          service.addTextImage(ID, png, 'image/png', by),
+        ).resolves.toBe(`/stories/${stored.id}/text-images/${name}`);
+        expect(storage.put).toHaveBeenCalledWith(
+          `stories/story-2026-001/text/${name}`,
+          png,
+          'image/png',
+        );
+        expect(action()).toMatchObject({ action: 'story.text_image_added' });
+      });
+
+      it('refuses a file that is not the picture it says, one that is too big, and a story that cannot be changed', async () => {
+        stored = story();
+        for (const [data, type] of [
+          [Buffer.from('<svg/>'), 'image/svg+xml'],
+          [Buffer.from('<html>'), 'image/png'],
+          [png, 'image/jpeg'],
+        ] as const) {
+          await expect(
+            service.addTextImage(ID, data, type, by),
+          ).rejects.toThrow(/PNG, JPEG or WebP/);
+        }
+        await expect(
+          service.addTextImage(
+            ID,
+            Buffer.concat([png, Buffer.alloc(5 * 1024 * 1024)]),
+            'image/png',
+            by,
+          ),
+        ).rejects.toThrow(/at most 5 MB/);
+        stored = story({ status: 'published' });
+        await expect(
+          service.addTextImage(ID, png, 'image/png', by),
+        ).rejects.toThrow(/published/);
+        expect(storage.put).not.toHaveBeenCalled();
+      });
+
+      it('is read by someone who may see the story, and nothing but a picture name reaches storage', async () => {
+        stored = story();
+        storage.get.mockResolvedValueOnce({ data: png, mimeType: 'image/png' });
+        await expect(
+          service.textImage(ID, name, by.user),
+        ).resolves.toMatchObject({ mimeType: 'image/png' });
+        storage.get.mockClear();
+        await expect(
+          service.textImage(ID, '../evidence/r1', by.user),
+        ).rejects.toBeInstanceOf(NotFoundException);
+        expect(storage.get).not.toHaveBeenCalled();
+      });
     });
 
     describe('their files', () => {
