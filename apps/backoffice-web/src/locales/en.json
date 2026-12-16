@@ -196,6 +196,13 @@
     "photoType": "The photo must be a PNG, JPEG or WebP.",
     "photoTooBig": "The photo must be at most {{max}} MB."
   },
+  "imageSearch": {
+    "label": "Search this image:",
+    "title": "Search with {{tool}}",
+    "private": "This image is private, so it is not sent to {{tool}} for you. Download it, then upload it on the {{tool}} page.",
+    "download": "Download image",
+    "open": "Open {{tool}}"
+  },
   "editor": {
     "addImage": "Add image",
     "removeImage": "Remove the image: {{alt}}",

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { MediaTile } from './components/media-tile';
 import './i18n';
@@ -65,5 +65,58 @@ describe('a file that came with a claim', () => {
     expect(
       tile('https://example.org/watch/123').querySelector('audio, video'),
     ).toBeNull();
+  });
+});
+
+describe('searching for an image of a claim', () => {
+  it('opens an image on the web in the chosen tool, by its address', () => {
+    const address = 'https://files.example.org/up/flood photo.jpg';
+    tile(address);
+    expect(screen.getByRole('link', { name: 'Google Lens' })).toHaveAttribute(
+      'href',
+      `https://lens.google.com/uploadbyurl?url=${encodeURIComponent(address)}`,
+    );
+    const tineye = screen.getByRole('link', { name: 'TinEye' });
+    expect(tineye).toHaveAttribute(
+      'href',
+      `https://tineye.com/search?url=${encodeURIComponent(address)}`,
+    );
+    expect(tineye).toHaveAttribute('target', '_blank');
+    expect(tineye).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('sends nothing of a private image anywhere: it is downloaded and uploaded by hand', () => {
+    const container = tile(kept('image/jpeg'));
+    // Nothing on the page points at a tool with the image in it
+    expect(container.querySelector('a[href*="lens.google"]')).toBeNull();
+    expect(container.querySelector('a[href*="tineye"]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'TinEye' }));
+    const dialog = screen.getByRole('dialog', { name: 'Search with TinEye' });
+    expect(
+      within(dialog).getByText(/This image is private/),
+    ).toBeInTheDocument();
+    const download = within(dialog).getByRole('link', {
+      name: 'Download image',
+    });
+    expect(download).toHaveAttribute('download', 'claim-image.jpg');
+    expect(download.getAttribute('href')).toContain('blob:');
+    expect(
+      within(dialog).getByRole('link', { name: 'Open TinEye' }),
+    ).toHaveAttribute('href', 'https://tineye.com/');
+  });
+
+  it('is offered for images only', () => {
+    for (const address of [
+      kept('video/mp4'),
+      kept('audio/ogg'),
+      kept('application/pdf'),
+      'https://files.example.org/clip.mp4',
+      'https://files.example.org/voice.mp3',
+      'https://files.example.org/report.pdf',
+      'https://example.org/article',
+    ]) {
+      const container = tile(address);
+      expect(container.textContent).not.toContain('Search this image');
+    }
   });
 });

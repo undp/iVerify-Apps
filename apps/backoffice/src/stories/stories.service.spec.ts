@@ -2111,6 +2111,47 @@ describe('StoriesService', () => {
       expect(updateQuery.set).not.toHaveBeenCalled();
     });
 
+    describe('the files of the claim', () => {
+      const viewer = (...permissions: string[]) =>
+        ({ id: 'checker-1', permissions }) as never;
+      beforeEach(() => {
+        listQuery.getCount = jest.fn().mockResolvedValue(1);
+      });
+
+      it('are for someone who sees only their own stories when the file came with one of those', async () => {
+        await expect(
+          service.seesClaimFile('wamid.a=', viewer('story.view')),
+        ).resolves.toBe(true);
+        expect(listQuery.where).toHaveBeenCalledWith(
+          expect.stringContaining('unnest(i."attachmentUrls")'),
+          { address: '/tipline/media/wamid.a%3D' },
+        );
+        expect(listQuery.andWhere).toHaveBeenCalledWith(
+          'story.assigneeId = :assigneeId',
+          { assigneeId: 'checker-1' },
+        );
+        listQuery.getCount.mockResolvedValueOnce(0);
+        await expect(
+          service.seesClaimFile('wamid.other', viewer('story.view')),
+        ).resolves.toBe(false);
+      });
+
+      it('are looked for in every story by someone who sees them all', async () => {
+        await service.seesClaimFile(
+          'wamid.a',
+          viewer('story.view', 'story.view_all'),
+        );
+        expect(listQuery.andWhere).not.toHaveBeenCalled();
+      });
+
+      it('are not for someone who may not see stories', async () => {
+        await expect(
+          service.seesClaimFile('wamid.a', viewer('config.manage')),
+        ).resolves.toBe(false);
+        expect(listQuery.getCount).not.toHaveBeenCalled();
+      });
+    });
+
     describe('the pictures in the text', () => {
       const png = solidPng(2, 2, [10, 20, 30]);
       const name = createHash('sha256').update(png).digest('hex').slice(0, 32);

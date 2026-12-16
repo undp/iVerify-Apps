@@ -37,15 +37,18 @@ export async function readBody(
 export function sendImage(
   response: ImageResponse,
   image: { data: Buffer; mimeType: string; updatedAt: Date },
-  options: { isPublic: boolean },
+  /** `noStore` for a file whose reader is checked on every request: no copy is kept to be shown without asking */
+  options: { isPublic: boolean; noStore?: boolean },
 ): void {
   response.setHeader('Content-Type', image.mimeType);
   // The address carries the time the image was set, so a changed image is a new address
   response.setHeader(
     'Cache-Control',
-    options.isPublic
-      ? 'public, max-age=31536000, immutable'
-      : 'private, max-age=31536000, immutable',
+    options.noStore
+      ? 'private, no-store'
+      : options.isPublic
+        ? 'public, max-age=31536000, immutable'
+        : 'private, max-age=31536000, immutable',
   );
   response.setHeader('Last-Modified', image.updatedAt.toUTCString());
   // An image opened on its own must not be able to run anything

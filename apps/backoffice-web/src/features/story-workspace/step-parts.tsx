@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useChannelLabel } from '../intake/use-channel-label';
 import { Card, CardEyebrow, DetailList } from '../../components/card';
 import { formatDateTime } from '../../lib/format';
+import { MediaTile } from '../../components/media-tile';
 import type { Story } from './story-api';
 import type { StoryFacts } from './story-facts';
 
@@ -99,6 +100,10 @@ export function OriginalClaimCard({
   const channelLabel = useChannelLabel();
   const language = i18n.resolvedLanguage ?? 'en';
   const first = story.intakes[0];
+  // The files that came with it, each once
+  const files = [
+    ...new Set(story.intakes.flatMap((intake) => intake.attachmentUrls)),
+  ];
   // What the request came with: the kinds of its files, and a link if it had one
   const received = [
     ...new Set(
@@ -134,6 +139,9 @@ export function OriginalClaimCard({
             ))}
         </ul>
       )}
+      {files.map((address) => (
+        <MediaTile key={address} address={address} />
+      ))}
       <DetailList
         items={[
           ...(first

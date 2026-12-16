@@ -580,7 +580,8 @@ All of it needs `config.manage` (Configurations > Tipline).
 
 **Files people sent.** Triage keeps them in this deployment's bucket under `tipline/<message id>` (with the same
 `S3_KEY_PREFIX`), privately; an intake refers to them as `/tipline/media/<message id>`, which `GET /tipline/media/:id`
-serves here to users with `intake.view`. **Triage and the back office must use the same bucket and key prefix.**
+serves here to users with `intake.view`, and to users with `story.view` when the file came with the claim of a story they
+may see (their own, without `story.view_all`). **Triage and the back office must use the same bucket and key prefix.**
 
 ## Notifications (in the back office)
 

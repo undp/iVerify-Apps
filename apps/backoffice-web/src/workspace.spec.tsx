@@ -1084,6 +1084,23 @@ describe('Writing the report', () => {
     }
   });
 
+  it('shows the files of the claim on the research step, with the search for an image', async () => {
+    given({
+      attachmentUrls: ['https://files.example.org/flood.jpg'],
+    });
+    open(`/stories/${ID}/research`);
+    expect(
+      await screen.findByRole('link', { name: 'Google Lens' }),
+    ).toHaveAttribute(
+      'href',
+      expect.stringContaining('lens.google.com/uploadbyurl'),
+    );
+    expect(screen.getByRole('link', { name: 'Preview' })).toHaveAttribute(
+      'href',
+      'https://files.example.org/flood.jpg',
+    );
+  });
+
   it('takes the picture of the story from a photo the claim came with', async () => {
     given({ attachmentUrls: ['/tipline/media/wamid.1'] });
     const original = globalThis.fetch;

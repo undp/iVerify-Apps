@@ -199,6 +199,12 @@ sees, and can edit, only the stories assigned to them.
   YYYY-MM-DD in the person's own time zone (`lib/date-range.ts`).
 - **Stories** can also be filtered by tipline, the channel the story's intake came through.
 
+## Files of a claim
+
+The files a claim came with are shown in the intake windows and on the Research step. Under an image, "Search this image"
+offers Google Lens and TinEye: an image on the web opens in the tool by its address; an image kept from a tipline is private,
+so it is never sent from here and a window offers to download it and open the tool's upload page (`components/image-search.tsx`).
+
 ## Story filters
 
 Stories and Archived stories filter by search, category, verdict, tipline, tag and time period; Stories also by status and,

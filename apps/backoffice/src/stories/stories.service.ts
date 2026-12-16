@@ -22,6 +22,7 @@ import {
   StoryReviewCheck,
   StoryStatus,
   User,
+  mediaAddress,
 } from '@iverify/backoffice-db';
 import { Caller } from '../common/caller';
 import { IdCountersService } from '../common/id-counters.service';
@@ -632,6 +633,26 @@ export class StoriesService {
       await this.storage.delete(key).catch(() => undefined);
     }
     return this.get(story.id);
+  }
+
+  // ------------------------------------------------------------ the files of the claim
+
+  /**
+   * Whether a tipline file came with a claim of a story this person may see. Those who research a story need the files of
+   * its claim, without being let into the intakes.
+   */
+  async seesClaimFile(messageId: string, user: AuthUser): Promise<boolean> {
+    if (!user.permissions.includes('story.view')) return false;
+    const query = this.stories.createQueryBuilder('story').where(
+      // The address of an intake's file may say what kind it is after a `?`
+      `EXISTS (SELECT 1 FROM intakes i, unnest(i."attachmentUrls") AS file(address)
+        WHERE i."storyId" = story.id AND split_part(file.address, '?', 1) = :address)`,
+      { address: mediaAddress(messageId) },
+    );
+    if (!canSeeAll(user)) {
+      query.andWhere('story.assigneeId = :assigneeId', { assigneeId: user.id });
+    }
+    return (await query.getCount()) > 0;
   }
 
   // ------------------------------------------------------------ pictures in the text

@@ -2,6 +2,7 @@ import { Play } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cx } from './cx';
+import { ImageSearch } from './image-search';
 import { isInternalAddress, useProtectedFile } from '../api/protected-file';
 import { formatSize } from '../features/story-workspace/evidence';
 import {
@@ -54,6 +55,10 @@ export function MediaTile({
   // A video no browser plays keeps the play mark, as a sign of what it is
   const videoMark = !player && !kept && VIDEO.test(name);
   const source = kept?.url ?? address;
+  // Only an image can be searched for: a private one by the file that was read, one on the web by its address
+  const image = internal
+    ? !!kept?.type.startsWith('image/')
+    : isWebAddress(address) && IMAGE.test(name);
   const preload = kept ? 'metadata' : 'none';
   const kind = kept
     ? kept.saveAs
@@ -152,6 +157,12 @@ export function MediaTile({
           </a>
         )}
       </div>
+      {image &&
+        (internal ? (
+          kept && <ImageSearch file={kept} />
+        ) : (
+          <ImageSearch address={address} />
+        ))}
     </div>
   );
 }
