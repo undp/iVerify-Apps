@@ -1,3 +1,6 @@
+import { parseDateString } from '../../lib/date-range';
+import { formatDate } from '../../lib/format';
+
 export type EvidenceKind = 'MEDIA' | 'DOCUMENT' | 'SOURCE';
 
 /** One reference of a story, as the form holds it. The file belongs to the saved reference and is sent on its own. */
@@ -5,7 +8,7 @@ export interface EvidenceItem {
   id: string;
   kind: EvidenceKind;
   title: string;
-  /** When it was observed or published, as written */
+  /** When it was observed or published: YYYY-MM-DD, or older text as it was written */
   observed: string;
   link: string;
   notes: string;
@@ -55,6 +58,15 @@ export const formatSize = (bytes: number): string =>
   bytes >= 1024 * 1024
     ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
     : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+
+/**
+ * The date of a reference as the lists show it, such as "14 Aug 2019". A date typed as text before there was a date
+ * picker is shown as written. The day is read in local time, so no time zone moves it.
+ */
+export const formatObserved = (observed: string, language: string): string => {
+  const date = parseDateString(observed);
+  return date ? formatDate(date, language) : observed;
+};
 
 /** The kinds of reference as the dialog and the lists name them (Media, Document, Source). */
 export type ReferenceType = 'Media' | 'Document' | 'Source';

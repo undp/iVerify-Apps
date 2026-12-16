@@ -74,6 +74,75 @@ describe('cleanEvidence', () => {
   });
 });
 
+describe('the date of a reference', () => {
+  const now = new Date('2026-12-16T12:00:00Z');
+  const send = (observed: string, existing: EvidenceItem[] = []) =>
+    cleanEvidence(
+      [{ id: 'a1', kind: 'media', title: 'Upload', observed }],
+      existing,
+      now,
+    )[0].observed;
+
+  it('takes a real day, and none', () => {
+    expect(send('2019-08-14')).toBe('2019-08-14');
+    expect(send(' 2024-02-29 ')).toBe('2024-02-29');
+    expect(send('2026-12-16')).toBe('2026-12-16');
+    expect(send('')).toBe('');
+  });
+
+  it.each([
+    '14 Aug 2019',
+    'yesterday',
+    '2019-8-4',
+    '2019-02-29',
+    '2019-13-01',
+    '2019-04-31',
+    '0000-01-01',
+    '2019-08-14T10:00:00Z',
+  ])('refuses %s as a new date, saying how to write one', (observed) => {
+    expect(() => send(observed)).toThrow(
+      'The date of reference 1 must be a real date, written like 2019-08-14',
+    );
+  });
+
+  it('refuses a date in the future, allowing for the clocks ahead of UTC', () => {
+    // 12:00 UTC on the 16th is already the 17th where the clocks are 14 hours ahead
+    expect(send('2026-12-17')).toBe('2026-12-17');
+    expect(() => send('2026-12-18')).toThrow(
+      'The date of reference 1 cannot be in the future',
+    );
+    expect(() => send('2030-01-01')).toThrow(BadRequestException);
+  });
+
+  it('keeps a date typed as text before, as long as it is not changed', () => {
+    const before = [item({ observed: 'Summer 2019' })];
+    expect(send('Summer 2019', before)).toBe('Summer 2019');
+    expect(() => send('Summer 2020', before)).toThrow(/real date/);
+    expect(send('2020-07-01', before)).toBe('2020-07-01');
+    expect(send('', before)).toBe('');
+    // another reference cannot take the text over
+    expect(() =>
+      cleanEvidence(
+        [{ id: 'new', kind: 'media', title: 'x', observed: 'Summer 2019' }],
+        before,
+        now,
+      ),
+    ).toThrow(/real date/);
+  });
+
+  it('is shown as 14 Aug 2019, and text stays as written', () => {
+    expect(evidenceHtml([item({ observed: '2019-08-14' })])).toContain(
+      '(Media, 14 Aug 2019)',
+    );
+    expect(evidenceHtml([item({ observed: '2024-01-01' })])).toContain(
+      '(Media, 1 Jan 2024)',
+    );
+    expect(evidenceHtml([item({ observed: '3 Sept. 2019' })])).toContain(
+      '(Media, 3 Sept. 2019)',
+    );
+  });
+});
+
 describe('evidenceHtml', () => {
   it('numbers the references and writes their type, date, link and notes, escaped', () => {
     expect(

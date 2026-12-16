@@ -2048,7 +2048,7 @@ describe('StoriesService', () => {
       kind: 'media' as const,
       title: 'Earliest upload',
       link: 'https://video.example.org/1',
-      observed: '14 Aug 2019',
+      observed: '2019-08-14',
     };
 
     it('keeps them one by one and writes the evidence text from them', async () => {

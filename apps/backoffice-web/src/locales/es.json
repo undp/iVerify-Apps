@@ -419,7 +419,8 @@
       "Source": "Fuente"
     },
     "observed": "Fecha de observación / publicación",
-    "observedPlaceholder": "p. ej. 14 ago 2019",
+    "observedInvalid": "Escriba una fecha real.",
+    "observedFuture": "La fecha no puede estar en el futuro.",
     "titleLabel": "Título / Descripción",
     "titlePlaceholder": "p. ej. Primera subida del mismo clip, 14 ago 2019",
     "titleRequired": "Ponga un título a la referencia.",

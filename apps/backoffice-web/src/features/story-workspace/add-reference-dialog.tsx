@@ -7,6 +7,7 @@ import { FormField } from '../../components/form-field';
 import { Select } from '../../components/select';
 import { Textarea, TextField } from '../../components/text-field';
 import { evidenceFileLimit, formatSize, type ReferenceType } from './evidence';
+import { parseDateString, toDateString } from '../../lib/date-range';
 
 const TYPES: ReferenceType[] = ['Media', 'Document', 'Source'];
 
@@ -19,6 +20,9 @@ export interface Reference {
   /** A photo or a video of the evidence, to be kept with the reference */
   file: File | null;
 }
+
+/** The earliest day the API takes: a year typed short, such as 201, is not a date */
+const FIRST_DAY = '1000-01-01';
 
 /**
  * Add Reference/Evidence: what kind it is, when it was observed or published, its title and link, a photo or video of
@@ -36,6 +40,8 @@ export function AddReferenceDialog({
 }) {
   const { t } = useTranslation();
   const file = useRef<HTMLInputElement>(null);
+  const dateInput = useRef<HTMLInputElement>(null);
+  const [dateError, setDateError] = useState<string | null>(null);
   const [type, setType] = useState<ReferenceType>('Media');
   const [observed, setObserved] = useState('');
   const [title, setTitle] = useState('');
@@ -70,6 +76,7 @@ export function AddReferenceDialog({
     setError(null);
     setLinkError(null);
     setFileError(null);
+    setDateError(null);
     onClose();
   };
 
@@ -105,15 +112,29 @@ export function AddReferenceDialog({
               const noTitle = !title.trim();
               const badLink =
                 !!link.trim() && !/^https?:\/\//i.test(link.trim());
+              // A date half typed, or one that is no day, reads as empty: the box itself says so
+              const notADate =
+                !!dateInput.current?.validity.badInput ||
+                (!!observed &&
+                  (!parseDateString(observed) || observed < FIRST_DAY));
+              const inFuture =
+                !!observed && observed > toDateString(new Date());
               setError(noTitle ? t('reference.titleRequired') : null);
               setLinkError(badLink ? t('reference.linkInvalid') : null);
-              if (noTitle || badLink) return;
+              setDateError(
+                notADate
+                  ? t('reference.observedInvalid')
+                  : inFuture
+                    ? t('reference.observedFuture')
+                    : null,
+              );
+              if (noTitle || badLink || notADate || inFuture) return;
               onAdd({
                 type,
                 title: title.trim(),
                 link: link.trim(),
                 notes: notes.trim(),
-                observed: observed.trim(),
+                observed,
                 file: chosen,
               });
               close();
@@ -139,14 +160,22 @@ export function AddReferenceDialog({
               />
             )}
           </FormField>
-          <FormField label={t('reference.observed')}>
+          <FormField
+            label={t('reference.observed')}
+            error={dateError ?? undefined}
+          >
             {(control) => (
               <TextField
                 {...control}
-                placeholder={t('reference.observedPlaceholder')}
-                maxLength={100}
+                ref={dateInput}
+                type="date"
+                min={FIRST_DAY}
+                max={toDateString(new Date())}
                 value={observed}
-                onChange={(event) => setObserved(event.target.value)}
+                onChange={(event) => {
+                  setObserved(event.target.value);
+                  setDateError(null);
+                }}
               />
             )}
           </FormField>

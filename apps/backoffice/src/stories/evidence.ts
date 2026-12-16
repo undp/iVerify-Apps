@@ -49,6 +49,55 @@ export function evidenceFileLimit(mimeType: string): number | null {
 export const evidenceFileKey = (storyId: string, referenceId: string): string =>
   `stories/${storyId.toLowerCase()}/evidence/${referenceId}`;
 
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+/** The clocks furthest ahead are 14 hours ahead of UTC: a date that is today somewhere is not in the future */
+const FURTHEST_AHEAD_MS = 14 * 60 * 60 * 1000;
+const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+
+/** The parts of a `YYYY-MM-DD` that is a real day (not 31 February), or null. */
+function realDate(text: string): [number, number, number] | null {
+  const match = ISO_DATE.exec(text);
+  if (!match) return null;
+  const [year, month, day] = match.slice(1).map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return year >= 1000 &&
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+    ? [year, month, day]
+    : null;
+}
+
+/**
+ * The date of a reference as the report shows it: "14 Aug 2019". Dates typed as text before there was a date picker are
+ * shown as they were written. The text is read as a plain day, so no time zone can move it.
+ */
+export function shownDate(observed: string): string {
+  const parts = realDate(observed);
+  return parts ? `${parts[2]} ${MONTHS[parts[1] - 1]} ${parts[0]}` : observed;
+}
+
+/**
+ * Checks the date of a reference that is new or has been changed: a real day as `YYYY-MM-DD`, not in the future. One
+ * that is as it was is kept whatever it says, so a story with a date typed as text can still be saved.
+ */
+function checkDate(observed: string, place: string, now: Date): void {
+  if (!observed) return;
+  if (!realDate(observed)) {
+    throw new BadRequestException(
+      `The date of ${place.toLowerCase()} must be a real date, written like 2019-08-14`,
+    );
+  }
+  const latest = new Date(now.getTime() + FURTHEST_AHEAD_MS)
+    .toISOString()
+    .slice(0, 10);
+  if (observed > latest) {
+    throw new BadRequestException(
+      `The date of ${place.toLowerCase()} cannot be in the future`,
+    );
+  }
+}
+
 /**
  * Checks the references a screen sent and turns them into what is kept. A reference that was there before keeps its
  * file. Every problem is a message the person can act on.
@@ -56,6 +105,7 @@ export const evidenceFileKey = (storyId: string, referenceId: string): string =>
 export function cleanEvidence(
   input: EvidenceInput[],
   existing: EvidenceItem[],
+  now: Date = new Date(),
 ): EvidenceItem[] {
   if (input.length > EVIDENCE_LIMITS.items) {
     throw new BadRequestException(
@@ -63,6 +113,7 @@ export function cleanEvidence(
     );
   }
   const files = new Map(existing.map((item) => [item.id, item.file]));
+  const dates = new Map(existing.map((item) => [item.id, item.observed]));
   const seen = new Set<string>();
   return input.map((item, index) => {
     const place = `Reference ${index + 1}`;
@@ -102,11 +153,15 @@ export function cleanEvidence(
         `The link of ${place.toLowerCase()} must be a web address`,
       );
     }
+    const observed = clip(item.observed, EVIDENCE_LIMITS.observed, 'date');
+    if (observed !== dates.get(item.id)?.trim()) {
+      checkDate(observed, place, now);
+    }
     return {
       id: item.id,
       kind: item.kind,
       title,
-      observed: clip(item.observed, EVIDENCE_LIMITS.observed, 'date'),
+      observed,
       link,
       notes: clip(item.notes, EVIDENCE_LIMITS.notes, 'notes'),
       file: files.get(item.id) ?? null,
@@ -134,7 +189,7 @@ const KIND_LABELS: Record<EvidenceKind, string> = {
 export function evidenceHtml(items: EvidenceItem[]): string {
   return items
     .map((item, index) => {
-      const kind = [KIND_LABELS[item.kind], item.observed]
+      const kind = [KIND_LABELS[item.kind], shownDate(item.observed)]
         .filter(Boolean)
         .join(', ');
       const parts = [

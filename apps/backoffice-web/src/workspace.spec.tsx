@@ -368,6 +368,150 @@ describe('Research', () => {
     expect(first).toHaveTextContent('Heavy rain, no flood warnings');
   });
 
+  describe('the date of a reference', () => {
+    const openDialog = async () => {
+      await screen.findByLabelText(/^Claim/);
+      fireEvent.click(
+        screen.getAllByRole('button', { name: /Add reference/ })[0],
+      );
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Add Reference/Evidence',
+      });
+      fireEvent.change(
+        within(dialog).getByLabelText(/^Title \/ Description( \*|$)/),
+        { target: { value: 'City report' } },
+      );
+      return dialog;
+    };
+    const dateBox = (dialog: HTMLElement) =>
+      within(dialog).getByLabelText(
+        'Date observed / published',
+      ) as HTMLInputElement;
+    const add = (dialog: HTMLElement) =>
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: 'Add reference' }),
+      );
+    const rows = () =>
+      within(
+        // behind an open dialog the list is hidden from the reader, and is still there
+        screen.getByRole('list', {
+          name: 'Evidence and references',
+          hidden: true,
+        }),
+      ).getAllByRole('listitem', { hidden: true });
+
+    it('is chosen with a date picker that stops at today', async () => {
+      given();
+      open(`/stories/${ID}/writing`);
+      const box = dateBox(await openDialog());
+      expect(box.type).toBe('date');
+      const now = new Date();
+      const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+        .map((part) => String(part).padStart(2, '0'))
+        .join('-');
+      expect(box.max).toBe(today);
+    });
+
+    it('is kept as a day and shown as 14 Aug 2019, leaving older text as written', async () => {
+      given();
+      open(`/stories/${ID}/writing`);
+      const dialog = await openDialog();
+      fireEvent.change(dateBox(dialog), { target: { value: '2019-08-14' } });
+      add(dialog);
+      await waitFor(() => expect(rows()).toHaveLength(2));
+      expect(rows()[1]).toHaveTextContent('14 Aug 2019');
+      expect(rows()[1]).not.toHaveTextContent('2019-08-14');
+      // the reference that was there has a date typed as text
+      expect(rows()[0]).toHaveTextContent('29 Sep 2026');
+      fireEvent.click(button('Save draft'));
+      await waitFor(() => expect(called('UpdateStory')).toHaveLength(1));
+      const sent = (
+        called('UpdateStory')[0].variables as {
+          input: { evidence: { observed: string }[] };
+        }
+      ).input.evidence;
+      expect(sent.map((item) => item.observed)).toEqual([
+        '29 Sep 2026',
+        '2019-08-14',
+      ]);
+    });
+
+    it('may be left empty', async () => {
+      given();
+      open(`/stories/${ID}/writing`);
+      add(await openDialog());
+      await waitFor(() => expect(rows()).toHaveLength(2));
+    });
+
+    it('is refused when it is in the future, until it is put right', async () => {
+      given();
+      open(`/stories/${ID}/writing`);
+      const dialog = await openDialog();
+      fireEvent.change(dateBox(dialog), { target: { value: '2999-01-01' } });
+      add(dialog);
+      expect(
+        within(dialog).getByText('The date cannot be in the future.'),
+      ).toBeInTheDocument();
+      expect(rows()).toHaveLength(1);
+      fireEvent.change(dateBox(dialog), { target: { value: '2019-01-01' } });
+      expect(
+        within(dialog).queryByText('The date cannot be in the future.'),
+      ).not.toBeInTheDocument();
+      add(dialog);
+      await waitFor(() => expect(rows()).toHaveLength(2));
+    });
+
+    it('refuses a year typed short, which the API would not take either', async () => {
+      given();
+      open(`/stories/${ID}/writing`);
+      const dialog = await openDialog();
+      expect(dateBox(dialog).min).toBe('1000-01-01');
+      fireEvent.change(dateBox(dialog), { target: { value: '0201-08-14' } });
+      add(dialog);
+      expect(
+        within(dialog).getByText('Enter a real date.'),
+      ).toBeInTheDocument();
+      expect(rows()).toHaveLength(1);
+    });
+
+    it('is refused when what was typed is no real day', async () => {
+      given();
+      open(`/stories/${ID}/writing`);
+      const dialog = await openDialog();
+      // A browser gives an empty value and says the input is bad for 31 February; jsdom cannot, so it is told to
+      Object.defineProperty(dateBox(dialog), 'validity', {
+        value: { badInput: true },
+      });
+      add(dialog);
+      expect(
+        within(dialog).getByText('Enter a real date.'),
+      ).toBeInTheDocument();
+      expect(rows()).toHaveLength(1);
+    });
+
+    it('is written the French way in French', async () => {
+      given({
+        evidence: [
+          {
+            id: 'r1',
+            kind: 'DOCUMENT',
+            title: 'Weather report',
+            observed: '2019-08-14',
+            link: '',
+            notes: '',
+          },
+        ],
+      });
+      await i18n.changeLanguage('fr');
+      try {
+        open(`/stories/${ID}/writing`);
+        expect(await screen.findByText('14 août 2019')).toBeInTheDocument();
+      } finally {
+        await i18n.changeLanguage('en');
+      }
+    });
+  });
+
   it('adds a reference as the next number, and saves the list', async () => {
     given();
     open(`/stories/${ID}/writing`);

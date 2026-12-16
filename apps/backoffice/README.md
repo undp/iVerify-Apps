@@ -345,7 +345,10 @@ true` for Archived Stories), `storyCounts`, `story(id)` (with `lastRemark`) and 
   justification, evidence and references) and free-text tags. Send the `version` you loaded as `baseVersion`: if someone
   saved since, the save is refused instead of overwriting them. Evidence is sent as `evidence`, a list of references
   (`id`, `kind` MEDIA/DOCUMENT/SOURCE, `title`, `observed`, `link`, `notes`); the numbered `evidenceAndReferences` text that
-  is published is written from it. A reference can keep one photo (JPG/PNG/WebP, up to 10 MB) or video (MP4/MOV/WebM, up to
+  is published is written from it. `observed` is the day it was observed or published, as `YYYY-MM-DD`,
+  or empty: a new or changed one must be a real day and not in the future (allowing for the clocks up to 14 hours ahead of
+  UTC). A date typed as text before this is kept, and can be saved, as long as it is not changed. The published text shows
+  a day as "14 Aug 2019". A reference can keep one photo (JPG/PNG/WebP, up to 10 MB) or video (MP4/MOV/WebM, up to
   50 MB) with `PUT /stories/:id/evidence/:refId?name=…` (the raw file as the body, signed in); `GET` returns it and `DELETE`
   removes it. Taking a reference off removes its file. The picture's alt text is sent to WordPress with the picture.
   `archiveStory` takes an optional `reason`, shown in the archive list and cleared on restore.

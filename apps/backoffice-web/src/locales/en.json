@@ -418,7 +418,8 @@
       "Source": "Source"
     },
     "observed": "Date observed / published",
-    "observedPlaceholder": "e.g. 14 Aug 2019",
+    "observedInvalid": "Enter a real date.",
+    "observedFuture": "The date cannot be in the future.",
     "titleLabel": "Title / Description",
     "titlePlaceholder": "e.g. Earliest upload of the same clip, 14 Aug 2019",
     "titleRequired": "Give the reference a title.",

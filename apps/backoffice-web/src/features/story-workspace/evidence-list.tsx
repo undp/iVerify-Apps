@@ -7,7 +7,12 @@ import { Button } from '../../components/button';
 import { Card, CardTitle } from '../../components/card';
 import { AddReferenceDialog } from './add-reference-dialog';
 import { useDraft } from './draft-context';
-import { formatSize, typeOf, type EvidenceItem } from './evidence';
+import {
+  formatObserved,
+  formatSize,
+  type EvidenceItem,
+  typeOf,
+} from './evidence';
 import { useAddReference } from './use-add-reference';
 
 /** The photo or video kept with a reference: a small picture for a photo, and a link to open either. */
@@ -47,7 +52,7 @@ function FileTile({ file }: { file: NonNullable<EvidenceItem['file']> }) {
  * kept with a saved reference.
  */
 export function EvidenceCard() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { draft, setField, editable } = useDraft();
   const [adding, setAdding] = useState(false);
   const items = draft.evidence;
@@ -95,7 +100,10 @@ export function EvidenceCard() {
                     <Chip>{t(`reference.types.${typeOf(item.kind)}`)}</Chip>
                     {item.observed && (
                       <span className="text-xs text-text-muted">
-                        {item.observed}
+                        {formatObserved(
+                          item.observed,
+                          i18n.resolvedLanguage ?? 'en',
+                        )}
                       </span>
                     )}
                   </div>

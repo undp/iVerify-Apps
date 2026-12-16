@@ -1,6 +1,7 @@
 import type {
   InputHTMLAttributes,
   ReactNode,
+  Ref,
   TextareaHTMLAttributes,
 } from 'react';
 import { cx } from './cx';
@@ -14,7 +15,10 @@ export function TextField({
   icon,
   className,
   ...rest
-}: InputHTMLAttributes<HTMLInputElement> & { icon?: ReactNode }) {
+}: InputHTMLAttributes<HTMLInputElement> & {
+  icon?: ReactNode;
+  ref?: Ref<HTMLInputElement>;
+}) {
   const input = (
     <input
       className={cx(fieldBox, 'h-10 px-3', !!icon && 'pl-9', className)}
