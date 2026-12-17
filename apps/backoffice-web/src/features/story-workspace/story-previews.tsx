@@ -235,12 +235,13 @@ export function WebsiteCardPreview({ data }: { data: PreviewData }) {
     },
   ];
   return (
-    <Card className="flex flex-col gap-4">
+    <Card className="@container flex flex-col gap-4">
       <CardTitle hint={t('story.preview.cardHint')}>
         {t('story.preview.cardTitle')}
       </CardTitle>
-      <div className="grid grid-cols-[11rem_1fr] gap-6">
-        <div className="overflow-hidden rounded-lg border border-line">
+      {/* When this box is narrow (a phone, or a tablet with the menu open) the card and the checks stack, instead of the checks being squeezed past the edge */}
+      <div className="grid grid-cols-1 gap-6 @min-[26rem]:grid-cols-[11rem_minmax(0,1fr)]">
+        <div className="max-w-[11rem] overflow-hidden rounded-lg border border-line">
           <Picture
             src={data.imageSrc}
             tone="tan"
@@ -281,7 +282,7 @@ export function WebsiteCardPreview({ data }: { data: PreviewData }) {
                 </span>
                 <span className="text-text-subtle"> · {row.detail}</span>
               </dt>
-              <dd>
+              <dd className="shrink-0">
                 <Pill tone={row.ok ? 'ok' : 'warn'}>
                   {row.ok ? row.ready : row.notReady}
                 </Pill>

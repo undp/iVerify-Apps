@@ -197,12 +197,12 @@ export function LanguagesTab() {
             <ListCard
               key={language.id}
               highlighted={language.isDefault}
-              className="flex items-center gap-4 !py-4"
+              className="flex flex-wrap items-center gap-x-4 gap-y-3 !py-4"
             >
               <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-white text-xs font-bold text-text-muted uppercase">
                 {language.code.slice(0, 2)}
               </span>
-              <div className="flex min-w-0 flex-1 flex-col">
+              <div className="flex min-w-[10rem] flex-1 flex-col">
                 <span className="text-[15px] text-text">
                   <b className="font-semibold">{language.name}</b> (
                   {language.code})

@@ -33,7 +33,7 @@ export function Pagination({
   return (
     <nav
       aria-label={t('common.pagination')}
-      className="flex items-center justify-between gap-4 px-4 text-xs text-text-muted"
+      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 text-xs text-text-muted"
     >
       <p>{t('common.showing', { from, to, total })}</p>
       <div className="flex items-center gap-3">
@@ -51,7 +51,7 @@ export function Pagination({
           ))}
         </select>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="ml-auto flex items-center gap-3">
         <button
           type="button"
           aria-label={t('common.previous')}

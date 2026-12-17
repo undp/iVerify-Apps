@@ -2139,6 +2139,22 @@ describe('the email to the people who sent the claim', () => {
   });
 });
 
+describe('the story header on a phone', () => {
+  it('lets the status, the approver, the assignee and Archive wrap, so none goes past the edge of the screen', async () => {
+    given({ status: 'FINAL_APPROVAL', verdictId: 'v1' });
+    open(`/stories/${ID}/approval`);
+    const title = await screen.findByRole('heading', {
+      level: 1,
+      name: 'Water safety',
+    });
+    // the row under the title, and the group at its right (jsdom has no layout, so the classes are what is checked)
+    const row = title.nextElementSibling as HTMLElement;
+    expect(row).toHaveClass('flex-wrap');
+    expect(row.lastElementChild).toHaveClass('flex-wrap');
+    expect(title).toHaveClass('break-words');
+  });
+});
+
 describe('after publishing', () => {
   it('shows the address, a post text to share, and copies the link', async () => {
     given({ status: 'PUBLISHED', verdictId: 'v1', publication: published });

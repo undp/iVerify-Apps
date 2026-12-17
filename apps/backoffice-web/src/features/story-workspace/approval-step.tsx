@@ -78,14 +78,15 @@ function FinalApproval() {
       <StepGrid
         main={
           <>
-            <Card className="flex items-start justify-between gap-6">
-              <div className="flex flex-col gap-3">
+            {/* On a phone the notes on who gave and confirmed the verdict go under it, still at the right */}
+            <Card className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+              <div className="flex min-w-[12rem] flex-1 flex-col gap-3">
                 <p className="text-[13px] font-semibold text-text">
                   {t('story.review.verdict')}
                 </p>
                 {verdict ? (
                   <div className="flex items-center gap-3">
-                    <span className="flex size-10 items-center justify-center rounded-full bg-surface">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface">
                       <VerdictIcon verdict={verdict} className="size-6" />
                     </span>
                     <div className="flex flex-col">
@@ -102,9 +103,9 @@ function FinalApproval() {
                 )}
               </div>
               {(facts.approvedBy || story.verdictSetByName) && (
-                <div className="flex min-w-0 flex-col items-end gap-1 text-right text-[11px] text-text-subtle">
+                <div className="ml-auto flex max-w-full min-w-0 flex-col items-end gap-1 text-right text-[11px] break-words text-text-subtle">
                   {facts.approvedBy && (
-                    <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-status-published-text">
+                    <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] max-w-full truncate font-medium whitespace-nowrap text-status-published-text">
                       •{' '}
                       {facts.approvedByRole
                         ? t('story.approval.confirmedByRole', {

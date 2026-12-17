@@ -432,7 +432,7 @@ function StoryForm({
         </div>
       </div>
       {editable && (
-        <div className="flex justify-end gap-3 pt-6">
+        <div className="flex flex-wrap justify-end gap-3 pt-6">
           <Button
             variant="secondary"
             disabled={saving || !storageConfigured}

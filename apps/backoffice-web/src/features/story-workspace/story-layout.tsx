@@ -138,7 +138,7 @@ export function StoryLayout() {
     <DraftProvider key={story.id} story={story}>
       <div className="flex flex-col gap-6">
         <header className="flex flex-col gap-3">
-          <div className="flex items-center justify-between text-xs text-text-muted">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-text-muted">
             <nav aria-label={t('common.breadcrumb')} className="flex gap-1.5">
               <Link to="/stories" className="hover:text-text">
                 {t('nav.stories')}
@@ -148,10 +148,11 @@ export function StoryLayout() {
             </nav>
             <span>{side}</span>
           </div>
-          <h1 className="text-[28px] leading-9 font-bold tracking-tight text-ink-soft">
+          <h1 className="text-[28px] leading-9 font-bold tracking-tight break-words text-ink-soft">
             {story.title}
           </h1>
-          <div className="flex items-center justify-between">
+          {/* On a phone the assignee and Archive go under the status and the approver, instead of past the edge */}
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 md:flex-nowrap">
             <div className="flex flex-wrap items-center gap-3">
               <StatusBadge
                 status={status}
@@ -167,7 +168,7 @@ export function StoryLayout() {
               {category && <CategoryChip>{category.name}</CategoryChip>}
               <span className="text-sm text-text-muted">{meta}</span>
             </div>
-            <div className="flex items-center gap-6">
+            <div className="ml-auto flex flex-wrap items-center gap-x-6 gap-y-2 md:flex-nowrap">
               {reassignable && <AssigneeField story={story} />}
               {mayAssign && !reassignable && (
                 <div className="flex items-center gap-2 text-sm">

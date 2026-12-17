@@ -3,8 +3,25 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DataTable } from './data-table';
 import { DateRangeField } from './date-range-field';
 import { MediaTile } from './media-tile';
+import { Pagination } from './pagination';
 import { Tooltip } from './tooltip';
 import { Tabs } from './tabs';
+
+describe('Pagination on a narrow phone', () => {
+  it('wraps onto a second line, instead of the page arrows going past the edge of the screen', () => {
+    render(
+      <Pagination
+        page={1}
+        pageSize={10}
+        total={25}
+        onPageChange={() => undefined}
+        onPageSizeChange={() => undefined}
+      />,
+    );
+    // jsdom has no layout: the classes are what keeps the arrows on the screen
+    expect(screen.getByRole('navigation')).toHaveClass('flex-wrap');
+  });
+});
 
 describe('Tooltip', () => {
   it('describes what it wraps, also when that is a disabled button', () => {
