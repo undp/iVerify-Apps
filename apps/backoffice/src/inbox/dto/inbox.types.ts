@@ -9,7 +9,7 @@ export class NotificationType {
 
   @Field({
     description:
-      'What happened: story_assigned, story_ready_for_review, story_final_approval, story_returned, story_published or story_unpublished',
+      'What happened: story_assigned, story_ready_for_review, story_final_approval, story_returned, story_withdrawn, story_published or story_unpublished',
   })
   kind: string;
 

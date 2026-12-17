@@ -53,6 +53,8 @@ export function ReviewStep() {
   const [notesError, setNotesError] = useState(false);
 
   const mayReview = can('story.review') && inReview;
+  // Reviewing and setting the verdict are separate permissions, so a role can have the first and not the second
+  const maySetVerdict = can('story.set_verdict');
 
   return (
     <>
@@ -101,7 +103,7 @@ export function ReviewStep() {
                 label={t('story.review.verdict')}
                 value={story.verdictId ?? ''}
                 onValueChange={(verdictId) =>
-                  can('story.set_verdict') &&
+                  maySetVerdict &&
                   inReview &&
                   actions.setVerdict.mutate(verdictId)
                 }
@@ -114,6 +116,11 @@ export function ReviewStep() {
                   ),
                 }))}
               />
+              {mayReview && !maySetVerdict && !hasVerdict && (
+                <p className="text-[13px] leading-5 text-text-muted">
+                  {t('story.review.verdictNotYours')}
+                </p>
+              )}
             </Card>
 
             <Card className="flex flex-col gap-4">
@@ -229,8 +236,12 @@ export function ReviewStep() {
                   {t(
                     !hasVerdict
                       ? all
-                        ? 'story.review.needVerdict'
-                        : 'story.review.needVerdictAndChecks'
+                        ? maySetVerdict
+                          ? 'story.review.needVerdict'
+                          : 'story.review.needVerdictOther'
+                        : maySetVerdict
+                          ? 'story.review.needVerdictAndChecks'
+                          : 'story.review.needVerdictAndChecksOther'
                       : 'story.review.checkAll',
                   )}
                 </span>

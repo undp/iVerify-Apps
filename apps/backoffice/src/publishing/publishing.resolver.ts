@@ -67,6 +67,19 @@ export class PublishingResolver {
   ) {
     return toStoryType(await this.publications.retry(id, by));
   }
+
+  /**
+   * Emails again the people who sent the claim in and have not been told that the story is published (those whose
+   * email failed, or who were added since). Those already told are not emailed twice.
+   */
+  @RequirePermissions('story.publish')
+  @Mutation(() => StoryType)
+  async resendSubmitterEmails(
+    @Args('id', { type: () => ID }) id: string,
+    @CurrentCaller() by: Caller,
+  ) {
+    return toStoryType(await this.publications.resendSubmitterEmails(id, by));
+  }
 }
 
 /** Adds `publication` to a story, so the stories themselves know nothing about publishing. */

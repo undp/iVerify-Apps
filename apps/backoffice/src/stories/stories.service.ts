@@ -970,6 +970,13 @@ export class StoriesService {
         manager,
       );
     });
+    // The reviewers were told the report was ready: tell them it is not, so they do not open it to find it back in progress
+    await this.tell(
+      'story_withdrawn',
+      story,
+      this.peopleWith('story.review', by.user.id),
+      by,
+    );
     return this.get(story.id);
   }
 

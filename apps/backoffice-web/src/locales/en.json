@@ -611,6 +611,9 @@
       "checkAll": "Check all criteria to approve",
       "needVerdict": "Choose a verdict to approve",
       "needVerdictAndChecks": "Choose a verdict and check all criteria to approve",
+      "needVerdictOther": "A verdict is needed to approve, and your role cannot set it: ask someone who can",
+      "needVerdictAndChecksOther": "Check all criteria to approve. A verdict is also needed, and your role cannot set it",
+      "verdictNotYours": "Your role cannot set the verdict. Ask an editor who can.",
       "approve": "Approve",
       "approved": "The report was approved",
       "by": "By {{author}}",
@@ -714,7 +717,9 @@
         "someFailed_other": "{{count}} other people could not be reached.",
         "failed": "The email could not be sent ({{at}}). The story is published all the same.",
         "noAddress": "The claim came with no email address, so nobody was emailed.",
-        "notConfigured": "Email is not set up on this system, so nobody was emailed."
+        "notConfigured": "Email is not set up on this system, so nobody was emailed.",
+        "resend": "Send again",
+        "resent": "The email was tried again for the people who had not been reached."
       },
       "banner": "Published on the iVerify website",
       "bannerBody": "The fact-check is live and can be viewed in <site>Public site</site>. Now you can share it on the project's official social media accounts.",
@@ -1389,6 +1394,7 @@
       "story_ready_for_review": "{{story}} is ready for review: {{title}}",
       "story_final_approval": "{{story}} passed the review and waits for final approval: {{title}}",
       "story_returned": "{{by}} sent {{story}} back to {{status}}: “{{remark}}”",
+      "story_withdrawn": "{{by}} took {{story}} back from review: {{title}}",
       "story_published": "{{story}} is published: {{title}}",
       "story_unpublished": "{{story}} was taken off the website: “{{remark}}”",
       "unknown": "Something happened to a story"

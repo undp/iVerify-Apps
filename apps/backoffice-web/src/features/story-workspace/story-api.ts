@@ -267,6 +267,15 @@ const RetryDocument = graphql(`
   }
 `);
 
+const ResendEmailsDocument = graphql(`
+  mutation ResendSubmitterEmails($id: ID!) {
+    resendSubmitterEmails(id: $id) {
+      id
+      status
+    }
+  }
+`);
+
 const ArchiveDocument = graphql(`
   mutation ArchiveStory($id: ID!, $reason: String) {
     archiveStory(id: $id, reason: $reason) {
@@ -470,6 +479,12 @@ export function useStoryActions(id: string) {
               : 'story.publish.retried',
           ),
         )(),
+      onError: failed,
+    }),
+    // Emails the senders who have not been told that the story is published
+    resendEmails: useMutation({
+      mutationFn: () => execute(ResendEmailsDocument, { id }),
+      onSuccess: done(t('story.published.email.resent')),
       onError: failed,
     }),
     archive: useMutation({

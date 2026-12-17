@@ -183,6 +183,43 @@ export class PublicationsService
     return this.stories.get(story.id);
   }
 
+  /**
+   * Emails again the people who sent the claim in and have not been told yet: those whose email failed when the story
+   * was published, or all of them if email was not set up then, and anyone whose claim was attached to the story since.
+   * Those who were told are not emailed twice. What came of it is recorded like at the publication, so the story shows it.
+   */
+  async resendSubmitterEmails(
+    idOrStoryId: string,
+    by: Caller,
+  ): Promise<StoryView> {
+    const { story } = await this.stories.get(idOrStoryId);
+    if (story.archivedAt || story.status !== 'published') {
+      throw new ConflictException(
+        'Only a published story has people to email again',
+      );
+    }
+    const publication = await this.findForStory(story.id);
+    if (
+      publication?.state !== 'done' ||
+      publication.action !== 'publish' ||
+      !publication.url
+    ) {
+      throw new ConflictException(
+        'The story has no address on the site to point the senders to',
+      );
+    }
+    await this.audit.record({
+      by,
+      action: 'story.submitters_resend_requested',
+      entityType: 'story',
+      entityId: story.id,
+      changes: { storyId: story.storyId },
+    });
+    // The notifier never throws for a failed email: that is recorded as the outcome
+    await this.submitters.storyPublished(story, publication.url);
+    return this.stories.get(story.id);
+  }
+
   // ---------------------------------------------------------------- the worker
 
   /** Looks for work soon, without making the caller wait for it. */

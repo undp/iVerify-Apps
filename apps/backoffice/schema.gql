@@ -524,6 +524,7 @@ type Mutation {
   reorderCriteria(ids: [ID!]!, kind: CriterionKind!): [Criterion!]!
   reorderTiplineMenu(ids: [ID!]!): [TiplineMenuItem!]!
   reorderVerdicts(ids: [ID!]!): [Verdict!]!
+  resendSubmitterEmails(id: ID!): Story!
   resetUserPassword(id: ID!): UserInvitation!
   restoreIntake(id: ID!): Intake!
   restoreStory(id: ID!): Story!
@@ -561,7 +562,7 @@ type Notification {
   id: ID!
 
   """
-  What happened: story_assigned, story_ready_for_review, story_final_approval, story_returned, story_published or story_unpublished
+  What happened: story_assigned, story_ready_for_review, story_final_approval, story_returned, story_withdrawn, story_published or story_unpublished
   """
   kind: String!
 

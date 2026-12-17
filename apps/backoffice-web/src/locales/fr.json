@@ -612,6 +612,9 @@
       "checkAll": "Cochez tous les critères pour approuver",
       "needVerdict": "Choisissez un verdict pour approuver",
       "needVerdictAndChecks": "Choisissez un verdict et cochez tous les critères pour approuver",
+      "needVerdictOther": "Un verdict est nécessaire pour approuver et votre rôle ne peut pas le choisir : demandez à quelqu’un qui le peut",
+      "needVerdictAndChecksOther": "Cochez tous les critères pour approuver. Un verdict est aussi nécessaire et votre rôle ne peut pas le choisir",
+      "verdictNotYours": "Votre rôle ne peut pas choisir le verdict. Demandez à un éditeur qui le peut.",
       "approve": "Approuver",
       "approved": "Le rapport a été approuvé",
       "by": "Par {{author}}",
@@ -715,7 +718,9 @@
         "someFailed_other": "{{count}} autres personnes n’ont pas pu être jointes.",
         "failed": "L’e-mail n’a pas pu être envoyé ({{at}}). Le dossier est publié tout de même.",
         "noAddress": "L’affirmation est arrivée sans adresse e-mail : personne n’a été prévenu.",
-        "notConfigured": "L’e-mail n’est pas configuré sur ce système : personne n’a été prévenu."
+        "notConfigured": "L’e-mail n’est pas configuré sur ce système : personne n’a été prévenu.",
+        "resend": "Renvoyer",
+        "resent": "L’e-mail a été renvoyé aux personnes qui n’avaient pas pu être jointes."
       },
       "banner": "Publié sur le site iVerify",
       "bannerBody": "La vérification est en ligne et peut être consultée sur le <site>site public</site>. Vous pouvez maintenant la partager sur les comptes officiels du projet sur les réseaux sociaux.",
@@ -1393,6 +1398,7 @@
       "story_ready_for_review": "{{story}} est prêt pour la relecture : {{title}}",
       "story_final_approval": "{{story}} a passé la relecture et attend l’approbation finale : {{title}}",
       "story_returned": "{{by}} a renvoyé {{story}} à l’étape « {{status}} » : « {{remark}} »",
+      "story_withdrawn": "{{by}} a retiré {{story}} de la relecture : {{title}}",
       "story_published": "{{story}} est publié : {{title}}",
       "story_unpublished": "{{story}} a été retiré du site : « {{remark}} »",
       "unknown": "Il s’est passé quelque chose sur un dossier"

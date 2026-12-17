@@ -355,6 +355,60 @@ describe('PublicationsService', () => {
     });
   });
 
+  describe('emailing the senders again', () => {
+    it('emails those not told yet, with the address the site gave, and notes who asked', async () => {
+      stored = story({ status: 'published' });
+      existing = job({
+        state: 'done',
+        action: 'publish',
+        url: 'https://site/p/1',
+      });
+      await service.resendSubmitterEmails(STORY, by);
+      expect(submitters.storyPublished).toHaveBeenCalledWith(
+        stored,
+        'https://site/p/1',
+      );
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          by,
+          action: 'story.submitters_resend_requested',
+          entityId: stored.id,
+        }),
+      );
+    });
+
+    it('is for a published story only', async () => {
+      existing = job({ state: 'done', action: 'publish', url: 'https://x/1' });
+      for (const status of ['final_approval', 'unpublished', 'in_progress']) {
+        stored = story({ status });
+        await expect(service.resendSubmitterEmails(STORY, by)).rejects.toThrow(
+          /Only a published story/,
+        );
+      }
+      stored = story({ status: 'published', archivedAt: new Date() });
+      await expect(service.resendSubmitterEmails(STORY, by)).rejects.toThrow(
+        /Only a published story/,
+      );
+      expect(submitters.storyPublished).not.toHaveBeenCalled();
+    });
+
+    it('needs the address of the published page to point the senders to', async () => {
+      stored = story({ status: 'published' });
+      for (const j of [
+        null,
+        job({ state: 'failed', action: 'publish', url: null }),
+        job({ state: 'done', action: 'unpublish', url: 'https://x/1' }),
+        job({ state: 'done', action: 'publish', url: null }),
+      ]) {
+        existing = j;
+        await expect(service.resendSubmitterEmails(STORY, by)).rejects.toThrow(
+          /no address on the site/,
+        );
+      }
+      expect(submitters.storyPublished).not.toHaveBeenCalled();
+    });
+  });
+
   describe('the worker: publishing', () => {
     it('sends the publishing fields and remembers what the site gave back', async () => {
       withJob(job({ reference: 'ref-old' }));

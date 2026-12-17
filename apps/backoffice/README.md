@@ -554,9 +554,13 @@ Email is sent over SMTP and is switched off without `MAIL_HOST`, which then need
 - **The person who sent a claim in** is told when the story has been published: the title and the address of the post.
   This happens once per sender (the intake records that it was done), however often the story is sent again or
   unpublished and published, and a sender who sent the claim in several times gets one email. If the mail server
-  refuses, the story is published all the same and that sender is told the next time the story is published from Final
-  Approval (after it has been unpublished, moved back and approved again). Sending the changes of a story that is already
-  published does not email anyone, so an intake attached after publication is not emailed either.
+  refuses, the story is published all the same. Someone with `story.publish` can press **Send again** on the published
+  story (`resendSubmitterEmails`): it emails, with the address of the published page, the senders not told yet (those whose
+  email failed, everyone if email was not set up at the time, and any intake attached since) and records the outcome like
+  the publication does; those told before are not emailed twice, so pressing it again sends nothing. A sender is marked as told
+  in one statement before the email goes (and the mark is taken off if the email is refused), so two people pressing it at the
+  same moment, or two instances, cannot both send. It is refused for a
+  story that is not published. Sending the changes of a story that is already published does not email anyone by itself.
 - **What came of it** is kept in the audit log, never with an address: `story.submitters_notified` with how many were
   told in that run (`count`) and in all (`total`), and how many could not be reached (`failed`), or `story.submitters_not_notified` with a `reason`
   (`not_configured`, `no_address`, `no_link` when the site gave no address for the post, or `failed`). What the mail
@@ -615,6 +619,7 @@ them. The story workflow makes them and never depends on them: one that cannot b
 | `story_ready_for_review`               | active people whose role holds `story.review`, except the one who submitted | `submitStoryForReview`                              |
 | `story_final_approval`                 | active people whose role holds `story.publish`, except the one who approved | `approveStoryReview`                                |
 | `story_returned`                       | the assignee, with the remark and the status it went back to                | `moveStoryBack` (not when they did it themselves)   |
+| `story_withdrawn`                      | active people whose role holds `story.review`, except the one who withdrew  | `withdrawStoryFromReview`                           |
 | `story_published`, `story_unpublished` | the assignee (with the remark for unpublishing)                             | the publishing worker                               |
 
 `myNotifications(limit)` gives the signed-in person's newest first (30 by default, 100 at most) with `unreadCount`;

@@ -24,6 +24,7 @@ import { Select } from '../../components/select';
 import { VerdictLabel } from '../../components/verdict-badge';
 import { useListState } from '../../hooks/use-list-state';
 import { isReassignable } from './assignment';
+import { personOption } from '../../components/person-option';
 import { LockedAssignee } from './locked-assignee';
 import { SaveFilterButton } from '../saved-filters/save-filter-button';
 import { CHANNELS } from '../intake/intake-api';
@@ -185,12 +186,7 @@ export function StoryList({
             onValueChange={(userId) =>
               userId && assign.mutate({ id: story.id, userId })
             }
-            options={(people.data ?? []).map((person) => ({
-              value: person.id,
-              label: person.name,
-              description: person.roleName,
-              avatar: { src: person.avatarUrl },
-            }))}
+            options={(people.data ?? []).map(personOption)}
           />
         ) : (
           <span className="block truncate">
@@ -328,10 +324,7 @@ export function StoryList({
                   value={assignee}
                   onValueChange={(value) => list.setFilter('assignee', value)}
                   emptyLabel={t('stories.filters.allAssignees')}
-                  options={(people.data ?? []).map((person) => ({
-                    value: person.id,
-                    label: person.name,
-                  }))}
+                  options={(people.data ?? []).map(personOption)}
                 />
               )}
             </FormField>

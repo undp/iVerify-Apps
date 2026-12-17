@@ -1209,6 +1209,12 @@ export async function fakeExecute(
       };
       return { unpublishStory: { id: found.id, status: found.status } };
     }
+    case 'ResendSubmitterEmails': {
+      const found = find(v.id);
+      return {
+        resendSubmitterEmails: { id: found.id, status: found.status },
+      };
+    }
     case 'RetryStoryPublication': {
       const found = find(v.id);
       return { retryStoryPublication: { id: found.id, status: found.status } };

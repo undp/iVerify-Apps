@@ -30,7 +30,7 @@ describe('SubmitterNotifier', () => {
     };
     repo = {
       createQueryBuilder: jest.fn().mockReturnValue(builder),
-      update: jest.fn().mockResolvedValue(undefined),
+      update: jest.fn().mockResolvedValue({ affected: 1 }),
     };
     mail = {
       isConfigured: jest.fn().mockReturnValue(true),
@@ -93,6 +93,7 @@ describe('SubmitterNotifier', () => {
     });
     expect(mail.send.mock.calls[0][0].html).toContain('Water safety');
     expect(mail.send.mock.calls[0][0].html).toContain('https://site/p/1');
+    // Each sender is marked as told once, before the email goes
     expect(repo.update).toHaveBeenCalledTimes(2);
     expect(audit.record).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -125,8 +126,43 @@ describe('SubmitterNotifier', () => {
     await expect(
       notifier.storyPublished(STORY as never, 'https://site/p/1'),
     ).resolves.toBe(1);
-    expect(repo.update).toHaveBeenCalledTimes(1);
-    expect(JSON.stringify(repo.update.mock.calls)).not.toContain('i1');
+    // i1 was marked before its email failed, and the mark was taken off again; i2 was marked and stayed so
+    expect(repo.update.mock.calls.map((call) => call[1])).toEqual([
+      { publishedNotifiedAt: expect.any(Date) },
+      { publishedNotifiedAt: null },
+      { publishedNotifiedAt: expect.any(Date) },
+    ]);
+    expect(repo.update.mock.calls[1][0].id._value).toEqual(['i1']);
+  });
+
+  it('marks a sender before the email goes, only where nobody has marked them', async () => {
+    waiting = [intake('i1', 'ann@example.org')];
+    const order: string[] = [];
+    repo.update.mockImplementation(async () => {
+      order.push('mark');
+      return { affected: 1 };
+    });
+    mail.send.mockImplementation(async () => {
+      order.push('send');
+    });
+    await notifier.storyPublished(STORY as never, 'https://site/p/1');
+    expect(order).toEqual(['mark', 'send']);
+    const [criteria] = repo.update.mock.calls[0];
+    expect(criteria).toHaveProperty('publishedNotifiedAt');
+    expect(criteria.publishedNotifiedAt.type).toBe('isNull');
+  });
+
+  it('sends nothing to a sender somebody else took at the same moment', async () => {
+    waiting = [intake('i1', 'ann@example.org')];
+    repo.update.mockResolvedValue({ affected: 0 });
+    await expect(
+      notifier.storyPublished(STORY as never, 'https://site/p/1'),
+    ).resolves.toBe(0);
+    expect(mail.send).not.toHaveBeenCalled();
+    // they are told, only not by this call: nothing is counted as failed
+    expect(
+      audit.record.mock.calls.at(-1)?.[0].changes ?? {},
+    ).not.toHaveProperty('failed');
   });
 
   it('records that email is not set up', async () => {
@@ -277,16 +313,31 @@ describe('SubmitterNotifier', () => {
     expect(audit.record).not.toHaveBeenCalled();
   });
 
-  it('counts a sender as told when the email went but noting it failed', async () => {
+  it('does not email a sender it could not mark as told, so the email cannot go twice, and counts them as not reached', async () => {
     waiting = [intake('i1', 'ann@example.org')];
     repo.update.mockRejectedValue(new Error('connection lost'));
     await expect(
       notifier.storyPublished(STORY as never, 'https://site/p/1'),
-    ).resolves.toBe(1);
+    ).resolves.toBe(0);
+    expect(mail.send).not.toHaveBeenCalled();
     expect(audit.record.mock.calls[0][0]).toMatchObject({
-      action: 'story.submitters_notified',
-      changes: { count: 1, total: 1 },
+      action: 'story.submitters_not_notified',
+      changes: { reason: 'failed', failed: 1 },
     });
-    expect(audit.record.mock.calls[0][0].changes).not.toHaveProperty('failed');
+  });
+
+  it('still counts the failure when the mark could not be taken off after a refused email', async () => {
+    waiting = [intake('i1', 'ann@example.org')];
+    mail.send.mockRejectedValue(new Error('550 no such user'));
+    repo.update
+      .mockResolvedValueOnce({ affected: 1 })
+      .mockRejectedValueOnce(new Error('connection lost'));
+    await expect(
+      notifier.storyPublished(STORY as never, 'https://site/p/1'),
+    ).resolves.toBe(0);
+    expect(audit.record.mock.calls[0][0]).toMatchObject({
+      action: 'story.submitters_not_notified',
+      changes: { reason: 'failed', failed: 1 },
+    });
   });
 });

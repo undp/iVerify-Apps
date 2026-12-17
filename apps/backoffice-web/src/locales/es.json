@@ -612,6 +612,9 @@
       "checkAll": "Marque todos los criterios para aprobar",
       "needVerdict": "Elija un veredicto para aprobar",
       "needVerdictAndChecks": "Elija un veredicto y marque todos los criterios para aprobar",
+      "needVerdictOther": "Se necesita un veredicto para aprobar y su rol no puede elegirlo: pídaselo a alguien que pueda",
+      "needVerdictAndChecksOther": "Marque todos los criterios para aprobar. También se necesita un veredicto y su rol no puede elegirlo",
+      "verdictNotYours": "Su rol no puede elegir el veredicto. Pídaselo a un editor que pueda.",
       "approve": "Aprobar",
       "approved": "El informe fue aprobado",
       "by": "Por {{author}}",
@@ -715,7 +718,9 @@
         "someFailed_other": "No se pudo contactar a otras {{count}} personas.",
         "failed": "No se pudo enviar el correo ({{at}}). La historia se publicó de todos modos.",
         "noAddress": "La afirmación llegó sin dirección de correo, así que no se avisó a nadie.",
-        "notConfigured": "El correo no está configurado en este sistema, así que no se avisó a nadie."
+        "notConfigured": "El correo no está configurado en este sistema, así que no se avisó a nadie.",
+        "resend": "Enviar de nuevo",
+        "resent": "Se volvió a enviar el correo a las personas a las que no se había podido llegar."
       },
       "banner": "Publicada en el sitio web de iVerify",
       "bannerBody": "La verificación está en línea y puede verse en el <site>sitio público</site>. Ahora puede compartirla en las cuentas oficiales de redes sociales del proyecto.",
@@ -1393,6 +1398,7 @@
       "story_ready_for_review": "{{story}} está lista para revisión: {{title}}",
       "story_final_approval": "{{story}} pasó la revisión y espera la aprobación final: {{title}}",
       "story_returned": "{{by}} devolvió {{story}} a «{{status}}»: «{{remark}}»",
+      "story_withdrawn": "{{by}} retiró {{story}} de la revisión: {{title}}",
       "story_published": "{{story}} está publicada: {{title}}",
       "story_unpublished": "{{story}} se retiró del sitio web: «{{remark}}»",
       "unknown": "Algo pasó con una historia"

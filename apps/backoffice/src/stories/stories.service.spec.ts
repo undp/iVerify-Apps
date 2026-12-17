@@ -1122,6 +1122,13 @@ describe('StoriesService', () => {
     const ticked = (at: string) => logged('story.review_checked', at);
     const verdictSet = (at: string) => logged('story.verdict_set', at);
     const movedBack = (at: string) => logged('story.moved_back', at);
+    const person = (id: string, permissions: string[], over: object = {}) => ({
+      id,
+      name: id,
+      isActive: true,
+      role: { name: 'Role', permissions },
+      ...over,
+    });
 
     beforeEach(() => {
       stored = story({ status: 'ready_for_review' });
@@ -1157,6 +1164,34 @@ describe('StoriesService', () => {
           remark: null,
         }),
       ]);
+    });
+
+    it('tells the active reviewers, not the person who withdrew it, that the report is back in progress', async () => {
+      users.findAll.mockResolvedValue([
+        person('sup-1', ['story.review']),
+        person('ed-1', ['story.review']),
+        person('ed-off', ['story.review'], { isActive: false }),
+        person('fc-1', ['story.edit']),
+      ]);
+      audit.forEntity.mockResolvedValue([submitted('2026-10-14T09:00:00Z')]);
+      await service.withdrawFromReview(STORY, by);
+      expect(inbox.notify).toHaveBeenCalledWith(
+        ['ed-1'],
+        'story_withdrawn',
+        expect.objectContaining({
+          storyNumber: 'STORY-2026-001',
+          byName: 'Supervisor',
+        }),
+      );
+    });
+
+    it('tells nobody when the withdrawal is refused', async () => {
+      audit.forEntity.mockResolvedValue([
+        submitted('2026-10-14T09:00:00Z'),
+        ticked('2026-10-14T10:00:00Z'),
+      ]);
+      await expect(service.withdrawFromReview(STORY, by)).rejects.toThrow();
+      expect(inbox.notify).not.toHaveBeenCalled();
     });
 
     it('keeps the assignee, and works for a report that was never submitted through the screen (no event at all)', async () => {

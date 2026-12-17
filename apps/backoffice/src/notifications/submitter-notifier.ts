@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { In, IsNull, Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { AppConfig } from '../config/configuration';
 import { Intake, Story } from '@iverify/backoffice-db';
@@ -91,6 +91,26 @@ export class SubmitterNotifier {
     let failed = 0;
     let code: number | undefined;
     for (const [recipient, rows] of byEmail) {
+      const ids = rows.map((row) => row.id);
+      // The sender is marked as told before the email goes, in one statement that only takes the rows nobody has taken:
+      // of two people pressing "Send again" at the same moment (or two instances) only one gets to send
+      try {
+        const claim = await this.intakes.update(
+          { id: In(ids), publishedNotifiedAt: IsNull() },
+          { publishedNotifiedAt: new Date() },
+        );
+        if (claim?.affected === 0) {
+          reached.add(recipient);
+          continue;
+        }
+      } catch (error) {
+        // Without the mark the email could go twice, so it does not go
+        failed += 1;
+        this.logger.warn(
+          `${story.storyId}: a submitter was not emailed, as it could not be noted: ${withoutAddresses((error as Error).message)}`,
+        );
+        continue;
+      }
       try {
         await this.mail.send({ ...email, to: recipient });
       } catch (error) {
@@ -100,21 +120,21 @@ export class SubmitterNotifier {
         this.logger.warn(
           `${story.storyId}: could not email a submitter: ${withoutAddresses((error as Error).message)}`,
         );
+        // Not told after all: the mark is taken off, so the next try can reach them
+        try {
+          await this.intakes.update(
+            { id: In(ids) },
+            { publishedNotifiedAt: null },
+          );
+        } catch (undoError) {
+          this.logger.warn(
+            `${story.storyId}: a submitter who was not reached could not be put back to be told: ${withoutAddresses((undoError as Error).message)}`,
+          );
+        }
         continue;
       }
       told += 1;
       reached.add(recipient);
-      // The email has gone: not being able to note that it has is not a failed email
-      try {
-        await this.intakes.update(
-          { id: In(rows.map((row) => row.id)) },
-          { publishedNotifiedAt: new Date() },
-        );
-      } catch (error) {
-        this.logger.warn(
-          `${story.storyId}: a submitter was emailed but it could not be noted: ${withoutAddresses((error as Error).message)}`,
-        );
-      }
     }
     await this.outcome(story, {
       told,

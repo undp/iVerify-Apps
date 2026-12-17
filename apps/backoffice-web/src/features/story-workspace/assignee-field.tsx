@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAssignableUsers } from '../../api/lookups';
+import { personOption } from '../../components/person-option';
 import { Select, type SelectOption } from '../../components/select';
 import { useStoryActions } from '../stories/stories-api';
 
@@ -24,12 +25,7 @@ export function AssigneeField({
   const people = useAssignableUsers();
   const { assign } = useStoryActions();
 
-  const options: SelectOption[] = (people.data ?? []).map((person) => ({
-    value: person.id,
-    label: person.name,
-    description: person.roleName,
-    avatar: { src: person.avatarUrl },
-  }));
+  const options: SelectOption[] = (people.data ?? []).map(personOption);
   const current = story.assignee;
   if (current && !options.some((option) => option.value === current.id)) {
     options.unshift({

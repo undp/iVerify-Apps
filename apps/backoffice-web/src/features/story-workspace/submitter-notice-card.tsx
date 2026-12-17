@@ -1,6 +1,9 @@
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '../../auth/auth-context';
+import { Button } from '../../components/button';
 import { Card, CardTitle } from '../../components/card';
 import { formatDateTime } from '../../lib/format';
+import { useStoryActions } from './story-api';
 import { useStoryContext } from './story-context';
 
 /**
@@ -10,8 +13,16 @@ import { useStoryContext } from './story-context';
 export function SubmitterNoticeCard() {
   const { t, i18n } = useTranslation();
   const { story } = useStoryContext();
+  const { can } = useAuth();
+  const { resendEmails } = useStoryActions(story.id);
   const notice = story.submitterNotice;
   if (!notice) return null;
+  // Nothing more can be sent when everyone was told, or when the claim came with no address
+  const canResend =
+    can('story.publish') &&
+    (notice.state === 'FAILED' ||
+      notice.state === 'NOT_CONFIGURED' ||
+      (notice.state === 'SENT' && notice.failed > 0));
   const at = formatDateTime(notice.at, i18n.resolvedLanguage ?? 'en');
 
   return (
@@ -42,6 +53,18 @@ export function SubmitterNoticeCard() {
           </p>
         )}
       </div>
+      {canResend && (
+        <div>
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={resendEmails.isPending}
+            onClick={() => resendEmails.mutate()}
+          >
+            {t('story.published.email.resend')}
+          </Button>
+        </div>
+      )}
     </Card>
   );
 }

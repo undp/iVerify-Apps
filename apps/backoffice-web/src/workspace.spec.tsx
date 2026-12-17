@@ -14,7 +14,7 @@ import {
   state,
   type FakeStory,
 } from './test/fake-api';
-import { openApp as open } from './test/render-app';
+import { ALL, openApp as open } from './test/render-app';
 
 // A canvas is not drawn in jsdom: what the card is asked to draw is what the tests look at
 vi.mock('./features/story-workspace/share-card', async (importOriginal) => ({
@@ -1702,6 +1702,64 @@ describe('Editorial review', () => {
     expect(screen.queryByText('Choose a verdict to approve')).toBeNull();
   });
 
+  it('tells a reviewer whose role cannot set the verdict to ask someone who can, and does not set one for them', async () => {
+    given({ status: 'READY_FOR_REVIEW' });
+    open(
+      `/stories/${ID}/review`,
+      ALL.filter((permission) => permission !== 'story.set_verdict'),
+    );
+    expect(
+      await screen.findByText(
+        'Check all criteria to approve. A verdict is also needed, and your role cannot set it',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Your role cannot set the verdict. Ask an editor who can.',
+      ),
+    ).toBeInTheDocument();
+    for (const box of await screen.findAllByRole('checkbox'))
+      fireEvent.click(box);
+    expect(
+      await screen.findByText(
+        'A verdict is needed to approve, and your role cannot set it: ask someone who can',
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: /Correct/ }));
+    expect(called('SetStoryVerdict')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled();
+  });
+
+  it('does not tell a writer, who is not the reviewer, or anyone once a verdict is set, that the role cannot set it', async () => {
+    given({ status: 'READY_FOR_REVIEW' });
+    open(
+      `/stories/${ID}/review`,
+      ALL.filter(
+        (permission) =>
+          permission !== 'story.set_verdict' && permission !== 'story.review',
+      ),
+    );
+    await screen.findByText('Editorial review');
+    expect(screen.queryByText(/your role cannot set/i)).toBeNull();
+  });
+
+  it('stops saying so once the story has a verdict', async () => {
+    given({ status: 'READY_FOR_REVIEW', verdictId: 'v2' });
+    open(
+      `/stories/${ID}/review`,
+      ALL.filter((permission) => permission !== 'story.set_verdict'),
+    );
+    await screen.findByRole('button', { name: 'Approve' });
+    expect(screen.queryByText(/your role cannot set/i)).toBeNull();
+  });
+
+  it('shows nothing of the kind to a reviewer who can set the verdict', async () => {
+    given({ status: 'READY_FOR_REVIEW' });
+    open(`/stories/${ID}/review`);
+    await screen.findByRole('button', { name: 'Approve' });
+    expect(screen.queryByText(/your role cannot set/i)).toBeNull();
+  });
+
   it('approves only when every criterion is ticked, saving the ticks one after the other', async () => {
     given({ status: 'READY_FOR_REVIEW', verdictId: 'v2' });
     const router = open(`/stories/${ID}/review`);
@@ -2081,6 +2139,62 @@ describe('the email to the people who sent the claim', () => {
     expect(
       screen.getByText('Published on the iVerify website'),
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    ['FAILED', { count: 0, failed: 1 }],
+    ['NOT_CONFIGURED', { count: 0, failed: 0 }],
+    ['SENT', { count: 1, failed: 2 }],
+  ])(
+    'offers to send again when it is %s, and asks the API to',
+    async (state, counts) => {
+      await showWith({ state, at, ...counts });
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Send again' }),
+      );
+      await waitFor(() =>
+        expect(called('ResendSubmitterEmails')).toHaveLength(1),
+      );
+      expect(called('ResendSubmitterEmails')[0].variables).toEqual({
+        id: 's9',
+      });
+      expect(
+        await screen.findByText(
+          'The email was tried again for the people who had not been reached.',
+        ),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    ['everyone was told', { state: 'SENT', count: 2, failed: 0 }],
+    [
+      'the claim had no address',
+      { state: 'NO_EMAIL_ADDRESS', count: 0, failed: 0 },
+    ],
+  ])('has nothing to send again when %s', async (_why, notice) => {
+    await showWith({ ...notice, at });
+    await screen.findByText(heading);
+    expect(
+      screen.queryByRole('button', { name: 'Send again' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('does not offer it to a role that cannot publish', async () => {
+    given({
+      status: 'PUBLISHED',
+      verdictId: 'v1',
+      publication: published,
+      submitterNotice: { state: 'FAILED', count: 0, failed: 1, at },
+    });
+    open(
+      `/stories/${ID}/approval`,
+      ALL.filter((permission) => permission !== 'story.publish'),
+    );
+    await screen.findByText(heading);
+    expect(
+      screen.queryByRole('button', { name: 'Send again' }),
+    ).not.toBeInTheDocument();
   });
 
   it('shows nothing when nothing was recorded', async () => {

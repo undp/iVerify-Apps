@@ -659,6 +659,29 @@ describe('Stories', () => {
     });
   });
 
+  it('offers the people in the assignee filter as cards with their role, and filters by the one chosen', async () => {
+    open('/stories');
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    const filter = screen.getByRole('combobox', { name: 'Assignee' });
+    await waitFor(() => expect(filter).toBeEnabled());
+    fireEvent.keyDown(filter, { key: 'Enter' });
+    const kwame = await screen.findByRole('option', {
+      name: 'Kwame Mensah, Fact-checker',
+    });
+    expect(within(kwame).getByText('Fact-checker')).toBeInTheDocument();
+    expect(within(kwame).getByText('KM')).toBeInTheDocument();
+    // "All assignees" is still the first entry, and is not a person
+    expect(
+      screen.getByRole('option', { name: 'All assignees' }),
+    ).toBeInTheDocument();
+    fireEvent.click(kwame);
+    await waitFor(() =>
+      expect(called('Stories').at(-1)?.variables).toMatchObject({
+        filter: { archived: false, assigneeId: 'u2' },
+      }),
+    );
+  });
+
   it('filters by status, tipline and time period through the API, all on one row', async () => {
     open('/stories');
     await waitFor(() => expect(rows()).toHaveLength(3));

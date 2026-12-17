@@ -80,6 +80,24 @@ describe('Notifications', () => {
     expect(within(menu).getAllByText('5 minutes ago')).toHaveLength(3);
   });
 
+  it('says who took a report back from review', async () => {
+    state.notifications = [
+      note('n1', {
+        kind: 'story_withdrawn',
+        storyNumber: 'STORY-2026-011',
+        storyTitle: 'Tap water',
+        byName: 'Priya Nair',
+      }),
+    ];
+    open('/');
+    await openBell('Notifications, 1 unread');
+    expect(
+      within(await screen.findByRole('menu')).getByText(
+        'Priya Nair took STORY-2026-011 back from review: Tap water',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('opens the story and marks the notification read when it is chosen', async () => {
     state.notifications = [note('n1')];
     const router = open('/');
