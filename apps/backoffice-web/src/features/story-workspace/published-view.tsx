@@ -11,6 +11,7 @@ import { ImagePlaceholder } from '../../components/image-placeholder';
 import { Spinner } from '../../components/spinner';
 import { Textarea, TextField } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
+import { plainText as plain } from '../../lib/clean-html';
 import { formatDateTime } from '../../lib/format';
 import { ApprovalTrail } from './approval-trail';
 import { RemarkDialog } from './remark-dialog';
@@ -21,12 +22,6 @@ import { SubmitterNoticeCard } from './submitter-notice-card';
 import { lower, useStoryActions } from './story-api';
 import { useStoryContext } from './story-context';
 import { usePreviewData } from './use-preview-data';
-
-const plain = (html: string) =>
-  html
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
 
 /**
  * After publishing (design frame "post publish Preview"): in the main column the confirmation and the card for sharing

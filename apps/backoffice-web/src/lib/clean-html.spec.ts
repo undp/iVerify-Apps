@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { cleanRichHtml, isBlankRichText, richTextToText } from './clean-html';
+import {
+  cleanRichHtml,
+  isBlankRichText,
+  plainText,
+  richTextToText,
+} from './clean-html';
 
 describe('isBlankRichText', () => {
   it('is true for what the editor leaves behind when nothing is written', () => {
@@ -57,6 +62,17 @@ describe('richTextToText', () => {
       ),
     ).toBe('safe');
     expect((globalThis as { hit?: number }).hit).toBeUndefined();
+  });
+});
+
+describe('plainText', () => {
+  it('is the text on one line, with entities as the characters they stand for and no gap inside a word', () => {
+    expect(
+      plainText(
+        '<p>Tom &amp; Jerry <strong>said</strong> <em>un</em>believable</p><p>Second<br>line</p>',
+      ),
+    ).toBe('Tom & Jerry said unbelievable Second line');
+    expect(plainText('')).toBe('');
   });
 });
 

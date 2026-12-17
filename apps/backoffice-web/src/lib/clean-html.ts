@@ -96,9 +96,9 @@ export function richTextToText(html: string): string {
     .trim();
 }
 
-/** The words of a text written in the editor, with a space where a tag was. */
+/**
+ * The words of a text written in the editor on one line: the characters the editor writes as entities (&amp;) are the
+ * characters themselves, a tag inside a word leaves no gap, and each paragraph, list item and line break is a space.
+ */
 export const plainText = (html: string): string =>
-  html
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  richTextToText(html).replace(/\s+/g, ' ');
