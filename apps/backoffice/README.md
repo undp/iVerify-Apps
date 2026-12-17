@@ -638,8 +638,10 @@ A one-off move of the stories of a Meedan workspace, driven by a script (the Pos
   picture that cannot be had (not found, not a PNG, JPEG or WebP picture, over 5 MB, no storage) is a warning and the
   story is imported all the same. In a dry run the pictures are fetched and checked but not kept. The address is
   not ours, so it is fetched with care: http and https only, addresses inside this network refused (set
-  `IMPORT_IMAGE_ALLOW_PRIVATE=true` only to try it against a stand-in on this machine), at most three redirects, 20
-  seconds, and the bytes must really be a picture.
+  `IMPORT_IMAGE_ALLOW_PRIVATE=true` only to try it against a stand-in on this machine; this includes an IPv4 address
+  written inside an IPv6 one, such as `::ffff:7f00:1`, `64:ff9b::a9fe:a9fe` or `2002:7f00:1::`), at most three redirects, 20
+  seconds, and the bytes must really be a picture. The name is looked up once to be checked and again when the connection is
+  made, so a name that answers differently the second time (a "DNS rebinding" trick) is not caught.
 - A page of stories is a big request: `REQUEST_BODY_LIMIT_KB` (2048 by default) is the largest JSON request the API
   takes.
 

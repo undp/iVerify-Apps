@@ -18,11 +18,38 @@ const MAX_SIDE = 6000;
 const TIMEOUT_MS = 20_000;
 const MAX_REDIRECTS = 3;
 
-/** Whether an address is one that only this machine or its own network can reach. */
-export function isPrivateAddress(address: string): boolean {
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address);
-  if (mapped) return isPrivateAddress(mapped[1]);
+/** The eight 16-bit groups of an IPv6 address, or null when it is not one. A dotted IPv4 ending counts for two groups. */
+function ipv6Groups(address: string): number[] | null {
+  let text = address.split('%')[0].toLowerCase();
+  const dotted = /(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(text);
+  if (dotted) {
+    const [a, b, c, d] = dotted.slice(1).map(Number);
+    if ([a, b, c, d].some((part) => part > 255)) return null;
+    text = `${text.slice(0, dotted.index)}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
+  }
+  const halves = text.split('::');
+  if (halves.length > 2) return null;
+  const head = halves[0] ? halves[0].split(':') : [];
+  const tail = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+  const missing = 8 - head.length - tail.length;
+  if (halves.length === 1 ? missing !== 0 : missing < 1) return null;
+  const groups = [
+    ...head,
+    ...(halves.length === 2 ? Array(missing).fill('0') : []),
+    ...tail,
+  ].map((group) => (/^[0-9a-f]{1,4}$/.test(group) ? parseInt(group, 16) : NaN));
+  return groups.some(Number.isNaN) ? null : groups;
+}
 
+const fromGroups = (high: number, low: number): string =>
+  `${high >> 8}.${high & 255}.${low >> 8}.${low & 255}`;
+
+/**
+ * Whether an address is one that only this machine or its own network can reach. An IPv6 address can carry an IPv4
+ * one inside it (::ffff:127.0.0.1, which a web address turns into ::ffff:7f00:1, or 64:ff9b::a00:1, or 2002:7f00:1::),
+ * and that one is judged as the IPv4 address it is.
+ */
+export function isPrivateAddress(address: string): boolean {
   if (isIP(address) === 4) {
     const [a, b] = address.split('.').map(Number);
     return (
@@ -36,16 +63,42 @@ export function isPrivateAddress(address: string): boolean {
       a >= 224 // multicast and reserved
     );
   }
-  const v6 = address.toLowerCase();
+  const g = ipv6Groups(address);
+  // Not an address at all: nothing that can be trusted
+  if (!g) return true;
+  const upperZero = g.slice(0, 5).every((group) => group === 0);
+  // ::ffff:0:a.b.c.d (IPv4-translated)
+  if (
+    g.slice(0, 4).every((group) => group === 0) &&
+    g[4] === 0xffff &&
+    g[5] === 0
+  ) {
+    return isPrivateAddress(fromGroups(g[6], g[7]));
+  }
+  // ::ffff:a.b.c.d (mapped) and ::a.b.c.d (compatible, no longer used)
+  if (upperZero && (g[5] === 0xffff || g[5] === 0)) {
+    // :: and ::1 are not embedded addresses: they are the unspecified and the loopback address
+    if (g[5] === 0 && g[6] === 0 && g[7] <= 1) return true;
+    return isPrivateAddress(fromGroups(g[6], g[7]));
+  }
+  // 64:ff9b::/96, a way to reach IPv4 addresses from IPv6 only networks
+  if (
+    g[0] === 0x64 &&
+    g[1] === 0xff9b &&
+    g.slice(2, 6).every((group) => group === 0)
+  ) {
+    return isPrivateAddress(fromGroups(g[6], g[7]));
+  }
+  // 64:ff9b:1::/48 is for local use inside a network
+  if (g[0] === 0x64 && g[1] === 0xff9b && g[2] === 1) return true;
+  // 2002::/16 (6to4) carries the IPv4 address in the next 32 bits
+  if (g[0] === 0x2002) return isPrivateAddress(fromGroups(g[1], g[2]));
   return (
-    v6 === '::1' ||
-    v6 === '::' ||
-    v6.startsWith('fc') ||
-    v6.startsWith('fd') ||
-    v6.startsWith('fe8') ||
-    v6.startsWith('fe9') ||
-    v6.startsWith('fea') ||
-    v6.startsWith('feb')
+    (g[0] & 0xfe00) === 0xfc00 || // unique local, fc00::/7
+    (g[0] & 0xffc0) === 0xfe80 || // link-local, fe80::/10
+    (g[0] & 0xffc0) === 0xfec0 || // site-local, no longer used
+    (g[0] & 0xff00) === 0xff00 || // multicast
+    (g[0] === 0x100 && g[1] === 0 && g[2] === 0 && g[3] === 0) // discard-only, 100::/64
   );
 }
 
