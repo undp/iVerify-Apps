@@ -24,6 +24,7 @@ import {
 import { User } from '@iverify/backoffice-db';
 import { StoryHistoryEntry } from '../story-history';
 import { JsonScalar } from '../../common/json.scalar';
+import { avatarUrlOf } from '../../users/avatar';
 import { EVIDENCE_LIMITS, EvidenceKind, evidenceOf } from '../evidence';
 import { STORY_LIMITS, StoryCounts, StoryView } from '../stories.service';
 
@@ -583,14 +584,23 @@ export class AssignableUserType {
   @Field()
   name: string;
 
+  /** The role's name in the language of the person asking, if it has been translated into it */
   @Field()
   roleName: string;
+
+  /** Where the person's picture is read, or null when they have none */
+  @Field(() => String, { nullable: true })
+  avatarUrl?: string | null;
 }
 
-export const toAssignableUserType = (user: User): AssignableUserType => ({
+export const toAssignableUserType = (
+  user: User,
+  roleName: string = user.role.name,
+): AssignableUserType => ({
   id: user.id,
   name: user.name,
-  roleName: user.role.name,
+  roleName,
+  avatarUrl: avatarUrlOf(user),
 });
 
 @InputType()

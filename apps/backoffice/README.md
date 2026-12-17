@@ -354,7 +354,7 @@ true` for Archived Stories), `storyCounts`, `story(id)` (with `lastRemark`) and 
   Without `story.view_all` a person sees, counts and may edit only the stories assigned to them (others are "not found"); `from`/`to` filter by when the story was created, and a `FINAL_APPROVAL` status filter also lists stories taken off the website.
 - **Filters.** `stories(filter)` also takes `channel`, the tipline a story came through (the channel of the intakes it was made
   from: `website`, `radio`, `whatsapp`, ...; not case sensitive).
-- **Assign** (`assignStory`, `story.assign`): the user must be active and hold `story.edit` (`assignableUsers` lists them);
+- **Assign** (`assignStory`, `story.assign`): the user must be active and hold `story.edit` (`assignableUsers` lists them, each with `roleName` in the language of the person asking and `avatarUrl`);
   a Pending story becomes In Progress.
 - **Write** (`updateStory`, `story.edit`): title, category, research notes, the report fields (claim, subtitle, rating
   justification, evidence and references) and free-text tags. Send the `version` you loaded as `baseVersion`: if someone

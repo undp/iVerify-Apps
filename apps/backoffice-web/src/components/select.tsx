@@ -1,5 +1,7 @@
 import * as RadixSelect from '@radix-ui/react-select';
 import { Check, ChevronDown } from 'lucide-react';
+import { useState } from 'react';
+import { Avatar } from './avatar';
 import { cx } from './cx';
 import { fieldBox } from './text-field';
 
@@ -11,6 +13,11 @@ export interface SelectOption {
    * chosen the box shows the label alone. A screen reader hears them after the label.
    */
   description?: string;
+  /**
+   * Makes the option a profile card in the list: the person's picture (their initials while they have none) before
+   * the label, with the description under it. Present, even with `src` null, for a person; absent for any other option.
+   */
+  avatar?: { src?: string | null };
 }
 
 // Radix does not allow an empty string as an item value, so "no choice" travels as this and leaves as ''
@@ -43,6 +50,8 @@ export function Select({
   'aria-invalid'?: boolean;
   'aria-label'?: string;
 }) {
+  // Radix mounts the options of a closed list too, so the pictures are asked for only once the list has been opened
+  const [opened, setOpened] = useState(false);
   const items = emptyLabel
     ? [{ value: NONE, label: emptyLabel }, ...options]
     : options;
@@ -50,6 +59,7 @@ export function Select({
     <RadixSelect.Root
       value={value === '' ? (emptyLabel ? NONE : '') : value}
       onValueChange={(next) => onValueChange(next === NONE ? '' : next)}
+      onOpenChange={(open) => open && setOpened(true)}
       disabled={disabled}
     >
       <RadixSelect.Trigger
@@ -93,15 +103,37 @@ export function Select({
                       'aria-label': `${option.label}, ${option.description}`,
                     }
                   : {})}
-                className="flex cursor-pointer items-center justify-between gap-3 rounded-md px-3 py-2 text-sm text-text outline-none data-[highlighted]:bg-surface data-[state=checked]:font-medium data-[state=checked]:text-primary"
+                className={cx(
+                  'flex cursor-pointer items-center justify-between gap-3 rounded-md px-3 text-sm text-text outline-none data-[highlighted]:bg-surface data-[state=checked]:font-medium data-[state=checked]:text-primary',
+                  option.avatar ? 'py-1.5' : 'py-2',
+                )}
               >
-                <span className="flex min-w-0 flex-1 items-baseline gap-2">
+                {option.avatar && (
+                  <Avatar
+                    name={option.label}
+                    src={opened ? option.avatar.src : null}
+                    size="sm"
+                  />
+                )}
+                <span
+                  className={cx(
+                    'flex min-w-0 flex-1 gap-2',
+                    option.avatar
+                      ? 'flex-col items-stretch gap-0'
+                      : 'items-baseline',
+                  )}
+                >
                   {/* Only this is shown in the box once the option is chosen */}
-                  <RadixSelect.ItemText>{option.label}</RadixSelect.ItemText>
+                  <span className={cx(option.avatar && 'break-words')}>
+                    <RadixSelect.ItemText>{option.label}</RadixSelect.ItemText>
+                  </span>
                   {option.description && (
                     <span
                       aria-hidden="true"
-                      className="max-w-[45%] shrink-0 truncate text-xs font-normal text-text-muted"
+                      className={cx(
+                        'truncate text-xs font-normal text-text-muted',
+                        !option.avatar && 'max-w-[45%] shrink-0',
+                      )}
                     >
                       {option.description}
                     </span>

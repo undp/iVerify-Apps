@@ -8,6 +8,7 @@ import {
 import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
+import { useProtectedFile } from '../api/protected-file';
 import { presetRange, toDateString } from '../lib/date-range';
 import {
   Button,
@@ -71,6 +72,10 @@ describe('FormField', () => {
     expect(screen.getByText('4 / 10')).toBeInTheDocument();
   });
 });
+
+vi.mock('../api/protected-file', () => ({
+  useProtectedFile: vi.fn(() => null),
+}));
 
 describe('Select', () => {
   const options = [
@@ -181,6 +186,116 @@ describe('Select', () => {
       expect(
         within(long).getByText('Senior Editorial Reviewer and Publisher'),
       ).toHaveClass('truncate');
+    });
+  });
+
+  describe('an option with a profile picture', () => {
+    const people = [
+      {
+        value: 'p1',
+        label: 'Fiona Diop',
+        description: 'Fact-Checker',
+        avatar: { src: null },
+      },
+      {
+        value: 'p2',
+        label: 'Maria Fernanda Rodriguez Castellanos',
+        description: 'Senior Editorial Reviewer and Publisher',
+        avatar: { src: null },
+      },
+    ];
+
+    it('is a card: the initials while there is no picture, the name, and the role under it', () => {
+      render(
+        <Select
+          aria-label="Assign to"
+          value=""
+          onValueChange={() => undefined}
+          options={people}
+        />,
+      );
+      fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+      const fiona = screen.getByRole('option', {
+        name: 'Fiona Diop, Fact-Checker',
+      });
+      expect(within(fiona).getByText('FD')).toBeInTheDocument();
+      const name = within(fiona).getByText('Fiona Diop');
+      const role = within(fiona).getByText('Fact-Checker');
+      // The role is under the name, not beside it
+      expect(name.parentElement?.parentElement).toBe(role.parentElement);
+      expect(role.parentElement).toHaveClass('flex-col');
+      // A long role is still cut short, the long name wraps, and the whole of both is in the hint
+      const long = screen.getByRole('option', {
+        name: 'Maria Fernanda Rodriguez Castellanos, Senior Editorial Reviewer and Publisher',
+      });
+      expect(
+        within(long).getByText('Senior Editorial Reviewer and Publisher'),
+      ).toHaveClass('truncate');
+      expect(long).toHaveAttribute(
+        'title',
+        'Maria Fernanda Rodriguez Castellanos, Senior Editorial Reviewer and Publisher',
+      );
+    });
+
+    it('shows only the name in the box once it is chosen', () => {
+      render(
+        <Select
+          aria-label="Assign to"
+          value="p1"
+          onValueChange={() => undefined}
+          options={people}
+        />,
+      );
+      const box = screen.getByRole('combobox', { name: 'Assign to' });
+      expect(box).toHaveTextContent('Fiona Diop');
+      expect(box).not.toHaveTextContent('Fact-Checker');
+      expect(box).not.toHaveTextContent('FD');
+    });
+
+    it('asks for the pictures only once the list has been opened', () => {
+      const asked = vi.mocked(useProtectedFile);
+      asked.mockClear();
+      render(
+        <Select
+          aria-label="Assign to"
+          value=""
+          onValueChange={() => undefined}
+          options={[
+            {
+              value: 'p1',
+              label: 'Fiona Diop',
+              description: 'Fact-Checker',
+              avatar: { src: '/users/p1/avatar?v=1' },
+            },
+          ]}
+        />,
+      );
+      // Closed: the option exists, but no picture is asked for
+      expect(asked).not.toHaveBeenCalledWith('/users/p1/avatar?v=1');
+      fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+      expect(asked).toHaveBeenCalledWith('/users/p1/avatar?v=1');
+    });
+
+    it('scrolls when there are more people than fit', () => {
+      const many = Array.from({ length: 40 }, (_, index) => ({
+        value: `p${index}`,
+        label: `Person ${index}`,
+        description: 'Editor',
+        avatar: { src: null },
+      }));
+      render(
+        <Select
+          aria-label="Assign to"
+          value=""
+          onValueChange={() => undefined}
+          options={many}
+        />,
+      );
+      fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+      expect(screen.getAllByRole('option')).toHaveLength(40);
+      expect(
+        screen.getAllByRole('option')[0].closest('[role=listbox]'),
+      ).toHaveClass('max-h-72');
     });
   });
 });

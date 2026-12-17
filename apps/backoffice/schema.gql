@@ -30,8 +30,12 @@ input AdmitIntakeInput {
 }
 
 type AssignableUser {
+  """Where the person's picture is read, or null when they have none"""
+  avatarUrl: String
   id: ID!
   name: String!
+
+  """The role's name in the language of the person asking, if it has been translated into it"""
   roleName: String!
 }
 

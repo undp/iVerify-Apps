@@ -170,6 +170,8 @@ describe('The assignee in the header of a story', () => {
       name: 'Amina Diallo, Supervisor',
     });
     expect(within(amina).getByText('Supervisor')).toBeInTheDocument();
+    // A profile card: the initials stand in for a picture the person has not set
+    expect(within(amina).getByText('AD')).toBeInTheDocument();
     expect(
       within(
         screen.getByRole('option', { name: 'Priya Nair, Fact-checker' }),

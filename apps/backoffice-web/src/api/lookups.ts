@@ -37,6 +37,7 @@ export const AssignableUsersQuery = graphql(`
       id
       name
       roleName
+      avatarUrl
     }
   }
 `);

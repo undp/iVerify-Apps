@@ -826,6 +826,8 @@ describe('Stories', () => {
       name: 'Amina Diallo, Supervisor',
     });
     expect(within(amina).getByText('Supervisor')).toBeInTheDocument();
+    // A profile card: the initials stand in for a picture the person has not set
+    expect(within(amina).getByText('AD')).toBeInTheDocument();
     expect(
       screen.getByRole('option', { name: 'Kwame Mensah, Fact-checker' }),
     ).toBeInTheDocument();

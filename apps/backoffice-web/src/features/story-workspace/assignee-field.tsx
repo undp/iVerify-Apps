@@ -28,10 +28,15 @@ export function AssigneeField({
     value: person.id,
     label: person.name,
     description: person.roleName,
+    avatar: { src: person.avatarUrl },
   }));
   const current = story.assignee;
   if (current && !options.some((option) => option.value === current.id)) {
-    options.unshift({ value: current.id, label: current.name });
+    options.unshift({
+      value: current.id,
+      label: current.name,
+      avatar: { src: null },
+    });
   }
 
   return (

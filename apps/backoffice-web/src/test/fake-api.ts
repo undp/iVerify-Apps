@@ -586,9 +586,9 @@ const VERDICTS = [
   },
 ];
 const PEOPLE = [
-  { id: 'u1', name: 'Amina Diallo', roleName: 'Supervisor' },
-  { id: 'u2', name: 'Kwame Mensah', roleName: 'Fact-checker' },
-  { id: 'u3', name: 'Priya Nair', roleName: 'Fact-checker' },
+  { id: 'u1', name: 'Amina Diallo', roleName: 'Supervisor', avatarUrl: null },
+  { id: 'u2', name: 'Kwame Mensah', roleName: 'Fact-checker', avatarUrl: null },
+  { id: 'u3', name: 'Priya Nair', roleName: 'Fact-checker', avatarUrl: null },
 ];
 const INTAKE_CRITERIA = [
   { id: 'k1', text: 'Is the claim of public interest?', position: 1 },

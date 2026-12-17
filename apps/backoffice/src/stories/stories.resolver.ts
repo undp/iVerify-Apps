@@ -9,6 +9,7 @@ import {
   RequirePermissions,
 } from '../common/decorators';
 import { PageInput } from '../common/paging';
+import { TranslationsService } from '../translations/translations.service';
 import {
   AdmitIntakeInput,
   AssignableUserType,
@@ -31,7 +32,10 @@ import { StoriesService } from './stories.service';
 
 @Resolver()
 export class StoriesResolver {
-  constructor(private readonly stories: StoriesService) {}
+  constructor(
+    private readonly stories: StoriesService,
+    private readonly translations: TranslationsService,
+  ) {}
 
   /** Newest first. Pass archived: true for the Archived Stories page. */
   @RequirePermissions('story.view')
@@ -76,11 +80,23 @@ export class StoriesResolver {
     return toStoryType(await this.stories.get(id, user));
   }
 
-  /** Users a story can be assigned to, for the assign menu. */
+  /**
+   * Users a story can be assigned to, for the assign menu, each with their role as the language of the person asking
+   * shows it (the role's own name where it has no translation).
+   */
   @RequirePermissions('story.assign')
   @Query(() => [AssignableUserType])
-  async assignableUsers() {
-    return (await this.stories.assignableUsers()).map(toAssignableUserType);
+  async assignableUsers(@CurrentUser() viewer: AuthUser) {
+    const users = await this.stories.assignableUsers();
+    const roleIds = [...new Set(users.map((user) => user.role.id))];
+    const roles = await this.translations.resolve(
+      'role',
+      roleIds,
+      viewer.language ?? undefined,
+    );
+    return users.map((user) =>
+      toAssignableUserType(user, roles.get(user.role.id)?.name || undefined),
+    );
   }
 
   /** Admit for Fact-Checking: creates the story (Pending) from a new intake. */

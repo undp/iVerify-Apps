@@ -189,6 +189,7 @@ export function StoryList({
               value: person.id,
               label: person.name,
               description: person.roleName,
+              avatar: { src: person.avatarUrl },
             }))}
           />
         ) : (
