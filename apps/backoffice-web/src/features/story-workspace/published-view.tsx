@@ -4,6 +4,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { useVerdicts } from '../../api/lookups';
 import { useAuth } from '../../auth/auth-context';
+import { ImageDown } from 'lucide-react';
 import { Button } from '../../components/button';
 import { Card, CardTitle, DetailList } from '../../components/card';
 import { ImagePlaceholder } from '../../components/image-placeholder';
@@ -14,6 +15,7 @@ import { formatDateTime } from '../../lib/format';
 import { ApprovalTrail } from './approval-trail';
 import { RemarkDialog } from './remark-dialog';
 import { ShareButtons } from './share-buttons';
+import { ShareCardDialog } from './share-card-dialog';
 import { StepGrid } from './step-parts';
 import { SubmitterNoticeCard } from './submitter-notice-card';
 import { lower, useStoryActions } from './story-api';
@@ -49,6 +51,7 @@ export function PublishedView() {
   const [text, setText] = useState('');
   const [typed, setTyped] = useState(false);
   const [taking, setTaking] = useState(false);
+  const [carding, setCarding] = useState(false);
 
   const suggested = t('story.published.postTemplate', {
     title: story.title,
@@ -185,6 +188,19 @@ export function PublishedView() {
                     {can('story.publish') && (
                       <ShareButtons url={url} text={postText} />
                     )}
+                    <div className="flex flex-col gap-1.5">
+                      <Button
+                        variant="secondary"
+                        className="self-start"
+                        onClick={() => setCarding(true)}
+                      >
+                        <ImageDown aria-hidden="true" className="size-4" />
+                        {t('story.published.card.button')}
+                      </Button>
+                      <p className="text-xs text-text-muted">
+                        {t('story.published.card.hint')}
+                      </p>
+                    </div>
                     <div className="flex flex-col gap-1.5">
                       <label
                         htmlFor="post-link"
@@ -332,6 +348,18 @@ export function PublishedView() {
           </>
         }
       />
+
+      {live && url && (
+        <ShareCardDialog
+          open={carding}
+          onClose={() => setCarding(false)}
+          story={story}
+          verdict={verdict ?? null}
+          pictureSrc={data.imageSrc ?? null}
+          url={url}
+          publishedAt={facts.publishedAt ?? null}
+        />
+      )}
 
       <RemarkDialog
         open={taking}

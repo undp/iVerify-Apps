@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanRichHtml, isBlankRichText } from './clean-html';
+import { cleanRichHtml, isBlankRichText, richTextToText } from './clean-html';
 
 describe('isBlankRichText', () => {
   it('is true for what the editor leaves behind when nothing is written', () => {
@@ -24,6 +24,39 @@ describe('isBlankRichText', () => {
     expect(isBlankRichText('<p>a</p>')).toBe(false);
     expect(isBlankRichText('0')).toBe(false);
     expect(isBlankRichText('<p><strong>?</strong></p>')).toBe(false);
+  });
+});
+
+describe('richTextToText', () => {
+  it('gives the characters the editor writes as entities, and no gap where a tag is inside a word', () => {
+    expect(
+      richTextToText('<p>Tom &amp; Jerry &lt;3 &quot;quoted&quot;</p>'),
+    ).toBe('Tom & Jerry <3 "quoted"');
+    expect(
+      richTextToText(
+        '<p><em>un</em>believable, said <strong>Ann</strong>!</p>',
+      ),
+    ).toBe('unbelievable, said Ann!');
+    expect(richTextToText('<p>a&nbsp;&nbsp;b</p>')).toBe('a b');
+  });
+
+  it('starts a new line for each paragraph, list item and line break, and never runs two together', () => {
+    expect(
+      richTextToText(
+        '<p>One.</p><p>Two<br>three</p><ul><li>four</li><li>five</li></ul>',
+      ),
+    ).toBe('One.\nTwo\nthree\nfour\nfive');
+  });
+
+  it('is empty for an empty text, and does not run scripts or load pictures', () => {
+    expect(richTextToText('')).toBe('');
+    expect(richTextToText('<p> </p>')).toBe('');
+    expect(
+      richTextToText(
+        '<p>safe<img src="x" onerror="globalThis.hit = 1"><script>globalThis.hit = 1</script></p>',
+      ),
+    ).toBe('safe');
+    expect((globalThis as { hit?: number }).hit).toBeUndefined();
   });
 });
 

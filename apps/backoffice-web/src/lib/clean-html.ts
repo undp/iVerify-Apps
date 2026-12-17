@@ -70,6 +70,32 @@ export const isBlankRichText = (html: string | null | undefined): boolean =>
     )
     .trim();
 
+/**
+ * What a text written in the editor says, as plain text for a place that cannot show HTML (a picture of the text, say):
+ * the characters the editor writes as entities (&amp;, &nbsp;) are the characters themselves, tags like <strong> leave no
+ * gap in the middle of a word, and each paragraph, list item and line break starts a new line.
+ */
+export function richTextToText(html: string): string {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  // What is not text at all
+  for (const element of doc.querySelectorAll(
+    'script, style, template, noscript',
+  )) {
+    element.remove();
+  }
+  for (const br of doc.body.querySelectorAll('br')) br.replaceWith('\n');
+  for (const block of doc.body.querySelectorAll(
+    'p, li, div, h1, h2, h3, h4, h5, h6, blockquote, tr',
+  )) {
+    block.append('\n');
+  }
+  return (doc.body.textContent ?? '')
+    .replace(/[ \t\u00a0]+/g, ' ')
+    .replace(/ ?\n ?/g, '\n')
+    .replace(/\n{2,}/g, '\n')
+    .trim();
+}
+
 /** The words of a text written in the editor, with a space where a tag was. */
 export const plainText = (html: string): string =>
   html

@@ -97,6 +97,14 @@ whole set. A story's picture is fetched and sent with the access token (`story-i
 it. Publishing is done in the background by the back office, so the published view asks again every few seconds until
 the website has the story or the attempt has failed.
 
+The share card of a published story (`share-card.ts`, `share-card-dialog.tsx`) is drawn on a canvas in the browser and
+saved as a PNG: no server and no library. It comes in a square (1080 × 1080) and a tall (1080 × 1920) size. The picture is
+fetched with the access token, the logo is the app's own SVG with its theme colours written in, and the text is set in Inter
+(the card waits for the font to load). Long texts first shrink together to 72% of their size, then are cut line by line with
+"…" (the headline first, then the finding and the claim), so the card always fits. The words on it follow the interface
+language; "What we found" starts as the story's summary and is not saved. A story without a picture gets a plain pale block
+in its place (not the default thumbnail of the website).
+
 A story ends as published or archived, so the screens treat the API's UNPUBLISHED status as final approval: a story taken
 off the website shows the final approval step again (with why it was taken off), is listed as "Final approval", and
 publishing it again first returns it to final approval, which the API requires, and then publishes it.

@@ -16,6 +16,14 @@ import {
 } from './test/fake-api';
 import { openApp as open } from './test/render-app';
 
+// A canvas is not drawn in jsdom: what the card is asked to draw is what the tests look at
+vi.mock('./features/story-workspace/share-card', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('./features/story-workspace/share-card')
+  >()),
+  drawShareCard: vi.fn(),
+}));
+
 vi.mock('./graphql/execute', async () => {
   const { fakeExecute } = await import('./test/fake-api');
   const { GraphqlError } = await import('./graphql/transport');
@@ -2191,6 +2199,172 @@ describe('after publishing', () => {
     written.mockClear();
     fireEvent.click(screen.getByRole('link', { name: 'X' }));
     expect(written).not.toHaveBeenCalled();
+  });
+
+  describe('the share card', () => {
+    const drawn = async () =>
+      (await import('./features/story-workspace/share-card'))
+        .drawShareCard as unknown as ReturnType<typeof vi.fn>;
+    const originalImage = globalThis.Image;
+    const originalBlob = HTMLCanvasElement.prototype.toBlob;
+
+    beforeEach(() => {
+      // Pictures "load" at once
+      class FakeImage {
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        width = 100;
+        height = 100;
+        set src(_: string) {
+          queueMicrotask(() => this.onload?.());
+        }
+      }
+      globalThis.Image = FakeImage as never;
+      HTMLCanvasElement.prototype.toBlob = function (callback: BlobCallback) {
+        callback(new Blob(['png'], { type: 'image/png' }));
+      };
+      URL.createObjectURL = vi.fn(() => 'blob:card');
+      URL.revokeObjectURL = vi.fn();
+    });
+    afterEach(() => {
+      delete (document as { fonts?: unknown }).fonts;
+      globalThis.Image = originalImage;
+      HTMLCanvasElement.prototype.toBlob = originalBlob;
+      vi.clearAllMocks();
+    });
+
+    it('is offered for a story that is live, and not before', async () => {
+      given({
+        status: 'FINAL_APPROVAL',
+        publication: { ...published, state: 'WORKING', url: null },
+      });
+      open(`/stories/${ID}/approval`);
+      await screen.findByText('Publishing to the website');
+      expect(
+        screen.queryByRole('button', { name: 'Download share card' }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('shows the card with the summary as what was found, in the size chosen, and downloads it as a picture', async () => {
+      given({ status: 'PUBLISHED', verdictId: 'v1', publication: published });
+      const draw = await drawn();
+      // The font comes in pieces by alphabet: the card says which letters it needs, and is drawn once they are there
+      const loaded = vi.fn().mockResolvedValue([]);
+      Object.defineProperty(document, 'fonts', {
+        value: { load: loaded },
+        configurable: true,
+      });
+      const saved: string[] = [];
+      const click = vi
+        .spyOn(HTMLAnchorElement.prototype, 'click')
+        .mockImplementation(function (this: HTMLAnchorElement) {
+          saved.push(this.download);
+        });
+      open(`/stories/${ID}/approval`);
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Download share card' }),
+      );
+
+      const dialog = await screen.findByRole('dialog', { name: 'Share card' });
+      // what is on the card: the story's own words and the verdict, from the summary and the claim
+      await waitFor(() => expect(draw).toHaveBeenCalled());
+      expect(draw.mock.calls.at(-1)?.[1]).toMatchObject({
+        size: 'square',
+        headline: 'Water safety',
+        claim: 'The claim as it circulated',
+        finding: 'What the evidence shows.',
+        verdict: { name: 'Misleading' },
+        site: 'site.example.org',
+        labels: { claim: 'The claim', finding: 'What we found' },
+      });
+      expect(within(dialog).getByLabelText('What we found')).toHaveValue(
+        'What the evidence shows.',
+      );
+      expect(loaded).toHaveBeenCalledWith(
+        expect.stringContaining('"Inter Variable"'),
+        expect.stringContaining('What the evidence shows.'),
+      );
+
+      // shortening the finding and choosing the tall size draw the card again
+      fireEvent.change(within(dialog).getByLabelText('What we found'), {
+        target: { value: 'Shorter.' },
+      });
+      fireEvent.click(within(dialog).getByRole('radio', { name: /Tall/ }));
+      await waitFor(() =>
+        expect(draw.mock.calls.at(-1)?.[1]).toMatchObject({
+          size: 'tall',
+          finding: 'Shorter.',
+        }),
+      );
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Download' }));
+      expect(saved).toEqual([`${ID}-tall.png`]);
+      click.mockRestore();
+    });
+
+    it("waits for the story's picture while it is on its way, rather than make the card without it", async () => {
+      given({
+        status: 'PUBLISHED',
+        verdictId: 'v1',
+        publication: published,
+        imageUrl: `/stories/${ID}/image?v=1`,
+      });
+      // the picture is fetched with a request that never comes back
+      const original = globalThis.fetch;
+      globalThis.fetch = vi.fn(() => new Promise<Response>(() => undefined));
+      try {
+        const draw = await drawn();
+        open(`/stories/${ID}/approval`);
+        fireEvent.click(
+          await screen.findByRole('button', { name: 'Download share card' }),
+        );
+        const dialog = await screen.findByRole('dialog', {
+          name: 'Share card',
+        });
+        expect(
+          await within(dialog).findByText('Preparing the card…'),
+        ).toBeInTheDocument();
+        expect(
+          within(dialog).getByRole('button', { name: 'Download' }),
+        ).toBeDisabled();
+        expect(draw).not.toHaveBeenCalled();
+      } finally {
+        globalThis.fetch = original;
+      }
+    });
+
+    it('starts again from the summary and the square size the next time it is opened', async () => {
+      given({ status: 'PUBLISHED', verdictId: 'v1', publication: published });
+      open(`/stories/${ID}/approval`);
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Download share card' }),
+      );
+      let dialog = await screen.findByRole('dialog', { name: 'Share card' });
+      fireEvent.change(within(dialog).getByLabelText('What we found'), {
+        target: { value: 'Changed' },
+      });
+      fireEvent.click(within(dialog).getByRole('radio', { name: /Tall/ }));
+      // the footer's Close, as well as the cross in the corner
+      fireEvent.click(
+        within(dialog)
+          .getAllByRole('button', { name: 'Close' })
+          .at(-1) as HTMLElement,
+      );
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      );
+
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Download share card' }),
+      );
+      dialog = await screen.findByRole('dialog', { name: 'Share card' });
+      expect(within(dialog).getByLabelText('What we found')).toHaveValue(
+        'What the evidence shows.',
+      );
+      expect(
+        within(dialog).getByRole('radio', { name: /Square/ }),
+      ).toBeChecked();
+    });
   });
 
   it('says it is on its way while the website has not got it', async () => {
