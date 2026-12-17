@@ -1,8 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { MAX_MEDIA_BYTES, mediaAddress } from '@iverify/backoffice-db';
+import {
+  fileFingerprint,
+  MAX_MEDIA_BYTES,
+  mediaAddress,
+} from '@iverify/backoffice-db';
 import { BackofficeStores } from '../backoffice/backoffice-stores';
 import { TriageConfig } from '../config';
-import { ClaimBot } from './claim-bot';
+import { ClaimBot, KeptFile } from './claim-bot';
 import { TiplineMedia } from './tipline-media';
 import { WhatsAppClient } from './whatsapp-client';
 
@@ -140,14 +144,17 @@ export class TiplineBotService {
     });
   }
 
-  /** Keeps a file the person sent in the bucket; resolves to its address, or null when it could not be kept. */
-  private async keepMedia(message: IncomingMessage): Promise<string | null> {
+  /** Keeps a file the person sent in the bucket; resolves to where it is, or null when it could not be kept. */
+  private async keepMedia(message: IncomingMessage): Promise<KeptFile | null> {
     if (!message.media || !this.media.isConfigured()) return null;
     try {
       const file = await this.whatsapp.downloadMedia(message.media.id);
       if (file.data.length > MAX_MEDIA_BYTES) return null;
       await this.media.put(message.id, file.data, file.mimeType);
-      return mediaAddress(message.id, message.media.kind);
+      return {
+        address: mediaAddress(message.id, message.media.kind),
+        fingerprint: fileFingerprint(file.data),
+      };
     } catch (error) {
       this.logger.warn(
         `A file sent to the tipline (${message.id}) was not kept: ${(error as Error).message}`,

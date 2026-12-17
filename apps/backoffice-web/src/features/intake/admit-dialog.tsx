@@ -58,7 +58,8 @@ export function AdmitDialog({
   const items = criteria.data ?? [];
   const done =
     items.length > 0 && items.every((criterion) => checked[criterion.id]);
-  const others = similar.data ?? [];
+  const suggestions = similar.data ?? [];
+  const others = suggestions.map((suggestion) => suggestion.intake);
   // Why the button is not available yet, said when the pointer is over it
   const waiting = !done
     ? t('intake.admit.needChecklist')
@@ -177,7 +178,7 @@ export function AdmitDialog({
                     <>
                       <p>{t('intake.admit.similarHelp')}</p>
                       <ul className="flex flex-col gap-2">
-                        {others.map((other) => {
+                        {suggestions.map(({ intake: other, reasons }) => {
                           // Only an intake that is still new can join a story: the API refuses the others
                           const open = other.state === 'NEW';
                           return (
@@ -207,6 +208,16 @@ export function AdmitDialog({
                                       )}
                                     </b>{' '}
                                     · {channelLabel(other.channel)} ·{' '}
+                                    {reasons.map((reason) => (
+                                      <span
+                                        key={reason}
+                                        className="mr-1.5 inline-block rounded-md border border-amber-300 bg-white px-1.5 py-px text-xs font-medium text-amber-900"
+                                      >
+                                        {t(
+                                          `intake.admit.reason.${reason.toLowerCase()}`,
+                                        )}
+                                      </span>
+                                    ))}
                                     {other.description}
                                   </span>
                                 }

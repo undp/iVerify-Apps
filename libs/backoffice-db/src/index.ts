@@ -31,6 +31,8 @@ export * from './lib/typeorm.config';
 export * from './lib/intake-rules';
 export * from './lib/url-normaliser';
 export * from './lib/tipline-media';
+export * from './lib/file-fingerprint';
+export * from './lib/similar-text';
 export * from './lib/tipline-rules';
 export * from './lib/database-access';
 export * from './lib/intake-recorder';

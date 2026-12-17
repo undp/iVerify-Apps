@@ -2,18 +2,35 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, Repository } from 'typeorm';
+import { EntityManager, In, Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { Caller } from '../common/caller';
 import { isUuid } from '../common/uuid';
 import { Page, PageInput, pageWindow } from '../common/paging';
-import { Intake, INTAKE_LIMITS, IntakeState } from '@iverify/backoffice-db';
+import {
+  Intake,
+  INTAKE_LIMITS,
+  IntakeState,
+  SIMILAR_TEXT_SQL,
+  SIMILAR_TIMEOUT_MS,
+} from '@iverify/backoffice-db';
 
 const INTAKE_ID_PATTERN = /^INTAKE-\d{4}-\d{4,}$/i;
 const SIMILAR_LIMIT = 20;
+
+/** Why an intake is suggested as the same claim: the same link, the same file, or alike in its words. */
+export type SimilarReason = 'link' | 'file' | 'text';
+const REASON_ORDER: SimilarReason[] = ['link', 'file', 'text'];
+
+export interface SimilarIntake {
+  intake: Intake;
+  /** Every reason that applies, strongest first */
+  reasons: SimilarReason[];
+}
 
 export interface IntakeFilter {
   state?: IntakeState;
@@ -26,6 +43,8 @@ export interface IntakeFilter {
 
 @Injectable()
 export class IntakeService {
+  private readonly logger = new Logger(IntakeService.name);
+
   constructor(
     @InjectRepository(Intake) private readonly intakes: Repository<Intake>,
     private readonly audit: AuditService,
@@ -82,17 +101,100 @@ export class IntakeService {
     return intake;
   }
 
-  /** Other intakes that sent the same link, newest first. */
-  async similar(idOrIntakeId: string): Promise<Intake[]> {
+  /**
+   * Other intakes that may be the same claim, each with why: the same link, the same file, or a text that is alike.
+   * Nothing is decided here: the supervisor reads the reasons and chooses. Those with a link or a file in common come
+   * first (newest first), then the alike texts (most alike first).
+   */
+  async similar(idOrIntakeId: string): Promise<SimilarIntake[]> {
     const intake = await this.get(idOrIntakeId);
-    if (!intake.normalisedUrl) return [];
-    return this.intakes
-      .createQueryBuilder('other')
-      .where('other.normalisedUrl = :url', { url: intake.normalisedUrl })
-      .andWhere('other.id <> :id', { id: intake.id })
-      .orderBy('other.receivedAt', 'DESC')
-      .take(SIMILAR_LIMIT)
-      .getMany();
+    const found = new Map<string, SimilarIntake>();
+    const note = (others: Intake[], reason: SimilarReason) => {
+      for (const other of others) {
+        const known = found.get(other.id);
+        if (known) known.reasons.push(reason);
+        else found.set(other.id, { intake: other, reasons: [reason] });
+      }
+    };
+
+    if (intake.normalisedUrl) {
+      note(
+        await this.intakes
+          .createQueryBuilder('other')
+          .where('other.normalisedUrl = :url', { url: intake.normalisedUrl })
+          .andWhere('other.id <> :id', { id: intake.id })
+          .orderBy('other.receivedAt', 'DESC')
+          .take(SIMILAR_LIMIT)
+          .getMany(),
+        'link',
+      );
+    }
+
+    // A file whose fingerprint is not known (an empty text) says nothing
+    const fingerprints = (intake.attachmentHashes ?? []).filter(Boolean);
+    if (fingerprints.length) {
+      note(
+        await this.intakes
+          .createQueryBuilder('other')
+          .where('other.attachmentHashes && CAST(:fingerprints AS text[])', {
+            fingerprints,
+          })
+          .andWhere('other.id <> :id', { id: intake.id })
+          .orderBy('other.receivedAt', 'DESC')
+          .take(SIMILAR_LIMIT)
+          .getMany(),
+        'file',
+      );
+    }
+
+    const alike = await this.alikeTexts(intake.id);
+    if (alike.length) {
+      const rows = await this.intakes.find({
+        where: { id: In(alike.map((row) => row.id)) },
+      });
+      note(
+        alike
+          .map((row) => rows.find((other) => other.id === row.id))
+          .filter((other): other is Intake => !!other),
+        'text',
+      );
+    }
+
+    // Strongest reason first; within one, the order they were found in
+    const rank = (item: SimilarIntake) =>
+      Math.min(...item.reasons.map((reason) => REASON_ORDER.indexOf(reason)));
+    return [...found.values()]
+      .map((item) => ({
+        ...item,
+        reasons: REASON_ORDER.filter((reason) => item.reasons.includes(reason)),
+      }))
+      .sort((a, b) => rank(a) - rank(b))
+      .slice(0, SIMILAR_LIMIT);
+  }
+
+  /** The ids of the intakes whose text is alike, most alike first. A search that takes too long gives none. */
+  private async alikeTexts(id: string): Promise<{ id: string }[]> {
+    try {
+      return await this.intakes.manager.transaction(async (manager) => {
+        // Only for this transaction: a slow search must not keep the popup waiting
+        await manager.query(
+          `SET LOCAL statement_timeout = ${SIMILAR_TIMEOUT_MS}`,
+        );
+        return (await manager.query(SIMILAR_TEXT_SQL, [id])) as {
+          id: string;
+        }[];
+      });
+    } catch (error) {
+      const code =
+        (error as { code?: string }).code ??
+        (error as { driverError?: { code?: string } }).driverError?.code;
+      // 57014: the statement was cancelled by the time limit. Anything else is a real failure.
+      if (code !== '57014') throw error;
+      this.logger.warn(
+        `Looking for similar texts took more than ${SIMILAR_TIMEOUT_MS} ms and was given up`,
+      );
+      return [];
+    }
   }
 
   /** Only a new intake can be rejected. The reason is optional. */

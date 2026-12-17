@@ -66,7 +66,8 @@ the verify token, and subscribe to `messages`.
   at once. The claim is thanked once: the WhatsApp message ID is the intake's external reference. While WhatsApp is
   switched off in the back office, the bot only sends the "inactive" message. It answers in the system's default language.
 - **What is kept.** The intake holds the text, the first link and a reference to any file (up to 16 MB), never the phone
-  number; people are known by a hash of it.
+  number; people are known by a hash of it. Each file also gets a fingerprint (SHA-256 of its content, `attachmentHashes`),
+  which lets the back office recognise the same file sent again. The website form does the same for its files.
 - **The status.** On start and every five minutes triage asks Meta about the number and records the answer for the
   back office's tipline settings.
 

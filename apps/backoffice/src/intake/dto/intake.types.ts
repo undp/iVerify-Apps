@@ -115,6 +115,28 @@ export const toIntakeType = (
   rejectionReason: intake.rejectionReason,
 });
 
+export enum SimilarReasonEnum {
+  LINK = 'link',
+  FILE = 'file',
+  TEXT = 'text',
+}
+registerEnumType(SimilarReasonEnum, {
+  name: 'SimilarReason',
+  description:
+    'Why an intake is suggested as the same claim: it sent the same LINK, the same FILE, or a TEXT that is alike',
+});
+
+@ObjectType('SimilarIntake')
+export class SimilarIntakeType {
+  @Field(() => IntakeType)
+  intake: IntakeType;
+
+  @Field(() => [SimilarReasonEnum], {
+    description: 'Every reason that applies, the strongest first',
+  })
+  reasons: SimilarReasonEnum[];
+}
+
 @ObjectType('IntakePage')
 export class IntakePageType {
   @Field(() => [IntakeType])

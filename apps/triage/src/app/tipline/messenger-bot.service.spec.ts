@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { fileFingerprint } from '@iverify/backoffice-db';
 import {
   MessengerBotService,
   readMessengerMessages,
@@ -215,6 +216,7 @@ describe('MessengerBotService', () => {
       content: 'The bridge fell down',
       url: null,
       attachmentUrls: [],
+      attachmentHashes: [],
       receivedAt: new Date(1760000000000),
     });
     expect(sent().at(-1)).toBe('Thank you');
@@ -237,6 +239,15 @@ describe('MessengerBotService', () => {
   });
 
   it('keeps every file of one message with one intake, named from a hash of the message id', async () => {
+    messenger.download
+      .mockResolvedValueOnce({
+        data: Buffer.from('first file'),
+        mimeType: 'image/jpeg',
+      })
+      .mockResolvedValueOnce({
+        data: Buffer.from('second file'),
+        mimeType: 'video/mp4',
+      });
     await run(
       files(
         { type: 'image', url: 'https://cdn/a.jpg' },
@@ -255,7 +266,33 @@ describe('MessengerBotService', () => {
       `/tipline/media/messenger.${hash}.0?kind=image`,
       `/tipline/media/messenger.${hash}.1?kind=video`,
     ]);
+    // each file's fingerprint, in the same order, so the same file sent again is recognised
+    expect(intakes.receive.mock.calls[0][0].attachmentHashes).toEqual([
+      fileFingerprint(Buffer.from('first file')),
+      fileFingerprint(Buffer.from('second file')),
+    ]);
     expect(sent()).toEqual(['Thank you']);
+  });
+
+  it('keeps the fingerprints in step with the files when only one of two could be kept', async () => {
+    messenger.download
+      .mockRejectedValueOnce(new Error('expired'))
+      .mockResolvedValueOnce({
+        data: Buffer.from('second file'),
+        mimeType: 'video/mp4',
+      });
+    await run(
+      files(
+        { type: 'image', url: 'https://cdn/a.jpg' },
+        { type: 'video', url: 'https://cdn/b.mp4' },
+      ),
+    );
+    const sent = intakes.receive.mock.calls[0][0];
+    expect(sent.attachmentUrls).toHaveLength(1);
+    expect(sent.attachmentUrls[0]).toMatch(/\.1\?kind=video$/);
+    expect(sent.attachmentHashes).toEqual([
+      fileFingerprint(Buffer.from('second file')),
+    ]);
   });
 
   it('still records the claim when a file cannot be kept, and says what came', async () => {
@@ -265,6 +302,7 @@ describe('MessengerBotService', () => {
       expect.objectContaining({
         content: '[audio received, but it could not be saved]',
         attachmentUrls: [],
+        attachmentHashes: [],
       }),
     );
   });

@@ -812,7 +812,11 @@ export async function fakeExecute(
     case 'SimilarIntakes':
       return {
         similarIntakes:
-          v.id === 'i1' ? state.intakes.filter((i) => i.id === 'i2') : [],
+          v.id === 'i1'
+            ? state.intakes
+                .filter((i) => i.id === 'i2')
+                .map((intake) => ({ intake, reasons: ['LINK', 'FILE'] }))
+            : [],
       };
     case 'AdmitIntake': {
       const input = v.input;

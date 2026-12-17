@@ -272,8 +272,23 @@ migrations. See `apps/triage/README.md` for the triage side.
 - **Reading.** `intakes(filter, page)` (state NEW / ADMITTED / REJECTED, channel, search, received from and until;
   newest first), `intake(id)` (database ID or Intake ID) and `similarIntakes(id)` need `intake.view`. The sender's
   email is returned only to users with `intake.view_contact` (Admin and Supervisor by default).
-- **Similar submissions.** Links are compared after removing tracking parameters, `www.`, fragments and trailing
-  slashes; short links are not resolved.
+- **Similar submissions.** `similarIntakes(id)` suggests other intakes that may be the same claim, each with the
+  reasons (`LINK`, `FILE`, `TEXT`), links and files first. It suggests only; nothing is joined until the supervisor ticks it.
+  - *Link:* compared after removing tracking parameters, `www.`, fragments and trailing slashes; short links are not
+    resolved.
+  - *File:* the intakes share a file fingerprint (SHA-256 of the content, `attachmentHashes`, in the order of
+    `attachmentUrls`; empty where unknown). Triage takes it when it keeps a file. When the back office starts, a
+    background job (`IntakeFingerprints`) fingerprints the tipline files of older intakes, once; files on the web (the
+    website form's, from before) are left without one. Only the very same file matches: a photo saved again or shrunk by a
+    chat app is another file, and pictures are never compared by how they look (every screenshot of a message looks alike).
+  - *Text:* the same claim forwarded (lines added around it), mistyped, shortened, reordered or with some words
+    changed. Both texts need 8 words or more. `intake_match_text` (made by a migration) lower-cases, drops web
+    addresses, punctuation and accents and reads ŵ as w; a word index shortlists 100 intakes, which are then compared by
+    letter groups (`pg_trgm`): the texts are alike (0.5), or one is almost whole inside the other (0.8). At most 5 are
+    suggested, the most alike first. Tried on English, Chichewa and Tumbuka text it found 98 to 100% of such copies, and
+    suggested an unrelated one for about 5% (English) to 17% (Chichewa) of them; about 0.15 s for 100,000 intakes. A claim
+    rewritten in other words, or in another language, is not found, and cannot be without AI or translation.
+    Needs the `pg_trgm` extension (the migration creates it) and a UTF-8 database.
 - **Deciding.** Admitting, rejecting and restoring intakes are one permission, `intake.manage`. `rejectIntake(id, reason)`
   works only on a NEW intake and the reason is optional; `restoreIntake(id)` puts a REJECTED one back among the new ones and
   clears the decision (the audit log keeps what the rejection said). When two people act at once, one wins. Both are

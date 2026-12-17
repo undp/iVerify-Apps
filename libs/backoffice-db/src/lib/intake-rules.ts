@@ -1,3 +1,4 @@
+import { FILE_FINGERPRINT } from './file-fingerprint';
 import { TIPLINE_MEDIA_ADDRESS } from './tipline-media';
 import { normaliseUrl } from './url-normaliser';
 
@@ -35,6 +36,8 @@ export interface IntakeRequest {
   email?: string | null;
   /** Web addresses, or the `mediaAddress` of a file a tipline kept */
   attachmentUrls?: string[] | null;
+  /** The `fileFingerprint` of each attachment, in the same order; an empty text for a file that has none */
+  attachmentHashes?: string[] | null;
   /** Makes a retry give back the intake that already exists instead of making a second one */
   externalReference?: string | null;
   receivedAt?: Date | null;
@@ -56,6 +59,7 @@ export interface IntakeFields {
   description: string;
   title: string | null;
   attachmentUrls: string[];
+  attachmentHashes: string[];
   senderEmail: string | null;
   externalReference: string | null;
   receivedAt: Date;
@@ -113,6 +117,19 @@ export function validateIntake(
       );
     }
   }
+  const given = request.attachmentHashes ?? [];
+  if (given.length && given.length !== attachmentUrls.length) {
+    throw new IntakeValidationError(
+      'Give one file fingerprint for each attachment',
+    );
+  }
+  if (given.some((hash) => hash && !FILE_FINGERPRINT.test(hash))) {
+    throw new IntakeValidationError(
+      'A file fingerprint must be 64 lower case hexadecimal digits, or empty',
+    );
+  }
+  // Always one for each attachment, so the two lists line up
+  const attachmentHashes = attachmentUrls.map((_, index) => given[index] ?? '');
   if (!url && !description && !attachmentUrls.length) {
     throw new IntakeValidationError(
       'Send at least a url, some content or an attachment',
@@ -158,6 +175,7 @@ export function validateIntake(
     description,
     title,
     attachmentUrls,
+    attachmentHashes,
     senderEmail,
     externalReference,
     receivedAt,

@@ -45,12 +45,15 @@ const IntakesDocument = graphql(`
 const SimilarIntakesDocument = graphql(`
   query SimilarIntakes($id: ID!) {
     similarIntakes(id: $id) {
-      id
-      intakeId
-      channel
-      description
-      receivedAt
-      state
+      reasons
+      intake {
+        id
+        intakeId
+        channel
+        description
+        receivedAt
+        state
+      }
     }
   }
 `);

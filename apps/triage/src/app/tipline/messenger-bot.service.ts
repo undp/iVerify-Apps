@@ -1,9 +1,13 @@
 import { createHash } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
-import { MAX_MEDIA_BYTES, mediaAddress } from '@iverify/backoffice-db';
+import {
+  fileFingerprint,
+  MAX_MEDIA_BYTES,
+  mediaAddress,
+} from '@iverify/backoffice-db';
 import { BackofficeStores } from '../backoffice/backoffice-stores';
 import { TriageConfig } from '../config';
-import { ClaimBot } from './claim-bot';
+import { ClaimBot, KeptFile } from './claim-bot';
 import { MessengerClient } from './messenger-client';
 import { TiplineMedia } from './tipline-media';
 
@@ -152,21 +156,24 @@ export class MessengerBotService {
   }
 
   /**
-   * Keeps a file the person sent in the bucket; resolves to its address, or null when it could not be kept. A message
+   * Keeps a file the person sent in the bucket; resolves to where it is, or null when it could not be kept. A message
    * id is long and has characters a file name should not, so the file is named from a hash of it.
    */
   private async keepFile(
     message: MessengerMessage,
     attachment: MessengerAttachment,
     index: number,
-  ): Promise<string | null> {
+  ): Promise<KeptFile | null> {
     if (!this.media.isConfigured()) return null;
     const name = `messenger.${createHash('sha256').update(message.id).digest('hex').slice(0, 32)}.${index}`;
     try {
       const file = await this.messenger.download(attachment.url);
       if (file.data.length > MAX_MEDIA_BYTES) return null;
       await this.media.put(name, file.data, file.mimeType);
-      return mediaAddress(name, attachment.kind);
+      return {
+        address: mediaAddress(name, attachment.kind),
+        fingerprint: fileFingerprint(file.data),
+      };
     } catch (error) {
       this.logger.warn(
         `A file sent to Messenger (${message.id}) was not kept: ${(error as Error).message}`,

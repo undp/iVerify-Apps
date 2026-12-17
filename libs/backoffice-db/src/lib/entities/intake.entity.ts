@@ -59,6 +59,15 @@ export class Intake {
   @Column({ type: 'text', array: true, default: '{}' })
   attachmentUrls: string[];
 
+  /**
+   * The fingerprint of each attached file, in the order of `attachmentUrls`; an empty text where it is not known. Two
+   * intakes with a fingerprint in common were sent the same file. The GIN index that finds them is made by the migration
+   * (TypeORM is told to leave it alone) and is what makes the search quick.
+   */
+  @Index('IDX_INTAKES_ATTACHMENT_HASHES', { synchronize: false })
+  @Column({ type: 'text', array: true, default: '{}' })
+  attachmentHashes: string[];
+
   /** Sensitive: only shown to users with intake.view_contact */
   @Column({ type: 'varchar', length: 320, nullable: true })
   senderEmail: string | null;

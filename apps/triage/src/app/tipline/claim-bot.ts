@@ -19,11 +19,17 @@ export interface BotChannel {
   ): Promise<void>;
 }
 
+/** A file that was kept: where, and the fingerprint of its content (which lets the back office see the same file sent again). */
+export interface KeptFile {
+  address: string;
+  fingerprint: string;
+}
+
 /** One file that came with a message: what kind it is, and how to keep it. */
 export interface BotFile {
   kind: string;
-  /** Resolves to the address the file is kept at, or null when it could not be kept */
-  keep: () => Promise<string | null>;
+  /** Resolves to where the file is kept, or null when it could not be kept */
+  keep: () => Promise<KeptFile | null>;
 }
 
 /** One message from a person, read out of what the platform sent, the same for every platform. */
@@ -125,8 +131,10 @@ export class ClaimBot {
     userKey: string,
     texts: Record<string, string>,
   ): Promise<void> {
-    const kept = await Promise.all(message.files.map((file) => file.keep()));
-    const attachments = kept.filter((address): address is string => !!address);
+    const kept = (
+      await Promise.all(message.files.map((file) => file.keep()))
+    ).filter((file): file is KeptFile => !!file);
+    const attachments = kept.map((file) => file.address);
     let content = message.text.trim();
     if (message.files.length && !attachments.length && !content) {
       // The files could not be kept; still record that a claim came in
@@ -141,6 +149,7 @@ export class ClaimBot {
       content,
       url,
       attachmentUrls: attachments,
+      attachmentHashes: kept.map((file) => file.fingerprint),
       receivedAt: message.receivedAt,
     });
     await this.backoffice.tipline.setConversationState(userKey, 'idle');

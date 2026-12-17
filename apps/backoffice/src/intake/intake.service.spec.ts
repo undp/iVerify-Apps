@@ -36,10 +36,12 @@ describe('IntakeService', () => {
     create: jest.Mock;
     save: jest.Mock;
     update: jest.Mock;
+    query: jest.Mock;
   };
   let query: Record<string, jest.Mock>;
   let repo: {
     findOne: jest.Mock;
+    find: jest.Mock;
     createQueryBuilder: jest.Mock;
     manager: object;
   };
@@ -54,6 +56,7 @@ describe('IntakeService', () => {
         Promise.resolve({ id: 'new-id', ...data }),
       ),
       update: jest.fn().mockResolvedValue({ affected: 1 }),
+      query: jest.fn().mockResolvedValue([]),
     };
     query = {};
     for (const name of [
@@ -70,6 +73,7 @@ describe('IntakeService', () => {
     query.getMany = jest.fn().mockResolvedValue([]);
     repo = {
       findOne: jest.fn(() => Promise.resolve(stored)),
+      find: jest.fn().mockResolvedValue([]),
       createQueryBuilder: jest.fn(() => query),
       manager: {
         transaction: jest.fn((work: (m: object) => unknown) => work(manager)),
@@ -125,22 +129,123 @@ describe('IntakeService', () => {
   });
 
   describe('similar', () => {
-    it('finds other intakes with the same normalised link', async () => {
-      await service.similar('66666666-6666-4666-8666-666666666666');
+    const ID = '66666666-6666-4666-8666-666666666666';
+
+    it('finds other intakes with the same normalised link, and says why', async () => {
+      const same = intake({ id: 'same-link', intakeId: 'INTAKE-2026-0002' });
+      query.getMany.mockResolvedValue([same]);
+      await expect(service.similar(ID)).resolves.toEqual([
+        { intake: same, reasons: ['link'] },
+      ]);
       expect(query.where).toHaveBeenCalledWith('other.normalisedUrl = :url', {
         url: 'example.com/post',
       });
       expect(query.andWhere).toHaveBeenCalledWith('other.id <> :id', {
-        id: '66666666-6666-4666-8666-666666666666',
+        id: ID,
       });
     });
 
-    it('finds nothing for an intake without a link', async () => {
-      stored = intake({ normalisedUrl: null });
-      await expect(
-        service.similar('66666666-6666-4666-8666-666666666666'),
-      ).resolves.toEqual([]);
+    it('does not look for a link or a file for an intake that has neither', async () => {
+      stored = intake({ normalisedUrl: null, attachmentHashes: [] });
+      await expect(service.similar(ID)).resolves.toEqual([]);
       expect(repo.createQueryBuilder).not.toHaveBeenCalled();
+    });
+
+    it('finds the same file by its fingerprint, and ignores the files that have none', async () => {
+      stored = intake({
+        normalisedUrl: null,
+        attachmentUrls: ['/tipline/media/a', '/tipline/media/b'],
+        attachmentHashes: ['', 'f'.repeat(64)],
+      });
+      const same = intake({ id: 'same-file' });
+      query.getMany.mockResolvedValue([same]);
+
+      await expect(service.similar(ID)).resolves.toEqual([
+        { intake: same, reasons: ['file'] },
+      ]);
+      expect(query.where).toHaveBeenCalledWith(
+        'other.attachmentHashes && CAST(:fingerprints AS text[])',
+        { fingerprints: ['f'.repeat(64)] },
+      );
+    });
+
+    it('does not look for a file when no fingerprint is known', async () => {
+      stored = intake({
+        normalisedUrl: null,
+        attachmentUrls: ['/tipline/media/a'],
+        attachmentHashes: [''],
+      });
+      await service.similar(ID);
+      expect(repo.createQueryBuilder).not.toHaveBeenCalled();
+    });
+
+    it('finds texts that are alike, in the order the search gave them', async () => {
+      const first = intake({ id: 'first' });
+      const second = intake({ id: 'second' });
+      manager.query.mockResolvedValue([{ id: 'second' }, { id: 'first' }]);
+      repo.find.mockResolvedValue([first, second]);
+      stored = intake({ normalisedUrl: null });
+
+      const found = await service.similar(ID);
+
+      expect(found).toEqual([
+        { intake: second, reasons: ['text'] },
+        { intake: first, reasons: ['text'] },
+      ]);
+      expect(manager.query).toHaveBeenCalledWith(expect.any(String), [ID]);
+      // the search is given a time limit, for this transaction only
+      expect(manager.query.mock.calls[0][0]).toMatch(
+        /^SET LOCAL statement_timeout = \d+$/,
+      );
+    });
+
+    it('gives the link and file suggestions anyway when the text search takes too long', async () => {
+      const same = intake({ id: 'same-link' });
+      query.getMany.mockResolvedValue([same]);
+      // 57014: the database cancelled the statement at the time limit
+      manager.query
+        .mockResolvedValueOnce([])
+        .mockRejectedValueOnce(
+          Object.assign(new Error('cancelled'), { code: '57014' }),
+        );
+
+      await expect(service.similar(ID)).resolves.toEqual([
+        { intake: same, reasons: ['link'] },
+      ]);
+    });
+
+    it('does not hide a real failure of the text search', async () => {
+      manager.query
+        .mockResolvedValueOnce([])
+        .mockRejectedValueOnce(new Error('connection lost'));
+      await expect(service.similar(ID)).rejects.toThrow('connection lost');
+    });
+
+    it('gives one intake every reason that applies, and puts the strongest reasons first', async () => {
+      stored = intake({
+        attachmentUrls: ['/tipline/media/a'],
+        attachmentHashes: ['e'.repeat(64)],
+      });
+      const everything = intake({ id: 'everything' });
+      const linkOnly = intake({ id: 'link-only' });
+      const textOnly = intake({ id: 'text-only' });
+      // the link finds two; the file finds the first of them; the text finds the first and another
+      query.getMany
+        .mockResolvedValueOnce([linkOnly, everything])
+        .mockResolvedValueOnce([everything]);
+      manager.query.mockResolvedValue([
+        { id: 'text-only' },
+        { id: 'everything' },
+      ]);
+      repo.find.mockResolvedValue([everything, textOnly]);
+
+      const found = await service.similar(ID);
+
+      expect(found.map((item) => [item.intake.id, item.reasons])).toEqual([
+        ['link-only', ['link']],
+        ['everything', ['link', 'file', 'text']],
+        ['text-only', ['text']],
+      ]);
     });
   });
 

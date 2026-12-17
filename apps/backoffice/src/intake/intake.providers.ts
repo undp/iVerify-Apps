@@ -5,6 +5,7 @@ import {
   IntakeAttachmentsResolver,
   StoryIntakeAttachmentsResolver,
 } from './intake-attachments.resolver';
+import { IntakeFingerprints } from './intake-fingerprints.service';
 import { IntakeResolver } from './intake.resolver';
 import { IntakeService } from './intake.service';
 
@@ -12,6 +13,7 @@ import { IntakeService } from './intake.service';
 export const intakeProviders: Provider[] = [
   IdCountersService,
   IntakeService,
+  IntakeFingerprints,
   IntakeResolver,
   AttachmentKindsService,
   IntakeAttachmentsResolver,

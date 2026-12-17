@@ -676,7 +676,7 @@ type Query {
   roles(languageCode: String): [Role!]!
   savedFilters(languageCode: String, scope: SavedFilterScope): [SavedFilter!]!
   securityEvents(filter: SecurityEventFilter, page: PageInput): SecurityEventPage!
-  similarIntakes(id: ID!): [Intake!]!
+  similarIntakes(id: ID!): [SimilarIntake!]!
   stories(filter: StoryFilterInput, page: PageInput): StoryPage!
   story(id: ID!): Story!
   storyCounts(from: DateTime, to: DateTime): StoryCounts!
@@ -826,6 +826,22 @@ type SecurityEventPage {
 input SetAspectRatioInput {
   height: Int!
   width: Int!
+}
+
+type SimilarIntake {
+  intake: Intake!
+
+  """Every reason that applies, the strongest first"""
+  reasons: [SimilarReason!]!
+}
+
+"""
+Why an intake is suggested as the same claim: it sent the same LINK, the same FILE, or a TEXT that is alike
+"""
+enum SimilarReason {
+  FILE
+  LINK
+  TEXT
 }
 
 type Story {

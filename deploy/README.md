@@ -56,6 +56,10 @@ fine to try things and nothing more.
    migrations run when the back office starts. For HTTPS, put a load balancer or CloudFront in front of the instance
    and send it to `EDGE_PORT`; set `PUBLIC_URL` to the address people use.
 
+The database needs the `pg_trgm` extension (the migrations create it, which PostgreSQL allows for the database's own
+user, also on RDS) and a UTF-8 encoding. The first start after an update that adds the similar-submission search also
+fingerprints the tipline files already stored, in the background; the log says how many (`IntakeFingerprints`).
+
 To update: change the tags, `pull`, `up -d`. The database lives in the `db` volume; back it up before big changes
 (`docker compose exec postgres pg_dump -U iverify iverify_backoffice > backup.sql`).
 

@@ -175,7 +175,7 @@ describe('Intake', () => {
 
     expect(
       await within(dialog).findByText(
-        /Similar submissions grouped under this claim: 1/,
+        /Submissions that may be the same claim: 1/,
       ),
     ).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'View all' }));
@@ -252,6 +252,10 @@ describe('Intake', () => {
         /Tick the submissions that report the same claim/,
       ),
     ).toBeInTheDocument();
+    // why it is suggested, for each reason that applies
+    expect(within(dialog).getByText('Same link')).toBeInTheDocument();
+    expect(within(dialog).getByText('Same file')).toBeInTheDocument();
+    expect(within(dialog).queryByText('Similar text')).not.toBeInTheDocument();
     const box = within(dialog).getByRole('checkbox', {
       name: /INTAKE-2026-0002/,
     });

@@ -1,4 +1,9 @@
-import { mediaAddress, mediaKey, TIPLINE_MEDIA_ADDRESS } from './tipline-media';
+import {
+  mediaAddress,
+  mediaIdOf,
+  mediaKey,
+  TIPLINE_MEDIA_ADDRESS,
+} from './tipline-media';
 
 describe('The address of a file sent to a tipline', () => {
   it('names the file by its message, and says what kind of file it is when that is known', () => {
@@ -22,5 +27,14 @@ describe('The address of a file sent to a tipline', () => {
     expect(TIPLINE_MEDIA_ADDRESS.test('/tipline/media/a?kind=')).toBe(false);
     // the key in the bucket does not depend on the kind
     expect(mediaKey('wamid.A')).toBe('tipline/wamid.A');
+  });
+
+  it('gives back the message of an address, and nothing for an address that is not one', () => {
+    expect(mediaIdOf(mediaAddress('wamid.A=', 'image'))).toBe('wamid.A=');
+    expect(mediaIdOf(mediaAddress('messenger.ab12.0'))).toBe(
+      'messenger.ab12.0',
+    );
+    expect(mediaIdOf('https://files.example.org/a.png')).toBeNull();
+    expect(mediaIdOf('/tipline/media/%E0%A4%A')).toBeNull();
   });
 });

@@ -3,7 +3,11 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { UnitedwaveClientService } from '@iverify/unitedwave-client';
 import { S3Service } from '@iverify/s3';
 import { TriageConfig } from './config';
-import { IntakeRequest, IntakeValidationError } from '@iverify/backoffice-db';
+import {
+  fileFingerprint,
+  IntakeRequest,
+  IntakeValidationError,
+} from '@iverify/backoffice-db';
 import { BackofficeStores } from './backoffice/backoffice-stores';
 
 const RadioFilterConvert = {
@@ -134,6 +138,7 @@ export class AppService {
     email?: string,
   ) {
     const attachmentUrls: string[] = [];
+    const attachmentHashes: string[] = [];
     for (const file of files ?? []) {
       const name = String(file.originalname ?? 'file')
         .replace(/\s+/g, '')
@@ -147,6 +152,7 @@ export class AppService {
           key,
         ),
       );
+      attachmentHashes.push(fileFingerprint(file.buffer));
     }
     try {
       const { intake, created } = await this.backoffice.intakes.receive({
@@ -155,6 +161,9 @@ export class AppService {
         content: content?.trim() || undefined,
         email: email?.trim() || undefined,
         attachmentUrls: attachmentUrls.length ? attachmentUrls : undefined,
+        attachmentHashes: attachmentHashes.length
+          ? attachmentHashes
+          : undefined,
       });
       this.logger.log(
         `${created ? 'Created' : 'Already had'} ${intake.intakeId} from the website`,

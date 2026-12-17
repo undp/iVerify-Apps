@@ -11,6 +11,7 @@ import {
   IntakeFilterInput,
   IntakePageType,
   IntakeType,
+  SimilarIntakeType,
   toIntakeType,
 } from './dto/intake.types';
 import { IntakeService } from './intake.service';
@@ -47,16 +48,20 @@ export class IntakeResolver {
     return toIntakeType(await this.intakes.get(id), canSeeContact(user));
   }
 
-  /** Other intakes that sent the same link, for the admit popup. */
+  /**
+   * Other intakes that may be the same claim, each with why (the same link, the same file, an alike text), for the
+   * admit popup. Only suggestions: nothing is joined until someone picks it.
+   */
   @RequirePermissions('intake.view')
-  @Query(() => [IntakeType])
+  @Query(() => [SimilarIntakeType])
   async similarIntakes(
     @Args('id', { type: () => ID }) id: string,
     @CurrentUser() user: AuthUser,
-  ) {
-    return (await this.intakes.similar(id)).map((i) =>
-      toIntakeType(i, canSeeContact(user)),
-    );
+  ): Promise<SimilarIntakeType[]> {
+    return (await this.intakes.similar(id)).map(({ intake, reasons }) => ({
+      intake: toIntakeType(intake, canSeeContact(user)),
+      reasons: reasons as SimilarIntakeType['reasons'],
+    }));
   }
 
   /** Puts a rejected intake back among the new ones. */

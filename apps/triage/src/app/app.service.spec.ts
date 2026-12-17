@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { IntakeValidationError } from '@iverify/backoffice-db';
+import { fileFingerprint, IntakeValidationError } from '@iverify/backoffice-db';
 import { of } from 'rxjs';
 import { AppService } from './app.service';
 
@@ -68,6 +68,7 @@ describe('Triage AppService', () => {
         content: 'Is this true?',
         email: 'sender@example.org',
         attachmentUrls: undefined,
+        attachmentHashes: undefined,
       });
     });
 
@@ -96,6 +97,11 @@ describe('Triage AppService', () => {
       expect(sent.attachmentUrls[1]).toMatch(
         /^https:\/\/files\.example\.org\/cv\/triage\/.*-photo\.jpg$/,
       );
+      // the fingerprint of each file, in the same order
+      expect(sent.attachmentHashes).toEqual([
+        fileFingerprint(Buffer.from('x')),
+        fileFingerprint(Buffer.from('y')),
+      ]);
     });
 
     it('does not make an intake when a file could not be kept', async () => {

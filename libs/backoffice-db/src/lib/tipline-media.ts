@@ -15,6 +15,17 @@ export const mediaAddress = (messageId: string, kind?: string): string =>
 
 const MEDIA_KIND = /^[a-z]{3,12}$/;
 
+/** The message id inside a `mediaAddress`, or null when the address is not one (a file on the web, say). */
+export const mediaIdOf = (address: string): string | null => {
+  const found = /^\/tipline\/media\/([^?]+)/.exec(address);
+  if (!found) return null;
+  try {
+    return decodeURIComponent(found[1]);
+  } catch {
+    return null;
+  }
+};
+
 /** The key of that file in the bucket, under the deployment's S3_KEY_PREFIX. */
 export const mediaKey = (messageId: string): string =>
   `tipline/${messageId.replace(/[^A-Za-z0-9._=-]/g, '_')}`;

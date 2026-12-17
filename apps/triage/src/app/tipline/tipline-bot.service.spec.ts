@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { fileFingerprint } from '@iverify/backoffice-db';
 import { TiplineBotService, readMessages } from './tipline-bot.service';
 
 const PHONE_ID = '1055';
@@ -222,7 +223,10 @@ describe('TiplineBotService', () => {
     expect(made[1]).toMatchObject({
       content: 'Photo of the sign',
       attachmentUrls: ['/tipline/media/wamid.p1?kind=image'],
+      // the fingerprint of what was downloaded, so the same photo sent again is recognised
+      attachmentHashes: [fileFingerprint(Buffer.from('jpeg'))],
     });
+    expect(made[0].attachmentHashes).toEqual([]);
     expect(made[4].attachmentUrls).toEqual([
       '/tipline/media/wamid.v?kind=video',
     ]);
@@ -255,6 +259,7 @@ describe('TiplineBotService', () => {
       content: 'The bridge fell down',
       url: null,
       attachmentUrls: [],
+      attachmentHashes: [],
       receivedAt: new Date(1760000000 * 1000),
     });
     expect(sent().at(-1)).toBe('Thank you');

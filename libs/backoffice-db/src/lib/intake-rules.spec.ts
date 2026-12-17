@@ -109,6 +109,43 @@ describe('validateIntake', () => {
     ).toThrow(/external reference/);
   });
 
+  it('keeps one fingerprint for each attachment, an empty one where it is not known', () => {
+    const attachments = ['/tipline/media/a', '/tipline/media/b'];
+    expect(
+      validateIntake({ channel: 'whatsapp', attachmentUrls: attachments })
+        .attachmentHashes,
+    ).toEqual(['', '']);
+    expect(
+      validateIntake({
+        channel: 'whatsapp',
+        attachmentUrls: attachments,
+        attachmentHashes: ['', 'ab'.repeat(32)],
+      }).attachmentHashes,
+    ).toEqual(['', 'ab'.repeat(32)]);
+    expect(
+      validateIntake({ channel: 'radio', content: 'Heard' }).attachmentHashes,
+    ).toEqual([]);
+  });
+
+  it('refuses fingerprints that do not match the attachments or are not fingerprints', () => {
+    expect(() =>
+      validateIntake({
+        channel: 'whatsapp',
+        attachmentUrls: ['/tipline/media/a'],
+        attachmentHashes: ['ab'.repeat(32), 'cd'.repeat(32)],
+      }),
+    ).toThrow(/one file fingerprint for each attachment/);
+    for (const bad of ['xyz', 'AB'.repeat(32), 'ab'.repeat(31)]) {
+      expect(() =>
+        validateIntake({
+          channel: 'whatsapp',
+          attachmentUrls: ['/tipline/media/a'],
+          attachmentHashes: [bad],
+        }),
+      ).toThrow(/64 lower case hexadecimal/);
+    }
+  });
+
   it('drops an email that is not usable instead of failing the intake', () => {
     expect(
       validateIntake({ channel: 'website', content: 'x', email: 'nope' })
