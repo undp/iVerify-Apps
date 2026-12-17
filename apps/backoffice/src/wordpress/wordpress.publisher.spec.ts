@@ -392,6 +392,16 @@ describe('WordPressPublisher', () => {
       expect(client.trashPost).toHaveBeenCalledWith(100);
     });
 
+    it('cannot take down a story whose reference holds only files sent before a failure', async () => {
+      await expect(
+        publisher.unpublish(JSON.stringify({ mediaId: 77 }), 'x'),
+      ).rejects.toMatchObject({
+        retryable: false,
+        message: expect.stringMatching(/no WordPress post/),
+      });
+      expect(client.trashPost).not.toHaveBeenCalled();
+    });
+
     it('cannot take down a story it has no post for', async () => {
       await expect(publisher.unpublish('', 'x')).rejects.toMatchObject({
         retryable: false,
@@ -519,9 +529,9 @@ describe('WordPressPublisher', () => {
       client.uploadMedia
         .mockResolvedValueOnce({ id: 1 })
         .mockRejectedValueOnce(new WordPressError('Too large', 413));
-      await expect(
-        publisher.publish(withPictures('a'), null),
-      ).rejects.toThrow(/refused picture 1 of the justification \(413\)/);
+      await expect(publisher.publish(withPictures('a'), null)).rejects.toThrow(
+        /refused picture 1 of the justification \(413\)/,
+      );
       expect(client.createPost).not.toHaveBeenCalled();
     });
 
@@ -679,6 +689,105 @@ describe('WordPressPublisher', () => {
         expect(client.createPost).not.toHaveBeenCalled();
       },
     );
+
+    it('hands back the files already sent when a later one fails, and does not send them again on the next attempt', async () => {
+      let failBeta = true;
+      client.uploadMedia.mockImplementation(
+        async (_data: Buffer, name: string) => {
+          if (name.includes('evidence-2') && failBeta) {
+            throw new WordPressError('Site is busy', 503);
+          }
+          return {
+            id: name.includes('evidence-1')
+              ? 301
+              : name.includes('evidence-2')
+                ? 302
+                : 77,
+            source_url: `https://site.example/${name}`,
+          };
+        },
+      );
+      const files = [evidence(1, 'a'), evidence(2, 'b')];
+      // the picture and the first file went; the second failed; there is no post yet
+      const failure = await publisher
+        .publish(story({ evidenceFiles: files }), null)
+        .catch((error) => error);
+      expect(failure).toBeInstanceOf(PublishingError);
+      const kept = JSON.parse(failure.reference);
+      expect(kept).toMatchObject({
+        mediaId: 77,
+        imageHash: 'hash-1',
+        evidence: { a: { mediaId: 301, hash: 'hash-a' } },
+      });
+      expect(kept.evidence).not.toHaveProperty('b');
+      expect(kept).not.toHaveProperty('postId');
+
+      // the next attempt starts from there: only the second file is sent
+      client.uploadMedia.mockClear();
+      failBeta = false;
+      const item = await publisher.publish(
+        story({ evidenceFiles: files.map((f) => ({ ...f })) }),
+        failure.reference,
+      );
+      expect(client.uploadMedia).toHaveBeenCalledTimes(1);
+      expect(client.uploadMedia.mock.calls[0][1]).toContain('evidence-2');
+      expect(JSON.parse(item.reference)).toMatchObject({
+        postId: 100,
+        evidence: { a: { mediaId: 301 }, b: { mediaId: 302 } },
+      });
+    });
+
+    it('hands back no reference when this attempt sent nothing, so what was kept stays as it is', async () => {
+      client.uploadMedia.mockRejectedValue(
+        new WordPressError('Too large', 413),
+      );
+      const failure = await publisher
+        .publish(
+          story({ image: null, evidenceFiles: [evidence(1, 'a')] }),
+          null,
+        )
+        .catch((error) => error);
+      expect(failure).toBeInstanceOf(PublishingError);
+      expect(failure.reference).toBeUndefined();
+    });
+
+    it('keeps the post it knows, with what was sent this time, when a later attempt to send it again fails', async () => {
+      // the picture was replaced, so it is sent; then the file is refused
+      client.uploadMedia
+        .mockResolvedValueOnce({ id: 88 })
+        .mockRejectedValueOnce(new WordPressError('Too large', 413));
+      const failure = await publisher
+        .publish(
+          story({ evidenceFiles: [evidence(1, 'a')] }),
+          JSON.stringify({ postId: 55, mediaId: 77, imageHash: 'old-hash' }),
+        )
+        .catch((error) => error);
+      expect(JSON.parse(failure.reference)).toMatchObject({
+        postId: 55,
+        mediaId: 88,
+        imageHash: 'hash-1',
+      });
+    });
+
+    it('says it is going on before and after each file, so that a slow publication is not taken for a stuck one', async () => {
+      const alive = jest.fn().mockResolvedValue(undefined);
+      await publisher.publish(
+        story({ evidenceFiles: [evidence(1, 'a'), evidence(2, 'b')] }),
+        null,
+        { alive },
+      );
+      // the picture and two files, twice each, and once at the start
+      expect(alive.mock.calls.length).toBeGreaterThanOrEqual(7);
+    });
+
+    it('goes on when saying so fails', async () => {
+      const alive = jest.fn().mockRejectedValue(new Error('database busy'));
+      await expect(
+        publisher.publish(story({ evidenceFiles: [evidence(1, 'a')] }), null, {
+          alive,
+        }),
+      ).resolves.toMatchObject({ url: 'https://example.org/p/100' });
+    });
 
     it('says the site could not be reached, naming the reference', async () => {
       client.uploadMedia.mockImplementation(

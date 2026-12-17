@@ -452,7 +452,11 @@ Publishing is split in two so that nothing but the bridge knows what the public 
   the next lookup hits it at once. `check_id` is searched, and written (with the same Meedan number) only for a story that has one; a story made here never gets it. A retry after a lost answer finds
   the post that was made the same way. **The WordPress site needs a `story_id` text field** (writable through the REST
   `fields` and searchable as post meta, like `check_id`). A job a crashed worker left "working"
-  is picked up again after 10 minutes, and two instances never take the same job.
+  is picked up again after 10 minutes without a sign of life, and two instances never take the same job. The bridge says
+  it is alive before and after each file it sends (`startedAt` is moved forward each time), so a publication with several
+  slow uploads is not taken for a stuck one. A publication needs a verdict when it is sent, not only when it is asked
+  for: a request queued before the verdict was required, or put back by `retryPublication`, fails at once with a message
+  saying so.
 - **Unpublishing** (`unpublishStory(id, remark)`, `story.unpublish`, remark required) moves the post to WordPress's trash;
   it is not deleted. The story becomes Unpublished. To publish it again, move it back to Final Approval (that needs a
   remark) and publish: the same post is restored from the trash and all its fields are updated. If someone deleted the
@@ -480,8 +484,10 @@ service user, never a personal account. Also `PUBLISHING_LANGUAGE`, `PUBLISHING_
   when it has to be sent. When the site refuses a file the publication fails with a message that names the reference
   ("WordPress refused the file of reference [2] (Title) (413): ..."). An upload is given at least 5 minutes. A file taken off
   a reference disappears from the page at the next publication; its media item stays in the site's library. What was
-  uploaded is remembered only when the whole publication succeeds: when a later file or the post itself fails, the next
-  attempt uploads the earlier files again as new media items (the old ones stay in the library). A reused file is trusted:
+  uploaded is remembered at once, also when the publication then fails: a failure hands back the reference as far as it got
+  (`PublishingError.reference`: the post it knows, the picture, the files and the pictures of the justification already
+  sent), the service keeps it, and the next attempt or retry sends only what is missing, so no media items are left
+  orphaned in the library. A reused file is trusted:
   if someone deletes its media item on the site, the page shows a broken file until the file is replaced. The site's
   limits are in `deploy/wordpress/php.ini` and `deploy/nginx/wordpress.conf.template` (64 MB per file). In the back-office
   previews a photo and a PDF's link are ready at once and a video or a recording is fetched only when it is played, so a

@@ -158,7 +158,8 @@ export function buildPost(
 
 /** The bridge's handle on a published story: the WordPress post. */
 export interface PostReference {
-  postId: number;
+  /** Not there yet when only the files were sent before a publication failed (the post is made after them) */
+  postId?: number;
   /** The media item made for the picture, and which picture it was, so an unchanged one is not sent again */
   mediaId?: number;
   imageHash?: string;
@@ -176,7 +177,15 @@ export function readReference(text: string | null): PostReference | null {
   if (!text) return null;
   try {
     const value = JSON.parse(text) as Partial<PostReference>;
-    return Number.isInteger(value.postId) ? (value as PostReference) : null;
+    // The files sent so far are worth keeping also before there is a post
+    const hasFiles = !!(
+      value.mediaId ||
+      Object.keys(value.evidence ?? {}).length ||
+      Object.keys(value.textImages ?? {}).length
+    );
+    return Number.isInteger(value.postId) || hasFiles
+      ? (value as PostReference)
+      : null;
   } catch {
     return null;
   }

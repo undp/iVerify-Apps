@@ -90,7 +90,10 @@ export class Publication {
   @Column({ type: 'timestamptz', default: () => 'now()' })
   requestedAt: Date;
 
-  /** When the worker took the current attempt; an old one that never finished is picked up again */
+  /**
+   * When the worker took the current attempt, or last showed it was going on (each file sent); one that shows nothing for
+   * a while is taken for stuck and picked up again
+   */
   @Column({ type: 'timestamptz', nullable: true })
   startedAt: Date | null;
 

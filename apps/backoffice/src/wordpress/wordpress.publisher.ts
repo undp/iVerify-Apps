@@ -4,6 +4,7 @@ import {
   PublishableStory,
   PublishedItem,
   PublishingError,
+  PublishProgress,
 } from '../publishing/content-publisher';
 import {
   WordPressClient,
@@ -47,14 +48,61 @@ export class WordPressPublisher extends ContentPublisher {
   async publish(
     story: PublishableStory,
     previous: string | null,
+    progress: PublishProgress = {},
+  ): Promise<PublishedItem> {
+    const known = readReference(previous);
+    // What has been sent so far, kept even if this attempt fails, so that the next one starts from there
+    const sentSoFar: PostReference = {
+      ...(known ?? {}),
+      evidence: { ...known?.evidence },
+      textImages: { ...known?.textImages },
+    };
+    const before = JSON.stringify(sentSoFar);
+    try {
+      return await this.publishFrom(story, known, sentSoFar, progress);
+    } catch (error) {
+      // Handed back only when something was sent in this attempt: otherwise what was kept stays as it is
+      const progressed = JSON.stringify(sentSoFar) !== before;
+      if (error instanceof PublishingError) {
+        if (progressed) error.reference = writeReference(sentSoFar);
+      } else if (error instanceof WordPressError) {
+        const wrapped = new PublishingError(
+          error.status === null
+            ? error.message
+            : `WordPress refused it (${error.status}): ${error.message}`,
+          error.retryable,
+        );
+        if (progressed) wrapped.reference = writeReference(sentSoFar);
+        throw wrapped;
+      }
+      throw error;
+    }
+  }
+
+  private async publishFrom(
+    story: PublishableStory,
+    known: PostReference | null,
+    sentSoFar: PostReference,
+    progress: PublishProgress,
   ): Promise<PublishedItem> {
     return this.guarded(async () => {
-      const known = readReference(previous);
-
+      const alive = async () => {
+        try {
+          await progress.alive?.();
+        } catch {
+          // knowing that it is alive is a nicety
+        }
+      };
       const author = await this.client.currentUser();
-      const mediaId = await this.mediaId(story, known);
-      const evidence = await this.evidenceMedia(story, known);
-      const textImages = await this.textImageMedia(story, known);
+      await alive();
+      const mediaId = await this.mediaId(story, known, sentSoFar, alive);
+      const evidence = await this.evidenceMedia(story, known, sentSoFar, alive);
+      const textImages = await this.textImageMedia(
+        story,
+        known,
+        sentSoFar,
+        alive,
+      );
       const body = buildPost(story, {
         authorId: author.id,
         mediaId,
@@ -91,7 +139,7 @@ export class WordPressPublisher extends ContentPublisher {
 
   async unpublish(reference: string, reason: string): Promise<void> {
     const known = readReference(reference);
-    if (!known) {
+    if (!known?.postId) {
       throw new PublishingError(
         'The story has no WordPress post to take down',
         false,
@@ -108,17 +156,23 @@ export class WordPressPublisher extends ContentPublisher {
   private async mediaId(
     story: PublishableStory,
     known: PostReference | null,
+    sentSoFar: PostReference,
+    alive: () => Promise<void>,
   ): Promise<number | null> {
     const { image } = story;
     if (!image) return null;
     if (known?.mediaId && known.imageHash === image.hash) {
       return known.mediaId;
     }
+    await alive();
     const { id } = await this.client.uploadMedia(
       image.data,
       image.fileName,
       image.mimeType,
     );
+    sentSoFar.mediaId = id;
+    sentSoFar.imageHash = image.hash;
+    await alive();
     if (image.altText) {
       // The description is a nicety: a site that refuses it still gets the story
       await this.client
@@ -140,6 +194,8 @@ export class WordPressPublisher extends ContentPublisher {
   private async evidenceMedia(
     story: PublishableStory,
     known: PostReference | null,
+    sentSoFar: PostReference,
+    alive: () => Promise<void>,
   ): Promise<NonNullable<PostReference['evidence']>> {
     const sent: NonNullable<PostReference['evidence']> = {};
     for (const file of story.evidenceFiles) {
@@ -150,6 +206,7 @@ export class WordPressPublisher extends ContentPublisher {
       }
       const place = `reference [${file.number}] (${file.title})`;
       try {
+        await alive();
         const upload = await this.client.uploadMedia(
           await file.load(),
           file.fileName,
@@ -172,6 +229,12 @@ export class WordPressPublisher extends ContentPublisher {
             ),
           );
         sent[file.id] = { mediaId: upload.id, hash: file.hash, url };
+        // Remembered at once: if a later file fails, this one is not sent again
+        sentSoFar.evidence = {
+          ...sentSoFar.evidence,
+          [file.id]: sent[file.id],
+        };
+        await alive();
       } catch (error) {
         if (error instanceof WordPressError) {
           throw new PublishingError(
@@ -194,6 +257,8 @@ export class WordPressPublisher extends ContentPublisher {
   private async textImageMedia(
     story: PublishableStory,
     known: PostReference | null,
+    sentSoFar: PostReference,
+    alive: () => Promise<void>,
   ): Promise<NonNullable<PostReference['textImages']>> {
     const sent: NonNullable<PostReference['textImages']> = {};
     for (const [index, image] of story.textImages.entries()) {
@@ -204,6 +269,7 @@ export class WordPressPublisher extends ContentPublisher {
       }
       const place = `picture ${index + 1} of the justification`;
       try {
+        await alive();
         const { data, fileName, mimeType } = await image.load();
         const upload = await this.client.uploadMedia(data, fileName, mimeType);
         const url =
@@ -223,6 +289,11 @@ export class WordPressPublisher extends ContentPublisher {
             ),
           );
         sent[image.id] = { mediaId: upload.id, url };
+        sentSoFar.textImages = {
+          ...sentSoFar.textImages,
+          [image.id]: sent[image.id],
+        };
+        await alive();
       } catch (error) {
         if (error instanceof WordPressError) {
           throw new PublishingError(

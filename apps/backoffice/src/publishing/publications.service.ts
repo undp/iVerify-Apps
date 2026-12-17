@@ -148,6 +148,11 @@ export class PublicationsService
     if (publication?.state !== 'failed') {
       throw new ConflictException('There is no failed publication to retry');
     }
+    if (publication.action === 'publish' && !story.verdictId) {
+      throw new BadRequestException(
+        'Set the verdict before publishing: return the story to the editorial review to set it',
+      );
+    }
     await this.publications.update(
       { id: publication.id, state: 'failed' },
       {
@@ -203,6 +208,14 @@ export class PublicationsService
     }
   }
 
+  /** `startedAt` is also the last sign of life, so a long upload that goes on is not taken for a stuck one. */
+  private async markAlive(job: Publication): Promise<void> {
+    await this.publications.update(
+      { id: job.id, state: 'working' },
+      { startedAt: new Date() },
+    );
+  }
+
   private async recoverStuck(): Promise<void> {
     await this.publications.query(
       `UPDATE "publications" SET "state" = 'queued'
@@ -255,8 +268,18 @@ export class PublicationsService
         false,
       );
     }
+    // A request made before the verdict was required, or one put back by retry, is checked here too
+    if (!story.verdictId) {
+      throw new PublishingError(
+        'Set the verdict before publishing: return the story to the editorial review to set it',
+        false,
+      );
+    }
     const publishable = await this.builder.build(story);
-    const item = await this.publisher.publish(publishable, job.reference);
+    const item = await this.publisher.publish(publishable, job.reference, {
+      // Each file sent shows the publication is going on, so a slow one is not taken for stuck
+      alive: () => this.markAlive(job),
+    });
 
     // The site has the story now. Everything after this is bookkeeping: what the site gave back is
     // kept at once, and the job is only done once the story's status has followed.
@@ -343,8 +366,17 @@ export class PublicationsService
     const { maxAttempts } = this.config.get('publishing', { infer: true });
     const giveUp = !retryable || job.attempts >= maxAttempts;
 
+    // The files already sent stay known, so that the next attempt (or a retry) does not send them again
+    const sentSoFar =
+      error instanceof PublishingError && error.reference
+        ? { reference: error.reference }
+        : {};
+
+    // Only while it is still this attempt's: a job that was taken for stuck and finished by another instance stays as it is
+    const mine = { id: job.id, state: 'working' };
     if (giveUp) {
-      await this.publications.update(job.id, {
+      await this.publications.update(mine, {
+        ...sentSoFar,
         state: 'failed',
         lastError: message,
         finishedAt: new Date(),
@@ -368,7 +400,8 @@ export class PublicationsService
       RETRY_DELAYS_SECONDS[
         Math.min(job.attempts, RETRY_DELAYS_SECONDS.length) - 1
       ];
-    await this.publications.update(job.id, {
+    await this.publications.update(mine, {
+      ...sentSoFar,
       state: 'queued',
       lastError: message,
       nextAttemptAt: new Date(Date.now() + delay * 1000),

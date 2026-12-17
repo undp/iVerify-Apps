@@ -322,6 +322,25 @@ describe('PublicationsService', () => {
       expect(service.kick).toHaveBeenCalled();
     });
 
+    it('will not put a publication back that would be refused for having no verdict', async () => {
+      stored = story({ verdictId: null });
+      existing = job({ state: 'failed', action: 'publish' });
+      await expect(service.retry(STORY, by)).rejects.toThrow(
+        /Set the verdict before publishing/,
+      );
+      expect(repo.update).not.toHaveBeenCalled();
+    });
+
+    it('lets a failed take-off be retried whatever the verdict', async () => {
+      stored = story({ verdictId: null, status: 'published' });
+      existing = job({ state: 'failed', action: 'unpublish' });
+      await service.retry(STORY, by);
+      expect(repo.update).toHaveBeenCalledWith(
+        { id: 'job-1', state: 'failed' },
+        expect.objectContaining({ state: 'queued' }),
+      );
+    });
+
     it('only does so for a publication that failed', async () => {
       for (const state of ['queued', 'working', 'done']) {
         existing = job({ state });
@@ -345,6 +364,7 @@ describe('PublicationsService', () => {
       expect(publisher.publish).toHaveBeenCalledWith(
         expect.objectContaining({ storyId: 'STORY-2026-001' }),
         'ref-old',
+        { alive: expect.any(Function) },
       );
       // What the site gave back is kept first, and the job is done once the story has followed
       const kept = Object.assign({}, ...updates());
@@ -478,6 +498,38 @@ describe('PublicationsService', () => {
       expect(lastUpdate().lastError).toMatch(/status could not follow/);
     });
 
+    it('gives up at once, without calling the site, for a request queued before the verdict was required', async () => {
+      stored = story({ verdictId: null });
+      withJob(job());
+      await service.work();
+      expect(publisher.publish).not.toHaveBeenCalled();
+      expect(lastUpdate()).toMatchObject({ state: 'failed' });
+      expect(lastUpdate().lastError).toMatch(
+        /Set the verdict before publishing/,
+      );
+    });
+
+    it('shows it is going on each time the site is given a file, so a long upload is not taken for a stuck one', async () => {
+      publisher.publish.mockImplementation(
+        async (
+          _story: unknown,
+          _previous: unknown,
+          progress: { alive: () => Promise<void> },
+        ) => {
+          await progress.alive();
+          await progress.alive();
+          return { reference: 'ref-1', url: 'https://site/p/1' };
+        },
+      );
+      withJob(job());
+      await service.work();
+      const beats = (repo.update as jest.Mock).mock.calls.filter(
+        ([where]) => where?.state === 'working',
+      );
+      expect(beats).toHaveLength(2);
+      expect(beats[0][1].startedAt).toBeInstanceOf(Date);
+    });
+
     it('gives up at once, without calling the site, when the story is no longer ready', async () => {
       stored = story({ status: 'pending' });
       withJob(job());
@@ -514,6 +566,48 @@ describe('PublicationsService', () => {
         expect(audit.record).not.toHaveBeenCalled();
       },
     );
+
+    it('keeps the files already sent when an attempt fails, to try again from there', async () => {
+      const failure = new PublishingError('Site is busy', true);
+      failure.reference = '{"evidence":{"a":{"mediaId":7}}}';
+      publisher.publish.mockRejectedValue(failure);
+      withJob(job({ attempts: 1, reference: 'old' }));
+      await service.work();
+      expect(lastUpdate()).toMatchObject({
+        state: 'queued',
+        reference: '{"evidence":{"a":{"mediaId":7}}}',
+      });
+    });
+
+    it('keeps them also when it gives up, so that a retry does not send them again', async () => {
+      const failure = new PublishingError('Not allowed', false);
+      failure.reference = '{"postId":5,"evidence":{"a":{"mediaId":7}}}';
+      publisher.publish.mockRejectedValue(failure);
+      withJob(job({ attempts: 1 }));
+      await service.work();
+      expect(lastUpdate()).toMatchObject({
+        state: 'failed',
+        reference: '{"postId":5,"evidence":{"a":{"mediaId":7}}}',
+      });
+    });
+
+    it('does not touch a job that another instance finished while this attempt was taken for stuck', async () => {
+      publisher.publish.mockRejectedValue(new PublishingError('busy', true));
+      withJob(job({ attempts: 1 }));
+      await service.work();
+      // only a row that is still working is updated
+      const failureUpdate = (repo.update as jest.Mock).mock.calls.find(
+        ([, values]) => values.state === 'queued',
+      );
+      expect(failureUpdate?.[0]).toEqual({ id: 'job-1', state: 'working' });
+    });
+
+    it('leaves the reference alone when the failure brings none', async () => {
+      publisher.publish.mockRejectedValue(new PublishingError('busy', true));
+      withJob(job({ attempts: 1, reference: 'old' }));
+      await service.work();
+      expect(lastUpdate()).not.toHaveProperty('reference');
+    });
 
     it('gives up after the last attempt and says so in the audit log', async () => {
       publisher.publish.mockRejectedValue(

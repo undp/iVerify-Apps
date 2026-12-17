@@ -97,6 +97,12 @@ export interface PublishedItem {
  * busy) or not (it refused the request, so someone has to fix something first).
  */
 export class PublishingError extends Error {
+  /**
+   * The bridge's handle as far as it got before this failed (the files already sent, say), so that the next attempt does
+   * not send them again. The publishing side keeps it in place of the reference it had.
+   */
+  reference?: string;
+
   constructor(
     message: string,
     readonly retryable: boolean,
@@ -104,6 +110,15 @@ export class PublishingError extends Error {
     super(message);
     this.name = 'PublishingError';
   }
+}
+
+/** What a bridge can tell the publishing side while it works. */
+export interface PublishProgress {
+  /**
+   * Called before each file is sent and after it was sent, so that a publication that is slow but going on is not taken
+   * for one that is stuck. A failure here never stops the publication.
+   */
+  alive?: () => Promise<void> | void;
 }
 
 /**
@@ -122,6 +137,7 @@ export abstract class ContentPublisher {
   abstract publish(
     story: PublishableStory,
     previous: string | null,
+    progress?: PublishProgress,
   ): Promise<PublishedItem>;
 
   /**
