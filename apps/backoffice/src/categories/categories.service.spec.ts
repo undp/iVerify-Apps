@@ -28,6 +28,7 @@ describe('CategoriesService', () => {
   let repo: Record<string, jest.Mock | object>;
   let translations: Record<string, jest.Mock>;
   let audit: { record: jest.Mock };
+  let savedFilters: { namesUsing: jest.Mock };
   let service: CategoriesService;
 
   beforeEach(() => {
@@ -63,10 +64,12 @@ describe('CategoriesService', () => {
       removeAll: jest.fn(),
     };
     audit = { record: jest.fn() };
+    savedFilters = { namesUsing: jest.fn().mockResolvedValue([]) };
     service = new CategoriesService(
       repo as never,
       translations as never,
       audit as never,
+      savedFilters as never,
     );
   });
 
@@ -183,6 +186,16 @@ describe('CategoriesService', () => {
         action: 'category.deleted',
         changes: { name: 'Health' },
       });
+    });
+
+    it('is refused while a saved filter uses the category, and names the filters', async () => {
+      savedFilters.namesUsing.mockResolvedValue(['Health claims']);
+      await expect(service.remove(A, by)).rejects.toThrow(
+        'Saved filters use this category (Health claims). Delete them first',
+      );
+      expect(savedFilters.namesUsing).toHaveBeenCalledWith('category', A);
+      expect(manager.delete).not.toHaveBeenCalled();
+      expect(audit.record).not.toHaveBeenCalled();
     });
 
     it.each(['23001', '23503'])(

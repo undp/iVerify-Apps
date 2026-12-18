@@ -2288,17 +2288,127 @@ describe('StoriesService', () => {
         );
         expect(changeData().evidenceItems[0].file.mimeType).toBe('audio/mp4');
         stored = saved();
+        const pdf = Buffer.from('%PDF-1.7 body');
         await service.attachEvidenceFile(
           ID,
           'r1',
-          { ...photo, name: 'report.pdf', mimeType: 'application/pdf' },
+          { data: pdf, name: 'report.pdf', mimeType: 'application/pdf' },
           by,
         );
         expect(storage.put).toHaveBeenLastCalledWith(
           'stories/story-2026-001/evidence/r1',
-          photo.data,
+          pdf,
           'application/pdf',
         );
+      });
+
+      it('refuses a file called a PDF that does not start as one, and keeps nothing', async () => {
+        stored = saved();
+        await expect(
+          service.attachEvidenceFile(
+            ID,
+            'r1',
+            {
+              data: Buffer.from('<html><script>alert(1)</script></html>'),
+              name: 'report.pdf',
+              mimeType: 'application/pdf',
+            },
+            by,
+          ),
+        ).rejects.toThrow('The file is not a PDF');
+        expect(storage.put).not.toHaveBeenCalled();
+        expect(updateQuery.execute).not.toHaveBeenCalled();
+      });
+
+      it('writes the file on the references as they are when it is saved, so what others saved meanwhile is kept', async () => {
+        stored = saved();
+        const other = {
+          ...reference,
+          id: 'r2',
+          title: 'Added by someone',
+          notes: '',
+          file: null,
+        };
+        storage.put.mockImplementationOnce(async () => {
+          // While the file uploads, someone else adds a reference and saves
+          stored = story({
+            version: 4,
+            evidenceItems: [
+              { ...reference, notes: '', file: null },
+              other,
+            ] as never,
+          });
+        });
+        await service.attachEvidenceFile(ID, 'r1', photo, by);
+        expect(changeData().evidenceItems).toHaveLength(2);
+        expect(changeData().evidenceItems[0].file).toMatchObject({
+          name: 'flood.jpg',
+        });
+        expect(changeData().evidenceItems[1]).toEqual(other);
+        // and only if nobody has saved since that was read
+        expect(updateQuery.andWhere).toHaveBeenCalledWith(
+          'version = :baseVersion',
+          {
+            baseVersion: 4,
+          },
+        );
+      });
+
+      it('works it out again when someone saves at the very moment it writes, and gives up after three tries', async () => {
+        stored = saved();
+        updateQuery.execute
+          .mockResolvedValueOnce({ affected: 0 })
+          .mockResolvedValueOnce({ affected: 1 });
+        await service.attachEvidenceFile(ID, 'r1', photo, by);
+        expect(updateQuery.execute).toHaveBeenCalledTimes(2);
+        expect(audit.record).toHaveBeenCalledTimes(1);
+
+        updateQuery.execute.mockReset().mockResolvedValue({ affected: 0 });
+        audit.record.mockClear();
+        await expect(
+          service.attachEvidenceFile(ID, 'r1', photo, by),
+        ).rejects.toThrow(/changed this story at the same time/);
+        expect(updateQuery.execute).toHaveBeenCalledTimes(3);
+        expect(audit.record).not.toHaveBeenCalled();
+      });
+
+      it('takes the file away again when the reference was removed while it uploaded', async () => {
+        stored = saved();
+        storage.put.mockImplementationOnce(async () => {
+          stored = story({ version: 4, evidenceItems: [] as never });
+        });
+        await expect(
+          service.attachEvidenceFile(ID, 'r1', photo, by),
+        ).rejects.toThrow(/removed while the file was being added/);
+        expect(storage.delete).toHaveBeenCalledWith(
+          'stories/story-2026-001/evidence/r1',
+        );
+        expect(updateQuery.execute).not.toHaveBeenCalled();
+      });
+
+      it('keeps the file when the story, not the reference, is what could not be found after the upload', async () => {
+        stored = saved();
+        storage.put.mockImplementationOnce(async () => {
+          stored = null;
+        });
+        await expect(
+          service.attachEvidenceFile(ID, 'r1', photo, by),
+        ).rejects.toThrow('Story not found');
+        expect(storage.delete).not.toHaveBeenCalled();
+      });
+
+      it('is refused when the story was published while the file uploaded', async () => {
+        stored = saved();
+        storage.put.mockImplementationOnce(async () => {
+          stored = story({
+            status: 'published',
+            evidenceItems: [{ ...reference, notes: '', file: null }] as never,
+          });
+        });
+        await expect(
+          service.attachEvidenceFile(ID, 'r1', photo, by),
+        ).rejects.toThrow(/is published/);
+        expect(updateQuery.execute).not.toHaveBeenCalled();
       });
 
       it('wants the reference saved first, a file of an accepted type, and not too big', async () => {
@@ -2382,6 +2492,13 @@ describe('StoriesService', () => {
         expect(changeData().evidenceItems[0].file).toBeNull();
         expect(storage.delete).toHaveBeenCalledWith(
           'stories/story-2026-001/evidence/r1',
+        );
+        // only if nobody has saved since it was read
+        expect(updateQuery.andWhere).toHaveBeenCalledWith(
+          'version = :baseVersion',
+          {
+            baseVersion: 3,
+          },
         );
       });
     });

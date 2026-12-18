@@ -49,6 +49,7 @@ describe('VerdictsService', () => {
     removeAll: jest.Mock;
   };
   let audit: { record: jest.Mock };
+  let savedFilters: { namesUsing: jest.Mock };
   let service: VerdictsService;
 
   beforeEach(() => {
@@ -84,10 +85,12 @@ describe('VerdictsService', () => {
       removeAll: jest.fn(),
     };
     audit = { record: jest.fn() };
+    savedFilters = { namesUsing: jest.fn().mockResolvedValue([]) };
     service = new VerdictsService(
       repo as never,
       translations as never,
       audit as never,
+      savedFilters as never,
     );
   });
 
@@ -396,6 +399,19 @@ describe('VerdictsService', () => {
         action: 'verdict.deleted',
         changes: { name: 'True', colour: '#2e7d32' },
       });
+    });
+
+    it('is refused while a saved filter uses the verdict, and names the filters', async () => {
+      savedFilters.namesUsing.mockResolvedValue([
+        'Misleading claims',
+        'Weekly check',
+      ]);
+      await expect(service.remove('a', by)).rejects.toThrow(
+        'Saved filters use this verdict (Misleading claims, Weekly check). Delete them first',
+      );
+      expect(savedFilters.namesUsing).toHaveBeenCalledWith('verdict', 'a');
+      expect(manager.delete).not.toHaveBeenCalled();
+      expect(audit.record).not.toHaveBeenCalled();
     });
 
     it('says when the verdict does not exist', async () => {

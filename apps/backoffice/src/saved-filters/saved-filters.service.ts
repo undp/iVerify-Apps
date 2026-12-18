@@ -94,6 +94,28 @@ export class SavedFiltersService {
     return this.view(found, languageCode);
   }
 
+  /**
+   * The names of the saved filters of the Stories list that filter by this verdict or category, in list order. A filter
+   * keeps the id, so one that outlives its verdict or category would show nothing: they are not deleted while one uses them.
+   */
+  async namesUsing(key: 'verdict' | 'category', id: string): Promise<string[]> {
+    const found = await this.savedFilters
+      .createQueryBuilder('saved')
+      .where('saved.scope = :scope', { scope: 'story' })
+      .andWhere('saved.filters ->> :key = :id', { key, id })
+      .orderBy('saved.position', 'ASC')
+      .getMany();
+    if (!found.length) return [];
+    const texts = await this.translations.resolve(
+      ENTITY,
+      found.map((item) => item.id),
+      undefined,
+    );
+    return found.map(
+      (item) => texts.get(item.id)?.['name'] || 'a filter without a name',
+    );
+  }
+
   async get(id: string, languageCode?: string): Promise<SavedFilterView> {
     const found = await this.getEntity(id);
     return (await this.view([found], languageCode))[0];

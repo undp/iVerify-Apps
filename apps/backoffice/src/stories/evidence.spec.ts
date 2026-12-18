@@ -8,6 +8,7 @@ import {
   evidenceHtml,
   evidenceOf,
   legacyEvidence,
+  looksLikePdf,
 } from './evidence';
 
 const item = (over: Partial<EvidenceItem> = {}): EvidenceItem => ({
@@ -253,5 +254,27 @@ describe('the files a reference can keep', () => {
     ]) {
       expect(evidenceFileLimit(type)).toBeNull();
     }
+  });
+});
+
+describe('looksLikePdf', () => {
+  it('accepts a file that starts with the PDF header, also after a few stray bytes', () => {
+    expect(looksLikePdf(Buffer.from('%PDF-1.7\n%\xe2\xe3'))).toBe(true);
+    expect(looksLikePdf(Buffer.from('\xef\xbb\xbf  %PDF-1.4'))).toBe(true);
+    expect(
+      looksLikePdf(Buffer.concat([Buffer.alloc(1000), Buffer.from('%PDF-')])),
+    ).toBe(true);
+  });
+
+  it('refuses a renamed file, an empty one, and a header that is too far in', () => {
+    expect(looksLikePdf(Buffer.from('<html><script>alert(1)</script>'))).toBe(
+      false,
+    );
+    expect(looksLikePdf(Buffer.from([0xff, 0xd8, 0xff, 0xe0]))).toBe(false);
+    expect(looksLikePdf(Buffer.alloc(0))).toBe(false);
+    expect(looksLikePdf(Buffer.from('%PDF'))).toBe(false);
+    expect(
+      looksLikePdf(Buffer.concat([Buffer.alloc(1100), Buffer.from('%PDF-')])),
+    ).toBe(false);
   });
 });

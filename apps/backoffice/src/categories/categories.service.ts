@@ -6,6 +6,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
+import { SavedFiltersService } from '../saved-filters/saved-filters.service';
 import { Caller } from '../common/caller';
 import { planReorder } from '../common/ordered-list';
 import { isUuid } from '../common/uuid';
@@ -67,6 +68,7 @@ export class CategoriesService {
     private readonly categories: Repository<Category>,
     private readonly translations: TranslationsService,
     private readonly audit: AuditService,
+    private readonly savedFilters: SavedFiltersService,
   ) {}
 
   /** How many stories are filed under the category, archived ones too: they stop it from being removed. */
@@ -190,6 +192,13 @@ export class CategoriesService {
   /** Refused while a story is filed under the category. */
   async remove(id: string, by: Caller): Promise<boolean> {
     await this.getEntity(id);
+    // A saved filter keeps the id of its category, and would show nothing without it
+    const folders = await this.savedFilters.namesUsing('category', id);
+    if (folders.length) {
+      throw new ConflictException(
+        `Saved filters use this category (${folders.join(', ')}). Delete them first`,
+      );
+    }
     const own = await this.translations.ownTexts(ENTITY, id);
 
     try {

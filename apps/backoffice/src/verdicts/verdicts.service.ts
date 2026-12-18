@@ -8,6 +8,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
+import { SavedFiltersService } from '../saved-filters/saved-filters.service';
 import { Caller } from '../common/caller';
 import { planReorder } from '../common/ordered-list';
 import { inspectImage } from '../media/image-info';
@@ -135,6 +136,7 @@ export class VerdictsService {
     @InjectRepository(Verdict) private readonly verdicts: Repository<Verdict>,
     private readonly translations: TranslationsService,
     private readonly audit: AuditService,
+    private readonly savedFilters: SavedFiltersService,
   ) {}
 
   /** In list order, with names and descriptions as the language shows them (default English). */
@@ -370,6 +372,13 @@ export class VerdictsService {
   /** Refused while a story carries this verdict. */
   async remove(id: string, by: Caller): Promise<boolean> {
     const verdict = await this.getEntity(id);
+    // A saved filter keeps the id of its verdict, and would show nothing without it
+    const folders = await this.savedFilters.namesUsing('verdict', id);
+    if (folders.length) {
+      throw new ConflictException(
+        `Saved filters use this verdict (${folders.join(', ')}). Delete them first`,
+      );
+    }
     const own = await this.translations.ownTexts(ENTITY, id);
 
     try {

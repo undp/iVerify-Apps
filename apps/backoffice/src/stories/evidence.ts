@@ -76,6 +76,14 @@ export function evidenceFileLimit(mimeType: string): number | null {
   return kind && EVIDENCE_LIMITS[kind];
 }
 
+/**
+ * Whether a file that says it is a PDF starts as one. The header `%PDF-` is looked for in the first kilobyte, which is
+ * where readers look for it too, so a document renamed to .pdf (a web page, a program) is not kept as a PDF.
+ */
+export function looksLikePdf(data: Buffer): boolean {
+  return data.subarray(0, 1024).includes('%PDF-', 0, 'latin1');
+}
+
 /** The largest file of any kind: what an upload is read up to before its type is looked at */
 export const LARGEST_EVIDENCE_FILE = Math.max(
   EVIDENCE_LIMITS.image,

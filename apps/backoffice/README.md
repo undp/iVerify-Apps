@@ -304,7 +304,7 @@ to open. They live in `saved_filters` (migration `AddSavedFilters`; `SeedExample
 
 - `savedFilters(scope, languageCode)` is open to anyone signed in: the folders of `INTAKE` or `STORY` (both when no scope is
   given), in list order, with the name in the language asked for and the filters as `{ key, value }` pairs.
-- `createSavedFilter`, `updateSavedFilter` and `deleteSavedFilter` need `config.manage`. A folder has a colour (hex) and a name,
+- `createSavedFilter`, `updateSavedFilter` and `deleteSavedFilter` need `config.manage`. A verdict or a category that a Stories folder filters by cannot be deleted (the error names the folders): the folders keep its id, and without it they would show nothing. A folder has a colour (hex) and a name,
   which is a translation of entity type `saved_filter` (the English name is required; other languages inherit it when left
   empty), like the other configuration lists.
 - The filters are the names the list writes in its address and are checked when saved: Intake has `q`, `channel`, `period`,
@@ -367,7 +367,7 @@ true` for Archived Stories), `storyCounts`, `story(id)` (with `lastRemark`) and 
   (MP4/MOV/WebM, up to 50 MB), a recording (MP3/M4A/OGG/WAV, up to 50 MB) or a PDF (up to 25 MB), sent with
   `PUT /stories/:id/evidence/:refId?name=…` (the raw file as the body, its type as `Content-Type`, signed in); `GET`
   returns it and `DELETE` removes it. Other names for the same type (`audio/x-m4a`, `audio/x-wav`, `audio/mp3`) are kept
-  under one (`audio/mp4`, `audio/wav`, `audio/mpeg`). The type is the one the client declares: the content is not examined. Taking a reference off removes its file. The picture's alt text is sent to WordPress with the picture.
+  under one (`audio/mp4`, `audio/wav`, `audio/mpeg`). The type is the one the client declares; only a PDF is looked into (it has to start with the `%PDF-` header within its first kilobyte, or it is refused with "The file is not a PDF"). The file is put on the references as they are when it has been uploaded, with a version check and up to three tries, so what someone else saved during a long upload is kept; if the reference was removed meanwhile, the uploaded file is deleted. Taking a reference off removes its file. The picture's alt text is sent to WordPress with the picture.
   **Pictures in the justification:** `POST /stories/:id/text-images` (the raw file as the body, its type as
   `Content-Type`; PNG, JPEG or WebP up to 5 MB, the content is checked) keeps one and answers its address, and
   `GET /stories/:id/text-images/:imageId` returns it to someone who may see the story. The justification holds the address

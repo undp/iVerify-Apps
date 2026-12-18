@@ -261,4 +261,56 @@ describe('SavedFiltersService', () => {
       );
     });
   });
+
+  describe('namesUsing', () => {
+    const builder = (found: SavedFilter[]) => {
+      const query: Record<string, jest.Mock> = {};
+      for (const name of ['where', 'andWhere', 'orderBy']) {
+        query[name] = jest.fn(() => query);
+      }
+      query.getMany = jest.fn().mockResolvedValue(found);
+      (repo as { createQueryBuilder: jest.Mock }).createQueryBuilder = jest.fn(
+        () => query,
+      );
+      return query;
+    };
+
+    it('asks for the filters of the Stories list that hold the id under that name, and gives their names', async () => {
+      const query = builder([saved(), saved({ id: NEW_ID, position: 2 })]);
+      translations.resolve.mockResolvedValue(
+        new Map([
+          [A, { name: 'Misleading claims' }],
+          [NEW_ID, { name: 'Weekly check' }],
+        ]),
+      );
+      await expect(service.namesUsing('verdict', 'v1')).resolves.toEqual([
+        'Misleading claims',
+        'Weekly check',
+      ]);
+      expect(query.where).toHaveBeenCalledWith('saved.scope = :scope', {
+        scope: 'story',
+      });
+      expect(query.andWhere).toHaveBeenCalledWith(
+        'saved.filters ->> :key = :id',
+        {
+          key: 'verdict',
+          id: 'v1',
+        },
+      );
+    });
+
+    it('gives nothing, without looking for names, when no filter uses it', async () => {
+      builder([]);
+      await expect(service.namesUsing('category', 'c1')).resolves.toEqual([]);
+      expect(translations.resolve).not.toHaveBeenCalled();
+    });
+
+    it('still names a filter that has no name in the default language', async () => {
+      builder([saved()]);
+      translations.resolve.mockResolvedValue(new Map([[A, {}]]));
+      await expect(service.namesUsing('category', 'c1')).resolves.toEqual([
+        'a filter without a name',
+      ]);
+    });
+  });
 });

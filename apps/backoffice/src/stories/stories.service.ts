@@ -41,6 +41,7 @@ import {
   EvidenceInput,
   evidenceHtml,
   evidenceOf,
+  looksLikePdf,
 } from './evidence';
 import { inspectImage } from '../media/image-info';
 import {
@@ -210,6 +211,13 @@ export function cleanTags(tags: string[]): string[] {
     }
   }
   return result;
+}
+
+/** The reference a file was being added to was taken off the story while the file uploaded. */
+class ReferenceRemoved extends NotFoundException {
+  constructor() {
+    super('The reference was removed while the file was being added');
+  }
 }
 
 @Injectable()
@@ -765,18 +773,28 @@ export class StoriesService {
         `The file must be at most ${Math.round(limit / (1024 * 1024))} MB`,
       );
     }
+    if (mimeType === 'application/pdf' && !looksLikePdf(file.data)) {
+      throw new BadRequestException('The file is not a PDF');
+    }
     const name = file.name.trim().slice(0, 200) || 'file';
     await this.storage.put(
       evidenceFileKey(story.storyId, referenceId),
       file.data,
       mimeType,
     );
-    await this.stories.manager.transaction(async (manager) => {
-      await this.change(
-        manager,
-        story,
-        {
-          evidenceItems: items.map((candidate) =>
+    // The upload can take a while: whatever others saved meanwhile (another reference added, a text changed) is kept,
+    // because the file is put on the references as they are now
+    try {
+      await this.saveEvidenceItems(story, by, (fresh) => {
+        const current = fresh.evidenceItems ?? [];
+        const target = current.find(
+          (candidate) => candidate.id === referenceId,
+        );
+        if (!target) {
+          throw new ReferenceRemoved();
+        }
+        return {
+          items: current.map((candidate) =>
             candidate.id === referenceId
               ? {
                   ...candidate,
@@ -789,25 +807,73 @@ export class StoriesService {
                 }
               : candidate,
           ),
-        },
-        {},
-      );
-      await this.audit.record(
-        {
-          by,
-          action: 'story.evidence_file_added',
-          entityType: 'story',
-          entityId: story.id,
-          changes: {
-            storyId: story.storyId,
-            reference: item.title,
-            size: file.data.length,
+          event: {
+            action: 'story.evidence_file_added',
+            changes: {
+              reference: target.title,
+              size: file.data.length,
+            },
           },
-        },
-        manager,
-      );
-    });
+        };
+      });
+    } catch (error) {
+      // A reference that is gone leaves the file with nothing to belong to. Only then: another "not found" (the story, or
+      // the right to see it) says nothing about the reference, which may still be there with the file it had
+      if (error instanceof ReferenceRemoved) {
+        await this.storage
+          .delete(evidenceFileKey(story.storyId, referenceId))
+          .catch(() => undefined);
+      }
+      throw error;
+    }
     return this.get(story.id);
+  }
+
+  /**
+   * Saves the references of a story with one of them changed. The change is worked out from the story as it is when it
+   * is written, and only goes in if nobody has saved in between; if someone has, it is worked out again from what they
+   * saved (up to three times), so that nobody's edit is written over. `build` gives the new list and the audit event,
+   * or null when there is nothing to change.
+   */
+  private async saveEvidenceItems(
+    from: Story,
+    by: Caller,
+    build: (story: Story) => {
+      items: NonNullable<Story['evidenceItems']>;
+      event: { action: string; changes: Record<string, unknown> };
+    } | null,
+  ): Promise<void> {
+    let story = await this.getEntity(from.id);
+    for (let attempt = 1; ; attempt++) {
+      assertReach(story, by.user);
+      this.assertEditable(story);
+      const built = build(story);
+      if (!built) return;
+      try {
+        await this.stories.manager.transaction(async (manager) => {
+          await this.change(
+            manager,
+            story,
+            { evidenceItems: built.items },
+            { baseVersion: story.version },
+          );
+          await this.audit.record(
+            {
+              by,
+              action: built.event.action,
+              entityType: 'story',
+              entityId: story.id,
+              changes: { storyId: story.storyId, ...built.event.changes },
+            },
+            manager,
+          );
+        });
+        return;
+      } catch (error) {
+        if (!(error instanceof ConflictException) || attempt >= 3) throw error;
+        story = await this.getEntity(from.id);
+      }
+    }
   }
 
   /** The file of a reference, for those who may see the story. */
@@ -841,32 +907,26 @@ export class StoriesService {
     const story = await this.getEntity(id);
     assertReach(story, by.user);
     this.assertEditable(story);
-    const items = story.evidenceItems ?? [];
-    const item = items.find((candidate) => candidate.id === referenceId);
-    if (!item?.file) return this.get(story.id);
-    await this.stories.manager.transaction(async (manager) => {
-      await this.change(
-        manager,
-        story,
-        {
-          evidenceItems: items.map((candidate) =>
-            candidate.id === referenceId
-              ? { ...candidate, file: null }
-              : candidate,
-          ),
-        },
-        {},
-      );
-      await this.audit.record(
-        {
-          by,
+    const had = (story.evidenceItems ?? []).find(
+      (candidate) => candidate.id === referenceId,
+    );
+    if (!had?.file) return this.get(story.id);
+    await this.saveEvidenceItems(story, by, (fresh) => {
+      const current = fresh.evidenceItems ?? [];
+      const target = current.find((candidate) => candidate.id === referenceId);
+      // Gone or already without its file, by someone else's hand: nothing is left to do
+      if (!target?.file) return null;
+      return {
+        items: current.map((candidate) =>
+          candidate.id === referenceId
+            ? { ...candidate, file: null }
+            : candidate,
+        ),
+        event: {
           action: 'story.evidence_file_removed',
-          entityType: 'story',
-          entityId: story.id,
-          changes: { storyId: story.storyId, reference: item.title },
+          changes: { reference: target.title },
         },
-        manager,
-      );
+      };
     });
     await this.storage
       .delete(evidenceFileKey(story.storyId, referenceId))
