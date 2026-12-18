@@ -401,7 +401,9 @@
       "tipline": "Línea de denuncia",
       "allTiplines": "Todas las líneas",
       "tag": "Etiqueta",
-      "allTags": "Todas las etiquetas"
+      "allTags": "Todas las etiquetas",
+      "flag": "Marca",
+      "allFlags": "Todas las marcas"
     },
     "columns": {
       "id": "Identificador",
@@ -475,6 +477,19 @@
     "fileFailed": "Se añadió la referencia, pero no se pudo enviar su archivo: {{reason}}"
   },
   "story": {
+    "sensitive": {
+      "notice": "Esta historia está marcada como sensible. Puede leerla, pero solo las personas autorizadas para tratar historias sensibles pueden trabajar en ella o revisarla.",
+      "mark": "Marcar como sensible",
+      "unmark": "Quitar la marca de sensible",
+      "onTitle": "¿Marcar esta historia como sensible?",
+      "onBody": "Solo las personas autorizadas para tratar historias sensibles podrán trabajar en ella o revisarla, y se avisa a los revisores que pueden hacerlo. Quien la tenga ahora sin ese permiso solo podrá leerla hasta que usted la asigne a otra persona.",
+      "onConfirm": "Marcar como sensible",
+      "offTitle": "¿Quitar la marca de sensible?",
+      "offBody": "La historia vuelve a seguir el flujo normal.",
+      "offConfirm": "Quitar la marca",
+      "on": "Historia marcada como sensible",
+      "off": "Marca de sensible quitada"
+    },
     "notFound": "Historia no encontrada",
     "notFoundHint": "No hay ninguna historia con este identificador, o fue archivada.",
     "assignee": "Responsable",
@@ -990,6 +1005,10 @@
         "title": "Gestión de informes",
         "hint": "Asignar, archivar, restaurar y publicar"
       },
+      "sensitive": {
+        "title": "Historias sensibles",
+        "hint": "Trabajar y revisar las historias marcadas"
+      },
       "unpublish": {
         "title": "Despublicar informes",
         "hint": "Retirar un informe del sitio web"
@@ -1420,6 +1439,7 @@
       "story_final_approval": "{{story}} pasó la revisión y espera la aprobación final: {{title}}",
       "story_returned": "{{by}} devolvió {{story}} a «{{status}}»: «{{remark}}»",
       "story_withdrawn": "{{by}} retiró {{story}} de la revisión: {{title}}",
+      "story_sensitive": "{{by}} marcó {{story}} como sensible: {{title}}",
       "story_published": "{{story}} está publicada: {{title}}",
       "story_unpublished": "{{story}} se retiró del sitio web: «{{remark}}»",
       "unknown": "Algo pasó con una historia"

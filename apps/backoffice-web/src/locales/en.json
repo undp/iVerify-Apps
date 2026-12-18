@@ -400,7 +400,9 @@
       "tipline": "Tipline",
       "allTiplines": "All tiplines",
       "tag": "Tag",
-      "allTags": "All tags"
+      "allTags": "All tags",
+      "flag": "Flag",
+      "allFlags": "All flags"
     },
     "columns": {
       "id": "Story ID",
@@ -474,6 +476,19 @@
     "fileFailed": "The reference was added, but its file could not be sent: {{reason}}"
   },
   "story": {
+    "sensitive": {
+      "notice": "This story is flagged as Sensitive. You can read it, but only people who may handle sensitive stories can work on it or review it.",
+      "mark": "Mark as sensitive",
+      "unmark": "Remove the sensitive flag",
+      "onTitle": "Flag this story as Sensitive?",
+      "onBody": "Only people who may handle sensitive stories will be able to work on it or review it, and the reviewers who may are told. Someone who has it now without that permission can only read it until you give it to another person.",
+      "onConfirm": "Flag as Sensitive",
+      "offTitle": "Remove the Sensitive flag?",
+      "offBody": "The story follows the normal workflow again.",
+      "offConfirm": "Remove the flag",
+      "on": "Flagged as Sensitive",
+      "off": "Sensitive flag removed"
+    },
     "notFound": "Story not found",
     "notFoundHint": "There is no story with this ID, or it has been archived.",
     "assignee": "Assignee",
@@ -988,6 +1003,10 @@
         "title": "Report Management",
         "hint": "Assign, Archive, Restore and Publish"
       },
+      "sensitive": {
+        "title": "Sensitive stories",
+        "hint": "Work on and review flagged stories"
+      },
       "unpublish": {
         "title": "Unpublish reports",
         "hint": "Take a Report off the Website"
@@ -1416,6 +1435,7 @@
       "story_final_approval": "{{story}} passed the review and waits for final approval: {{title}}",
       "story_returned": "{{by}} sent {{story}} back to {{status}}: “{{remark}}”",
       "story_withdrawn": "{{by}} took {{story}} back from review: {{title}}",
+      "story_sensitive": "{{by}} flagged {{story}} as Sensitive: {{title}}",
       "story_published": "{{story}} is published: {{title}}",
       "story_unpublished": "{{story}} was taken off the website: “{{remark}}”",
       "unknown": "Something happened to a story"

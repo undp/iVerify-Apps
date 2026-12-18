@@ -771,6 +771,47 @@ describe('Stories', () => {
     expect(screen.getAllByRole('list', { name: 'Flags' })).toHaveLength(1);
   });
 
+  it('filters by a flag through the API', async () => {
+    state.stories[0].flags = ['SENSITIVE'];
+    open('/stories');
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    await choose(screen.getByRole('combobox', { name: 'Flag' }), 'Sensitive');
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(called('Stories').at(-1)?.variables).toMatchObject({
+      filter: { archived: false, flag: 'SENSITIVE' },
+    });
+    expect(
+      within(rowOf(state.stories[0].storyId)).getByRole('list', {
+        name: 'Flags',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('offers only the people who may handle sensitive stories for a sensitive story', async () => {
+    state.stories[0].flags = ['SENSITIVE'];
+    open('/stories');
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    await waitFor(() =>
+      expect(
+        screen.getByRole('combobox', { name: 'Assign STORY-2026-001 to' }),
+      ).toBeEnabled(),
+    );
+    fireEvent.keyDown(
+      screen.getByRole('combobox', { name: 'Assign STORY-2026-001 to' }),
+      { key: 'Enter' },
+    );
+    expect(
+      await screen.findByRole('option', { name: 'Amina Diallo, Supervisor' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('option', { name: 'Priya Nair, Fact-checker' }),
+    ).not.toBeInTheDocument();
+    // somebody who has it already stays in the box even if they could not be given it now
+    expect(
+      called('AssignableUsers').some((c) => c.variables?.sensitive === true),
+    ).toBe(true);
+  });
+
   it('filters by category through the API', async () => {
     open('/stories');
     await waitFor(() => expect(rows()).toHaveLength(3));

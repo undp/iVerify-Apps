@@ -32,8 +32,8 @@ export const VerdictsQuery = graphql(`
 `);
 
 export const AssignableUsersQuery = graphql(`
-  query AssignableUsers {
-    assignableUsers {
+  query AssignableUsers($sensitive: Boolean) {
+    assignableUsers(sensitive: $sensitive) {
       id
       name
       roleName
@@ -82,12 +82,19 @@ export function useVerdicts() {
   });
 }
 
+/** The people a story can be given to; for a sensitive story only those who may handle sensitive stories. */
 export function useAssignableUsers({
   enabled = true,
-}: { enabled?: boolean } = {}) {
+  sensitive = false,
+}: { enabled?: boolean; sensitive?: boolean } = {}) {
   return useQuery({
-    queryKey: ['assignable-users'],
-    queryFn: async () => (await execute(AssignableUsersQuery)).assignableUsers,
+    queryKey: ['assignable-users', sensitive],
+    queryFn: async () =>
+      (
+        await execute(AssignableUsersQuery, {
+          sensitive: sensitive || undefined,
+        })
+      ).assignableUsers,
     staleTime: STALE,
     enabled,
   });

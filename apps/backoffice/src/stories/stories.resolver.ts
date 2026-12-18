@@ -86,8 +86,17 @@ export class StoriesResolver {
    */
   @RequirePermissions('story.assign')
   @Query(() => [AssignableUserType])
-  async assignableUsers(@CurrentUser() viewer: AuthUser) {
-    const users = await this.stories.assignableUsers();
+  async assignableUsers(
+    @CurrentUser() viewer: AuthUser,
+    @Args('sensitive', {
+      type: () => Boolean,
+      nullable: true,
+      description:
+        'For a story flagged as Sensitive: only the people who may handle sensitive stories',
+    })
+    sensitive?: boolean,
+  ) {
+    const users = await this.stories.assignableUsers(sensitive ?? false);
     const roleIds = [...new Set(users.map((user) => user.role.id))];
     const roles = await this.translations.resolve(
       'role',
@@ -194,6 +203,17 @@ export class StoriesResolver {
     @CurrentUser() user: AuthUser,
   ) {
     return (await this.stories.history(id, user)).map(toStoryStatusChangeType);
+  }
+
+  /** Flags the story as Sensitive, or takes the flag off. Needs permission to assign stories and to handle sensitive ones. */
+  @RequirePermissions('story.assign', 'story.handle_sensitive')
+  @Mutation(() => StoryType)
+  async setStorySensitive(
+    @Args('id', { type: () => ID }) id: string,
+    @Args('sensitive', { type: () => Boolean }) sensitive: boolean,
+    @CurrentCaller() by: Caller,
+  ) {
+    return toStoryType(await this.stories.setSensitive(id, sensitive, by));
   }
 
   /** Sets the verdict while the story is in review; null clears it. */

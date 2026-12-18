@@ -401,7 +401,9 @@
       "tipline": "Ligne de signalement",
       "allTiplines": "Toutes les lignes",
       "tag": "Étiquette",
-      "allTags": "Toutes les étiquettes"
+      "allTags": "Toutes les étiquettes",
+      "flag": "Marqueur",
+      "allFlags": "Tous les marqueurs"
     },
     "columns": {
       "id": "Identifiant",
@@ -475,6 +477,19 @@
     "fileFailed": "La référence a été ajoutée, mais son fichier n’a pas pu être envoyé : {{reason}}"
   },
   "story": {
+    "sensitive": {
+      "notice": "Ce dossier est marqué comme sensible. Vous pouvez le lire, mais seules les personnes autorisées à traiter les dossiers sensibles peuvent le traiter ou le relire.",
+      "mark": "Marquer comme sensible",
+      "unmark": "Retirer le marqueur sensible",
+      "onTitle": "Marquer ce dossier comme sensible ?",
+      "onBody": "Seules les personnes autorisées à traiter les dossiers sensibles pourront le traiter ou le relire, et les relecteurs concernés sont prévenus. Une personne qui l’a actuellement sans cette autorisation ne pourra que le lire, jusqu’à ce que vous le confiiez à une autre personne.",
+      "onConfirm": "Marquer comme sensible",
+      "offTitle": "Retirer le marqueur sensible ?",
+      "offBody": "Le dossier suit de nouveau le circuit normal.",
+      "offConfirm": "Retirer le marqueur",
+      "on": "Dossier marqué comme sensible",
+      "off": "Marqueur sensible retiré"
+    },
     "notFound": "Dossier introuvable",
     "notFoundHint": "Aucun dossier n'a cet identifiant, ou il a été archivé.",
     "assignee": "Responsable",
@@ -990,6 +1005,10 @@
         "title": "Gestion des rapports",
         "hint": "Assigner, archiver, rétablir et publier"
       },
+      "sensitive": {
+        "title": "Dossiers sensibles",
+        "hint": "Traiter et relire les dossiers marqués"
+      },
       "unpublish": {
         "title": "Dépublier des rapports",
         "hint": "Retirer un rapport du site"
@@ -1420,6 +1439,7 @@
       "story_final_approval": "{{story}} a passé la relecture et attend l’approbation finale : {{title}}",
       "story_returned": "{{by}} a renvoyé {{story}} à l’étape « {{status}} » : « {{remark}} »",
       "story_withdrawn": "{{by}} a retiré {{story}} de la relecture : {{title}}",
+      "story_sensitive": "{{by}} a marqué {{story}} comme sensible : {{title}}",
       "story_published": "{{story}} est publié : {{title}}",
       "story_unpublished": "{{story}} a été retiré du site : « {{remark}} »",
       "unknown": "Il s’est passé quelque chose sur un dossier"

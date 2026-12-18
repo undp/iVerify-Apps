@@ -12,6 +12,7 @@ export const PERMISSION_COLUMNS = [
   },
   { key: 'factcheck', permissions: ['story.view', 'story.edit'] },
   { key: 'review', permissions: ['story.review', 'story.set_verdict'] },
+  { key: 'sensitive', permissions: ['story.handle_sensitive'] },
   {
     key: 'reports',
     permissions: ['story.assign', 'story.publish', 'story.archive'],

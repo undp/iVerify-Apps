@@ -549,6 +549,7 @@ type Mutation {
   setStoryAspectRatio(input: SetAspectRatioInput!): StorySettings!
   setStoryFinalChecks(checks: [ChecklistTickInput!]!, id: ID!): Story!
   setStoryReviewChecks(checks: [ChecklistTickInput!]!, id: ID!): Story!
+  setStorySensitive(id: ID!, sensitive: Boolean!): Story!
   setStoryVerdict(id: ID!, verdictId: ID): Story!
   setTiplineChannelEnabled(channel: TiplineChannel!, enabled: Boolean!): TiplineSettings!
   setUserActive(id: ID!, isActive: Boolean!): User!
@@ -578,7 +579,7 @@ type Notification {
   id: ID!
 
   """
-  What happened: story_assigned, story_ready_for_review, story_final_approval, story_returned, story_withdrawn, story_published or story_unpublished
+  What happened: story_assigned, story_ready_for_review, story_final_approval, story_returned, story_withdrawn, story_sensitive, story_published or story_unpublished
   """
   kind: String!
 
@@ -681,7 +682,12 @@ type PublishingStatus {
 }
 
 type Query {
-  assignableUsers: [AssignableUser!]!
+  assignableUsers(
+    """
+    For a story flagged as Sensitive: only the people who may handle sensitive stories
+    """
+    sensitive: Boolean
+  ): [AssignableUser!]!
   auditEvents(filter: AuditEventFilter, page: PageInput): AuditEventPage!
   categories(languageCode: String): [Category!]!
   criteria(kind: CriterionKind!, languageCode: String): [Criterion!]!
@@ -1005,6 +1011,9 @@ input StoryFilterInput {
   The tipline the story came through: website, radio, whatsapp, messenger (by the channel of its intakes)
   """
   channel: String
+
+  """Only the stories that carry this flag"""
+  flag: StoryFlag
 
   """Created from (when the story was admitted)"""
   from: DateTime

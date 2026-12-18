@@ -10,6 +10,7 @@ export const NOTIFICATION_KINDS = [
   'story_final_approval',
   'story_returned',
   'story_withdrawn',
+  'story_sensitive',
   'story_published',
   'story_unpublished',
 ] as const;

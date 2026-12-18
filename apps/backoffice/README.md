@@ -403,6 +403,16 @@ true` for Archived Stories), `storyCounts`, `story(id)` (with `lastRemark`) and 
   Ready for Review. **Approve** (`approveStoryReview`, `story.review`) moves it to Final Approval, and the server refuses
   unless **every review checklist item is ticked**, the required fields are still filled in and **a verdict is set**.
   `publishStory` is refused without a verdict too, also when a published story is sent again.
+- **Sensitive stories**: the flag `sensitive` (see `Story.flags`) is for people who hold `story.handle_sensitive`, a
+  permission of its own that is checked together with the step's own (`story.edit` to write, `story.review` to review).
+  Without it, working on a flagged story (`updateStory`, pictures, references, `submitStoryForReview`,
+  `withdrawStoryFromReview`) and reviewing it (`setStoryVerdict`, `setStoryReviewChecks`, `approveStoryReview`,
+  `moveStoryBack`) are refused; reading it is not. `assignStory` refuses an assignee without it, `assignableUsers(sensitive:
+  true)` lists only those who hold it, and the reviewers told when a sensitive story is admitted, flagged or submitted
+  (`story_sensitive`, `story_ready_for_review`) are the ones who hold both `story.review` and it. `setStorySensitive`
+  (needs `story.assign` and `story.handle_sensitive`) puts the flag on or takes it off and records `story.flags_changed`.
+  `stories(filter: {flag})` and a saved filter's `flag` filter by it. A migration gives the permission to the roles that
+  publish; final approval and publishing are not restricted by it.
 - **Final quality check**: `setStoryFinalChecks` (`story.publish`) ticks the `FINAL` checklist while the story is in Final
   Approval, and `finalChecklist` on the story says what is ticked. `publishStory` is refused until every item is ticked (an
   empty list asks for nothing). The ticks are kept in the same table as the review ticks, told apart by `kind`.

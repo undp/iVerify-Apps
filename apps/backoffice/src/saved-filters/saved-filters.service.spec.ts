@@ -142,6 +142,23 @@ describe('SavedFiltersService', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
+    it('keeps the flag of the Stories list, and the Intake list does not have it', async () => {
+      await service.create(input({ filters: { flag: 'sensitive' } }), by);
+      expect(manager.create).toHaveBeenCalledWith(
+        SavedFilter,
+        expect.objectContaining({ filters: { flag: 'sensitive' } }),
+      );
+      await expect(
+        service.create(
+          input({ scope: 'intake', filters: { flag: 'sensitive' } }),
+          by,
+        ),
+      ).rejects.toThrow(/flag is not a filter of the intake list/);
+      await expect(
+        service.create(input({ filters: { flag: 'foo' } }), by),
+      ).rejects.toThrow(/flag must be sensitive or manipulation/);
+    });
+
     it('refuses a filter the list does not have, a bad colour, a bad period or date, and both a period and dates', async () => {
       // the Intake list has no status filter
       await expect(

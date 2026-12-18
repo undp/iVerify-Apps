@@ -455,6 +455,7 @@ export function resetFakeApi() {
         'story.edit',
         'story.review',
         'story.set_verdict',
+        'story.handle_sensitive',
         'story.assign',
         'story.publish',
         'story.archive',
@@ -595,7 +596,13 @@ const VERDICTS = [
   },
 ];
 const PEOPLE = [
-  { id: 'u1', name: 'Amina Diallo', roleName: 'Supervisor', avatarUrl: null },
+  {
+    id: 'u1',
+    name: 'Amina Diallo',
+    roleName: 'Supervisor',
+    avatarUrl: null,
+    sensitive: true,
+  },
   { id: 'u2', name: 'Kwame Mensah', roleName: 'Fact-checker', avatarUrl: null },
   { id: 'u3', name: 'Priya Nair', roleName: 'Fact-checker', avatarUrl: null },
 ];
@@ -984,7 +991,25 @@ export async function fakeExecute(
     case 'Verdicts':
       return { verdicts: VERDICTS };
     case 'AssignableUsers':
-      return { assignableUsers: PEOPLE };
+      // For a sensitive story, only those who may handle sensitive stories
+      return {
+        assignableUsers: v.sensitive
+          ? PEOPLE.filter((person) => person.sensitive)
+          : PEOPLE,
+      };
+    case 'SetStorySensitive': {
+      const found = find(v.id);
+      const others = (found.flags ?? []).filter((flag) => flag !== 'SENSITIVE');
+      found.flags = v.sensitive ? ['SENSITIVE', ...others] : others;
+      found.version += 1;
+      return {
+        setStorySensitive: {
+          id: found.id,
+          flags: found.flags,
+          assignee: found.assignee,
+        },
+      };
+    }
     case 'Criteria': {
       const list =
         v.kind === 'INTAKE'
@@ -1014,6 +1039,7 @@ export async function fakeExecute(
           (!f.verdictId || s.verdictId === f.verdictId) &&
           (!f.channel || (s.channels ?? ['website']).includes(f.channel)) &&
           (!f.tag || (s.tags ?? []).includes(f.tag)) &&
+          (!f.flag || (s.flags ?? []).includes(f.flag)) &&
           (!f.status ||
             s.status === f.status ||
             (f.status === 'FINAL_APPROVAL' && s.status === 'UNPUBLISHED')) &&

@@ -5,6 +5,7 @@ import { ConfirmDialog } from '../../components/confirm-dialog';
 import { useToast } from '../../components/toast-context';
 import { useAuth } from '../../auth/auth-context';
 import { GraphqlError } from '../../graphql/transport';
+import { isSensitive } from '../../lib/story-flags';
 import {
   DraftContext,
   type Draft,
@@ -159,7 +160,10 @@ export function DraftProvider({
           UNPUBLISHED: 'unpublished',
         } as const
       )[story.status as string] ?? null);
-  const editable = can('story.edit') && !story.archivedAt && lockedBy === null;
+  // A story flagged as Sensitive is only for those who may handle sensitive stories
+  const mayHandle = !isSensitive(story) || can('story.handle_sensitive');
+  const editable =
+    can('story.edit') && mayHandle && !story.archivedAt && lockedBy === null;
 
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>

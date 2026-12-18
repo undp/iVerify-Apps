@@ -19,6 +19,7 @@ import { StoryFlags } from '../../components/story-flags';
 import { Textarea } from '../../components/text-field';
 import { VerdictIcon } from '../../components/verdict-badge';
 import { lower, useStoryActions } from './story-api';
+import { useMayHandle } from './use-may-handle';
 import { StepFooter, StepGrid, StepIntro } from './step-parts';
 import { useStoryContext } from './story-context';
 import { useChecklist } from './use-checklist';
@@ -56,9 +57,10 @@ export function ReviewStep() {
   const [notes, setNotes] = useState('');
   const [notesError, setNotesError] = useState(false);
 
-  const mayReview = can('story.review') && inReview;
+  const mayHandle = useMayHandle(story);
+  const mayReview = can('story.review') && mayHandle && inReview;
   // Reviewing and setting the verdict are separate permissions, so a role can have the first and not the second
-  const maySetVerdict = can('story.set_verdict');
+  const maySetVerdict = can('story.set_verdict') && mayHandle;
 
   return (
     <>

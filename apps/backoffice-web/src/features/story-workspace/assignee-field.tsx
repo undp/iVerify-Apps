@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useAssignableUsers } from '../../api/lookups';
 import { personOption } from '../../components/person-option';
 import { Select, type SelectOption } from '../../components/select';
+import { isSensitive } from '../../lib/story-flags';
 import { useStoryActions } from '../stories/stories-api';
 
 /**
@@ -18,11 +19,13 @@ export function AssigneeField({
     id: string;
     storyId: string;
     assignee?: { id: string; name: string } | null;
+    flags?: readonly string[];
   };
 }) {
   const { t } = useTranslation();
   const id = useId();
-  const people = useAssignableUsers();
+  // A sensitive story can only be given to someone who may handle sensitive stories
+  const people = useAssignableUsers({ sensitive: isSensitive(story) });
   const { assign } = useStoryActions();
 
   const options: SelectOption[] = (people.data ?? []).map(personOption);

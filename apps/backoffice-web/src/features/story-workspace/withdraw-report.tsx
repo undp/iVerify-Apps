@@ -7,6 +7,7 @@ import { Button } from '../../components/button';
 import { ConfirmDialog } from '../../components/confirm-dialog';
 import { lower, useStoryActions } from './story-api';
 import { useStoryContext } from './story-context';
+import { useMayHandle } from './use-may-handle';
 
 /**
  * "Withdraw report": takes a submitted report back to In progress so it can be edited again, until the editor starts
@@ -20,9 +21,12 @@ export function WithdrawReport() {
   const navigate = useNavigate();
   const actions = useStoryActions(story.id);
   const [asking, setAsking] = useState(false);
+  // A sensitive story is only taken back by someone who may handle it, as the API says
+  const mayHandle = useMayHandle(story);
 
   if (
     !can('story.edit') ||
+    !mayHandle ||
     lower(story.status) !== 'ready_for_review' ||
     story.archivedAt
   ) {

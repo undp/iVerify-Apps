@@ -60,6 +60,7 @@ export const DEFAULT_ROLES: DefaultRole[] = [
       'story.edit',
       'story.review',
       'story.set_verdict',
+      'story.handle_sensitive',
       'story.publish',
       'story.archive',
     ],

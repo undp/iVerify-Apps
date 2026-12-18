@@ -5,7 +5,11 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { SavedFilter, SavedFilterScope } from '@iverify/backoffice-db';
+import {
+  isStoryFlag,
+  SavedFilter,
+  SavedFilterScope,
+} from '@iverify/backoffice-db';
 import { AuditService } from '../audit/audit.service';
 import { Caller } from '../common/caller';
 import { isUuid } from '../common/uuid';
@@ -38,6 +42,7 @@ export const FILTER_KEYS: Record<SavedFilterScope, readonly string[]> = {
     'channel',
     'assignee',
     'tag',
+    'flag',
     'period',
     'from',
     'to',
@@ -277,6 +282,11 @@ export class SavedFiltersService {
       const value = String(raw).trim();
       if (value.length > SAVED_FILTER_LIMITS.value) {
         throw new BadRequestException(`The value of ${key} is too long`);
+      }
+      if (key === 'flag' && value && !isStoryFlag(value)) {
+        throw new BadRequestException(
+          'The flag must be sensitive or manipulation',
+        );
       }
       if (key === 'period' && value && !PERIODS.some((p) => p === value)) {
         throw new BadRequestException(

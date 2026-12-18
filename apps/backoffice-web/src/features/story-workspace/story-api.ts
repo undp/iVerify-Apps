@@ -225,6 +225,19 @@ const VerdictDocument = graphql(`
   }
 `);
 
+const SensitiveDocument = graphql(`
+  mutation SetStorySensitive($id: ID!, $sensitive: Boolean!) {
+    setStorySensitive(id: $id, sensitive: $sensitive) {
+      id
+      flags
+      assignee {
+        id
+        name
+      }
+    }
+  }
+`);
+
 const ApproveDocument = graphql(`
   mutation ApproveStoryReview($id: ID!) {
     approveStoryReview(id: $id) {
@@ -446,6 +459,21 @@ export function useStoryActions(id: string) {
       mutationFn: (verdictId: string | null) =>
         execute(VerdictDocument, { id, verdictId }),
       onSuccess: () => queryClient.invalidateQueries({ queryKey: ['story'] }),
+      onError: failed,
+    }),
+    setSensitive: useMutation({
+      mutationFn: (sensitive: boolean) =>
+        execute(SensitiveDocument, { id, sensitive }),
+      onSuccess: async (data) => {
+        toast.success(
+          t(
+            data.setStorySensitive.flags.includes('SENSITIVE')
+              ? 'story.sensitive.on'
+              : 'story.sensitive.off',
+          ),
+        );
+        await refresh();
+      },
       onError: failed,
     }),
     approve: useMutation({

@@ -21,6 +21,7 @@ import { RemarkBanner } from './remark-banner';
 import { isMoveBack } from './remark-move';
 import { lower, useStory, useStoryHistory } from './story-api';
 import { DraftProvider } from './story-draft';
+import { SensitiveNotice, SensitiveToggle } from './sensitive-control';
 import { factsOf } from './story-facts';
 
 const STEPS = ['research', 'writing', 'review', 'approval'] as const;
@@ -184,6 +185,9 @@ export function StoryLayout() {
                   </span>
                 </div>
               )}
+              {!story.archivedAt &&
+                status !== 'published' &&
+                status !== 'unpublished' && <SensitiveToggle story={story} />}
               {status === 'final_approval' &&
                 !story.archivedAt &&
                 can('story.archive') && (
@@ -199,6 +203,8 @@ export function StoryLayout() {
             </div>
           </div>
         </header>
+
+        <SensitiveNotice story={story} />
 
         <Stepper
           current={step}

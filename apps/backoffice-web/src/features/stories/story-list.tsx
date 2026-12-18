@@ -17,6 +17,7 @@ import { EmptyState } from '../../components/empty-state';
 import { DateRangeField } from '../../components/date-range-field';
 import { FilterBar, SearchFilter } from '../../components/filter-bar';
 import { activeFilters } from '../../lib/saved-filters';
+import { isSensitive, STORY_FLAG_NAMES } from '../../lib/story-flags';
 import { FormField } from '../../components/form-field';
 import { Pagination } from '../../components/pagination';
 import { QueryError } from '../../components/query-error';
@@ -70,12 +71,23 @@ export function StoryList({
     verdict: '',
     channel: '',
     tag: '',
+    flag: '',
     assignee: '',
     from: '',
     to: '',
   });
-  const { q, status, category, verdict, channel, tag, assignee, from, to } =
-    list.filters;
+  const {
+    q,
+    status,
+    category,
+    verdict,
+    channel,
+    tag,
+    flag,
+    assignee,
+    from,
+    to,
+  } = list.filters;
   const channelLabel = useChannelLabel();
   const stories = useStories({
     archived,
@@ -85,6 +97,7 @@ export function StoryList({
     verdictId: verdict,
     channel,
     tag,
+    flag,
     assigneeId: assignee,
     from,
     to,
@@ -96,6 +109,11 @@ export function StoryList({
   const verdicts = useVerdicts();
   // The list of people is only for those who may give a story to someone, and is what the assignee filter offers
   const people = useAssignableUsers({ enabled: can('story.assign') });
+  // A sensitive story can only be given to someone who may handle sensitive stories
+  const sensitivePeople = useAssignableUsers({
+    enabled: can('story.assign'),
+    sensitive: true,
+  });
   const { assign } = useStoryActions();
 
   const categoryName = (id: string | null | undefined) =>
@@ -103,6 +121,20 @@ export function StoryList({
   const verdictOf = (id: string | null | undefined) =>
     verdicts.data?.find((item) => item.id === id);
   const canAssign = !archived && can('story.assign');
+  // The person who has the story is always in the list, so the box shows who it is, also when they could no longer be given it
+  const assigneeOptions = (story: StoryItem) => {
+    const pool = isSensitive(story) ? sensitivePeople.data : people.data;
+    const options = (pool ?? []).map(personOption);
+    const current = story.assignee;
+    if (current && !options.some((option) => option.value === current.id)) {
+      options.unshift({
+        value: current.id,
+        label: current.name,
+        avatar: { src: null },
+      });
+    }
+    return options;
+  };
 
   const columns: Column<StoryItem>[] = [
     {
@@ -188,7 +220,7 @@ export function StoryList({
             onValueChange={(userId) =>
               userId && assign.mutate({ id: story.id, userId })
             }
-            options={(people.data ?? []).map(personOption)}
+            options={assigneeOptions(story)}
           />
         ) : (
           <span className="block truncate">
@@ -314,6 +346,20 @@ export function StoryList({
                 options={(tagsInUse.data ?? []).map((item) => ({
                   value: item.tag,
                   label: item.tag,
+                }))}
+              />
+            )}
+          </FormField>
+          <FormField label={t('stories.filters.flag')} className="w-60">
+            {(control) => (
+              <Select
+                {...control}
+                value={flag}
+                onValueChange={(value) => list.setFilter('flag', value)}
+                emptyLabel={t('stories.filters.allFlags')}
+                options={STORY_FLAG_NAMES.map((name) => ({
+                  value: name.toLowerCase(),
+                  label: t(`stories.flags.${name}`),
                 }))}
               />
             )}

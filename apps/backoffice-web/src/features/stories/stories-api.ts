@@ -12,6 +12,7 @@ import { graphql } from '../../gql';
 import type { StoriesQuery, StoriesQueryVariables } from '../../gql/graphql';
 import { execute } from '../../graphql/execute';
 import { endOfDay, startOfDay } from '../../lib/format';
+import type { StoryFlagName } from '../../lib/story-flags';
 
 type StoriesStatus = NonNullable<
   NonNullable<StoriesQueryVariables['filter']>['status']
@@ -109,6 +110,8 @@ export interface StoryFilters {
   verdictId?: string;
   /** A tag the story carries, or '' for any */
   tag?: string;
+  /** A flag the story carries (sensitive, manipulation), or '' for any */
+  flag?: string;
   /** The tipline the story came through (website, whatsapp, ...), or '' for every one */
   channel?: string;
   /** YYYY-MM-DD, or '' */
@@ -144,6 +147,9 @@ export function useStories(
             verdictId: filters.verdictId || undefined,
             channel: filters.channel || undefined,
             tag: filters.tag || undefined,
+            flag: filters.flag
+              ? (filters.flag.toUpperCase() as StoryFlagName)
+              : undefined,
           },
           page: {
             limit: filters.pageSize,

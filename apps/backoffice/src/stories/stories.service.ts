@@ -142,11 +142,32 @@ function assertReach(story: Story, user: AuthUser): void {
   }
 }
 
+/** Whether the story is flagged as Sensitive. */
+const isSensitive = (story: Pick<Story, 'flags'>): boolean =>
+  story.flags.includes('sensitive');
+
+/**
+ * A story flagged as Sensitive is worked on and reviewed only by people who hold `story.handle_sensitive`, besides the
+ * permission the step itself needs (fact-check to write it, review to review it). Everyone who may see it still can.
+ */
+function assertMayHandle(story: Story, user: AuthUser): void {
+  if (
+    isSensitive(story) &&
+    !user.permissions.includes('story.handle_sensitive')
+  ) {
+    throw new ForbiddenException(
+      `${story.storyId} is flagged as Sensitive. Only people who may handle sensitive stories can work on or review it`,
+    );
+  }
+}
+
 export interface StoryFilter {
   status?: StoryStatus;
   assigneeId?: string;
   verdictId?: string;
   categoryId?: string;
+  /** Stories carrying this flag (sensitive, manipulation) */
+  flag?: string;
   /** Stories made from an intake of this channel (the tipline it came through: website, radio, whatsapp, ...) */
   channel?: string;
   tag?: string;
@@ -335,7 +356,17 @@ export class StoriesService {
       }
       return story.id;
     });
-    return this.get(storyId);
+    const admitted = await this.get(storyId);
+    // A sensitive story is for the people who may review it: they are told as soon as it is admitted
+    if (isSensitive(admitted.story)) {
+      await this.tell(
+        'story_sensitive',
+        admitted.story,
+        this.peopleWith(['story.review', 'story.handle_sensitive'], by.user.id),
+        by,
+      );
+    }
+    return admitted;
   }
 
   /** The live list, newest first, or the Archived Stories when `archived` is set. */
@@ -367,6 +398,9 @@ export class StoriesService {
       query.andWhere('story.assigneeId = :assigneeId', {
         assigneeId: filter.assigneeId,
       });
+    }
+    if (filter.flag) {
+      query.andWhere(':flag = ANY(story.flags)', { flag: filter.flag });
     }
     if (filter.verdictId) {
       query.andWhere('story.verdictId = :verdictId', {
@@ -497,11 +531,18 @@ export class StoriesService {
     return (await this.views([story], true))[0];
   }
 
-  /** Users who can be given a story: active, and allowed to work on stories. */
-  async assignableUsers(): Promise<User[]> {
+  /**
+   * Users who can be given a story: active, and allowed to work on stories. For a sensitive story, only those who may also
+   * handle sensitive stories.
+   */
+  async assignableUsers(sensitive = false): Promise<User[]> {
     const users = await this.users.findAll();
     return users.filter(
-      (user) => user.isActive && user.role.permissions.includes('story.edit'),
+      (user) =>
+        user.isActive &&
+        user.role.permissions.includes('story.edit') &&
+        (!sensitive ||
+          user.role.permissions.includes('story.handle_sensitive')),
     );
   }
 
@@ -518,6 +559,14 @@ export class StoriesService {
     if (!user.role.permissions.includes('story.edit')) {
       throw new BadRequestException(
         `${user.name} cannot work on stories with the ${user.role.name} role`,
+      );
+    }
+    if (
+      isSensitive(story) &&
+      !user.role.permissions.includes('story.handle_sensitive')
+    ) {
+      throw new BadRequestException(
+        `${story.storyId} is flagged as Sensitive, and ${user.name} cannot handle sensitive stories with the ${user.role.name} role`,
       );
     }
     if (story.assigneeId === user.id) return this.get(story.id);
@@ -569,6 +618,7 @@ export class StoriesService {
   ): Promise<StoryView> {
     const story = await this.getEntity(id);
     assertReach(story, by.user);
+    assertMayHandle(story, by.user);
     this.assertEditable(story);
 
     const data: Partial<Story> = {};
@@ -707,6 +757,7 @@ export class StoriesService {
   ): Promise<string> {
     const story = await this.getEntity(id);
     assertReach(story, by.user);
+    assertMayHandle(story, by.user);
     this.assertEditable(story);
     if (!this.storage.isConfigured()) {
       throw new ServiceUnavailableException(
@@ -779,6 +830,7 @@ export class StoriesService {
   ): Promise<StoryView> {
     const story = await this.getEntity(id);
     assertReach(story, by.user);
+    assertMayHandle(story, by.user);
     this.assertEditable(story);
     if (!this.storage.isConfigured()) {
       throw new ServiceUnavailableException(
@@ -875,6 +927,7 @@ export class StoriesService {
     let story = await this.getEntity(from.id);
     for (let attempt = 1; ; attempt++) {
       assertReach(story, by.user);
+      assertMayHandle(story, by.user);
       this.assertEditable(story);
       const built = build(story);
       if (!built) return;
@@ -935,6 +988,7 @@ export class StoriesService {
   ): Promise<StoryView> {
     const story = await this.getEntity(id);
     assertReach(story, by.user);
+    assertMayHandle(story, by.user);
     this.assertEditable(story);
     const had = (story.evidenceItems ?? []).find(
       (candidate) => candidate.id === referenceId,
@@ -967,6 +1021,7 @@ export class StoriesService {
   async submitForReview(id: string, by: Caller): Promise<StoryView> {
     const story = await this.getEntity(id);
     assertReach(story, by.user);
+    assertMayHandle(story, by.user);
     this.assertWorkable(story);
     if (story.status !== 'in_progress') {
       throw new ConflictException(
@@ -1043,7 +1098,13 @@ export class StoriesService {
     await this.tell(
       'story_ready_for_review',
       story,
-      this.peopleWith('story.review', by.user.id),
+      // A sensitive story is for the reviewers who may handle sensitive stories
+      this.peopleWith(
+        isSensitive(story)
+          ? ['story.review', 'story.handle_sensitive']
+          : 'story.review',
+        by.user.id,
+      ),
       by,
     );
     return this.get(story.id);
@@ -1059,6 +1120,7 @@ export class StoriesService {
   async withdrawFromReview(id: string, by: Caller): Promise<StoryView> {
     const story = await this.getEntity(id);
     assertReach(story, by.user);
+    assertMayHandle(story, by.user);
     this.assertWorkable(story);
     if (story.status !== 'ready_for_review') {
       throw new ConflictException(
@@ -1096,7 +1158,12 @@ export class StoriesService {
     await this.tell(
       'story_withdrawn',
       story,
-      this.peopleWith('story.review', by.user.id),
+      this.peopleWith(
+        isSensitive(story)
+          ? ['story.review', 'story.handle_sensitive']
+          : 'story.review',
+        by.user.id,
+      ),
       by,
     );
     return this.get(story.id);
@@ -1108,6 +1175,7 @@ export class StoriesService {
    */
   async approveReview(id: string, by: Caller): Promise<StoryView> {
     const story = await this.getEntity(id);
+    assertMayHandle(story, by.user);
     this.assertWorkable(story);
     if (story.status !== 'ready_for_review') {
       throw new ConflictException(
@@ -1192,6 +1260,11 @@ export class StoriesService {
   ): Promise<StoryView> {
     const text = this.cleanRemark(remark);
     const story = await this.getEntity(id);
+    // Final approval and publishing are not restricted, so taking a story back from them is not either; the moves out of
+    // the writing and the review are the ones that need fact-check and review, and so the permission
+    if (['pending', 'in_progress', 'ready_for_review'].includes(story.status)) {
+      assertMayHandle(story, by.user);
+    }
     if (story.archivedAt) {
       throw new ConflictException(
         `${story.storyId} is archived. Restore it first`,
@@ -1325,6 +1398,55 @@ export class StoriesService {
     });
   }
 
+  /**
+   * Flags the story as Sensitive, or takes the flag off. Only people who may handle sensitive stories and assign stories
+   * can (the resolver checks both), and the story must still be worked on. It is the same flag that an optional intake
+   * question gives at admission. The reviewers who may handle it are told when it is put on. A story already with someone
+   * who may not handle sensitive stories stays with them, read only, until it is given to another person.
+   */
+  async setSensitive(
+    id: string,
+    sensitive: boolean,
+    by: Caller,
+  ): Promise<StoryView> {
+    const story = await this.getEntity(id);
+    this.assertWorkable(story);
+    if (isSensitive(story) === sensitive) return this.get(story.id);
+    const flags = STORY_FLAGS.filter((flag) =>
+      flag === 'sensitive' ? sensitive : story.flags.includes(flag),
+    );
+    await this.stories.manager.transaction(async (manager) => {
+      await this.change(
+        manager,
+        story,
+        { flags: [...flags] },
+        {
+          archived: false,
+          notStatus: 'published',
+        },
+      );
+      await this.audit.record(
+        {
+          by,
+          action: 'story.flags_changed',
+          entityType: 'story',
+          entityId: story.id,
+          changes: { storyId: story.storyId, flags: [story.flags, flags] },
+        },
+        manager,
+      );
+    });
+    if (sensitive) {
+      await this.tell(
+        'story_sensitive',
+        story,
+        this.peopleWith(['story.review', 'story.handle_sensitive'], by.user.id),
+        by,
+      );
+    }
+    return this.get(story.id);
+  }
+
   /** Editorial review: sets the verdict, or clears it with null. */
   async setVerdict(
     id: string,
@@ -1335,6 +1457,7 @@ export class StoriesService {
       throw new NotFoundException('Verdict not found');
     }
     const story = await this.getEntity(id);
+    assertMayHandle(story, by.user);
     this.assertWorkable(story);
     if (story.status !== 'ready_for_review') {
       throw new ConflictException(
@@ -1403,6 +1526,7 @@ export class StoriesService {
     kind: 'review' | 'final',
   ): Promise<StoryView> {
     const story = await this.getEntity(id);
+    if (kind === 'review') assertMayHandle(story, by.user);
     this.assertWorkable(story);
     const expected = kind === 'review' ? 'ready_for_review' : 'final_approval';
     if (story.status !== expected) {
@@ -1489,15 +1613,16 @@ export class StoriesService {
 
   /** Active people whose role holds the permission, other than the one who just acted. */
   private async peopleWith(
-    permission: string,
+    permission: string | string[],
     except: string | undefined,
   ): Promise<string[]> {
+    const needed = Array.isArray(permission) ? permission : [permission];
     return (await this.users.findAll())
       .filter(
         (user) =>
           user.isActive &&
           user.id !== except &&
-          user.role.permissions.includes(permission),
+          needed.every((one) => user.role.permissions.includes(one)),
       )
       .map((user) => user.id);
   }
@@ -1610,7 +1735,10 @@ export class StoriesService {
   /** The story, once it is known that it can still be edited (so that a picture can be put on it). */
   async forEditing(idOrStoryId: string, viewer?: AuthUser): Promise<Story> {
     const story = await this.getEntity(idOrStoryId);
-    if (viewer) assertReach(story, viewer);
+    if (viewer) {
+      assertReach(story, viewer);
+      assertMayHandle(story, viewer);
+    }
     this.assertEditable(story);
     return story;
   }

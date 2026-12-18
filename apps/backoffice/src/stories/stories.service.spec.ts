@@ -36,6 +36,7 @@ const story = (overrides: Partial<Story> = {}): Story =>
     ratingJustification: '',
     evidenceAndReferences: '',
     tags: [],
+    flags: [],
     verdictId: null,
     proposedVerdictId: null,
     categoryId: CATEGORY,
@@ -455,6 +456,40 @@ describe('StoriesService', () => {
         expect(audit.record).not.toHaveBeenCalled();
       });
 
+      it('tells the reviewers who may handle sensitive stories when one is admitted, and nobody for another', async () => {
+        const person = (id: string, permissions: string[]) => ({
+          id,
+          name: id,
+          isActive: true,
+          role: { name: 'Role', permissions },
+        });
+        users.findAll.mockResolvedValue([
+          person('ed-plain', ['story.review']),
+          person('ed-senior', ['story.review', 'story.handle_sensitive']),
+        ]);
+        // the story as it is read back after it was made
+        stored = story({ flags: ['sensitive'] });
+        await service.admit(
+          'INTAKE-2026-0001',
+          { title: 't', checklist: tick('c1', 'c2', 'c3') },
+          by,
+        );
+        expect(inbox.notify).toHaveBeenCalledWith(
+          ['ed-senior'],
+          'story_sensitive',
+          expect.objectContaining({ storyNumber: 'STORY-2026-001' }),
+        );
+
+        inbox.notify.mockClear();
+        stored = story({ flags: [] });
+        await service.admit(
+          'INTAKE-2026-0001',
+          { title: 't', checklist: tick('c1', 'c2') },
+          by,
+        );
+        expect(inbox.notify).not.toHaveBeenCalled();
+      });
+
       it('gives the story the flags of the optional items that were ticked, and says so in the history', async () => {
         await service.admit(
           'INTAKE-2026-0001',
@@ -694,6 +729,16 @@ describe('StoriesService', () => {
       expect(listQuery.andWhere).toHaveBeenCalledWith(
         'story.categoryId = :categoryId',
         { categoryId: CATEGORY },
+      );
+    });
+  });
+
+  describe('list by flag', () => {
+    it('filters by a flag the story carries', async () => {
+      await service.list({ flag: 'sensitive' });
+      expect(listQuery.andWhere).toHaveBeenCalledWith(
+        ':flag = ANY(story.flags)',
+        { flag: 'sensitive' },
       );
     });
   });
@@ -2269,6 +2314,200 @@ describe('StoriesService', () => {
       await expect(
         service.setVerdict('11111111-1111-4111-8111-111111111111', 'nope', by),
       ).rejects.toThrow(/Verdict not found/);
+    });
+  });
+
+  describe('stories flagged as Sensitive', () => {
+    const sensitiveStory = (over: Partial<Story> = {}) =>
+      story({ flags: ['sensitive'], ...over });
+    const cleared = caller('story.view_all', 'story.handle_sensitive');
+    const person = (id: string, permissions: string[], over: object = {}) => ({
+      id,
+      name: id,
+      isActive: true,
+      role: { name: 'Role', permissions },
+      ...over,
+    });
+    const ready = {
+      methodology: '<p>How</p>',
+      researchNotes: '<p>What</p>',
+      claim: 'The claim',
+      subtitle: 'The summary',
+      ratingJustification: 'Because',
+      proposedVerdictId: PROPOSED,
+    };
+    const refused = /flagged as Sensitive/;
+
+    it('is written only by someone who may handle sensitive stories', async () => {
+      stored = sensitiveStory();
+      await expect(
+        service.update(STORY, { claim: 'Changed' }, by),
+      ).rejects.toThrow(refused);
+      await expect(service.submitForReview(STORY, by)).rejects.toThrow(refused);
+      await expect(
+        service.removeEvidenceFile(STORY, 'ref-1', by),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(updateQuery.execute).not.toHaveBeenCalled();
+
+      await service.update(STORY, { claim: 'Changed' }, cleared);
+      expect(changeData()).toMatchObject({ claim: 'Changed' });
+    });
+
+    it('is reviewed only by someone who may handle sensitive stories', async () => {
+      stored = sensitiveStory({
+        status: 'ready_for_review',
+        ...ready,
+        verdictId: PROPOSED,
+      });
+      await expect(service.setVerdict(STORY, PROPOSED, by)).rejects.toThrow(
+        refused,
+      );
+      await expect(service.setReviewChecks(STORY, [], by)).rejects.toThrow(
+        refused,
+      );
+      await expect(service.approveReview(STORY, by)).rejects.toThrow(refused);
+      await expect(
+        service.moveBack(STORY, 'in_progress', 'Check again', by),
+      ).rejects.toThrow(refused);
+      await expect(service.withdrawFromReview(STORY, by)).rejects.toThrow(
+        refused,
+      );
+      expect(updateQuery.execute).not.toHaveBeenCalled();
+    });
+
+    it('keeps a picture out of a sensitive story for someone who may not handle it', async () => {
+      stored = sensitiveStory();
+      await expect(
+        service.addTextImage(STORY, solidPng(2, 2, [1, 2, 3]), 'image/png', by),
+      ).rejects.toThrow(refused);
+      await expect(service.forEditing(STORY, by.user)).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      await expect(
+        service.forEditing(STORY, cleared.user),
+      ).resolves.toBeDefined();
+    });
+
+    it('can be taken back from final approval by a publisher who may not handle it, as publishing is not restricted', async () => {
+      stored = sensitiveStory({ status: 'final_approval', ...ready });
+      await service.moveBack(
+        STORY,
+        'ready_for_review',
+        'Check again',
+        caller('story.view_all', 'story.publish'),
+      );
+      expect(changeData()).toMatchObject({ status: 'ready_for_review' });
+    });
+
+    it('is left alone by the rule when it is not sensitive (a different flag does not count)', async () => {
+      stored = story({ flags: ['manipulation'] });
+      await service.update(STORY, { claim: 'Changed' }, by);
+      expect(changeData()).toMatchObject({ claim: 'Changed' });
+    });
+
+    it('is given only to someone who may handle sensitive stories', async () => {
+      stored = sensitiveStory({ status: 'pending' });
+      await expect(
+        service.assign(STORY, '22222222-2222-4222-8222-222222222222', by),
+      ).rejects.toThrow(/cannot handle sensitive stories/);
+      expect(updateQuery.execute).not.toHaveBeenCalled();
+
+      users.findById.mockResolvedValue(
+        writer({
+          role: {
+            name: 'Senior Fact-Checker',
+            permissions: ['story.edit', 'story.handle_sensitive'],
+          },
+        }),
+      );
+      await service.assign(STORY, '22222222-2222-4222-8222-222222222222', by);
+      expect(changeData()).toMatchObject({ status: 'in_progress' });
+    });
+
+    it('lists only those who may handle them as people it can be given to', async () => {
+      users.findAll.mockResolvedValue([
+        person('a', ['story.edit']),
+        person('b', ['story.edit', 'story.handle_sensitive']),
+        person('c', ['story.handle_sensitive']),
+        person('d', ['story.edit', 'story.handle_sensitive'], {
+          isActive: false,
+        }),
+      ]);
+      expect((await service.assignableUsers()).map((u) => u.id)).toEqual([
+        'a',
+        'b',
+      ]);
+      expect((await service.assignableUsers(true)).map((u) => u.id)).toEqual([
+        'b',
+      ]);
+    });
+
+    it('tells the reviewers who may handle it, and only them, when it is submitted', async () => {
+      users.findAll.mockResolvedValue([
+        person('ed-plain', ['story.review']),
+        person('ed-senior', ['story.review', 'story.handle_sensitive']),
+        person('sensitive-only', ['story.handle_sensitive']),
+      ]);
+      stored = sensitiveStory({ ...ready });
+      await service.submitForReview(STORY, cleared);
+      expect(inbox.notify).toHaveBeenCalledWith(
+        ['ed-senior'],
+        'story_ready_for_review',
+        expect.anything(),
+      );
+
+      inbox.notify.mockClear();
+      stored = story({ ...ready });
+      await service.submitForReview(STORY, by);
+      expect(inbox.notify).toHaveBeenCalledWith(
+        ['ed-plain', 'ed-senior'],
+        'story_ready_for_review',
+        expect.anything(),
+      );
+    });
+
+    describe('the flag', () => {
+      it('is put on by someone who may, recorded, and the reviewers who may handle it are told', async () => {
+        users.findAll.mockResolvedValue([
+          person('ed-plain', ['story.review']),
+          person('ed-senior', ['story.review', 'story.handle_sensitive']),
+        ]);
+        stored = story({ flags: ['manipulation'] });
+        await service.setSensitive(STORY, true, cleared);
+        expect(changeData().flags).toEqual(['sensitive', 'manipulation']);
+        expect(action()).toMatchObject({
+          action: 'story.flags_changed',
+          changes: {
+            flags: [['manipulation'], ['sensitive', 'manipulation']],
+          },
+        });
+        expect(inbox.notify).toHaveBeenCalledWith(
+          ['ed-senior'],
+          'story_sensitive',
+          expect.objectContaining({ storyNumber: 'STORY-2026-001' }),
+        );
+      });
+
+      it('is taken off, keeping the other flags, without telling anyone', async () => {
+        stored = story({ flags: ['sensitive', 'manipulation'] });
+        await service.setSensitive(STORY, false, cleared);
+        expect(changeData().flags).toEqual(['manipulation']);
+        expect(inbox.notify).not.toHaveBeenCalled();
+      });
+
+      it('changes nothing when it is already so, and not on a story that is no longer worked on', async () => {
+        stored = sensitiveStory();
+        await service.setSensitive(STORY, true, cleared);
+        expect(updateQuery.set).not.toHaveBeenCalled();
+        stored = sensitiveStory({ status: 'published' });
+        await expect(
+          service.setSensitive(STORY, false, cleared),
+        ).rejects.toThrow(/cannot be changed here/);
+        stored = sensitiveStory({ archivedAt: new Date() });
+        await expect(
+          service.setSensitive(STORY, false, cleared),
+        ).rejects.toThrow(/archived/);
+      });
     });
   });
 

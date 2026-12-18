@@ -636,6 +636,14 @@ export class StoryFilterInput {
   @IsUUID()
   verdictId?: string;
 
+  @Field(() => StoryFlagEnum, {
+    nullable: true,
+    description: 'Only the stories that carry this flag',
+  })
+  @IsOptional()
+  @IsEnum(StoryFlagEnum)
+  flag?: StoryFlagEnum;
+
   @Field(() => ID, { nullable: true })
   @IsOptional()
   @IsUUID()

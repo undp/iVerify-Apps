@@ -1707,6 +1707,128 @@ describe('Withdrawing a submitted report', () => {
   });
 });
 
+describe('a story flagged as Sensitive', () => {
+  const FACT_CHECKER = ['story.view', 'story.edit'];
+  const EDITOR = [
+    'story.view',
+    'story.view_all',
+    'story.review',
+    'story.set_verdict',
+  ];
+
+  it('is only read by someone who may not handle sensitive stories, with the reason', async () => {
+    given({ flags: ['SENSITIVE'] });
+    open(`/stories/${ID}/writing`, FACT_CHECKER);
+    expect(
+      await screen.findByText(/only people who may handle sensitive stories/),
+    ).toBeInTheDocument();
+    expect(await screen.findByLabelText(/^Claim/)).toBeDisabled();
+    expect(button('Submit for review')).toBeDisabled();
+  });
+
+  it('is written by someone who holds the permission as well', async () => {
+    given({ flags: ['SENSITIVE'] });
+    open(`/stories/${ID}/writing`, [...FACT_CHECKER, 'story.handle_sensitive']);
+    expect(await screen.findByLabelText(/^Claim/)).toBeEnabled();
+    expect(
+      screen.queryByText(/only people who may handle sensitive stories/),
+    ).not.toBeInTheDocument();
+  });
+
+  it('is not changed by the rule when it is not flagged', async () => {
+    given({ flags: ['MANIPULATION'] });
+    open(`/stories/${ID}/writing`, FACT_CHECKER);
+    expect(await screen.findByLabelText(/^Claim/)).toBeEnabled();
+  });
+
+  it('is reviewed only by someone who holds both permissions: the verdict cannot be chosen and Approve is not offered', async () => {
+    given({
+      status: 'READY_FOR_REVIEW',
+      flags: ['SENSITIVE'],
+      verdictId: 'v1',
+    });
+    open(`/stories/${ID}/review`, EDITOR);
+    await screen.findByText(/only people who may handle sensitive stories/);
+    expect(
+      screen.queryByRole('button', { name: 'Approve' }),
+    ).not.toBeInTheDocument();
+    const [misleading] = await screen.findAllByRole('radio', {
+      name: /Misleading/,
+    });
+    fireEvent.click(await screen.findByRole('radio', { name: /Correct/ }));
+    expect(called('SetStoryVerdict')).toHaveLength(0);
+    expect(misleading).toBeChecked();
+  });
+
+  it('offers no Withdraw report to someone who may not handle it', async () => {
+    given({ status: 'READY_FOR_REVIEW', flags: ['SENSITIVE'] });
+    open(`/stories/${ID}/writing`, FACT_CHECKER);
+    await screen.findByText(/only people who may handle sensitive stories/);
+    expect(
+      screen.queryByRole('button', { name: 'Withdraw report' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('offers Withdraw report to someone who may', async () => {
+    given({ status: 'READY_FOR_REVIEW', flags: ['SENSITIVE'] });
+    open(`/stories/${ID}/writing`, [...FACT_CHECKER, 'story.handle_sensitive']);
+    expect(
+      await screen.findByRole('button', { name: 'Withdraw report' }),
+    ).toBeInTheDocument();
+  });
+
+  it('is flagged by someone who may assign and handle them, after they confirm, and the flag can be taken off', async () => {
+    given();
+    open(`/stories/${ID}/research`);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Mark as sensitive' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Flag this story as Sensitive?',
+    });
+    expect(called('SetStorySensitive')).toHaveLength(0);
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Flag as Sensitive' }),
+    );
+    await waitFor(() => expect(called('SetStorySensitive')).toHaveLength(1));
+    expect(called('SetStorySensitive')[0].variables).toEqual({
+      id: 's9',
+      sensitive: true,
+    });
+    // the header now shows it, and the button offers to take it off
+    expect(
+      await screen.findByRole('button', { name: 'Remove the sensitive flag' }),
+    ).toBeInTheDocument();
+    expect(
+      (await screen.findAllByRole('list', { name: 'Flags' })).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('cannot be flagged by someone who may not assign stories or handle sensitive ones', async () => {
+    given();
+    open(`/stories/${ID}/research`, [
+      'story.view',
+      'story.edit',
+      'story.assign',
+    ]);
+    await screen.findByText('Water safety');
+    expect(
+      screen.queryByRole('button', { name: 'Mark as sensitive' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('offers only the people who may handle it as new assignees', async () => {
+    given({ flags: ['SENSITIVE'] });
+    open(`/stories/${ID}/research`);
+    await screen.findByText('Water safety');
+    await waitFor(() =>
+      expect(
+        called('AssignableUsers').some((c) => c.variables?.sensitive === true),
+      ).toBe(true),
+    );
+  });
+});
+
 describe('Editorial review', () => {
   it('lists the flags in the details of the review, as well as in the header', async () => {
     given({ status: 'READY_FOR_REVIEW', flags: ['SENSITIVE'] });
