@@ -59,10 +59,13 @@ export class AppController {
   @ApiBody({ type: SubmitStoryDto })
   @ApiBearerAuth('jwt')
   @ApiSecurity('api-key')
-  @UseInterceptors(FilesInterceptor('files'))
+  @UseInterceptors(
+    FilesInterceptor('files', 5, {
+      limits: { fileSize: 10 * 1024 * 1024 },
+    }),
+  )
   async submitStory(@Body() body, @UploadedFiles() files: any) {
     const { url, content, email } = body;
-    console.log('Submit story', body);
     // const secretEnv = process.env.SECRET_ENV || '1v3r1fy';
     // if(secret !== secretEnv ) return new HttpException('Not authorized.', 403);
     try {

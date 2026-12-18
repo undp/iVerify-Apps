@@ -97,8 +97,8 @@ export const missingResearchFields = (
 export const missingReportFields = (
   story: Pick<Story, 'title' | 'claim' | 'subtitle' | 'ratingJustification'>,
 ): string[] => {
-  const missing = REQUIRED_REPORT_FIELDS.filter(
-    ({ field }) => !story[field]?.trim(),
+  const missing = REQUIRED_REPORT_FIELDS.filter(({ field }) =>
+    isBlankText(story[field]),
   ).map(({ label }) => label);
   if (!story.title?.trim()) missing.unshift('title');
   return missing;

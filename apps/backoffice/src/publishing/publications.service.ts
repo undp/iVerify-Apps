@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   OnApplicationBootstrap,
@@ -144,14 +145,25 @@ export class PublicationsService
   async retry(idOrStoryId: string, by: Caller): Promise<StoryView> {
     this.assertConfigured();
     const { story } = await this.stories.get(idOrStoryId);
+    this.assertNotArchived(story);
     const publication = await this.findForStory(story.id);
     if (publication?.state !== 'failed') {
       throw new ConflictException('There is no failed publication to retry');
     }
-    if (publication.action === 'publish' && !story.verdictId) {
-      throw new BadRequestException(
-        'Set the verdict before publishing: return the story to the editorial review to set it',
+    const needed =
+      publication.action === 'unpublish' ? 'story.unpublish' : 'story.publish';
+    if (!by.user.permissions.includes(needed)) {
+      throw new ForbiddenException(
+        `Retrying this ${publication.action} requires the ${needed} permission`,
       );
+    }
+    if (publication.action === 'publish') {
+      if (!story.verdictId) {
+        throw new BadRequestException(
+          'Set the verdict before publishing: return the story to the editorial review to set it',
+        );
+      }
+      await this.stories.assertFinalCheckDone(story.id);
     }
     await this.publications.update(
       { id: publication.id, state: 'failed' },

@@ -187,6 +187,50 @@ describe('WordPressClient', () => {
       ).rejects.toMatchObject({ status: 503, retryable: true });
     });
 
+    it('rejects a returned post whose acf/fields/meta does not match the searched field', async () => {
+      fetchMock.mockResolvedValueOnce(
+        answer([
+          {
+            id: 9,
+            link: 'https://example.org/p',
+            status: 'publish',
+            acf: { story_id: 'STORY-2026-999' },
+          },
+        ]),
+      );
+      await expect(
+        client().findPostByField('story_id', 'STORY-2026-001'),
+      ).resolves.toBeNull();
+
+      fetchMock.mockResolvedValueOnce(
+        answer([
+          {
+            id: 9,
+            link: 'https://example.org/p',
+            status: 'publish',
+            acf: false,
+          },
+        ]),
+      );
+      await expect(
+        client().findPostByField('story_id', 'STORY-2026-001'),
+      ).resolves.toBeNull();
+
+      fetchMock.mockResolvedValueOnce(
+        answer([
+          {
+            id: 9,
+            link: 'https://example.org/p',
+            status: 'publish',
+            fields: { story_id: 'STORY-2026-001' },
+          },
+        ]),
+      );
+      await expect(
+        client().findPostByField('story_id', 'STORY-2026-001'),
+      ).resolves.toMatchObject({ id: 9 });
+    });
+
     it('uploads an image to the media library as the file itself', async () => {
       fetchMock.mockResolvedValue(answer({ id: 31 }));
       const bytes = Buffer.from([1, 2, 3, 4]);

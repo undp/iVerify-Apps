@@ -2689,6 +2689,68 @@ describe('StoriesService', () => {
       expect((await service.assignableUsers()).map((u) => u.id)).toEqual(['a']);
     });
   });
+
+  describe('entity and forEditing reachability & atomic SQL guards', () => {
+    const factChecker = {
+      ...by.user,
+      id: 'fc-1',
+      permissions: ['story.view' as const, 'story.edit' as const],
+    };
+
+    it('blocks a fact-checker from reading or editing another user story via entity/forEditing', async () => {
+      stored = story({ assigneeId: 'other-user', status: 'in_progress' });
+      const storyId = stored.id;
+      await expect(service.entity(storyId, factChecker)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      await expect(
+        service.forEditing(storyId, factChecker),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      // Own story and supervisor with story.view_all are allowed
+      stored = story({ assigneeId: 'fc-1', status: 'in_progress' });
+      await expect(service.entity(storyId, factChecker)).resolves.toMatchObject(
+        {
+          id: storyId,
+        },
+      );
+      await expect(
+        service.forEditing(storyId, factChecker),
+      ).resolves.toMatchObject({
+        id: storyId,
+      });
+      await expect(service.entity(storyId, by.user)).resolves.toMatchObject({
+        id: storyId,
+      });
+    });
+
+    it('enforces atomic status and archive guards in update, archive and restore', async () => {
+      stored = story({ status: 'in_progress', archivedAt: null });
+      const storyId = stored.id;
+      await service.update(storyId, { title: 'Updated' }, by);
+      expect(updateQuery.andWhere).toHaveBeenCalledWith(
+        'status IN (:...statuses)',
+        { statuses: ['pending', 'in_progress'] },
+      );
+      expect(updateQuery.andWhere).toHaveBeenCalledWith('"archivedAt" IS NULL');
+
+      updateQuery.andWhere.mockClear();
+      await service.archive(storyId, by, 'dup');
+      expect(updateQuery.andWhere).toHaveBeenCalledWith(
+        'status <> :notStatus',
+        {
+          notStatus: 'published',
+        },
+      );
+      expect(updateQuery.andWhere).toHaveBeenCalledWith('"archivedAt" IS NULL');
+
+      updateQuery.andWhere.mockClear();
+      stored = story({ status: 'in_progress', archivedAt: new Date() });
+      await service.restore(storyId, by);
+      expect(updateQuery.andWhere).toHaveBeenCalledWith(
+        '"archivedAt" IS NOT NULL',
+      );
+    });
+  });
 });
 
 describe('story ID checks', () => {

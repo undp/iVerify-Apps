@@ -11,6 +11,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
+import { AuthUser } from '../common/auth-user';
 import { Caller } from '../common/caller';
 import {
   Story,
@@ -138,7 +139,7 @@ export class MediaService implements OnApplicationBootstrap {
     mimeType: string,
     by: Caller,
   ): Promise<Date> {
-    const story = await this.stories.forEditing(idOrStoryId);
+    const story = await this.stories.forEditing(idOrStoryId, by.user);
     const settings = await this.getSettings();
     const info = this.check(
       data,
@@ -194,7 +195,7 @@ export class MediaService implements OnApplicationBootstrap {
 
   /** Takes the picture off a story, which is then published with the default thumbnail. */
   async removeStoryImage(idOrStoryId: string, by: Caller): Promise<void> {
-    const story = await this.stories.forEditing(idOrStoryId);
+    const story = await this.stories.forEditing(idOrStoryId, by.user);
     if (!story.imageUpdatedAt) return;
     await this.images.manager.transaction(async (manager) => {
       await manager.delete(StoryImage, { storyId: story.id });
@@ -221,8 +222,11 @@ export class MediaService implements OnApplicationBootstrap {
   }
 
   /** A story's own picture, for the route that serves it. */
-  async getStoryImage(idOrStoryId: string): Promise<StoredImage> {
-    const story = await this.stories.entity(idOrStoryId);
+  async getStoryImage(
+    idOrStoryId: string,
+    viewer?: AuthUser,
+  ): Promise<StoredImage> {
+    const story = await this.stories.entity(idOrStoryId, viewer);
     if (!story.imageUpdatedAt) {
       throw new NotFoundException('This story has no picture');
     }

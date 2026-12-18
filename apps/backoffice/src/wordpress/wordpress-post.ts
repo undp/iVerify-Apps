@@ -142,7 +142,7 @@ export function buildPost(
       story_id: story.storyId,
       ...(story.legacyId === null ? {} : { [LEGACY_ID_FIELD]: story.legacyId }),
       factchecking_status: story.verdict ?? '',
-      claim: story.claim,
+      claim: plainStoryText(story.claim),
       // The theme prints the summary inside a heading and on the cards, so it goes as plain words
       subtitle: plainStoryText(story.subtitle),
       rating_justification: html(story.ratingJustification, context.textImages),

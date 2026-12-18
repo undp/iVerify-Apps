@@ -99,7 +99,7 @@ describe('MediaService', () => {
       const data = png(1600, 900);
       const at = await service.setStoryImage('s1', data, 'image/png', caller);
 
-      expect(stories.forEditing).toHaveBeenCalledWith('s1');
+      expect(stories.forEditing).toHaveBeenCalledWith('s1', caller.user);
       expect(storage.put).toHaveBeenCalledWith(
         'stories/story-2026-001',
         data,

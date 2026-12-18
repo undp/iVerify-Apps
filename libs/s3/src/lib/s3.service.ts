@@ -45,7 +45,7 @@ export class S3Service {
     buffer: Buffer,
     mimeType: string,
     fileKey: string,
-    options: { acl?: string | null } = {},
+    options: { acl?: string | null; contentDisposition?: string } = {},
   ): Promise<string> {
     const acl =
       options.acl !== undefined
@@ -56,6 +56,9 @@ export class S3Service {
       Key: fileKey,
       Body: buffer,
       ...(acl ? { ACL: acl as ObjectCannedACL } : {}),
+      ...(options.contentDisposition
+        ? { ContentDisposition: options.contentDisposition }
+        : {}),
       ContentType: mimeType,
     };
 

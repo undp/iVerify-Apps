@@ -10,6 +10,44 @@ import {
 } from '@iverify/backoffice-db';
 import { BackofficeStores } from './backoffice/backoffice-stores';
 
+const UPLOAD_MIME_ALIASES: Record<string, string> = {
+  'image/jpg': 'image/jpeg',
+  'image/pjpeg': 'image/jpeg',
+  'audio/mp3': 'audio/mpeg',
+  'audio/x-mp3': 'audio/mpeg',
+  'audio/m4a': 'audio/mp4',
+  'audio/x-m4a': 'audio/mp4',
+  'application/ogg': 'audio/ogg',
+  'audio/wave': 'audio/wav',
+  'audio/x-wav': 'audio/wav',
+  'audio/vnd.wave': 'audio/wav',
+};
+
+const ALLOWED_UPLOAD_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'application/pdf',
+  'video/mp4',
+  'video/webm',
+  'video/quicktime',
+  'audio/mpeg',
+  'audio/mp4',
+  'audio/ogg',
+  'audio/wav',
+]);
+
+const normalizeUploadMime = (mimeType: unknown): string => {
+  const raw = String(mimeType ?? '')
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
+  return UPLOAD_MIME_ALIASES[raw] ?? raw;
+};
+
+const MAX_UPLOAD_FILES = 5;
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
 const RadioFilterConvert = {
   'Désinfo - Politique': 'POLITIQUE',
   'Désinfo - Sécurité': 'SÉCURITÉ',
@@ -62,7 +100,7 @@ export class AppService {
         const title = ['radio', post?.keywords, post?.date_reported]
           .filter(Boolean)
           .join(' - ');
-        const arr = post.filters.split(',');
+        const arr = (post.filters ?? '').split(',');
 
         const realValue = arr.find((item) => RadioFilterConvert[item]) || '';
         const category: string = RadioFilterConvert[realValue] || '';
@@ -137,9 +175,35 @@ export class AppService {
     files?: any,
     email?: string,
   ) {
+    const uploadList = Array.isArray(files) ? files : [];
+    if (uploadList.length > MAX_UPLOAD_FILES) {
+      throw new BadRequestException(
+        `At most ${MAX_UPLOAD_FILES} files may be uploaded`,
+      );
+    }
+    for (const file of uploadList) {
+      const mime = normalizeUploadMime(file?.mimetype);
+      if (!ALLOWED_UPLOAD_MIME_TYPES.has(mime)) {
+        throw new BadRequestException(
+          `Unsupported file type: ${mime || 'unknown'}`,
+        );
+      }
+      const size = Buffer.isBuffer(file?.buffer) ? file.buffer.length : 0;
+      if (size > MAX_UPLOAD_BYTES) {
+        throw new BadRequestException('Uploaded file exceeds the 10 MB limit');
+      }
+      if (
+        mime === 'application/pdf' &&
+        (!Buffer.isBuffer(file.buffer) ||
+          !file.buffer.subarray(0, 1024).includes('%PDF-', 0, 'latin1'))
+      ) {
+        throw new BadRequestException('File is not a valid PDF');
+      }
+    }
     const attachmentUrls: string[] = [];
     const attachmentHashes: string[] = [];
-    for (const file of files ?? []) {
+    for (const file of uploadList) {
+      const mime = normalizeUploadMime(file?.mimetype);
       const name = String(file.originalname ?? 'file')
         .replace(/\s+/g, '')
         .replace(/[^\w.-]/g, '_');
@@ -148,8 +212,9 @@ export class AppService {
         await this.s3.uploadFile(
           this.config.submissionsBucket,
           file.buffer,
-          file.mimetype,
+          mime,
           key,
+          { contentDisposition: 'attachment' },
         ),
       );
       attachmentHashes.push(fileFingerprint(file.buffer));

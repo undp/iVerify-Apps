@@ -118,6 +118,101 @@ describe('Triage AppService', () => {
       expect(intakes.receive).not.toHaveBeenCalled();
     });
 
+    it('accepts common MIME aliases and uploads with attachment disposition', async () => {
+      await buildService(config).createItemFromWp(undefined, 'Voice note', [
+        {
+          originalname: 'note.m4a',
+          buffer: Buffer.from('audio-bytes'),
+          mimetype: 'audio/x-m4a',
+        },
+        {
+          originalname: 'pic.jpg',
+          buffer: Buffer.from('jpg-bytes'),
+          mimetype: 'image/jpg',
+        },
+        {
+          originalname: 'doc.pdf',
+          buffer: Buffer.from('%PDF-1.7\nbody'),
+          mimetype: 'application/pdf',
+        },
+      ]);
+
+      expect(s3.uploadFile).toHaveBeenCalledTimes(3);
+      expect(s3.uploadFile.mock.calls[0][2]).toBe('audio/mp4');
+      expect(s3.uploadFile.mock.calls[0][4]).toEqual({
+        contentDisposition: 'attachment',
+      });
+      expect(s3.uploadFile.mock.calls[1][2]).toBe('image/jpeg');
+      expect(s3.uploadFile.mock.calls[2][2]).toBe('application/pdf');
+    });
+
+    it('rejects unsupported MIME types, oversized files, too many files and non-PDF bytes', async () => {
+      const svc = buildService(config);
+      await expect(
+        svc.createItemFromWp(undefined, 'x', [
+          {
+            originalname: 'xss.html',
+            buffer: Buffer.from('<script>alert(1)</script>'),
+            mimetype: 'text/html',
+          },
+        ]),
+      ).rejects.toThrow(BadRequestException);
+      await expect(
+        svc.createItemFromWp(undefined, 'x', [
+          {
+            originalname: 'icon.svg',
+            buffer: Buffer.from('<svg/>'),
+            mimetype: 'image/svg+xml',
+          },
+        ]),
+      ).rejects.toThrow(BadRequestException);
+      await expect(
+        svc.createItemFromWp(
+          undefined,
+          'x',
+          Array.from({ length: 6 }, (_, i) => ({
+            originalname: `${i}.jpg`,
+            buffer: Buffer.from('a'),
+            mimetype: 'image/jpeg',
+          })),
+        ),
+      ).rejects.toThrow(BadRequestException);
+      await expect(
+        svc.createItemFromWp(undefined, 'x', [
+          {
+            originalname: 'big.jpg',
+            buffer: Buffer.alloc(10 * 1024 * 1024 + 1),
+            mimetype: 'image/jpeg',
+          },
+        ]),
+      ).rejects.toThrow(BadRequestException);
+      await expect(
+        svc.createItemFromWp(undefined, 'x', [
+          {
+            originalname: 'fake.pdf',
+            buffer: Buffer.from('not a pdf'),
+            mimetype: 'application/pdf',
+          },
+        ]),
+      ).rejects.toThrow(BadRequestException);
+      expect(s3.uploadFile).not.toHaveBeenCalled();
+    });
+
+    it('handles radio posts with missing filters without crashing', async () => {
+      intakes.latestReceivedAt.mockResolvedValue(null);
+      unitedwaveClient.getPostsCount.mockReturnValue(of(1));
+      unitedwaveClient.getPosts.mockResolvedValue([
+        {
+          clip_url: 'https://radio.example.org/c.mp3',
+          source_text: 'No filters field',
+          date_reported: '2026-10-02 09:30:00',
+          filters: undefined,
+        },
+      ]);
+      const created = await buildService(config).pullRadioMessages();
+      expect(created).toBe(1);
+    });
+
     it('answers 400 with the reason when the submission cannot be recorded', async () => {
       intakes.receive.mockRejectedValue(
         new IntakeValidationError('The url must be a web address'),

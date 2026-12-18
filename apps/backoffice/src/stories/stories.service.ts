@@ -624,6 +624,8 @@ export class StoriesService {
     await this.stories.manager.transaction(async (manager) => {
       await this.change(manager, story, data, {
         baseVersion: changes.baseVersion,
+        statuses: ['pending', 'in_progress'],
+        archived: false,
       });
       await this.audit.record(
         {
@@ -1479,7 +1481,7 @@ export class StoriesService {
           archivedByName: by.user.name,
           archivedReason: archiveReason || null,
         },
-        {},
+        { notStatus: 'published', archived: false },
       );
       await this.audit.record(
         {
@@ -1510,7 +1512,7 @@ export class StoriesService {
         manager,
         story,
         { archivedAt: null, archivedByName: null, archivedReason: null },
-        {},
+        { archived: true },
       );
       await this.audit.record(
         {
@@ -1534,15 +1536,18 @@ export class StoriesService {
   // ---------------------------------------------------------------- helpers
 
   /** The story, once it is known that it can still be edited (so that a picture can be put on it). */
-  async forEditing(idOrStoryId: string): Promise<Story> {
+  async forEditing(idOrStoryId: string, viewer?: AuthUser): Promise<Story> {
     const story = await this.getEntity(idOrStoryId);
+    if (viewer) assertReach(story, viewer);
     this.assertEditable(story);
     return story;
   }
 
   /** The story as it is stored, without the extras of a view. */
-  entity(idOrStoryId: string): Promise<Story> {
-    return this.getEntity(idOrStoryId);
+  async entity(idOrStoryId: string, viewer?: AuthUser): Promise<Story> {
+    const story = await this.getEntity(idOrStoryId);
+    if (viewer) assertReach(story, viewer);
+    return story;
   }
 
   private async getEntity(idOrStoryId: string): Promise<Story> {
@@ -1684,7 +1689,13 @@ export class StoriesService {
     manager: EntityManager,
     story: Story,
     data: Partial<Story>,
-    options: { fromStatus?: StoryStatus; baseVersion?: number },
+    options: {
+      fromStatus?: StoryStatus;
+      statuses?: StoryStatus[];
+      notStatus?: StoryStatus;
+      archived?: boolean;
+      baseVersion?: number;
+    },
   ): Promise<void> {
     const query = manager
       .createQueryBuilder()
@@ -1695,6 +1706,21 @@ export class StoriesService {
       query.andWhere('status = :fromStatus', {
         fromStatus: options.fromStatus,
       });
+    }
+    if (options.statuses?.length) {
+      query.andWhere('status IN (:...statuses)', {
+        statuses: options.statuses,
+      });
+    }
+    if (options.notStatus) {
+      query.andWhere('status <> :notStatus', {
+        notStatus: options.notStatus,
+      });
+    }
+    if (options.archived === false) {
+      query.andWhere('"archivedAt" IS NULL');
+    } else if (options.archived === true) {
+      query.andWhere('"archivedAt" IS NOT NULL');
     }
     if (options.baseVersion !== undefined) {
       query.andWhere('version = :baseVersion', {

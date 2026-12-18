@@ -331,14 +331,27 @@ describe('PublicationsService', () => {
       expect(repo.update).not.toHaveBeenCalled();
     });
 
-    it('lets a failed take-off be retried whatever the verdict', async () => {
+    it('lets a failed take-off be retried whatever the verdict when caller has story.unpublish', async () => {
       stored = story({ verdictId: null, status: 'published' });
       existing = job({ state: 'failed', action: 'unpublish' });
-      await service.retry(STORY, by);
+      const admin = {
+        ...by,
+        user: { ...by.user, permissions: ['story.unpublish' as const] },
+      };
+      await service.retry(STORY, admin);
       expect(repo.update).toHaveBeenCalledWith(
         { id: 'job-1', state: 'failed' },
         expect.objectContaining({ state: 'queued' }),
       );
+    });
+
+    it('refuses retrying a failed take-off without story.unpublish', async () => {
+      stored = story({ verdictId: null, status: 'published' });
+      existing = job({ state: 'failed', action: 'unpublish' });
+      await expect(service.retry(STORY, by)).rejects.toThrow(
+        /story\.unpublish/,
+      );
+      expect(repo.update).not.toHaveBeenCalled();
     });
 
     it('only does so for a publication that failed', async () => {

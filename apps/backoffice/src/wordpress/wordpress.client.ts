@@ -33,6 +33,9 @@ export interface WpPost {
   id: number;
   link: string;
   status: string;
+  acf?: Record<string, unknown> | false;
+  fields?: Record<string, unknown>;
+  meta?: Record<string, unknown>;
 }
 
 /** What the digest needs of a post. */
@@ -102,10 +105,18 @@ export class WordPressClient {
           meta_value: value,
           status: ALL_POST_STATUSES,
           per_page: 1,
-          _fields: 'id,link,status',
+          _fields: 'id,link,status,acf,fields,meta',
         },
       });
-      return posts[0] ?? null;
+      const post = posts[0] ?? null;
+      if (!post) return null;
+      if (post.acf === false) return null;
+      const fields =
+        (post.acf && typeof post.acf === 'object' ? post.acf : null) ??
+        (post.fields && typeof post.fields === 'object' ? post.fields : null) ??
+        (post.meta && typeof post.meta === 'object' ? post.meta : null);
+      if (fields && String(fields[key] ?? '') !== value) return null;
+      return post;
     } catch (error) {
       if (error instanceof WordPressError && error.status === 404) return null;
       throw error;

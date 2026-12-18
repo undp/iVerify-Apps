@@ -108,7 +108,11 @@ export function PublishedView() {
                     {publication.lastError ?? t('errors.other')}
                   </span>
                 </span>
-                {can('story.publish') && (
+                {can(
+                  publication.action === 'UNPUBLISH'
+                    ? 'story.unpublish'
+                    : 'story.publish',
+                ) && (
                   <Button
                     variant="secondary"
                     size="sm"

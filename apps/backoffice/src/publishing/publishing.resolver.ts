@@ -8,7 +8,11 @@ import {
   Resolver,
 } from '@nestjs/graphql';
 import { Caller } from '../common/caller';
-import { CurrentCaller, RequirePermissions } from '../common/decorators';
+import {
+  CurrentCaller,
+  RequireAnyPermission,
+  RequirePermissions,
+} from '../common/decorators';
 import { StoryType, toStoryType } from '../stories/dto/stories.types';
 import { StoriesService } from '../stories/stories.service';
 import {
@@ -59,7 +63,7 @@ export class PublishingResolver {
   }
 
   /** Tries again a publication that gave up, once whatever was wrong has been fixed. */
-  @RequirePermissions('story.publish')
+  @RequireAnyPermission('story.publish', 'story.unpublish')
   @Mutation(() => StoryType)
   async retryStoryPublication(
     @Args('id', { type: () => ID }) id: string,

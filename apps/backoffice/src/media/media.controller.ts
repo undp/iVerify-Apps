@@ -9,7 +9,12 @@ import {
   Res,
 } from '@nestjs/common';
 import { Caller } from '../common/caller';
-import { CurrentCaller, RequirePermissions } from '../common/decorators';
+import {
+  CurrentCaller,
+  CurrentUser,
+  RequirePermissions,
+} from '../common/decorators';
+import { AuthUser } from '../common/auth-user';
 import {
   ImageResponse,
   readBody,
@@ -46,8 +51,12 @@ export class StoryImageController {
 
   @RequirePermissions('story.view')
   @Get(':id/image')
-  async image(@Param('id') id: string, @Res() response: ImageResponse) {
-    const image = await this.media.getStoryImage(id);
+  async image(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthUser,
+    @Res() response: ImageResponse,
+  ) {
+    const image = await this.media.getStoryImage(id, user);
     sendImage(response, image, { isPublic: false });
   }
 

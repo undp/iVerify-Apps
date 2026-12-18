@@ -136,6 +136,14 @@ describe('story workflow', () => {
       expect(missingReportFields({ ...complete, claim: '' })).toEqual([
         'claim',
       ]);
+      expect(
+        missingReportFields({
+          ...complete,
+          claim: '<p></p>',
+          subtitle: '<p>&nbsp;</p>',
+          ratingJustification: '<p><br></p>',
+        }),
+      ).toEqual(['claim', 'summary', 'rating justification']);
     });
   });
 
