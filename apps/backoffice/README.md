@@ -404,15 +404,22 @@ true` for Archived Stories), `storyCounts`, `story(id)` (with `lastRemark`) and 
   unless **every review checklist item is ticked**, the required fields are still filled in and **a verdict is set**.
   `publishStory` is refused without a verdict too, also when a published story is sent again.
 - **Sensitive stories**: the flag `sensitive` (see `Story.flags`) is for people who hold `story.handle_sensitive`, a
-  permission of its own that is checked together with the step's own (`story.edit` to write, `story.review` to review).
-  Without it, working on a flagged story (`updateStory`, pictures, references, `submitStoryForReview`,
-  `withdrawStoryFromReview`) and reviewing it (`setStoryVerdict`, `setStoryReviewChecks`, `approveStoryReview`,
-  `moveStoryBack`) are refused; reading it is not. `assignStory` refuses an assignee without it, `assignableUsers(sensitive:
-  true)` lists only those who hold it, and the reviewers told when a sensitive story is admitted, flagged or submitted
-  (`story_sensitive`, `story_ready_for_review`) are the ones who hold both `story.review` and it. `setStorySensitive`
+  permission of its own that is checked together with the step's own (`story.edit` to write, `story.review` to review,
+  `story.publish` to publish). Without it, every step after the intake is refused for a flagged story: working on it
+  (`updateStory`, pictures, references, `submitStoryForReview`, `withdrawStoryFromReview`), reviewing it
+  (`setStoryVerdict`, `setStoryReviewChecks`, `approveStoryReview`), and the last steps (`setStoryFinalChecks`,
+  `moveStoryBack` from any status, `publishStory`, `unpublishStory`, `retryStoryPublication`, `resendSubmitterEmails`,
+  `archiveStory`, `restoreStory`); reading it, and the intake, are not. `assignStory` refuses an assignee without it (the person assigning does not need it, so
+  a plain Supervisor can still route a sensitive story to a senior), `assignableUsers(sensitive: true)` lists only those
+  who hold it, and the people told when a sensitive story is admitted, flagged or submitted (`story_sensitive`,
+  `story_ready_for_review`) are the ones who hold both `story.review` and it, or `story.publish` and it when the story is
+  already in final approval. `setStorySensitive`
   (needs `story.assign` and `story.handle_sensitive`) puts the flag on or takes it off and records `story.flags_changed`.
-  `stories(filter: {flag})` and a saved filter's `flag` filter by it. A migration gives the permission to the roles that
-  publish; final approval and publishing are not restricted by it.
+  `stories(filter: {flag})` and a saved filter's `flag` filter by it. The Admin has the permission, and the default roles
+  Senior Fact-Checker and Senior Supervisor (the Fact-Checker's and the Supervisor's permissions with it). The migration
+  gives it to the roles that manage roles and, on an installation that already has roles, adds the two senior roles;
+  the existing Fact-Checker, Editor and Supervisor do not get it, so with the default roles only the Admin and the Senior
+  Supervisor can review a sensitive story; give the Editor the permission, or make a senior editor role, if the Editor is the reviewer.
 - **Final quality check**: `setStoryFinalChecks` (`story.publish`) ticks the `FINAL` checklist while the story is in Final
   Approval, and `finalChecklist` on the story says what is ticked. `publishStory` is refused until every item is ticked (an
   empty list asks for nothing). The ticks are kept in the same table as the review ticks, told apart by `kind`.

@@ -147,8 +147,9 @@ const isSensitive = (story: Pick<Story, 'flags'>): boolean =>
   story.flags.includes('sensitive');
 
 /**
- * A story flagged as Sensitive is worked on and reviewed only by people who hold `story.handle_sensitive`, besides the
- * permission the step itself needs (fact-check to write it, review to review it). Everyone who may see it still can.
+ * A story flagged as Sensitive is handled at every step after the intake only by people who hold `story.handle_sensitive`,
+ * besides the permission the step itself needs (fact-check to write it, review to review it, publish to publish it, and so
+ * on). Everyone who may see it still can.
  */
 function assertMayHandle(story: Story, user: AuthUser): void {
   if (
@@ -1240,7 +1241,13 @@ export class StoriesService {
     await this.tell(
       'story_final_approval',
       story,
-      this.peopleWith('story.publish', by.user.id),
+      // A sensitive story is for the publishers who may handle sensitive stories
+      this.peopleWith(
+        isSensitive(story)
+          ? ['story.publish', 'story.handle_sensitive']
+          : 'story.publish',
+        by.user.id,
+      ),
       by,
     );
     return this.get(story.id);
@@ -1260,11 +1267,7 @@ export class StoriesService {
   ): Promise<StoryView> {
     const text = this.cleanRemark(remark);
     const story = await this.getEntity(id);
-    // Final approval and publishing are not restricted, so taking a story back from them is not either; the moves out of
-    // the writing and the review are the ones that need fact-check and review, and so the permission
-    if (['pending', 'in_progress', 'ready_for_review'].includes(story.status)) {
-      assertMayHandle(story, by.user);
-    }
+    assertMayHandle(story, by.user);
     if (story.archivedAt) {
       throw new ConflictException(
         `${story.storyId} is archived. Restore it first`,
@@ -1440,7 +1443,13 @@ export class StoriesService {
       await this.tell(
         'story_sensitive',
         story,
-        this.peopleWith(['story.review', 'story.handle_sensitive'], by.user.id),
+        this.peopleWith(
+          [
+            story.status === 'final_approval' ? 'story.publish' : 'story.review',
+            'story.handle_sensitive',
+          ],
+          by.user.id,
+        ),
         by,
       );
     }
@@ -1526,7 +1535,7 @@ export class StoriesService {
     kind: 'review' | 'final',
   ): Promise<StoryView> {
     const story = await this.getEntity(id);
-    if (kind === 'review') assertMayHandle(story, by.user);
+    assertMayHandle(story, by.user);
     this.assertWorkable(story);
     const expected = kind === 'review' ? 'ready_for_review' : 'final_approval';
     if (story.status !== expected) {
@@ -1654,6 +1663,7 @@ export class StoriesService {
     reason?: string | null,
   ): Promise<StoryView> {
     const story = await this.getEntity(id);
+    assertMayHandle(story, by.user);
     if (story.archivedAt) {
       throw new ConflictException(`${story.storyId} is already archived`);
     }
@@ -1700,6 +1710,7 @@ export class StoriesService {
 
   async restore(id: string, by: Caller): Promise<StoryView> {
     const story = await this.getEntity(id);
+    assertMayHandle(story, by.user);
     if (!story.archivedAt) {
       throw new ConflictException(`${story.storyId} is not archived`);
     }
@@ -1731,6 +1742,11 @@ export class StoriesService {
   }
 
   // ---------------------------------------------------------------- helpers
+
+  /** Refuses a person who may not handle the story, which is flagged as Sensitive, for the steps outside this service (publishing). */
+  assertMayHandleStory(story: Story, user: AuthUser): void {
+    assertMayHandle(story, user);
+  }
 
   /** The story, once it is known that it can still be edited (so that a picture can be put on it). */
   async forEditing(idOrStoryId: string, viewer?: AuthUser): Promise<Story> {

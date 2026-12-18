@@ -1,4 +1,8 @@
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { Caller } from '../common/caller';
 import { Publication, Story } from '@iverify/backoffice-db';
 import { PublishingError } from './content-publisher';
@@ -99,6 +103,7 @@ describe('PublicationsService', () => {
     stories = {
       get: jest.fn(() => Promise.resolve({ story: stored })),
       assertFinalCheckDone: jest.fn().mockResolvedValue(undefined),
+      assertMayHandleStory: jest.fn(),
       markPublished: jest.fn().mockResolvedValue({}),
       markUnpublished: jest.fn().mockResolvedValue({}),
     };
@@ -142,6 +147,31 @@ describe('PublicationsService', () => {
       return [j];
     });
   };
+
+  describe('a story flagged as Sensitive', () => {
+    it('is only published, taken off, retried or have its senders emailed again by someone the stories service allows', async () => {
+      stories.assertMayHandleStory.mockImplementation(() => {
+        throw new ForbiddenException('flagged as Sensitive');
+      });
+      await expect(service.requestPublish(STORY, by)).rejects.toThrow(
+        /flagged as Sensitive/,
+      );
+      await expect(
+        service.requestUnpublish(STORY, 'Wrong', by),
+      ).rejects.toThrow(/flagged as Sensitive/);
+      await expect(service.retry(STORY, by)).rejects.toThrow(
+        /flagged as Sensitive/,
+      );
+      await expect(service.resendSubmitterEmails(STORY, by)).rejects.toThrow(
+        /flagged as Sensitive/,
+      );
+      expect(stories.assertMayHandleStory).toHaveBeenCalledWith(
+        stored,
+        by.user,
+      );
+      expect(manager.save).not.toHaveBeenCalled();
+    });
+  });
 
   describe('asking to publish', () => {
     it('does not queue the story until the final quality check is done', async () => {

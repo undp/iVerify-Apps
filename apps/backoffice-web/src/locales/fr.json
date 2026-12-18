@@ -478,11 +478,11 @@
   },
   "story": {
     "sensitive": {
-      "notice": "Ce dossier est marqué comme sensible. Vous pouvez le lire, mais seules les personnes autorisées à traiter les dossiers sensibles peuvent le traiter ou le relire.",
+      "notice": "Ce dossier est marqué comme sensible. Vous pouvez le lire, mais seules les personnes autorisées à traiter les dossiers sensibles peuvent le traiter, le relire, le publier ou l’archiver.",
       "mark": "Marquer comme sensible",
       "unmark": "Retirer le marqueur sensible",
       "onTitle": "Marquer ce dossier comme sensible ?",
-      "onBody": "Seules les personnes autorisées à traiter les dossiers sensibles pourront le traiter ou le relire, et les relecteurs concernés sont prévenus. Une personne qui l’a actuellement sans cette autorisation ne pourra que le lire, jusqu’à ce que vous le confiiez à une autre personne.",
+      "onBody": "Seules les personnes autorisées à traiter les dossiers sensibles pourront le traiter, le relire, le publier ou l’archiver, et les personnes concernées sont prévenues. Une personne qui l’a actuellement sans cette autorisation ne pourra que le lire, jusqu’à ce que vous le confiiez à une autre personne.",
       "onConfirm": "Marquer comme sensible",
       "offTitle": "Retirer le marqueur sensible ?",
       "offBody": "Le dossier suit de nouveau le circuit normal.",
@@ -1007,7 +1007,7 @@
       },
       "sensitive": {
         "title": "Dossiers sensibles",
-        "hint": "Traiter et relire les dossiers marqués"
+        "hint": "Traiter, relire et publier les dossiers marqués"
       },
       "unpublish": {
         "title": "Dépublier des rapports",

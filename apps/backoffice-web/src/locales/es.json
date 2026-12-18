@@ -478,11 +478,11 @@
   },
   "story": {
     "sensitive": {
-      "notice": "Esta historia está marcada como sensible. Puede leerla, pero solo las personas autorizadas para tratar historias sensibles pueden trabajar en ella o revisarla.",
+      "notice": "Esta historia está marcada como sensible. Puede leerla, pero solo las personas autorizadas para tratar historias sensibles pueden trabajar en ella, revisarla, publicarla o archivarla.",
       "mark": "Marcar como sensible",
       "unmark": "Quitar la marca de sensible",
       "onTitle": "¿Marcar esta historia como sensible?",
-      "onBody": "Solo las personas autorizadas para tratar historias sensibles podrán trabajar en ella o revisarla, y se avisa a los revisores que pueden hacerlo. Quien la tenga ahora sin ese permiso solo podrá leerla hasta que usted la asigne a otra persona.",
+      "onBody": "Solo las personas autorizadas para tratar historias sensibles podrán trabajar en ella, revisarla, publicarla o archivarla, y se avisa a quienes pueden hacerlo. Quien la tenga ahora sin ese permiso solo podrá leerla hasta que usted la asigne a otra persona.",
       "onConfirm": "Marcar como sensible",
       "offTitle": "¿Quitar la marca de sensible?",
       "offBody": "La historia vuelve a seguir el flujo normal.",
@@ -1007,7 +1007,7 @@
       },
       "sensitive": {
         "title": "Historias sensibles",
-        "hint": "Trabajar y revisar las historias marcadas"
+        "hint": "Trabajar, revisar y publicar las historias marcadas"
       },
       "unpublish": {
         "title": "Despublicar informes",

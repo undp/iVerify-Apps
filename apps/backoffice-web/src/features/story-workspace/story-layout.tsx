@@ -21,6 +21,7 @@ import { RemarkBanner } from './remark-banner';
 import { isMoveBack } from './remark-move';
 import { lower, useStory, useStoryHistory } from './story-api';
 import { DraftProvider } from './story-draft';
+import { isSensitive } from '../../lib/story-flags';
 import { SensitiveNotice, SensitiveToggle } from './sensitive-control';
 import { factsOf } from './story-facts';
 
@@ -190,7 +191,8 @@ export function StoryLayout() {
                 status !== 'unpublished' && <SensitiveToggle story={story} />}
               {status === 'final_approval' &&
                 !story.archivedAt &&
-                can('story.archive') && (
+                can('story.archive') &&
+                (!isSensitive(story) || can('story.handle_sensitive')) && (
                   <Button
                     variant="link"
                     className="gap-2 text-sm text-text"

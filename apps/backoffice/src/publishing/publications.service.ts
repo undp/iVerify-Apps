@@ -96,6 +96,7 @@ export class PublicationsService
   async requestPublish(idOrStoryId: string, by: Caller): Promise<StoryView> {
     this.assertConfigured();
     const { story } = await this.stories.get(idOrStoryId);
+    this.stories.assertMayHandleStory(story, by.user);
     this.assertNotArchived(story);
     if (story.status !== 'final_approval' && story.status !== 'published') {
       throw new ConflictException(
@@ -131,6 +132,7 @@ export class PublicationsService
     const reason = remark?.trim();
     if (!reason) throw new BadRequestException('A remark is required');
     const { story } = await this.stories.get(idOrStoryId);
+    this.stories.assertMayHandleStory(story, by.user);
     this.assertNotArchived(story);
     if (story.status !== 'published') {
       throw new ConflictException(
@@ -145,6 +147,7 @@ export class PublicationsService
   async retry(idOrStoryId: string, by: Caller): Promise<StoryView> {
     this.assertConfigured();
     const { story } = await this.stories.get(idOrStoryId);
+    this.stories.assertMayHandleStory(story, by.user);
     this.assertNotArchived(story);
     const publication = await this.findForStory(story.id);
     if (publication?.state !== 'failed') {
@@ -205,6 +208,7 @@ export class PublicationsService
     by: Caller,
   ): Promise<StoryView> {
     const { story } = await this.stories.get(idOrStoryId);
+    this.stories.assertMayHandleStory(story, by.user);
     if (story.archivedAt || story.status !== 'published') {
       throw new ConflictException(
         'Only a published story has people to email again',

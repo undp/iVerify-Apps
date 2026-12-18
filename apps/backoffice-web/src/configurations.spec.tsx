@@ -822,12 +822,16 @@ describe('Story settings', () => {
     expect(router.state.location.search).toBe('?tab=story');
 
     fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }));
+    // Also the dialog that is only hidden from the accessibility tree while it closes: until it is gone the rest of the page
+    // is hidden too, and the tab cannot be found
     await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      expect(
+        screen.queryByRole('dialog', { hidden: true }),
+      ).not.toBeInTheDocument(),
     );
     expect(router.state.location.search).toBe('?tab=story');
 
-    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Categories' }));
+    fireEvent.mouseDown(await screen.findByRole('tab', { name: 'Categories' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Leave' }));
     await waitFor(() =>
       expect(router.state.location.search).toBe('?tab=categories'),

@@ -1777,6 +1777,42 @@ describe('a story flagged as Sensitive', () => {
     ).toBeInTheDocument();
   });
 
+  it('is not given final approval or published by a publisher who may not handle it', async () => {
+    given({
+      status: 'FINAL_APPROVAL',
+      flags: ['SENSITIVE'],
+      verdictId: 'v1',
+      categoryId: 'c1',
+    });
+    const PUBLISHER = ['story.view', 'story.view_all', 'story.publish'];
+    open(`/stories/${ID}/approval`, PUBLISHER);
+    await screen.findByText(/only people who may handle sensitive stories/);
+    expect(
+      screen.queryByRole('button', { name: 'Publish to website' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Return for corrections' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('is published by a publisher who holds the permission as well', async () => {
+    given({
+      status: 'FINAL_APPROVAL',
+      flags: ['SENSITIVE'],
+      verdictId: 'v1',
+      categoryId: 'c1',
+    });
+    open(`/stories/${ID}/approval`, [
+      'story.view',
+      'story.view_all',
+      'story.publish',
+      'story.handle_sensitive',
+    ]);
+    expect(
+      await screen.findByRole('button', { name: 'Return for corrections' }),
+    ).toBeInTheDocument();
+  });
+
   it('is flagged by someone who may assign and handle them, after they confirm, and the flag can be taken off', async () => {
     given();
     open(`/stories/${ID}/research`);

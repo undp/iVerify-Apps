@@ -60,7 +60,6 @@ export const DEFAULT_ROLES: DefaultRole[] = [
       'story.edit',
       'story.review',
       'story.set_verdict',
-      'story.handle_sensitive',
       'story.publish',
       'story.archive',
     ],
@@ -103,5 +102,56 @@ export const DEFAULT_ROLES: DefaultRole[] = [
       },
     },
     permissions: ['story.view', 'story.edit'],
+  },
+  {
+    key: 'SENIOR_SUPERVISOR',
+    name: 'Senior Supervisor',
+    description:
+      'Like the Supervisor, and may also handle stories flagged as Sensitive',
+    texts: {
+      fr: {
+        name: 'Superviseur senior',
+        description:
+          'Comme le Superviseur, et peut aussi traiter les dossiers marqués comme sensibles',
+      },
+      es: {
+        name: 'Supervisor sénior',
+        description:
+          'Como el Supervisor, y también puede tratar las historias marcadas como sensibles',
+      },
+    },
+    permissions: [
+      'intake.view',
+      'intake.manage',
+      'intake.view_contact',
+      'story.view',
+      'story.view_all',
+      'story.assign',
+      'story.edit',
+      'story.review',
+      'story.set_verdict',
+      'story.handle_sensitive',
+      'story.publish',
+      'story.archive',
+    ],
+  },
+  {
+    key: 'SENIOR_FACT_CHECKER',
+    name: 'Senior Fact-Checker',
+    description:
+      'Like the Fact-Checker, and may also work on stories flagged as Sensitive',
+    texts: {
+      fr: {
+        name: 'Vérificateur senior',
+        description:
+          'Comme le Vérificateur, et peut aussi traiter les dossiers marqués comme sensibles',
+      },
+      es: {
+        name: 'Verificador sénior',
+        description:
+          'Como el Verificador, y también puede trabajar en las historias marcadas como sensibles',
+      },
+    },
+    permissions: ['story.view', 'story.edit', 'story.handle_sensitive'],
   },
 ];

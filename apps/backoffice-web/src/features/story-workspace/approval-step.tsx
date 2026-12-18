@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { useVerdicts } from '../../api/lookups';
-import { useAuth } from '../../auth/auth-context';
 import { Button } from '../../components/button';
 import { Card, CardTitle } from '../../components/card';
 import { Checkbox } from '../../components/checkbox';
@@ -16,6 +15,7 @@ import { RemarkDialog } from './remark-dialog';
 import { StepFooter, StepGrid, StepIntro } from './step-parts';
 import { lower, usePublishingConfigured, useStoryActions } from './story-api';
 import { useStoryContext } from './story-context';
+import { useCanOn } from './use-may-handle';
 import { showsPublication } from './story-facts';
 import {
   MetaCardPreviews,
@@ -29,7 +29,7 @@ import { usePreviewData } from './use-preview-data';
 function FinalApproval() {
   const { t } = useTranslation();
   const { story, facts } = useStoryContext();
-  const { can } = useAuth();
+  const canOn = useCanOn(story);
   const navigate = useNavigate();
   const actions = useStoryActions(story.id);
   const configured = usePublishingConfigured();
@@ -43,7 +43,7 @@ function FinalApproval() {
     lower(story.status) === 'final_approval' && !story.archivedAt;
   // Taken off the website: its text cannot be changed until it is returned, and publishing it again returns it first
   const takenOff = story.status === 'UNPUBLISHED';
-  const mayPublish = atThisStep && can('story.publish');
+  const mayPublish = atThisStep && canOn('story.publish');
   // The verdict is set in the editorial review; a story without one goes back there
   const hasVerdict = !!story.verdictId;
   const {

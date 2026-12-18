@@ -9,6 +9,7 @@ import { SummaryBox } from '../../components/card';
 import { Dialog } from '../../components/dialog';
 import { PageHeader } from '../../components/page-header';
 import { VerdictLabel } from '../../components/verdict-badge';
+import { isSensitive } from '../../lib/story-flags';
 import { useStoryActions, type StoryItem } from './stories-api';
 import { StoryList } from './story-list';
 
@@ -108,7 +109,8 @@ export function ArchivedStoriesPage() {
       <StoryList
         archived
         menu={(story) =>
-          can('story.archive')
+          can('story.archive') &&
+          (!isSensitive(story) || can('story.handle_sensitive'))
             ? [
                 {
                   label: t('archived.restore'),

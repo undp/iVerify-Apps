@@ -2388,15 +2388,50 @@ describe('StoriesService', () => {
       ).resolves.toBeDefined();
     });
 
-    it('can be taken back from final approval by a publisher who may not handle it, as publishing is not restricted', async () => {
+    it('is taken back from final approval, archived, restored and have its final checks ticked only by someone who may handle it', async () => {
+      const publisher = caller('story.view_all', 'story.publish');
+      stored = sensitiveStory({ status: 'final_approval', ...ready });
+      await expect(
+        service.moveBack(STORY, 'ready_for_review', 'Check again', publisher),
+      ).rejects.toThrow(refused);
+      await expect(
+        service.setFinalChecks(STORY, [], publisher),
+      ).rejects.toThrow(refused);
+      await expect(service.archive(STORY, publisher)).rejects.toThrow(refused);
+      stored = sensitiveStory({ archivedAt: new Date() });
+      await expect(service.restore(STORY, publisher)).rejects.toThrow(refused);
+      expect(updateQuery.execute).not.toHaveBeenCalled();
+
       stored = sensitiveStory({ status: 'final_approval', ...ready });
       await service.moveBack(
         STORY,
         'ready_for_review',
         'Check again',
-        caller('story.view_all', 'story.publish'),
+        caller('story.view_all', 'story.publish', 'story.handle_sensitive'),
       );
       expect(changeData()).toMatchObject({ status: 'ready_for_review' });
+    });
+
+    it('tells the publishers who may handle it, and only them, when it passes the review', async () => {
+      users.findAll.mockResolvedValue([
+        person('pub-plain', ['story.publish']),
+        person('pub-senior', ['story.publish', 'story.handle_sensitive']),
+      ]);
+      stored = sensitiveStory({
+        status: 'ready_for_review',
+        verdictId: PROPOSED,
+        ...ready,
+      });
+      manager.find.mockResolvedValue([
+        { criterionId: 'c1', checked: true },
+        { criterionId: 'c2', checked: true },
+      ]);
+      await service.approveReview(STORY, cleared);
+      expect(inbox.notify).toHaveBeenCalledWith(
+        ['pub-senior'],
+        'story_final_approval',
+        expect.anything(),
+      );
     });
 
     it('is left alone by the rule when it is not sensitive (a different flag does not count)', async () => {
@@ -2485,6 +2520,21 @@ describe('StoriesService', () => {
           ['ed-senior'],
           'story_sensitive',
           expect.objectContaining({ storyNumber: 'STORY-2026-001' }),
+        );
+      });
+
+      it('tells the publishers who may handle it, not the reviewers, when the story is already in final approval', async () => {
+        users.findAll.mockResolvedValue([
+          person('ed-senior', ['story.review', 'story.handle_sensitive']),
+          person('pub-plain', ['story.publish']),
+          person('pub-senior', ['story.publish', 'story.handle_sensitive']),
+        ]);
+        stored = story({ status: 'final_approval' });
+        await service.setSensitive(STORY, true, cleared);
+        expect(inbox.notify).toHaveBeenCalledWith(
+          ['pub-senior'],
+          'story_sensitive',
+          expect.anything(),
         );
       });
 

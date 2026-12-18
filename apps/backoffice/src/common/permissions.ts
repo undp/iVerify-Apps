@@ -43,7 +43,7 @@ export const PERMISSION_DESCRIPTIONS: Record<Permission, string> = {
   'story.review': 'Review a story in editorial review',
   'story.set_verdict': 'Set the verdict of a story',
   'story.handle_sensitive':
-    'Work on and review stories flagged as Sensitive (together with fact-check or review), and set or take off that flag',
+    'Work on, review and publish stories flagged as Sensitive (together with fact-check, review or publish), and set or take off that flag',
   'story.publish': 'Give final approval and publish a story',
   'story.unpublish': 'Take a published story down',
   'story.archive': 'Archive and restore stories',

@@ -477,11 +477,11 @@
   },
   "story": {
     "sensitive": {
-      "notice": "This story is flagged as Sensitive. You can read it, but only people who may handle sensitive stories can work on it or review it.",
+      "notice": "This story is flagged as Sensitive. You can read it, but only people who may handle sensitive stories can work on it, review it, publish it or archive it.",
       "mark": "Mark as sensitive",
       "unmark": "Remove the sensitive flag",
       "onTitle": "Flag this story as Sensitive?",
-      "onBody": "Only people who may handle sensitive stories will be able to work on it or review it, and the reviewers who may are told. Someone who has it now without that permission can only read it until you give it to another person.",
+      "onBody": "Only people who may handle sensitive stories will be able to work on it, review it, publish it or archive it, and the people who may are told. Someone who has it now without that permission can only read it until you give it to another person.",
       "onConfirm": "Flag as Sensitive",
       "offTitle": "Remove the Sensitive flag?",
       "offBody": "The story follows the normal workflow again.",
@@ -1005,7 +1005,7 @@
       },
       "sensitive": {
         "title": "Sensitive stories",
-        "hint": "Work on and review flagged stories"
+        "hint": "Work on, review and publish flagged stories"
       },
       "unpublish": {
         "title": "Unpublish reports",

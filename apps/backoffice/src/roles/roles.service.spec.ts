@@ -58,8 +58,8 @@ describe('RolesService.seedDefaultRoles', () => {
     const inserted = query.mock.calls
       .filter(([sql]) => String(sql).includes('INSERT INTO "translations"'))
       .map(([, params]) => params as string[]);
-    // four roles, three languages, two fields
-    expect(inserted).toHaveLength(24);
+    // six roles, three languages, two fields
+    expect(inserted).toHaveLength(36);
     expect(inserted).toContainEqual([
       'l-fr',
       'id-SUPERVISOR',
@@ -73,6 +73,18 @@ describe('RolesService.seedDefaultRoles', () => {
       'Verificador',
     ]);
     expect(inserted).toContainEqual(['l-en', 'id-EDITOR', 'name', 'Editor']);
+    expect(inserted).toContainEqual([
+      'l-fr',
+      'id-SENIOR_SUPERVISOR',
+      'name',
+      'Superviseur senior',
+    ]);
+    expect(inserted).toContainEqual([
+      'l-es',
+      'id-SENIOR_FACT_CHECKER',
+      'name',
+      'Verificador sénior',
+    ]);
   });
 
   it('does nothing once roles exist, so renamed or removed defaults stay that way', async () => {

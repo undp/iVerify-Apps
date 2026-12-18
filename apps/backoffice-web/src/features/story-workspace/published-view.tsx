@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { useVerdicts } from '../../api/lookups';
-import { useAuth } from '../../auth/auth-context';
 import { ImageDown } from 'lucide-react';
 import { Button } from '../../components/button';
 import { Card, CardTitle, DetailList } from '../../components/card';
@@ -21,6 +20,7 @@ import { StepGrid } from './step-parts';
 import { SubmitterNoticeCard } from './submitter-notice-card';
 import { lower, useStoryActions } from './story-api';
 import { useStoryContext } from './story-context';
+import { useCanOn } from './use-may-handle';
 import { usePreviewData } from './use-preview-data';
 
 /**
@@ -32,7 +32,7 @@ import { usePreviewData } from './use-preview-data';
 export function PublishedView() {
   const { t, i18n } = useTranslation();
   const { story, facts } = useStoryContext();
-  const { can } = useAuth();
+  const canOn = useCanOn(story);
   const toast = useToast();
   const navigate = useNavigate();
   const actions = useStoryActions(story.id);
@@ -108,7 +108,7 @@ export function PublishedView() {
                     {publication.lastError ?? t('errors.other')}
                   </span>
                 </span>
-                {can(
+                {canOn(
                   publication.action === 'UNPUBLISH'
                     ? 'story.unpublish'
                     : 'story.publish',
@@ -184,7 +184,7 @@ export function PublishedView() {
                         {t('story.published.postHint')}
                       </p>
                     </div>
-                    {can('story.publish') && (
+                    {canOn('story.publish') && (
                       <ShareButtons url={url} text={postText} />
                     )}
                     <div className="flex flex-col gap-1.5">
@@ -273,7 +273,7 @@ export function PublishedView() {
               </Card>
             )}
             <div className="flex justify-end gap-3">
-              {can('story.unpublish') && status === 'published' && (
+              {canOn('story.unpublish') && status === 'published' && (
                 <Button variant="dangerOutline" onClick={() => setTaking(true)}>
                   {t('story.published.unpublish')}
                 </Button>

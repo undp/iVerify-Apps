@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { useAuth } from '../../auth/auth-context';
 import { Button } from '../../components/button';
 import { Card, CardTitle } from '../../components/card';
 import { formatDateTime } from '../../lib/format';
 import { useStoryActions } from './story-api';
 import { useStoryContext } from './story-context';
+import { useCanOn } from './use-may-handle';
 
 /**
  * Whether the people who sent the claim in were emailed when the story was published: to how many and when, or why
@@ -13,13 +13,13 @@ import { useStoryContext } from './story-context';
 export function SubmitterNoticeCard() {
   const { t, i18n } = useTranslation();
   const { story } = useStoryContext();
-  const { can } = useAuth();
+  const canOn = useCanOn(story);
   const { resendEmails } = useStoryActions(story.id);
   const notice = story.submitterNotice;
   if (!notice) return null;
   // Nothing more can be sent when everyone was told, or when the claim came with no address
   const canResend =
-    can('story.publish') &&
+    canOn('story.publish') &&
     (notice.state === 'FAILED' ||
       notice.state === 'NOT_CONFIGURED' ||
       (notice.state === 'SENT' && notice.failed > 0));
