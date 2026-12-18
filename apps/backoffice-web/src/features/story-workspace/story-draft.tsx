@@ -39,6 +39,7 @@ const draftOf = (story: Story): Draft => ({
         : null,
   })) as EvidenceItem[],
   categoryId: story.categoryId ?? '',
+  proposedVerdictId: story.proposedVerdictId ?? '',
   tags: story.tags,
 });
 
@@ -56,6 +57,7 @@ const FIELDS: TextField[] = [
   'imageAltText',
   'ratingJustification',
   'categoryId',
+  'proposedVerdictId',
 ];
 
 /**
@@ -107,7 +109,9 @@ export function DraftProvider({
       for (const field of FIELDS) {
         if (now[field] === base.draft[field]) continue;
         changes[field] =
-          field === 'categoryId' ? now[field] || null : now[field];
+          field === 'categoryId' || field === 'proposedVerdictId'
+            ? now[field] || null
+            : now[field];
       }
       if (!sameEvidence(now.evidence, base.draft.evidence)) {
         changes.evidence = evidenceInput(now.evidence);
@@ -126,6 +130,7 @@ export function DraftProvider({
           draft: {
             ...now,
             categoryId: saved.categoryId ?? '',
+            proposedVerdictId: saved.proposedVerdictId ?? '',
             tags: saved.tags,
           },
           version: saved.version,

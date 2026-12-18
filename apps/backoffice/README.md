@@ -382,6 +382,13 @@ true` for Archived Stories), `storyCounts`, `story(id)` (with `lastRemark`) and 
   **methodology and research notes** (listed first) and the **title, claim, summary and rating justification** are filled
   in (the message lists what is missing; a text that is only an empty paragraph counts as empty). The research is checked
   only here: approving and publishing look at the report fields alone. The category is optional.
+  A **proposed verdict** is also needed (`updateStory` takes `proposedVerdictId`, null takes it off; `Story.proposedVerdictId`
+  says what it is). Only the submission asks for it, so a story that was already in review without one can still be
+  approved. On submitting, the verdict the editor starts from (`verdictId`) becomes the proposed one, unless an editor has
+  already set a verdict on that story in an earlier round (that choice is kept). The editor changes it with
+  `setStoryVerdict` as before, and `story.updated`, `story.submitted`, `story.verdict_set` and `story.review_approved`
+  record the names of the proposed and the final verdict. The proposal is a foreign key to the verdicts with `ON DELETE
+  RESTRICT`, so a verdict a story proposes cannot be deleted (migration `AddProposedVerdict`).
 - **Withdraw** (`withdrawStoryFromReview(id)`, `story.edit`, and the story must be one the person can reach): Ready for
   Review goes back to In Progress, with the same assignee and no remark, so the report can be edited and submitted again.
   It is allowed until the **review has started**: the editor has ticked (or unticked) a criterion or set the verdict since

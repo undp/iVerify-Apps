@@ -57,6 +57,7 @@ const StoryDocument = graphql(`
       flags
       categoryId
       verdictId
+      proposedVerdictId
       version
       imageUrl
       createdAt
@@ -167,6 +168,7 @@ const UpdateStoryDocument = graphql(`
         fileUrl
       }
       categoryId
+      proposedVerdictId
       tags
     }
   }
@@ -377,6 +379,7 @@ export interface StoryChanges {
     notes?: string;
   }[];
   categoryId?: string | null;
+  proposedVerdictId?: string | null;
   tags?: string[];
 }
 

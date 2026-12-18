@@ -105,6 +105,16 @@ export class Story {
   @JoinColumn({ name: 'verdictId' })
   verdict?: Verdict | null;
 
+  /** The verdict the fact-checker proposes while writing the report; the editor's own is `verdictId` */
+  @Index()
+  @Column({ type: 'uuid', nullable: true })
+  proposedVerdictId: string | null;
+
+  /** A verdict that stories propose cannot be deleted either */
+  @ManyToOne(() => Verdict, { nullable: true, onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'proposedVerdictId' })
+  proposedVerdict?: Verdict | null;
+
   @Index()
   @Column({ type: 'uuid', nullable: true })
   categoryId: string | null;

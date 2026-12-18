@@ -125,6 +125,8 @@ export interface StoryChanges {
   tags?: string[];
   /** Null takes the category off */
   categoryId?: string | null;
+  /** The verdict the fact-checker proposes; null takes it off */
+  proposedVerdictId?: string | null;
   /** The version the user was looking at; the change is refused if someone has saved since */
   baseVersion?: number;
 }
@@ -628,6 +630,19 @@ export class StoriesService {
         changed.category = [before, category?.name ?? null];
       }
     }
+    if (changes.proposedVerdictId !== undefined) {
+      const proposed = changes.proposedVerdictId
+        ? await this.verdicts.get(changes.proposedVerdictId)
+        : null;
+      const proposedVerdictId = proposed?.verdict.id ?? null;
+      if (proposedVerdictId !== story.proposedVerdictId) {
+        const before = story.proposedVerdictId
+          ? (await this.verdicts.get(story.proposedVerdictId)).name
+          : null;
+        data.proposedVerdictId = proposedVerdictId;
+        changed.proposedVerdict = [before, proposed?.name ?? null];
+      }
+    }
     if (!Object.keys(changed).length) {
       this.assertVersion(story, changes.baseVersion);
       return this.get(story.id);
@@ -964,6 +979,8 @@ export class StoriesService {
     const missing = [
       ...missingResearchFields(story),
       ...missingReportFields(story),
+      // Only asked when the report is submitted; a story already in review without one can still be approved
+      ...(story.proposedVerdictId ? [] : ['proposed verdict']),
     ];
     if (missing.length) {
       throw new BadRequestException(
@@ -971,12 +988,39 @@ export class StoriesService {
       );
     }
 
+    // The verdict the editor sees in the review is the proposed one, unless an editor has already chosen another for this
+    // story (an earlier round that was sent back): that choice is kept
+    const editorChose = !!verdictSetByOf(
+      await this.audit.forEntity('story', story.id),
+    );
+    const startsAs =
+      story.verdictId && editorChose
+        ? story.verdictId
+        : story.proposedVerdictId;
+    const names = async (...ids: (string | null)[]) =>
+      Promise.all(
+        ids.map(async (verdictId) =>
+          verdictId ? (await this.verdicts.get(verdictId)).name : null,
+        ),
+      );
+    const [proposedName, verdictBefore, verdictAfter] = await names(
+      story.proposedVerdictId,
+      story.verdictId,
+      startsAs,
+    );
+
     await this.stories.manager.transaction(async (manager) => {
       await this.change(
         manager,
         story,
-        { status: 'ready_for_review', submittedAt: new Date() },
-        { fromStatus: 'in_progress' },
+        {
+          status: 'ready_for_review',
+          submittedAt: new Date(),
+          verdictId: startsAs,
+        },
+        // The verdict the editor starts from was worked out from this version of the story: a save at this moment (the
+        // proposal changed in another tab) makes the submission fail, not leave the two apart
+        { fromStatus: 'in_progress', baseVersion: story.version },
       );
       await this.audit.record(
         {
@@ -987,6 +1031,10 @@ export class StoriesService {
           changes: {
             storyId: story.storyId,
             status: ['in_progress', 'ready_for_review'],
+            proposedVerdict: proposedName,
+            ...(startsAs !== story.verdictId
+              ? { verdict: [verdictBefore, verdictAfter] }
+              : {}),
           },
         },
         manager,
@@ -1092,6 +1140,11 @@ export class StoriesService {
       );
     }
 
+    const [verdictName, proposedName] = await Promise.all(
+      [story.verdictId, story.proposedVerdictId].map(async (verdictId) =>
+        verdictId ? (await this.verdicts.get(verdictId)).name : null,
+      ),
+    );
     await this.stories.manager.transaction(async (manager) => {
       await this.change(
         manager,
@@ -1108,6 +1161,9 @@ export class StoriesService {
           changes: {
             storyId: story.storyId,
             status: ['ready_for_review', 'final_approval'],
+            // Both, so the log keeps what was proposed apart from what the editor approved
+            verdict: verdictName,
+            proposedVerdict: proposedName,
           },
         },
         manager,
@@ -1310,6 +1366,10 @@ export class StoriesService {
           changes: {
             storyId: story.storyId,
             verdict: [before, verdict?.name ?? null],
+            // What the fact-checker proposed, so the log shows whether the editor agreed
+            proposedVerdict: story.proposedVerdictId
+              ? (await this.verdicts.get(story.proposedVerdictId)).name
+              : null,
           },
         },
         manager,

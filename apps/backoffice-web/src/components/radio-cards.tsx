@@ -22,6 +22,9 @@ export function RadioCards({
   columns = 1,
   variant = 'radio',
   disabled,
+  required,
+  invalid,
+  describedBy,
   className,
 }: {
   value: string;
@@ -33,11 +36,20 @@ export function RadioCards({
   variant?: 'radio' | 'plain';
   /** Shown but not changeable, for people who may only look */
   disabled?: boolean;
+  /** Tells screen readers that a choice is needed, when it is */
+  required?: boolean;
+  /** Tells screen readers that the choice that was made, or none, is not accepted */
+  invalid?: boolean;
+  /** The ids (separated by spaces) of the text that explains the choice or says what is wrong with it */
+  describedBy?: string;
   className?: string;
 }) {
   return (
     <RadioGroup.Root
       disabled={disabled}
+      required={required}
+      aria-invalid={invalid ? true : undefined}
+      aria-describedby={describedBy}
       value={value}
       onValueChange={onValueChange}
       aria-label={label}

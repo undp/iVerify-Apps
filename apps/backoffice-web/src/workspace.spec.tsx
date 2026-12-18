@@ -45,6 +45,8 @@ const given = (over: Partial<FakeStory> = {}) => {
     researchNotes: '<p>What was found.</p>',
     subtitle: '<p>What the evidence shows.</p>',
     ratingJustification: '<p>Because the weather office said so.</p>',
+    // The verdict the fact-checker proposes; a report cannot be submitted without one
+    proposedVerdictId: 'v1',
     evidence: [
       {
         id: 'r1',
@@ -1411,6 +1413,45 @@ describe('Writing the report', () => {
     );
   });
 
+  it('asks for a proposed verdict, saves the one chosen and then submits', async () => {
+    given({ proposedVerdictId: null });
+    const router = open(`/stories/${ID}/writing`);
+    await screen.findByText('12 / 90');
+    fireEvent.click(button('Submit for review'));
+    expect(
+      await screen.findByText(
+        'This is needed before the report can be submitted.',
+      ),
+    ).toBeInTheDocument();
+    expect(called('SubmitStoryForReview')).toHaveLength(0);
+
+    // The choice is one of the configured verdicts, with the name and what it means
+    const group = screen.getByRole('radiogroup', { name: 'Proposed verdict' });
+    expect(await within(group).findAllByRole('radio')).toHaveLength(2);
+    fireEvent.click(within(group).getByRole('radio', { name: /Correct/ }));
+    expect(
+      screen.queryByText('This is needed before the report can be submitted.'),
+    ).not.toBeInTheDocument();
+    fireEvent.click(button('Submit for review'));
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/stories/${ID}/review`),
+    );
+    expect(called('UpdateStory')[0].variables).toEqual({
+      input: { id: 's9', proposedVerdictId: 'v2', baseVersion: 1 },
+    });
+    expect(called('SubmitStoryForReview')).toHaveLength(1);
+  });
+
+  it('shows the proposed verdict chosen before', async () => {
+    given({ proposedVerdictId: 'v1' });
+    open(`/stories/${ID}/writing`);
+    await screen.findByText('12 / 90');
+    const group = screen.getByRole('radiogroup', { name: 'Proposed verdict' });
+    expect(
+      await within(group).findByRole('radio', { name: /Misleading/ }),
+    ).toBeChecked();
+  });
+
   it('will not submit a report without the research, even when the person came straight to the writing, and points to the Research step', async () => {
     given({ methodology: '', researchNotes: '<p></p>' });
     const router = open(`/stories/${ID}/writing`);
@@ -1677,6 +1718,42 @@ describe('Editorial review', () => {
     for (const list of lists) {
       expect(within(list).getByText('Sensitive')).toBeInTheDocument();
     }
+  });
+
+  it('shows what the fact-checker proposed, which is the verdict until the editor chooses another', async () => {
+    given({
+      status: 'READY_FOR_REVIEW',
+      proposedVerdictId: 'v1',
+      verdictId: 'v1',
+    });
+    open(`/stories/${ID}/review`);
+    const proposed = await screen.findByRole('radio', {
+      name: /Misleading.*Proposed/,
+    });
+    expect(proposed).toBeChecked();
+    expect(
+      screen.getByText(
+        'The fact-checker proposed Misleading. It stays the verdict unless you choose another.',
+      ),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('radio', { name: /Correct/ }));
+    expect(
+      await screen.findByText(
+        'A verdict other than the proposal is selected. The fact-checker proposed Misleading.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('radio', { name: /Misleading.*Proposed/ }),
+    ).not.toBeChecked();
+  });
+
+  it('says nothing about a proposal on a story that has none', async () => {
+    given({ status: 'READY_FOR_REVIEW', proposedVerdictId: null });
+    open(`/stories/${ID}/review`);
+    await screen.findByRole('radio', { name: /Correct/ });
+    expect(screen.queryByText(/The fact-checker proposed/)).toBeNull();
+    expect(screen.queryByText('Proposed')).toBeNull();
   });
 
   it('sets the verdict when one is chosen', async () => {

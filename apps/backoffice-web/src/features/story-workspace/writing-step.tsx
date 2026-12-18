@@ -3,17 +3,19 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { describeError } from '../../api/errors';
-import { useCategories, useCriteria } from '../../api/lookups';
+import { useCategories, useCriteria, useVerdicts } from '../../api/lookups';
 import { useAuth } from '../../auth/auth-context';
 import { Button } from '../../components/button';
 import { Card, CardTitle } from '../../components/card';
 import { FormField } from '../../components/form-field';
 import { ImagePlaceholder } from '../../components/image-placeholder';
+import { RadioCards } from '../../components/radio-cards';
 import { RichTextEditor } from '../../components/rich-text-editor';
 import { Select } from '../../components/select';
 import { TagInput } from '../../components/tag-input';
 import { Textarea, TextField } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
+import { VerdictIcon } from '../../components/verdict-badge';
 import { isBlankRichText } from '../../lib/clean-html';
 import { cropStoryPicture, STORY_PICTURE_MAX_BYTES } from '../../lib/image-fit';
 import { useStoryRatio } from '../configurations/configurations-api';
@@ -57,6 +59,7 @@ export function WritingStep() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const categories = useCategories();
+  const verdicts = useVerdicts();
   const tagsInUse = useStoryTags();
   const criteria = useCriteria('REVIEW');
   const { submit } = useStoryActions(story.id);
@@ -135,6 +138,7 @@ export function WritingStep() {
       claim: !draft.claim.trim(),
       subtitle: !plain(draft.subtitle),
       ratingJustification: !plain(draft.ratingJustification),
+      proposedVerdictId: !draft.proposedVerdictId,
     };
     setErrors(missing);
     if (withoutResearch || Object.values(missing).some(Boolean)) return;
@@ -364,6 +368,52 @@ export function WritingStep() {
           <>
             <Card className="flex flex-col gap-4">
               <CardTitle>{t('story.writing.classification')}</CardTitle>
+              <div className="flex flex-col gap-1.5">
+                <p className="text-sm font-semibold text-text">
+                  {t('story.writing.proposedVerdict')}
+                  <span aria-hidden="true" className="text-danger">
+                    {' *'}
+                  </span>
+                </p>
+                <RadioCards
+                  label={t('story.writing.proposedVerdict')}
+                  required
+                  invalid={!!errors.proposedVerdictId}
+                  describedBy={
+                    errors.proposedVerdictId
+                      ? 'proposed-verdict-error proposed-verdict-hint'
+                      : 'proposed-verdict-hint'
+                  }
+                  disabled={!editable}
+                  value={draft.proposedVerdictId}
+                  onValueChange={(value) =>
+                    setField('proposedVerdictId', value)
+                  }
+                  options={(verdicts.data ?? []).map((item) => ({
+                    value: item.id,
+                    label: item.name,
+                    description: item.description,
+                    leading: (
+                      <VerdictIcon verdict={item} className="mt-0.5 size-5" />
+                    ),
+                  }))}
+                />
+                {errors.proposedVerdictId && (
+                  <p
+                    id="proposed-verdict-error"
+                    role="alert"
+                    className="text-xs text-danger"
+                  >
+                    {t('story.writing.required')}
+                  </p>
+                )}
+                <p
+                  id="proposed-verdict-hint"
+                  className="text-xs text-text-muted"
+                >
+                  {t('story.writing.proposedVerdictHint')}
+                </p>
+              </div>
               <FormField label={t('story.research.category')}>
                 {(control) => (
                   <Select

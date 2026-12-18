@@ -35,6 +35,8 @@ export interface FakeStory {
   status: string;
   categoryId: string | null;
   verdictId: string | null;
+  /** What the fact-checker proposed; empty on a story that was not given one */
+  proposedVerdictId?: string | null;
   tags?: string[];
   flags?: string[];
   assignee: { id: string; name: string } | null;
@@ -737,6 +739,7 @@ function detailOf(found: FakeStory) {
     archivedReason: found.archivedReason ?? null,
     tags: found.tags ?? [],
     flags: found.flags ?? [],
+    proposedVerdictId: found.proposedVerdictId ?? null,
     imageUrl: found.imageUrl ?? null,
     createdAt: ago(900),
     submittedAt: null,
@@ -1156,6 +1159,16 @@ export async function fakeExecute(
           'Fill in the following before submitting the report: claim, rating justification',
           'BAD_REQUEST',
         );
+      }
+      if (!found.proposedVerdictId) {
+        throw new GraphqlError(
+          'Fill in the following before submitting the report: proposed verdict',
+          'BAD_REQUEST',
+        );
+      }
+      // Like the API: the editor starts from the proposed verdict, unless an editor has chosen one already
+      if (!found.verdictId || !found.verdictSetByName) {
+        found.verdictId = found.proposedVerdictId;
       }
       advance(found, 'READY_FOR_REVIEW', 'advanced', null);
       return { submitStoryForReview: { id: found.id, status: found.status } };

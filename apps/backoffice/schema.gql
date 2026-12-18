@@ -926,6 +926,11 @@ type Story {
   """
   methodology: String!
 
+  """
+  The verdict the fact-checker proposed while writing the report. The editor gives the verdict itself in the review (verdictId), which starts as this one
+  """
+  proposedVerdictId: ID
+
   """How the story is getting on with the site; null if it was never sent"""
   publication: Publication
   ratingJustification: String!
@@ -1433,6 +1438,11 @@ input UpdateStoryInput {
   id: ID!
   imageAltText: String
   methodology: String
+
+  """
+  The verdict you propose while writing the report; null takes it off. The editor decides the verdict in the review
+  """
+  proposedVerdictId: ID
   ratingJustification: String
   researchNotes: String
   subtitle: String

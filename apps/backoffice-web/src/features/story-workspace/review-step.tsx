@@ -49,6 +49,9 @@ export function ReviewStep() {
   const all = total > 0 && count === total;
   // The editor sets the rating in this step, and a story without one cannot be approved
   const hasVerdict = !!story.verdictId;
+  const proposed = (verdicts.data ?? []).find(
+    (item) => item.id === story.proposedVerdictId,
+  );
 
   const [notes, setNotes] = useState('');
   const [notesError, setNotesError] = useState(false);
@@ -110,13 +113,33 @@ export function ReviewStep() {
                 }
                 options={(verdicts.data ?? []).map((item) => ({
                   value: item.id,
-                  label: item.name,
+                  label:
+                    item.id === story.proposedVerdictId ? (
+                      <>
+                        {item.name}
+                        <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                          {t('story.review.proposedBadge')}
+                        </span>
+                      </>
+                    ) : (
+                      item.name
+                    ),
                   description: item.description,
                   leading: (
                     <VerdictIcon verdict={item} className="mt-0.5 size-5" />
                   ),
                 }))}
               />
+              {proposed && (
+                <p className="text-[13px] leading-5 text-text-muted">
+                  {t(
+                    story.verdictId === story.proposedVerdictId
+                      ? 'story.review.proposedKept'
+                      : 'story.review.proposedChanged',
+                    { name: proposed.name },
+                  )}
+                </p>
+              )}
               {mayReview && !maySetVerdict && !hasVerdict && (
                 <p className="text-[13px] leading-5 text-text-muted">
                   {t('story.review.verdictNotYours')}

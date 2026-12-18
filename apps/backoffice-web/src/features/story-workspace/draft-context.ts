@@ -14,6 +14,8 @@ export interface Draft {
   /** The references, one by one; the evidence text of the story is written from them by the API */
   evidence: EvidenceItem[];
   categoryId: string;
+  /** The verdict the fact-checker proposes for the editor to confirm or change; empty while none is chosen */
+  proposedVerdictId: string;
   /** Lower case words that group stories (health, election); they go on the website as its tags */
   tags: string[];
 }

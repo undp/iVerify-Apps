@@ -17,6 +17,7 @@ import { cleanTags, StoriesService } from './stories.service';
 import { toHistoryEntry } from './story-history';
 
 const STORY = '11111111-1111-4111-8111-111111111111';
+const PROPOSED = '55555555-5555-4555-8555-555555555555';
 const CATEGORY = '99999999-9999-4999-8999-999999999999';
 const OTHER_CATEGORY = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const MAIN_INTAKE = '66666666-6666-4666-8666-666666666666';
@@ -36,6 +37,7 @@ const story = (overrides: Partial<Story> = {}): Story =>
     evidenceAndReferences: '',
     tags: [],
     verdictId: null,
+    proposedVerdictId: null,
     categoryId: CATEGORY,
     version: 3,
     submittedAt: null,
@@ -920,6 +922,54 @@ describe('StoriesService', () => {
       });
     });
 
+    it('saves the proposed verdict and records its name before and after', async () => {
+      stored = story({ proposedVerdictId: PROPOSED });
+      await service.update(
+        '11111111-1111-4111-8111-111111111111',
+        {
+          proposedVerdictId: '44444444-4444-4444-8444-444444444444',
+          baseVersion: 3,
+        },
+        by,
+      );
+      expect(changeData().proposedVerdictId).toBe(
+        '44444444-4444-4444-8444-444444444444',
+      );
+      expect(action().changes).toEqual({
+        storyId: 'STORY-2026-001',
+        proposedVerdict: ['False', 'True'],
+      });
+    });
+
+    it('takes the proposed verdict off with null, and ignores the same one or an unknown one', async () => {
+      stored = story({ proposedVerdictId: PROPOSED });
+      await service.update(
+        '11111111-1111-4111-8111-111111111111',
+        { proposedVerdictId: null, baseVersion: 3 },
+        by,
+      );
+      expect(changeData().proposedVerdictId).toBeNull();
+
+      updateQuery.set.mockClear();
+      await service.update(
+        '11111111-1111-4111-8111-111111111111',
+        { proposedVerdictId: PROPOSED, baseVersion: 3 },
+        by,
+      );
+      expect(updateQuery.set).not.toHaveBeenCalled();
+
+      verdicts.get.mockRejectedValue(
+        new NotFoundException('Verdict not found'),
+      );
+      await expect(
+        service.update(
+          '11111111-1111-4111-8111-111111111111',
+          { proposedVerdictId: '44444444-4444-4444-8444-444444444444' },
+          by,
+        ),
+      ).rejects.toThrow(/Verdict not found/);
+    });
+
     it('keeps the methodology and the alt text of the picture, and records them among the changed texts', async () => {
       await service.update(
         '11111111-1111-4111-8111-111111111111',
@@ -1076,6 +1126,7 @@ describe('StoriesService', () => {
         claim: 'The claim',
         subtitle: 'The summary',
         ratingJustification: 'Because',
+        proposedVerdictId: PROPOSED,
       });
       await service.submitForReview(STORY, by);
       expect(inbox.notify).toHaveBeenCalledWith(
@@ -1170,6 +1221,7 @@ describe('StoriesService', () => {
       claim: 'The claim',
       subtitle: 'The summary',
       ratingJustification: 'Because',
+      proposedVerdictId: PROPOSED,
     };
 
     it('moves a complete story to Ready for Review, only if it is still In Progress', async () => {
@@ -1192,6 +1244,83 @@ describe('StoriesService', () => {
       expect(action()).toMatchObject({
         action: 'story.submitted',
         changes: { status: ['in_progress', 'ready_for_review'] },
+      });
+    });
+
+    describe('the proposed verdict', () => {
+      const EDITOR_CHOICE = '44444444-4444-4444-8444-444444444444';
+      const editorSet = {
+        id: 'event-1',
+        action: 'story.verdict_set',
+        reason: null,
+        actorName: 'Editor',
+        occurredAt: new Date('2026-10-14T10:00:00Z'),
+        changes: { verdict: ['False', 'True'] },
+      };
+
+      it('is needed to submit, and is listed with what else is missing', async () => {
+        stored = story({ ...complete, proposedVerdictId: null });
+        await expect(service.submitForReview(STORY, by)).rejects.toThrow(
+          'Fill in the following before submitting the report: proposed verdict',
+        );
+        stored = story({
+          ...complete,
+          claim: '',
+          proposedVerdictId: null,
+        });
+        await expect(service.submitForReview(STORY, by)).rejects.toThrow(
+          'claim, proposed verdict',
+        );
+        expect(updateQuery.execute).not.toHaveBeenCalled();
+      });
+
+      it('becomes the verdict the editor starts from, and the log keeps both', async () => {
+        stored = story({ ...complete });
+        await service.submitForReview(STORY, by);
+        expect(changeData().verdictId).toBe(PROPOSED);
+        expect(action().changes).toMatchObject({
+          proposedVerdict: 'False',
+          verdict: [null, 'False'],
+        });
+        // The story keeps what was proposed, apart from the verdict
+        expect(changeData().proposedVerdictId).toBeUndefined();
+      });
+
+      it('is submitted only if nobody has saved since it was read, so the proposal and the verdict stay together', async () => {
+        stored = story({ ...complete });
+        await service.submitForReview(STORY, by);
+        expect(updateQuery.andWhere).toHaveBeenCalledWith(
+          'version = :baseVersion',
+          { baseVersion: 3 },
+        );
+      });
+
+      it('is followed again when the report is submitted again after it was withdrawn', async () => {
+        stored = story({ ...complete, verdictId: EDITOR_CHOICE });
+        // Nobody has set the verdict: the earlier one was only the earlier proposal
+        await service.submitForReview(STORY, by);
+        expect(changeData().verdictId).toBe(PROPOSED);
+      });
+
+      it('does not replace a verdict an editor has chosen in an earlier round', async () => {
+        stored = story({ ...complete, verdictId: EDITOR_CHOICE });
+        audit.forEntity.mockResolvedValue([editorSet]);
+        await service.submitForReview(STORY, by);
+        expect(changeData().verdictId).toBe(EDITOR_CHOICE);
+        expect(action().changes).toMatchObject({ proposedVerdict: 'False' });
+        expect(action().changes.verdict).toBeUndefined();
+      });
+
+      it('is not asked of a story that is already in review when it is approved', async () => {
+        stored = story({
+          ...complete,
+          status: 'ready_for_review',
+          proposedVerdictId: null,
+          verdictId: EDITOR_CHOICE,
+        });
+        await expect(service.submitForReview(STORY, by)).rejects.toThrow(
+          /so it cannot be submitted/,
+        );
       });
     });
 
@@ -1569,6 +1698,19 @@ describe('StoriesService', () => {
       expect(action()).toMatchObject({
         action: 'story.review_approved',
         changes: { status: ['ready_for_review', 'final_approval'] },
+      });
+    });
+
+    it('records the verdict that was approved and the one that was proposed', async () => {
+      stored = {
+        ...ready(),
+        verdictId: '44444444-4444-4444-8444-444444444444',
+        proposedVerdictId: PROPOSED,
+      } as Story;
+      await service.approveReview(STORY, by);
+      expect(action().changes).toMatchObject({
+        verdict: 'True',
+        proposedVerdict: 'False',
       });
     });
 
@@ -2070,6 +2212,23 @@ describe('StoriesService', () => {
         '44444444-4444-4444-8444-444444444444',
       );
       expect(action().changes.verdict).toEqual(['False', 'True']);
+    });
+
+    it('records what the fact-checker proposed next to the verdict the editor gave', async () => {
+      stored = story({
+        status: 'ready_for_review',
+        proposedVerdictId: PROPOSED,
+        verdictId: PROPOSED,
+      });
+      await service.setVerdict(
+        '11111111-1111-4111-8111-111111111111',
+        '44444444-4444-4444-8444-444444444444',
+        by,
+      );
+      expect(action().changes).toMatchObject({
+        verdict: ['False', 'True'],
+        proposedVerdict: 'False',
+      });
     });
 
     it('clears it with null, and does nothing when it is the same', async () => {

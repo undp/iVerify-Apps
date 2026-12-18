@@ -341,6 +341,13 @@ export class StorySummaryType {
 /** One story with everything the wizard shows. */
 @ObjectType('Story')
 export class StoryType extends StorySummaryType {
+  @Field(() => ID, {
+    nullable: true,
+    description:
+      'The verdict the fact-checker proposed while writing the report. The editor gives the verdict itself in the review (verdictId), which starts as this one',
+  })
+  proposedVerdictId: string | null;
+
   @Field({ description: 'The claim as submitted, edited when admitting' })
   description: string;
 
@@ -470,6 +477,7 @@ export const toStorySummaryType = ({
 
 export const toStoryType = (view: StoryView): StoryType => ({
   ...toStorySummaryType(view),
+  proposedVerdictId: view.story.proposedVerdictId,
   description: view.story.description,
   methodology: view.story.methodology,
   researchNotes: view.story.researchNotes,
@@ -836,6 +844,15 @@ export class UpdateStoryInput {
   @IsOptional()
   @IsUUID()
   categoryId?: string | null;
+
+  @Field(() => ID, {
+    nullable: true,
+    description:
+      'The verdict you propose while writing the report; null takes it off. The editor decides the verdict in the review',
+  })
+  @IsOptional()
+  @IsUUID()
+  proposedVerdictId?: string | null;
 
   @Field(() => Int, {
     nullable: true,
