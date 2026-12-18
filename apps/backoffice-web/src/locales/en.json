@@ -322,7 +322,10 @@
       "submit": "Admit for Fact-Checking",
       "done": "The story {{id}} was created",
       "hide": "Hide",
-      "needChecklist": "Tick every item of the intake checklist to admit this intake as a story.",
+      "needChecklist": "Tick every required item of the intake checklist to admit this intake as a story.",
+      "checklistHint": "Required items have to be ticked. Optional items do not stop the admission; a ticked one flags the story.",
+      "optional": "Optional",
+      "flagNote": "Flags the story as {{flag}}",
       "needTitle": "Give the story a title to admit it.",
       "similarHelp": "Each one is suggested for the reason shown. A similar text can also be a different claim about the same subject, so read it before ticking. Tick the submissions that report the same claim: they are admitted together with this intake and become part of the same story.",
       "reason": {
@@ -372,6 +375,11 @@
     "restore": "Restore"
   },
   "stories": {
+    "flags": {
+      "label": "Flags",
+      "SENSITIVE": "Sensitive",
+      "MANIPULATION": "Manipulation suspected"
+    },
     "title": "Stories",
     "description": "Admitted claims in the fact-check process. Assign each story to a fact-checker and follow it through to a verdict.",
     "empty": "No stories match",
@@ -1072,11 +1080,19 @@
       "textRequired": "Enter the text.",
       "languageText": "{{language}} text",
       "removeBody": "This action cannot be undone.",
-      "textTaken": "This criterion is already in the checklist."
+      "textTaken": "This criterion is already in the checklist.",
+      "required": "Required to admit",
+      "requiredHint": "An intake cannot be admitted until every required item is ticked. An optional item never blocks it.",
+      "flag": "Flag when ticked",
+      "flagHint": "When this optional item is ticked at admission, the story gets this flag.",
+      "flagNone": "No flag",
+      "flagNeedsOptional": "Make the item optional to give it a flag.",
+      "optional": "Optional",
+      "addsFlag": "Adds the flag {{flag}}"
     },
     "intake": {
       "title": "Intake criteria",
-      "hint": "What a claim must meet before it is admitted for fact-checking.",
+      "hint": "What a claim must meet before it is admitted for fact-checking. An item can be optional, and a ticked optional item flags the story.",
       "add": "Add Criteria",
       "addTitle": "Add Intake Criteria",
       "editTitle": "Edit Intake Criteria",

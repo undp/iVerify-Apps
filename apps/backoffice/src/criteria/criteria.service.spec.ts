@@ -6,8 +6,9 @@ import { CriteriaService } from './criteria.service';
 const item = (
   id: string,
   position: number,
-  kind: 'intake' | 'review' = 'intake',
-) => ({ id, position, kind }) as Criterion;
+  kind: 'intake' | 'review' | 'final' = 'intake',
+  over: Partial<Criterion> = {},
+) => ({ id, position, kind, required: true, flag: null, ...over }) as Criterion;
 
 const by: Caller = {
   user: {
@@ -94,6 +95,42 @@ describe('CriteriaService', () => {
   });
 
   describe('create', () => {
+    it('can add an optional item that flags the story, and records it', async () => {
+      await service.create(
+        'intake',
+        [{ languageCode: 'en', text: 'Is a minor involved?' }],
+        by,
+        { required: false, flag: 'sensitive' },
+      );
+      expect(manager.create).toHaveBeenCalledWith(Criterion, {
+        kind: 'intake',
+        position: 3,
+        required: false,
+        flag: 'sensitive',
+      });
+      expect(audit.record.mock.calls[0][0].changes).toMatchObject({
+        required: false,
+        flag: 'sensitive',
+      });
+    });
+
+    it('refuses an optional or flagged item for the review and final checklists, and a flag on a required one', async () => {
+      const text = [{ languageCode: 'en', text: 'x' }];
+      await expect(
+        service.create('review', text, by, { required: false }),
+      ).rejects.toThrow(/Only the items of the intake checklist/);
+      await expect(
+        service.create('final', text, by, {
+          required: false,
+          flag: 'sensitive',
+        }),
+      ).rejects.toThrow(BadRequestException);
+      await expect(
+        service.create('intake', text, by, { flag: 'sensitive' }),
+      ).rejects.toThrow(/make it optional first/);
+      expect(manager.save).not.toHaveBeenCalled();
+    });
+
     it('adds the item at the end of its own checklist and records it', async () => {
       await service.create(
         'intake',
@@ -107,6 +144,8 @@ describe('CriteriaService', () => {
       expect(manager.create).toHaveBeenCalledWith(Criterion, {
         kind: 'intake',
         position: 3,
+        required: true,
+        flag: null,
       });
       expect(translations.apply.mock.calls[0][4]).toBe(manager);
       // a new text has to differ from the others of its own checklist
@@ -187,6 +226,95 @@ describe('CriteriaService', () => {
       await expect(service.update('zzz', [], by)).rejects.toThrow(
         NotFoundException,
       );
+    });
+
+    describe('optional items and their flags', () => {
+      const same = [{ languageCode: 'en', text: 'Is it public?' }];
+
+      it('makes an intake item optional with a flag, without touching its texts, and records both', async () => {
+        await service.update('a', same, by, {
+          required: false,
+          flag: 'sensitive',
+        });
+        expect(manager.update).toHaveBeenCalledWith(
+          Criterion,
+          { id: 'a' },
+          { required: false, flag: 'sensitive' },
+        );
+        expect(translations.apply.mock.calls[0][2]).toEqual([]);
+        expect(audit.record.mock.calls[0][0].changes).toEqual({
+          kind: 'intake',
+          texts: {},
+          required: [true, false],
+          flag: [null, 'sensitive'],
+        });
+      });
+
+      it('changes only the flag of an optional item', async () => {
+        stored = [
+          item('a', 1, 'intake', { required: false, flag: 'sensitive' }),
+        ];
+        await service.update('a', same, by, { flag: 'manipulation' });
+        expect(manager.update).toHaveBeenCalledWith(
+          Criterion,
+          { id: 'a' },
+          { required: false, flag: 'manipulation' },
+        );
+        expect(audit.record.mock.calls[0][0].changes).toEqual({
+          kind: 'intake',
+          texts: {},
+          flag: ['sensitive', 'manipulation'],
+        });
+      });
+
+      it('takes the flag off when the item is made required again', async () => {
+        stored = [
+          item('a', 1, 'intake', { required: false, flag: 'sensitive' }),
+        ];
+        await service.update('a', same, by, { required: true });
+        expect(manager.update).toHaveBeenCalledWith(
+          Criterion,
+          { id: 'a' },
+          { required: true, flag: null },
+        );
+      });
+
+      it('does nothing when the options are those it has', async () => {
+        stored = [
+          item('a', 1, 'intake', { required: false, flag: 'sensitive' }),
+        ];
+        await service.update('a', same, by, {
+          required: false,
+          flag: 'sensitive',
+        });
+        expect(repo.manager['transaction']).not.toHaveBeenCalled();
+      });
+
+      it('refuses a flag on an item that has to be ticked, and a flag that does not exist', async () => {
+        await expect(
+          service.update('a', same, by, { flag: 'sensitive' }),
+        ).rejects.toThrow(/make it optional first/);
+        await expect(
+          service.update('a', same, by, { required: false, flag: 'secret' }),
+        ).rejects.toThrow(/not a flag a story can have/);
+        expect(manager.update).not.toHaveBeenCalled();
+      });
+
+      it('refuses to make an item of the review or final checklist optional or flagged', async () => {
+        for (const kind of ['review', 'final'] as const) {
+          stored = [item('a', 1, kind)];
+          await expect(
+            service.update('a', same, by, { required: false }),
+          ).rejects.toThrow(BadRequestException);
+          await expect(
+            service.update('a', same, by, {
+              required: false,
+              flag: 'sensitive',
+            }),
+          ).rejects.toThrow(/Only the items of the intake checklist/);
+        }
+        expect(manager.update).not.toHaveBeenCalled();
+      });
     });
   });
 

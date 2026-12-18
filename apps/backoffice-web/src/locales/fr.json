@@ -322,7 +322,10 @@
       "submit": "Admettre pour vérification",
       "done": "Le dossier {{id}} a été créé",
       "hide": "Masquer",
-      "needChecklist": "Cochez tous les éléments de la liste de contrôle pour admettre cette demande comme dossier.",
+      "needChecklist": "Cochez chaque élément obligatoire de la liste de contrôle pour admettre cette demande comme dossier.",
+      "checklistHint": "Les éléments obligatoires doivent être cochés. Les éléments facultatifs ne bloquent pas l’admission ; un élément coché signale le dossier.",
+      "optional": "Facultatif",
+      "flagNote": "Signale le dossier comme {{flag}}",
       "needTitle": "Donnez un titre au dossier pour l'admettre.",
       "similarHelp": "Chaque envoi est proposé pour la raison indiquée. Un texte similaire peut aussi être une autre affirmation sur le même sujet : lisez-le avant de cocher. Cochez les envois qui rapportent la même affirmation : ils sont admis avec cette demande et rejoignent le même dossier.",
       "reason": {
@@ -373,6 +376,11 @@
     "restore": "Rétablir"
   },
   "stories": {
+    "flags": {
+      "label": "Marqueurs",
+      "SENSITIVE": "Sensible",
+      "MANIPULATION": "Manipulation suspectée"
+    },
     "title": "Dossiers",
     "description": "Affirmations admises dans le processus de vérification. Confiez chaque dossier à un vérificateur et suivez-le jusqu’au verdict.",
     "empty": "Aucun dossier ne correspond",
@@ -1075,11 +1083,19 @@
       "textRequired": "Saisissez le texte.",
       "languageText": "Texte en {{language}}",
       "removeBody": "Cette action est irréversible.",
-      "textTaken": "Ce critère figure déjà dans la liste."
+      "textTaken": "Ce critère figure déjà dans la liste.",
+      "required": "Obligatoire pour admettre",
+      "requiredHint": "Une demande ne peut pas être admise tant que chaque élément obligatoire n’est pas coché. Un élément facultatif ne bloque jamais.",
+      "flag": "Marqueur si coché",
+      "flagHint": "Quand cet élément facultatif est coché à l’admission, le dossier reçoit ce marqueur.",
+      "flagNone": "Aucun marqueur",
+      "flagNeedsOptional": "Rendez l’élément facultatif pour lui donner un marqueur.",
+      "optional": "Facultatif",
+      "addsFlag": "Ajoute le marqueur {{flag}}"
     },
     "intake": {
       "title": "Critères d'accueil",
-      "hint": "Ce qu'une affirmation doit remplir avant d'être admise pour vérification.",
+      "hint": "Ce qu'une affirmation doit remplir avant d'être admise pour vérification. Un élément peut être facultatif, et un élément facultatif coché signale le dossier.",
       "add": "Ajouter un critère",
       "addTitle": "Ajouter un critère d'accueil",
       "editTitle": "Modifier le critère d'accueil",

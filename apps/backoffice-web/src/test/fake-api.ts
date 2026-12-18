@@ -36,6 +36,7 @@ export interface FakeStory {
   categoryId: string | null;
   verdictId: string | null;
   tags?: string[];
+  flags?: string[];
   assignee: { id: string; name: string } | null;
   updatedAt: string;
   archivedAt: string | null;
@@ -171,6 +172,9 @@ export interface FakeConfigItem {
   iconUrl?: string | null;
   kind?: string;
   storyCount?: number;
+  /** Intake criteria: whether the item has to be ticked, and the flag a ticked optional one gives the story */
+  required?: boolean;
+  flag?: string | null;
   texts: FakeTexts;
 }
 
@@ -230,6 +234,8 @@ export const state = {
   verdictItems: [] as FakeConfigItem[],
   categoryItems: [] as FakeConfigItem[],
   criterionItems: [] as FakeConfigItem[],
+  /** The intake checklist the admit dialog is given (a test changes it to try optional items) */
+  intakeCriteria: [] as FakeIntakeCriterion[],
   storySettings: {
     aspectWidth: 16,
     aspectHeight: 9,
@@ -403,6 +409,7 @@ export function resetFakeApi() {
       texts: { en: { name: 'Economy', description: '' } },
     },
   ];
+  state.intakeCriteria = intakeCriteria();
   state.criterionItems = [
     {
       id: 'k1',
@@ -590,10 +597,31 @@ const PEOPLE = [
   { id: 'u2', name: 'Kwame Mensah', roleName: 'Fact-checker', avatarUrl: null },
   { id: 'u3', name: 'Priya Nair', roleName: 'Fact-checker', avatarUrl: null },
 ];
-const INTAKE_CRITERIA = [
-  { id: 'k1', text: 'Is the claim of public interest?', position: 1 },
-  { id: 'k2', text: 'Can it be verified?', position: 2 },
-];
+type FakeIntakeCriterion = {
+  id: string;
+  text: string;
+  position: number;
+  required: boolean;
+  flag: string | null;
+};
+function intakeCriteria(): FakeIntakeCriterion[] {
+  return [
+    {
+      id: 'k1',
+      text: 'Is the claim of public interest?',
+      position: 1,
+      required: true,
+      flag: null,
+    },
+    {
+      id: 'k2',
+      text: 'Can it be verified?',
+      position: 2,
+      required: true,
+      flag: null,
+    },
+  ];
+}
 
 const REVIEW_CRITERIA = [
   { id: 'r1', text: 'The headline matches the verdict', position: 1 },
@@ -708,6 +736,7 @@ function detailOf(found: FakeStory) {
     verdictSetByName: found.verdictSetByName ?? null,
     archivedReason: found.archivedReason ?? null,
     tags: found.tags ?? [],
+    flags: found.flags ?? [],
     imageUrl: found.imageUrl ?? null,
     createdAt: ago(900),
     submittedAt: null,
@@ -824,6 +853,22 @@ export async function fakeExecute(
         state.intakes.find((i) => i.id === input.intakeId),
         'Intake not found',
       );
+      // Like the API: every required item has to be ticked, and a ticked optional one flags the story
+      const ticked = new Set(
+        (input.checklist ?? [])
+          .filter((tick: { checked: boolean }) => tick.checked)
+          .map((tick: { criterionId: string }) => tick.criterionId),
+      );
+      if (
+        state.intakeCriteria.some(
+          (item) => item.required && !ticked.has(item.id),
+        )
+      ) {
+        throw new GraphqlError(
+          'Tick every required item of the intake checklist before admitting',
+          'BAD_USER_INPUT',
+        );
+      }
       for (const id of [found.id, ...(input.additionalIntakeIds ?? [])]) {
         const other = state.intakes.find((i) => i.id === id);
         if (other) other.state = 'ADMITTED';
@@ -832,6 +877,9 @@ export async function fakeExecute(
         title: input.title,
         status: 'PENDING',
         assignee: null,
+        flags: state.intakeCriteria
+          .filter((item) => !item.required && item.flag && ticked.has(item.id))
+          .map((item) => item.flag as string),
       });
       state.stories.unshift(created);
       return { admitIntake: { id: created.id, storyId: created.storyId } };
@@ -937,7 +985,7 @@ export async function fakeExecute(
     case 'Criteria': {
       const list =
         v.kind === 'INTAKE'
-          ? INTAKE_CRITERIA
+          ? state.intakeCriteria
           : v.kind === 'FINAL'
             ? FINAL_CRITERIA
             : REVIEW_CRITERIA;
@@ -975,7 +1023,7 @@ export async function fakeExecute(
       }
       return {
         stories: page(
-          rows.map((s) => ({ ...s, tags: s.tags ?? [] })),
+          rows.map((s) => ({ ...s, tags: s.tags ?? [], flags: s.flags ?? [] })),
           v.page,
         ),
       };
@@ -1547,6 +1595,8 @@ export async function fakeExecute(
             kind: item.kind,
             text: item.texts['en']?.text ?? '',
             position: index + 1,
+            required: item.required ?? true,
+            flag: item.flag ?? null,
             translations: state.languages.map((l) => {
               const own = item.texts[l.code]?.text;
               return {
@@ -1594,6 +1644,8 @@ export async function fakeExecute(
         id: `n${list.length + 10}`,
         colour: input.colour,
         kind: input.kind,
+        required: input.required ?? true,
+        flag: input.flag ?? null,
         storyCount: 0,
         iconUrl: null,
         texts,
@@ -1641,6 +1693,8 @@ export async function fakeExecute(
         throw new GraphqlError('That text is taken', 'CONFLICT');
       }
       if (input.colour) found.colour = input.colour;
+      if (input.required !== undefined) found.required = input.required;
+      if (input.flag !== undefined) found.flag = input.flag;
       found.texts = { ...found.texts, ...next };
       return {
         [`update${name.replace('Update', '')}`]: {

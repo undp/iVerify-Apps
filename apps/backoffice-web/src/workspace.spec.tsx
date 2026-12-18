@@ -121,6 +121,25 @@ describe('opening a story', () => {
       'step',
     );
   });
+
+  it('shows the risk flags the story was given, in the header of every step, and nothing without', async () => {
+    given({ flags: ['SENSITIVE', 'MANIPULATION'] });
+    open(`/stories/${ID}/research`);
+    const flags = await screen.findByRole('list', { name: 'Flags' });
+    const header = flags.closest('header') as HTMLElement;
+    expect(header).toBeTruthy();
+    expect(within(flags).getByText('Sensitive')).toBeInTheDocument();
+    expect(
+      within(flags).getByText('Manipulation suspected'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows no flags for a story that has none', async () => {
+    given({ flags: [] });
+    open(`/stories/${ID}/research`);
+    await screen.findByRole('heading', { level: 1, name: 'Water safety' });
+    expect(screen.queryByRole('list', { name: 'Flags' })).toBeNull();
+  });
 });
 
 describe('The assignee in the header of a story', () => {
@@ -1648,6 +1667,18 @@ describe('Withdrawing a submitted report', () => {
 });
 
 describe('Editorial review', () => {
+  it('lists the flags in the details of the review, as well as in the header', async () => {
+    given({ status: 'READY_FOR_REVIEW', flags: ['SENSITIVE'] });
+    open(`/stories/${ID}/review`);
+    await screen.findByRole('button', { name: 'Approve' });
+    const lists = await screen.findAllByRole('list', { name: 'Flags' });
+    // the header and the details card
+    expect(lists).toHaveLength(2);
+    for (const list of lists) {
+      expect(within(list).getByText('Sensitive')).toBeInTheDocument();
+    }
+  });
+
   it('sets the verdict when one is chosen', async () => {
     given({ status: 'READY_FOR_REVIEW' });
     open(`/stories/${ID}/review`);

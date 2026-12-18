@@ -2,6 +2,7 @@ export { Avatar } from './avatar';
 export { Badge, CategoryChip, Chip, StatusBadge } from './badge';
 export type { BadgeTone, StoryStatus } from './badge';
 export { Button } from './button';
+export { StoryFlags } from './story-flags';
 export type { ButtonSize, ButtonVariant } from './button';
 export { Card, CardEyebrow, CardTitle, DetailList, SummaryBox } from './card';
 export { Checkbox } from './checkbox';

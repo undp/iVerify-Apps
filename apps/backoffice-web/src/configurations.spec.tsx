@@ -491,6 +491,105 @@ describe('Criteria', () => {
     });
   });
 
+  describe('optional intake questions and their flags', () => {
+    const openAdd = async () => {
+      open('/settings/configurations?tab=intake');
+      await screen.findByText('Is the claim of public interest?');
+      fireEvent.click(screen.getByRole('button', { name: /Add Criteria/ }));
+      return screen.findByRole('dialog');
+    };
+    const flagBox = (dialog: HTMLElement) =>
+      within(dialog).getByRole('combobox', { name: 'Flag when ticked' });
+
+    it('starts a new intake criterion as required, with the flag out of reach until it is optional', async () => {
+      const dialog = await openAdd();
+      const required = within(dialog).getByRole('switch', {
+        name: 'Required to admit',
+      });
+      expect(required).toHaveAttribute('aria-checked', 'true');
+      expect(flagBox(dialog)).toBeDisabled();
+      fireEvent.click(required);
+      expect(required).toHaveAttribute('aria-checked', 'false');
+      expect(flagBox(dialog)).toBeEnabled();
+    });
+
+    it('adds an optional criterion that flags the story, and sends both options', async () => {
+      const dialog = await openAdd();
+      fireEvent.change(within(dialog).getByLabelText(/^Criterion( \*|$)/), {
+        target: { value: 'Is a minor involved?' },
+      });
+      fireEvent.click(
+        within(dialog).getByRole('switch', { name: 'Required to admit' }),
+      );
+      fireEvent.keyDown(flagBox(dialog), { key: 'Enter' });
+      fireEvent.click(await screen.findByRole('option', { name: 'Sensitive' }));
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(called('CreateCriterion')).toHaveLength(1));
+      expect(called('CreateCriterion')[0].variables).toMatchObject({
+        input: { kind: 'INTAKE', required: false, flag: 'SENSITIVE' },
+      });
+      // the list says it is optional and what it adds
+      const row = (await screen.findByText('Is a minor involved?')).closest(
+        'li',
+      ) as HTMLElement;
+      expect(within(row).getByText('Optional')).toBeInTheDocument();
+      expect(
+        within(row).getByText('Adds the flag Sensitive'),
+      ).toBeInTheDocument();
+    });
+
+    it('shows an optional criterion as optional, and turns it back to required without a flag', async () => {
+      const item = state.criterionItems.find((c) => c.id === 'k2');
+      if (item) {
+        item.required = false;
+        item.flag = 'MANIPULATION';
+      }
+      open('/settings/configurations?tab=intake');
+      const row = (await screen.findByText('Can it be verified?')).closest(
+        'li',
+      ) as HTMLElement;
+      expect(within(row).getByText('Optional')).toBeInTheDocument();
+      expect(
+        within(row).getByText('Adds the flag Manipulation suspected'),
+      ).toBeInTheDocument();
+      // the other one stays plain
+      const plain = screen
+        .getByText('Is the claim of public interest?')
+        .closest('li') as HTMLElement;
+      expect(within(plain).queryByText('Optional')).toBeNull();
+
+      openMenu('Actions for Can it be verified?');
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+      const dialog = await screen.findByRole('dialog');
+      const required = within(dialog).getByRole('switch', {
+        name: 'Required to admit',
+      });
+      expect(required).toHaveAttribute('aria-checked', 'false');
+      expect(flagBox(dialog)).toHaveTextContent('Manipulation suspected');
+      fireEvent.click(required);
+      expect(flagBox(dialog)).toBeDisabled();
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(called('UpdateCriterion')).toHaveLength(1));
+      expect(called('UpdateCriterion')[0].variables).toMatchObject({
+        input: { id: 'k2', required: true, flag: null },
+      });
+    });
+
+    it.each(['review', 'final'])(
+      'has no such options for the %s checklist',
+      async (tab) => {
+        open(`/settings/configurations?tab=${tab}`);
+        await heading('Configurations');
+        fireEvent.click(await screen.findByRole('button', { name: /^Add/ }));
+        const dialog = await screen.findByRole('dialog');
+        expect(within(dialog).queryByRole('switch')).toBeNull();
+        expect(
+          within(dialog).queryByRole('combobox', { name: 'Flag when ticked' }),
+        ).toBeNull();
+      },
+    );
+  });
+
   it('adds a criterion for the review checklist, and removes one', async () => {
     open('/settings/configurations?tab=review');
     await screen.findByText('Headline matches the verdict');

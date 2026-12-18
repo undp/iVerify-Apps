@@ -1,10 +1,14 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { Caller } from '../common/caller';
 import { planReorder } from '../common/ordered-list';
-import { Criterion, CriterionKind } from '@iverify/backoffice-db';
+import { Criterion, CriterionKind, isStoryFlag } from '@iverify/backoffice-db';
 import {
   diffTexts,
   LanguageTexts,
@@ -22,6 +26,46 @@ const taken = (text: string) =>
 export interface CriterionTexts {
   languageCode: string;
   text?: string | null;
+}
+
+/**
+ * What an item of the intake checklist can be besides its text: optional (it does not stop an intake from being admitted),
+ * and then it can add a flag to the story when it is ticked. Left out, an option stays as it is (a new item is required,
+ * with no flag).
+ */
+export interface CriterionOptions {
+  required?: boolean;
+  flag?: string | null;
+}
+
+/** The options an item ends up with, or a refusal: only intake items can be optional, and only an optional one can flag. */
+function settleOptions(
+  kind: CriterionKind,
+  options: CriterionOptions,
+  current: { required: boolean; flag: string | null },
+): { required: boolean; flag: string | null } {
+  const required = options.required ?? current.required;
+  // Making an item required takes its flag off, unless a flag is sent with it (which is then refused)
+  const flag =
+    options.flag === undefined
+      ? options.required === true
+        ? null
+        : current.flag
+      : options.flag || null;
+  if (flag !== null && !isStoryFlag(flag)) {
+    throw new BadRequestException(`${flag} is not a flag a story can have`);
+  }
+  if (kind !== 'intake' && (!required || flag !== null)) {
+    throw new BadRequestException(
+      'Only the items of the intake checklist can be optional or add a flag',
+    );
+  }
+  if (required && flag !== null) {
+    throw new BadRequestException(
+      'An item that has to be ticked cannot add a flag: make it optional first',
+    );
+  }
+  return { required, flag };
 }
 
 export interface CriterionView {
@@ -63,11 +107,20 @@ export class CriteriaService {
     kind: CriterionKind,
     translations: CriterionTexts[],
     by: Caller,
+    options: CriterionOptions = {},
   ): Promise<CriterionView> {
+    const settled = settleOptions(kind, options, {
+      required: true,
+      flag: null,
+    });
     const id = await this.criteria.manager.transaction(async (manager) => {
       const last = await manager.maximum(Criterion, 'position', { kind });
       const criterion = await manager.save(
-        manager.create(Criterion, { kind, position: (last ?? 0) + 1 }),
+        manager.create(Criterion, {
+          kind,
+          position: (last ?? 0) + 1,
+          ...settled,
+        }),
       );
       await this.translations.apply(
         ENTITY,
@@ -93,6 +146,8 @@ export class CriteriaService {
           changes: {
             kind,
             texts: diffTexts({}, toTextChanges(translations)).diff,
+            ...(settled.required ? {} : { required: false }),
+            ...(settled.flag ? { flag: settled.flag } : {}),
           },
         },
         manager,
@@ -106,13 +161,21 @@ export class CriteriaService {
     id: string,
     translations: CriterionTexts[],
     by: Caller,
+    options: CriterionOptions = {},
   ): Promise<CriterionView> {
     const criterion = await this.getEntity(id);
+    const settled = settleOptions(criterion.kind, options, criterion);
+    const optionsChanged =
+      settled.required !== criterion.required ||
+      settled.flag !== criterion.flag;
     const before = await this.translations.ownTexts(ENTITY, id);
     const texts = diffTexts(before, toTextChanges(translations));
-    if (!texts.changes.length) return this.get(id);
+    if (!texts.changes.length && !optionsChanged) return this.get(id);
 
     await this.criteria.manager.transaction(async (manager) => {
+      if (optionsChanged) {
+        await manager.update(Criterion, { id }, settled);
+      }
       await this.translations.apply(
         ENTITY,
         id,
@@ -134,7 +197,16 @@ export class CriteriaService {
           action: 'criterion.updated',
           entityType: ENTITY,
           entityId: id,
-          changes: { kind: criterion.kind, texts: texts.diff },
+          changes: {
+            kind: criterion.kind,
+            texts: texts.diff,
+            ...(settled.required !== criterion.required
+              ? { required: [criterion.required, settled.required] }
+              : {}),
+            ...(settled.flag !== criterion.flag
+              ? { flag: [criterion.flag, settled.flag] }
+              : {}),
+          },
         },
         manager,
       );

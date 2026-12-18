@@ -48,6 +48,8 @@ export const CriteriaQuery = graphql(`
       id
       text
       position
+      required
+      flag
     }
   }
 `);

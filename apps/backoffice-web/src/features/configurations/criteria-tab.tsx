@@ -2,6 +2,7 @@ import { CreditCard, Pencil, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { describeError } from '../../api/errors';
+import { Badge } from '../../components/badge';
 import { Button } from '../../components/button';
 import { ConfirmDialog } from '../../components/confirm-dialog';
 import { Dialog } from '../../components/dialog';
@@ -10,10 +11,13 @@ import { FormField } from '../../components/form-field';
 import { QueryError } from '../../components/query-error';
 import { SortableList } from '../../components/sortable-list';
 import { Skeleton } from '../../components/spinner';
+import { Select } from '../../components/select';
+import { Switch } from '../../components/switch';
 import { Textarea } from '../../components/text-field';
 import { useToast } from '../../components/toast-context';
 import { GraphqlError } from '../../graphql/transport';
 import { useUnsavedClose } from '../../hooks/use-unsaved-close';
+import { STORY_FLAG_NAMES, type StoryFlagName } from '../../lib/story-flags';
 import {
   DialogTabs,
   LanguageChips,
@@ -60,12 +64,19 @@ function CriterionDialog({
   const [error, setError] = useState(false);
   // The API refused the text because the checklist already has it
   const [taken, setTaken] = useState(false);
+  // Intake items only: whether the item has to be ticked, and the flag a ticked optional one gives the story
+  const [required, setRequired] = useState(true);
+  const [flag, setFlag] = useState<StoryFlagName | ''>('');
   const [seen, setSeen] = useState<string | null>(null);
+  const withOptions = kind === 'intake';
   const saving = createCriterion.isPending || updateCriterion.isPending;
   const savedTexts = (criterion?.translations ?? []).filter(
     (item) => item.languageCode !== 'en',
   );
   const dirty =
+    (withOptions &&
+      (required !== (criterion?.required ?? true) ||
+        flag !== (criterion?.flag ?? ''))) ||
     text !==
       (criterion?.translations.find((item) => item.languageCode === 'en')
         ?.text ?? '') ||
@@ -99,6 +110,8 @@ function CriterionDialog({
             ]),
         ),
       );
+      setRequired(criterion?.required ?? true);
+      setFlag(criterion?.flag ?? '');
       setTab('details');
       setError(false);
       setTaken(false);
@@ -118,16 +131,22 @@ function CriterionDialog({
         text: translations[language.code]?.text?.trim() || null,
       })),
     ];
+    // A required item gives no flag, whatever was chosen before it was made required
+    const options = withOptions
+      ? { required, flag: required ? null : flag || null }
+      : {};
     try {
       if (criterion) {
         await updateCriterion.mutateAsync({
           id: criterion.id,
           translations: all,
+          ...options,
         });
       } else {
         await createCriterion.mutateAsync({
           kind: apiKind(kind),
           translations: all,
+          ...options,
         });
       }
       toast.success(t(`config.${kind}.saved`));
@@ -169,30 +188,85 @@ function CriterionDialog({
           tab={tab}
           onTab={setTab}
           details={
-            <FormField
-              label={t('config.criteria.text')}
-              required
-              error={
-                error
-                  ? t('config.criteria.textRequired')
-                  : taken
-                    ? t('config.criteria.textTaken')
-                    : undefined
-              }
-            >
-              {(control) => (
-                <Textarea
-                  {...control}
-                  rows={3}
-                  value={text}
-                  onChange={(event) => {
-                    setText(event.target.value);
-                    setError(false);
-                    setTaken(false);
-                  }}
-                />
+            <div className="flex flex-col gap-5">
+              <FormField
+                label={t('config.criteria.text')}
+                required
+                error={
+                  error
+                    ? t('config.criteria.textRequired')
+                    : taken
+                      ? t('config.criteria.textTaken')
+                      : undefined
+                }
+              >
+                {(control) => (
+                  <Textarea
+                    {...control}
+                    rows={3}
+                    value={text}
+                    onChange={(event) => {
+                      setText(event.target.value);
+                      setError(false);
+                      setTaken(false);
+                    }}
+                  />
+                )}
+              </FormField>
+              {withOptions && (
+                <>
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex flex-col gap-0.5">
+                      <span
+                        id="criterion-required"
+                        className="text-sm font-medium text-text"
+                      >
+                        {t('config.criteria.required')}
+                      </span>
+                      <span
+                        id="criterion-required-hint"
+                        className="text-[13px] text-text-muted"
+                      >
+                        {t('config.criteria.requiredHint')}
+                      </span>
+                    </div>
+                    <Switch
+                      checked={required}
+                      onCheckedChange={(next) => {
+                        setRequired(next);
+                        if (next) setFlag('');
+                      }}
+                      aria-labelledby="criterion-required"
+                      aria-describedby="criterion-required-hint"
+                    />
+                  </div>
+                  <FormField
+                    label={t('config.criteria.flag')}
+                    hint={t(
+                      required
+                        ? 'config.criteria.flagNeedsOptional'
+                        : 'config.criteria.flagHint',
+                    )}
+                  >
+                    {(control) => (
+                      <Select
+                        {...control}
+                        value={flag}
+                        disabled={required}
+                        onValueChange={(next) =>
+                          setFlag(next as StoryFlagName | '')
+                        }
+                        emptyLabel={t('config.criteria.flagNone')}
+                        options={STORY_FLAG_NAMES.map((name) => ({
+                          value: name,
+                          label: t(`stories.flags.${name}`),
+                        }))}
+                      />
+                    )}
+                  </FormField>
+                </>
               )}
-            </FormField>
+            </div>
           }
           language={
             <TranslationBlocks
@@ -277,6 +351,20 @@ export function CriteriaTab({ kind }: { kind: CriteriaKind }) {
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <span className="text-[13px] text-text">{item.text}</span>
+                {kind === 'intake' && !item.required && (
+                  <span className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
+                    <Badge tone="pending" dot={false}>
+                      {t('config.criteria.optional')}
+                    </Badge>
+                    {item.flag && (
+                      <span>
+                        {t('config.criteria.addsFlag', {
+                          flag: t(`stories.flags.${item.flag}`),
+                        })}
+                      </span>
+                    )}
+                  </span>
+                )}
                 <LanguageChips
                   translations={Object.fromEntries(
                     languages.map((language) => [

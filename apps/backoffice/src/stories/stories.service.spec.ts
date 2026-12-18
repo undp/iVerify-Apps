@@ -71,8 +71,12 @@ const writer = (overrides: object = {}) => ({
   ...overrides,
 });
 
-const criterion = (id: string, text: string) => ({
-  criterion: { id },
+const criterion = (
+  id: string,
+  text: string,
+  over: { required?: boolean; flag?: string | null } = {},
+) => ({
+  criterion: { id, required: true, flag: null, ...over },
   text,
 });
 
@@ -255,6 +259,14 @@ describe('StoriesService', () => {
   });
 
   describe('admit', () => {
+    // Most of these tests are not about the checklist: with both items optional, they need not send it
+    beforeEach(() => {
+      criteria.list.mockResolvedValue([
+        criterion('c1', 'Public interest?', { required: false }),
+        criterion('c2', 'Verifiable?', { required: false }),
+      ]);
+    });
+
     it('creates a Pending story with the next Story ID, takes only the intake and records the checklist', async () => {
       await service.admit(
         'INTAKE-2026-0001',
@@ -272,6 +284,7 @@ describe('StoriesService', () => {
         title: 'Vaccine claim',
         description: 'Is this true?',
         status: 'pending',
+        flags: [],
       });
       const [taken, storyId, , usedManager] = intakes.admitInto.mock.calls[0];
       expect(taken.map((i: Intake) => i.id)).toEqual([MAIN_INTAKE]);
@@ -371,6 +384,124 @@ describe('StoriesService', () => {
         false,
         false,
       ]);
+    });
+
+    describe('required and optional items of the checklist', () => {
+      const items = () => [
+        criterion('c1', 'Public interest?'),
+        criterion('c2', 'Fact, not opinion?'),
+        criterion('c3', 'Could it cause a backlash?', {
+          required: false,
+          flag: 'sensitive',
+        }),
+        criterion('c4', 'Signs of manipulation?', {
+          required: false,
+          flag: 'manipulation',
+        }),
+      ];
+      const tick = (...ids: string[]) =>
+        ids.map((criterionId) => ({ criterionId, checked: true }));
+
+      beforeEach(() => {
+        criteria.list.mockResolvedValue(items());
+      });
+
+      it('admits once every required item is ticked, with the optional ones left unticked and no flag', async () => {
+        await service.admit(
+          'INTAKE-2026-0001',
+          { title: 't', checklist: tick('c1', 'c2') },
+          by,
+        );
+        expect(manager.create.mock.calls[0][1].flags).toEqual([]);
+        expect(action(0).changes).not.toHaveProperty('flags');
+        expect(
+          manager.insert.mock.calls[0][1].map(
+            (l: { checked: boolean }) => l.checked,
+          ),
+        ).toEqual([true, true, false, false]);
+      });
+
+      it('refuses, in the API too, while a required item is not ticked, and creates nothing', async () => {
+        await expect(
+          service.admit(
+            'INTAKE-2026-0001',
+            { title: 't', checklist: tick('c1', 'c3', 'c4') },
+            by,
+          ),
+        ).rejects.toThrow(
+          'Tick every required item of the intake checklist before admitting (1 left)',
+        );
+        await expect(
+          service.admit('INTAKE-2026-0001', { title: 't' }, by),
+        ).rejects.toThrow(/\(2 left\)/);
+        // an item sent as not ticked is not ticked
+        await expect(
+          service.admit(
+            'INTAKE-2026-0001',
+            {
+              title: 't',
+              checklist: [
+                { criterionId: 'c1', checked: true },
+                { criterionId: 'c2', checked: false },
+              ],
+            },
+            by,
+          ),
+        ).rejects.toThrow(/\(1 left\)/);
+        expect(manager.create).not.toHaveBeenCalled();
+        expect(intakes.admitInto).not.toHaveBeenCalled();
+        expect(audit.record).not.toHaveBeenCalled();
+      });
+
+      it('gives the story the flags of the optional items that were ticked, and says so in the history', async () => {
+        await service.admit(
+          'INTAKE-2026-0001',
+          { title: 't', checklist: tick('c1', 'c2', 'c4', 'c3') },
+          by,
+        );
+        // in the order the flags are defined, not the order they were ticked
+        expect(manager.create.mock.calls[0][1].flags).toEqual([
+          'sensitive',
+          'manipulation',
+        ]);
+        expect(action(0).changes).toMatchObject({
+          flags: ['sensitive', 'manipulation'],
+        });
+      });
+
+      it('gives only the flag of the optional item that was ticked', async () => {
+        await service.admit(
+          'INTAKE-2026-0001',
+          { title: 't', checklist: tick('c1', 'c2', 'c4') },
+          by,
+        );
+        expect(manager.create.mock.calls[0][1].flags).toEqual(['manipulation']);
+      });
+
+      it('does not flag for a required item that carries a flag from before it was made required', async () => {
+        criteria.list.mockResolvedValue([
+          criterion('c1', 'Public interest?', {
+            required: true,
+            flag: 'sensitive',
+          }),
+        ]);
+        await service.admit(
+          'INTAKE-2026-0001',
+          { title: 't', checklist: tick('c1') },
+          by,
+        );
+        expect(manager.create.mock.calls[0][1].flags).toEqual([]);
+      });
+
+      it('still refuses a tick for an item that is not in the checklist', async () => {
+        await expect(
+          service.admit(
+            'INTAKE-2026-0001',
+            { title: 't', checklist: tick('c1', 'c2', 'zzz') },
+            by,
+          ),
+        ).rejects.toThrow(/not in this checklist/);
+      });
     });
 
     it('admits when no checklist is configured', async () => {

@@ -20,8 +20,8 @@ import { useChannelLabel } from './use-channel-label';
 
 /**
  * Admit Intake: the title the story will have, the request as it came in, who sent it, the similar submissions
- * that can be admitted with it, and the intake checklist. The button waits until every item is ticked, and says so when
- * the pointer is over it. Reject is beside it, for an intake that should not become a story.
+ * that can be admitted with it, and the intake checklist. The button waits until every required item is ticked (an optional
+ * one that is ticked flags the story), and says so when the pointer is over it. Reject is beside it, for an intake that should not become a story.
  */
 export function AdmitDialog({
   intake,
@@ -56,8 +56,12 @@ export function AdmitDialog({
   }
 
   const items = criteria.data ?? [];
+  // Only the required items hold the button back: an optional one is for flagging the story
   const done =
-    items.length > 0 && items.every((criterion) => checked[criterion.id]);
+    items.length > 0 &&
+    items
+      .filter((criterion) => criterion.required)
+      .every((criterion) => checked[criterion.id]);
   const suggestions = similar.data ?? [];
   const others = suggestions.map((suggestion) => suggestion.intake);
   // Why the button is not available yet, said when the pointer is over it
@@ -237,17 +241,42 @@ export function AdmitDialog({
             {criteria.isPending ? (
               <Spinner />
             ) : (
-              <div className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
-                {items.map((criterion) => (
-                  <Checkbox
-                    key={criterion.id}
-                    label={criterion.text}
-                    checked={!!checked[criterion.id]}
-                    onCheckedChange={(next) =>
-                      setChecked((all) => ({ ...all, [criterion.id]: next }))
-                    }
-                  />
-                ))}
+              <div className="flex flex-col gap-4">
+                {items.some((criterion) => !criterion.required) && (
+                  <p className="text-[13px] text-text-muted">
+                    {t('intake.admit.checklistHint')}
+                  </p>
+                )}
+                <div className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
+                  {items.map((criterion) => (
+                    <Checkbox
+                      key={criterion.id}
+                      label={
+                        <span className="flex flex-col gap-1">
+                          <span>{criterion.text}</span>
+                          {!criterion.required && (
+                            <span className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
+                              <span className="rounded-md bg-slate-100 px-1.5 py-px font-medium">
+                                {t('intake.admit.optional')}
+                              </span>
+                              {criterion.flag && (
+                                <span>
+                                  {t('intake.admit.flagNote', {
+                                    flag: t(`stories.flags.${criterion.flag}`),
+                                  })}
+                                </span>
+                              )}
+                            </span>
+                          )}
+                        </span>
+                      }
+                      checked={!!checked[criterion.id]}
+                      onCheckedChange={(next) =>
+                        setChecked((all) => ({ ...all, [criterion.id]: next }))
+                      }
+                    />
+                  ))}
+                </div>
               </div>
             )}
           </Block>

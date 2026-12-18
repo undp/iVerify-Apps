@@ -16,7 +16,9 @@ input AdmitIntakeInput {
   """
   additionalIntakeIds: [ID!]
 
-  """Intake checklist items that were ticked; the rest count as not ticked"""
+  """
+  Intake checklist items that were ticked; the rest count as not ticked, and every required item has to be ticked
+  """
   checklist: [ChecklistTickInput!]
 
   """The claim text; the intake's own when left out"""
@@ -180,7 +182,14 @@ input CreateCategoryInput {
 }
 
 input CreateCriterionInput {
+  """
+  Intake items only, and only for an optional one: the flag it adds to the story when it is ticked
+  """
+  flag: StoryFlag
   kind: CriterionKind!
+
+  """Intake items only. False makes the item optional; the default is required"""
+  required: Boolean
 
   """Must include the English text"""
   translations: [CriterionTextInput!]!
@@ -245,11 +254,18 @@ input CreateVerdictInput {
 }
 
 type Criterion {
+  """The flag a ticked optional item adds to the story made at admission"""
+  flag: StoryFlag
   id: ID!
   kind: CriterionKind!
 
   """Where it comes in its checklist, starting at 1"""
   position: Int!
+
+  """
+  False for an optional item, which does not stop an intake from being admitted. Only intake items can be optional
+  """
+  required: Boolean!
 
   """The text in the language asked for"""
   text: String!
@@ -879,6 +895,11 @@ type Story {
 
   """The final quality check as ticked in final approval"""
   finalChecklist: [ChecklistLine!]!
+
+  """
+  The risk flags that optional intake questions ticked at admission gave the story
+  """
+  flags: [StoryFlag!]!
   id: ID!
 
   """Step 2: describes the picture for people who cannot see it"""
@@ -994,6 +1015,14 @@ input StoryFilterInput {
   """true lists the most recently changed first, instead of the newest"""
   updatedFirst: Boolean
   verdictId: ID
+}
+
+"""
+SENSITIVE marks a case that needs careful handling (politics, an election, security); MANIPULATION marks signs of edited media or coordinated sharing
+"""
+enum StoryFlag {
+  MANIPULATION
+  SENSITIVE
 }
 
 """
@@ -1151,6 +1180,11 @@ type StorySummary {
   assignee: StoryAssignee
   categoryId: ID
   createdAt: DateTime!
+
+  """
+  The risk flags that optional intake questions ticked at admission gave the story
+  """
+  flags: [StoryFlag!]!
   id: ID!
   status: StoryStatus!
 
@@ -1328,7 +1362,12 @@ input UpdateCategoryInput {
 }
 
 input UpdateCriterionInput {
+  """Intake items only. Leave out to keep it; null takes the flag off"""
+  flag: StoryFlag
   id: ID!
+
+  """Intake items only. Leave out to keep it; true takes the flag off too"""
+  required: Boolean
   translations: [CriterionTextInput!]!
 }
 

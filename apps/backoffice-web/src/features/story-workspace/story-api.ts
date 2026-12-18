@@ -54,6 +54,7 @@ const StoryDocument = graphql(`
       verdictSetByName
       archivedReason
       tags
+      flags
       categoryId
       verdictId
       version

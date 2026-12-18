@@ -92,6 +92,10 @@ export class Story {
   @Column({ type: 'text', array: true, default: '{}' })
   tags: string[];
 
+  /** The risk flags (names of STORY_FLAGS) that optional intake questions ticked at admission gave the story */
+  @Column({ type: 'text', array: true, default: '{}' })
+  flags: string[];
+
   @Index()
   @Column({ type: 'uuid', nullable: true })
   verdictId: string | null;

@@ -9,6 +9,7 @@ import { Button } from '../../components/button';
 import { EmptyState } from '../../components/empty-state';
 import { QueryError } from '../../components/query-error';
 import { Spinner } from '../../components/spinner';
+import { StoryFlags } from '../../components/story-flags';
 import { Stepper } from '../../components/stepper';
 import { GraphqlError } from '../../graphql/transport';
 import { formatDateTime, formatRelative } from '../../lib/format';
@@ -166,6 +167,7 @@ export function StoryLayout() {
                 {t(`stories.status.${status}`)}
               </StatusBadge>
               {category && <CategoryChip>{category.name}</CategoryChip>}
+              <StoryFlags flags={story.flags} />
               <span className="text-sm text-text-muted">{meta}</span>
             </div>
             <div className="ml-auto flex flex-wrap items-center gap-x-6 gap-y-2 md:flex-nowrap">

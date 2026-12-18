@@ -279,7 +279,7 @@ describe('Intake', () => {
     const footer = buttons.slice(buttons.indexOf('Cancel'));
     expect(footer).toEqual(['Cancel', 'Reject', 'Admit for Fact-Checking']);
     expect(within(dialog).getByRole('tooltip')).toHaveTextContent(
-      'Tick every item of the intake checklist to admit this intake as a story.',
+      'Tick every required item of the intake checklist to admit this intake as a story.',
     );
     for (const box of within(dialog).getAllByRole('checkbox').slice(0, 2))
       fireEvent.click(box);
@@ -293,6 +293,115 @@ describe('Intake', () => {
     expect(
       screen.queryByRole('dialog', { name: /Admit Intake/ }),
     ).not.toBeInTheDocument();
+  });
+
+  describe('optional questions of the checklist', () => {
+    const withOptional = () => {
+      state.intakeCriteria.push(
+        {
+          id: 'k3',
+          text: 'Could it cause a backlash?',
+          position: 3,
+          required: false,
+          flag: 'SENSITIVE',
+        },
+        {
+          id: 'k4',
+          text: 'Are there signs of manipulation?',
+          position: 4,
+          required: false,
+          flag: null,
+        },
+      );
+    };
+    const openAdmit = async () => {
+      open('/intake');
+      await heading('Intake');
+      await waitFor(() => expect(rows()).toHaveLength(5));
+      openMenu('Actions for INTAKE-2026-0001');
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Admit' }));
+      const dialog = await screen.findByRole('dialog', {
+        name: /Admit Intake/,
+      });
+      await within(dialog).findByText('Could it cause a backlash?');
+      return dialog;
+    };
+
+    it('marks them as optional, says what a ticked one does, and lets the intake be admitted without them', async () => {
+      withOptional();
+      const dialog = await openAdmit();
+      expect(
+        within(dialog).getByText(/Required items have to be ticked/),
+      ).toBeInTheDocument();
+      expect(within(dialog).getAllByText('Optional')).toHaveLength(2);
+      expect(
+        within(dialog).getByText('Flags the story as Sensitive'),
+      ).toBeInTheDocument();
+      const admit = within(dialog).getByRole('button', {
+        name: 'Admit for Fact-Checking',
+      });
+      expect(admit).toBeDisabled();
+      fireEvent.click(
+        within(dialog).getByLabelText(/Is the claim of public interest\?/),
+      );
+      expect(admit).toBeDisabled();
+      fireEvent.click(within(dialog).getByLabelText(/Can it be verified\?/));
+      // both required items are ticked, the optional ones are not
+      expect(admit).toBeEnabled();
+      fireEvent.click(admit);
+      await screen.findByText('The story STORY-2026-005 was created');
+      expect(called('AdmitIntake')[0].variables).toMatchObject({
+        input: {
+          checklist: [
+            { criterionId: 'k1', checked: true },
+            { criterionId: 'k2', checked: true },
+            { criterionId: 'k3', checked: false },
+            { criterionId: 'k4', checked: false },
+          ],
+        },
+      });
+      expect(state.stories[0].flags).toEqual([]);
+    });
+
+    it('sends a ticked optional question, and the story it makes carries its flag', async () => {
+      withOptional();
+      const dialog = await openAdmit();
+      for (const name of [
+        /Is the claim of public interest\?/,
+        /Can it be verified\?/,
+        /Could it cause a backlash\?/,
+      ]) {
+        fireEvent.click(within(dialog).getByLabelText(name));
+      }
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: 'Admit for Fact-Checking' }),
+      );
+      await screen.findByText('The story STORY-2026-005 was created');
+      expect(
+        (
+          called('AdmitIntake')[0].variables as {
+            input: { checklist: { criterionId: string; checked: boolean }[] };
+          }
+        ).input.checklist.find((tick) => tick.criterionId === 'k3'),
+      ).toEqual({ criterionId: 'k3', checked: true });
+      expect(state.stories[0].flags).toEqual(['SENSITIVE']);
+    });
+
+    it('does not mention optional questions when the checklist has none', async () => {
+      open('/intake');
+      await heading('Intake');
+      await waitFor(() => expect(rows()).toHaveLength(5));
+      openMenu('Actions for INTAKE-2026-0001');
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Admit' }));
+      const dialog = await screen.findByRole('dialog', {
+        name: /Admit Intake/,
+      });
+      await within(dialog).findByText('Can it be verified?');
+      expect(within(dialog).queryByText('Optional')).toBeNull();
+      expect(
+        within(dialog).queryByText(/Required items have to be/),
+      ).toBeNull();
+    });
   });
 
   it('keeps the dialog open and says why when the API refuses', async () => {
@@ -647,6 +756,19 @@ describe('Stories', () => {
       'src',
       expect.stringContaining('/verdicts/v2/icon'),
     );
+  });
+
+  it('shows the flags of a story under its title, and nothing for a story without', async () => {
+    state.stories[0].flags = ['SENSITIVE', 'MANIPULATION'];
+    open('/stories');
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    const flagged = within(rowOf(state.stories[0].storyId));
+    const list = flagged.getByRole('list', { name: 'Flags' });
+    expect(within(list).getByText('Sensitive')).toBeInTheDocument();
+    expect(
+      within(list).getByText('Manipulation suspected'),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('list', { name: 'Flags' })).toHaveLength(1);
   });
 
   it('filters by category through the API', async () => {

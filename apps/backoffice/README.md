@@ -251,6 +251,10 @@ offer a choice.
   Uploads and removals are audited (`verdict.icon_changed`, `verdict.icon_removed`).
 - **Checklists.** `criteria(kind: INTAKE | REVIEW | FINAL)` returns one checklist; each has five delivered items. Same
   operations as verdicts, with the order kept per checklist. Text is up to 300 characters.
+  Intake items also have `required` (default true) and `flag` (`SENSITIVE` or `MANIPULATION`, only on an optional item).
+  Review and final items are always required. Admitting an intake refuses it while a required intake item is unticked,
+  and the story gets `flags`, the flags of the optional items that were ticked. Migration `AddRiskFlags` adds
+  `criteria.required`, `criteria.flag` and `stories.flags`, and makes the two seeded risk questions optional.
 - **Audit.** `language.*`, `verdict.*` and `criterion.*` events are written in the same transaction as the change. Text
   changes record language, field, old and new text; saving the same values again, or the same order, records nothing.
 - **Not yet enforced.** Deleting a verdict or language that stories use will be refused once stories exist.

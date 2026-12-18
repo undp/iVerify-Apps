@@ -29,6 +29,7 @@ import { AddSavedFilters1792150000000 } from './1792150000000-AddSavedFilters';
 import { AddMessengerStatus1792152000000 } from './1792152000000-AddMessengerStatus';
 import { SeedExampleSavedFilters1792151000000 } from './1792151000000-SeedExampleSavedFilters';
 import { AddSimilarIntakeMatching1792153000000 } from './1792153000000-AddSimilarIntakeMatching';
+import { AddRiskFlags1792154000000 } from './1792154000000-AddRiskFlags';
 
 /** Every migration, oldest first. Add new ones to this list. */
 export const MIGRATIONS: (new () => MigrationInterface)[] = [
@@ -62,4 +63,5 @@ export const MIGRATIONS: (new () => MigrationInterface)[] = [
   SeedExampleSavedFilters1792151000000,
   AddMessengerStatus1792152000000,
   AddSimilarIntakeMatching1792153000000,
+  AddRiskFlags1792154000000,
 ];

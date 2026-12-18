@@ -18,6 +18,7 @@ import {
   IntakeChecklistResult,
   Publication,
   Story,
+  STORY_FLAGS,
   STORY_STATUSES,
   StoryReviewCheck,
   StoryStatus,
@@ -238,8 +239,8 @@ export class StoriesService {
   /**
    * Admits a new intake for fact-checking: creates the story (Pending) from it, takes in the other
    * intakes the supervisor picked from the suggestions, and keeps which checklist items were ticked.
-   * The checklist is for the user's convenience: the frontend asks for every item to be ticked, the
-   * server does not insist.
+   * Every required item of the intake checklist has to be ticked (the API insists, not only the screen). The optional
+   * ones that are ticked give the new story their flags.
    */
   async admit(
     idOrIntakeId: string,
@@ -270,7 +271,16 @@ export class StoriesService {
       extras.push(other);
     }
 
-    const checklist = await this.intakeChecklist(input.checklist ?? []);
+    const {
+      lines: checklist,
+      missing,
+      flags,
+    } = await this.intakeChecklist(input.checklist ?? []);
+    if (missing) {
+      throw new BadRequestException(
+        `Tick every required item of the intake checklist before admitting (${missing} left)`,
+      );
+    }
     const ticked = `${checklist.filter((l) => l.checked).length} of ${checklist.length} ticked`;
 
     const storyId = await this.stories.manager.transaction(async (manager) => {
@@ -282,6 +292,7 @@ export class StoriesService {
           title,
           description,
           status: 'pending',
+          flags,
         }),
       );
 
@@ -303,6 +314,7 @@ export class StoriesService {
             intake: intake.intakeId,
             attachedIntakes: extras.map((e) => e.intakeId),
             checklist: ticked,
+            ...(flags.length ? { flags } : {}),
           },
         },
         manager,
@@ -1793,12 +1805,28 @@ export class StoriesService {
     const items = await this.criteria.list('intake');
     this.assertTicks(ticks, new Set(items.map((i) => i.criterion.id)));
     const sent = new Map(ticks.map((tick) => [tick.criterionId, tick.checked]));
-    return items.map((item, position) => ({
+    const lines = items.map((item, position) => ({
       position,
       criterionId: item.criterion.id,
       text: item.text,
       checked: sent.get(item.criterion.id) ?? false,
     }));
+    return {
+      lines,
+      /** How many required items are not ticked */
+      missing: items.filter(
+        (item, index) => item.criterion.required && !lines[index].checked,
+      ).length,
+      /** The flags of the optional items that are ticked, in the order of STORY_FLAGS */
+      flags: STORY_FLAGS.filter((flag) =>
+        items.some(
+          (item, index) =>
+            !item.criterion.required &&
+            item.criterion.flag === flag &&
+            lines[index].checked,
+        ),
+      ) as string[],
+    };
   }
 
   private async views(stories: Story[], detail: boolean): Promise<StoryView[]> {

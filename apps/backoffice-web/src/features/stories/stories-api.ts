@@ -38,6 +38,7 @@ const StoriesDocument = graphql(`
         categoryId
         verdictId
         tags
+        flags
         assignee {
           id
           name

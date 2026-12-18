@@ -21,6 +21,7 @@ import { FormField } from '../../components/form-field';
 import { Pagination } from '../../components/pagination';
 import { QueryError } from '../../components/query-error';
 import { Select } from '../../components/select';
+import { StoryFlags } from '../../components/story-flags';
 import { VerdictLabel } from '../../components/verdict-badge';
 import { useListState } from '../../hooks/use-list-state';
 import { isReassignable } from './assignment';
@@ -128,6 +129,7 @@ export function StoryList({
           >
             {story.title}
           </span>
+          <StoryFlags flags={story.flags} />
           {story.tags.length > 0 && (
             <span className="flex flex-wrap gap-1">
               {story.tags.map((name) => (

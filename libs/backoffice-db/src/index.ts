@@ -15,6 +15,7 @@ export * from './lib/entities/publication.entity';
 export * from './lib/entities/refresh-token.entity';
 export * from './lib/entities/role.entity';
 export * from './lib/entities/security-event.entity';
+export * from './lib/entities/story-flags';
 export * from './lib/entities/story-image.entity';
 export * from './lib/entities/story-settings.entity';
 export * from './lib/entities/story.entity';

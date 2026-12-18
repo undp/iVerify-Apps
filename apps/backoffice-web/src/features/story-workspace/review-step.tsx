@@ -15,6 +15,7 @@ import { Checkbox } from '../../components/checkbox';
 import { FormField } from '../../components/form-field';
 import { ProgressBar } from '../../components/progress-bar';
 import { RadioCards } from '../../components/radio-cards';
+import { StoryFlags } from '../../components/story-flags';
 import { Textarea } from '../../components/text-field';
 import { VerdictIcon } from '../../components/verdict-badge';
 import { lower, useStoryActions } from './story-api';
@@ -182,6 +183,14 @@ export function ReviewStep() {
                     label: t('story.review.references'),
                     value: story.evidence.length,
                   },
+                  ...(story.flags.length
+                    ? [
+                        {
+                          label: t('stories.flags.label'),
+                          value: <StoryFlags flags={story.flags} />,
+                        },
+                      ]
+                    : []),
                 ]}
               />
               <div className="flex flex-col gap-2 border-t border-line pt-3 text-[13px]">

@@ -10,6 +10,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsEnum,
   IsOptional,
   IsString,
@@ -18,6 +19,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { CriterionKind } from '@iverify/backoffice-db';
+import { StoryFlagEnum } from '../../common/story-flags';
 import { CRITERION_LIMITS, CriterionView } from '../criteria.service';
 
 export enum CriterionKindEnum {
@@ -65,6 +67,19 @@ export class CriterionType {
   @Field({ description: 'The text in the language asked for' })
   text: string;
 
+  @Field({
+    description:
+      'False for an optional item, which does not stop an intake from being admitted. Only intake items can be optional',
+  })
+  required: boolean;
+
+  @Field(() => StoryFlagEnum, {
+    nullable: true,
+    description:
+      'The flag a ticked optional item adds to the story made at admission',
+  })
+  flag: StoryFlagEnum | null;
+
   @Field(() => [CriterionTranslationType], {
     description: 'Every language, for the admin form',
   })
@@ -80,6 +95,8 @@ export const toCriterionType = ({
   kind: criterion.kind,
   position: criterion.position,
   text,
+  required: criterion.required,
+  flag: (criterion.flag as StoryFlagEnum | null) ?? null,
   translations: translations.map((language) => ({
     languageCode: language.languageCode,
     text: language.texts.text,
@@ -119,6 +136,24 @@ export class CreateCriterionInput {
   @ValidateNested({ each: true })
   @Type(() => CriterionTextInput)
   translations: CriterionTextInput[];
+
+  @Field(() => Boolean, {
+    nullable: true,
+    description:
+      'Intake items only. False makes the item optional; the default is required',
+  })
+  @IsOptional()
+  @IsBoolean()
+  required?: boolean;
+
+  @Field(() => StoryFlagEnum, {
+    nullable: true,
+    description:
+      'Intake items only, and only for an optional one: the flag it adds to the story when it is ticked',
+  })
+  @IsOptional()
+  @IsEnum(StoryFlagEnum)
+  flag?: StoryFlagEnum | null;
 }
 
 @InputType()
@@ -133,4 +168,22 @@ export class UpdateCriterionInput {
   @ValidateNested({ each: true })
   @Type(() => CriterionTextInput)
   translations: CriterionTextInput[];
+
+  @Field(() => Boolean, {
+    nullable: true,
+    description:
+      'Intake items only. Leave out to keep it; true takes the flag off too',
+  })
+  @IsOptional()
+  @IsBoolean()
+  required?: boolean;
+
+  @Field(() => StoryFlagEnum, {
+    nullable: true,
+    description:
+      'Intake items only. Leave out to keep it; null takes the flag off',
+  })
+  @IsOptional()
+  @IsEnum(StoryFlagEnum)
+  flag?: StoryFlagEnum | null;
 }

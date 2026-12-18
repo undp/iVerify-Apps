@@ -16,6 +16,7 @@ import type {
   StorySettingsQuery,
 } from '../../gql/graphql';
 import { execute } from '../../graphql/execute';
+import type { StoryFlagName } from '../../lib/story-flags';
 
 export type LanguageItem = LanguagesQuery['languages'][number];
 export type VerdictItem = AdminVerdictsQuery['verdicts'][number];
@@ -23,6 +24,7 @@ export type CategoryItem = AdminCategoriesQuery['categories'][number];
 export type CriterionItem = AdminCriteriaQuery['criteria'][number];
 export type StorySettings = StorySettingsQuery['storySettings'];
 export type CriterionKind = 'INTAKE' | 'REVIEW' | 'FINAL';
+export type CriterionFlag = StoryFlagName;
 
 /** What a text is in each language: what is written for it, or `null` to fall back to the base language's. */
 export type Texts = Record<
@@ -89,6 +91,8 @@ const AdminCriteriaDocument = graphql(`
       kind
       text
       position
+      required
+      flag
       translations {
         languageCode
         text
@@ -397,6 +401,8 @@ export function useConfigActions() {
     createCriterion: useMutation({
       mutationFn: (input: {
         kind: CriterionKind;
+        required?: boolean;
+        flag?: CriterionFlag | null;
         translations: { languageCode: string; text?: string | null }[];
       }) => execute(CreateCriterionDocument, { input }),
       onSuccess: done,
@@ -405,6 +411,8 @@ export function useConfigActions() {
       mutationFn: (input: {
         id: string;
         translations: { languageCode: string; text?: string | null }[];
+        required?: boolean;
+        flag?: CriterionFlag | null;
       }) => execute(UpdateCriterionDocument, { input }),
       onSuccess: done,
     }),

@@ -322,7 +322,10 @@
       "submit": "Admitir para verificación",
       "done": "La historia {{id}} se creó",
       "hide": "Ocultar",
-      "needChecklist": "Marque todos los elementos de la lista de control para admitir esta solicitud como historia.",
+      "needChecklist": "Marque cada elemento obligatorio de la lista de control para admitir esta solicitud como historia.",
+      "checklistHint": "Los elementos obligatorios deben marcarse. Los opcionales no impiden la admisión; uno marcado añade una marca a la historia.",
+      "optional": "Opcional",
+      "flagNote": "Marca la historia como {{flag}}",
       "needTitle": "Ponga un título a la historia para admitirla.",
       "similarHelp": "Cada envío se propone por el motivo indicado. Un texto similar también puede ser otra afirmación sobre el mismo tema, así que léalo antes de marcarlo. Marque los envíos que informan de la misma afirmación: se admiten junto con esta solicitud y pasan a formar parte de la misma historia.",
       "reason": {
@@ -373,6 +376,11 @@
     "restore": "Restaurar"
   },
   "stories": {
+    "flags": {
+      "label": "Marcas",
+      "SENSITIVE": "Sensible",
+      "MANIPULATION": "Manipulación sospechada"
+    },
     "title": "Historias",
     "description": "Afirmaciones admitidas en el proceso de verificación. Asigne cada historia a un verificador y sígala hasta el veredicto.",
     "empty": "Ninguna historia coincide",
@@ -1075,11 +1083,19 @@
       "textRequired": "Escriba el texto.",
       "languageText": "Texto en {{language}}",
       "removeBody": "Esta acción no se puede deshacer.",
-      "textTaken": "Este criterio ya está en la lista."
+      "textTaken": "Este criterio ya está en la lista.",
+      "required": "Obligatorio para admitir",
+      "requiredHint": "Una solicitud no se puede admitir hasta que se marque cada elemento obligatorio. Un elemento opcional nunca lo impide.",
+      "flag": "Marca al marcarlo",
+      "flagHint": "Cuando este elemento opcional se marca al admitir, la historia recibe esta marca.",
+      "flagNone": "Sin marca",
+      "flagNeedsOptional": "Haga el elemento opcional para darle una marca.",
+      "optional": "Opcional",
+      "addsFlag": "Añade la marca {{flag}}"
     },
     "intake": {
       "title": "Criterios de recepción",
-      "hint": "Lo que debe cumplir una afirmación antes de admitirse para verificación.",
+      "hint": "Lo que una afirmación debe cumplir antes de admitirse para verificación. Un elemento puede ser opcional, y uno opcional marcado añade una marca a la historia.",
       "add": "Añadir criterio",
       "addTitle": "Añadir criterio de recepción",
       "editTitle": "Editar criterio de recepción",

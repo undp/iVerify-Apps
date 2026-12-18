@@ -31,7 +31,10 @@ export class CriteriaResolver {
     @CurrentCaller() by: Caller,
   ) {
     return toCriterionType(
-      await this.criteria.create(input.kind, input.translations, by),
+      await this.criteria.create(input.kind, input.translations, by, {
+        required: input.required,
+        flag: input.flag,
+      }),
     );
   }
 
@@ -42,7 +45,10 @@ export class CriteriaResolver {
     @CurrentCaller() by: Caller,
   ) {
     return toCriterionType(
-      await this.criteria.update(input.id, input.translations, by),
+      await this.criteria.update(input.id, input.translations, by, {
+        required: input.required,
+        flag: input.flag,
+      }),
     );
   }
 

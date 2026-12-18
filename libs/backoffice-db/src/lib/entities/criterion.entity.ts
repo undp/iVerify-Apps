@@ -27,6 +27,17 @@ export class Criterion {
   @Column({ type: 'int' })
   position: number;
 
+  /**
+   * Whether the item has to be ticked. Only the items of the intake checklist can be optional: an optional one does not
+   * stop an intake from being admitted, and adds its `flag` to the story when it is ticked.
+   */
+  @Column({ type: 'boolean', default: true })
+  required: boolean;
+
+  /** The story flag a ticked optional item adds (a name of STORY_FLAGS), or null. Intake items only. */
+  @Column({ type: 'varchar', length: 30, nullable: true })
+  flag: string | null;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 

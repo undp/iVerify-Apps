@@ -24,6 +24,7 @@ import {
 import { User } from '@iverify/backoffice-db';
 import { StoryHistoryEntry } from '../story-history';
 import { JsonScalar } from '../../common/json.scalar';
+import { StoryFlagEnum } from '../../common/story-flags';
 import { avatarUrlOf } from '../../users/avatar';
 import { EVIDENCE_LIMITS, EvidenceKind, evidenceOf } from '../evidence';
 import { STORY_LIMITS, StoryCounts, StoryView } from '../stories.service';
@@ -303,6 +304,12 @@ export class StorySummaryType {
   @Field(() => [String])
   tags: string[];
 
+  @Field(() => [StoryFlagEnum], {
+    description:
+      'The risk flags that optional intake questions ticked at admission gave the story',
+  })
+  flags: StoryFlagEnum[];
+
   @Field(() => Int, {
     description:
       'Raised by every change. Send it back as baseVersion when saving to be told if someone else saved first',
@@ -452,6 +459,7 @@ export const toStorySummaryType = ({
   verdictId: story.verdictId,
   categoryId: story.categoryId,
   tags: story.tags,
+  flags: story.flags as StoryFlagEnum[],
   version: story.version,
   archivedAt: story.archivedAt,
   archivedByName: story.archivedByName,
@@ -716,7 +724,7 @@ export class AdmitIntakeInput {
   @Field(() => [ChecklistTickInput], {
     nullable: true,
     description:
-      'Intake checklist items that were ticked; the rest count as not ticked',
+      'Intake checklist items that were ticked; the rest count as not ticked, and every required item has to be ticked',
   })
   @IsOptional()
   @IsArray()
