@@ -45,6 +45,8 @@ export function cleanRichHtml(
     ALLOWED_URI_REGEXP: KEPT_ADDRESS,
     RETURN_DOM_FRAGMENT: true,
   });
+  // The sanitizer gives nothing when it cannot run: then nothing is shown, rather than the text as it came
+  if (!cleaned) return '';
   // Done before the pieces are anywhere a browser would load them from
   for (const picture of cleaned.querySelectorAll('img')) {
     const address = picture.getAttribute('src') ?? '';
