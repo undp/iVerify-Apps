@@ -240,6 +240,12 @@
     },
     "greeting": "Good morning, {{name}}. Here is where every story stands.",
     "greetingPlain": "Welcome, {{name}}.",
+    "start": {
+      "intake": "Start in Intake: admit the claims that need checking, then give each story to someone from Stories.",
+      "assign": "Start in Stories: give each story that has no assignee to someone.",
+      "review": "Start in Stories: open a story that is ready for review.",
+      "work": "Start in Stories: the stories given to you are listed there."
+    },
     "nothing": {
       "title": "Nothing to show here yet",
       "body": "Your role does not include the stories or the intake. Use the menu to open the pages you can use."
@@ -381,8 +387,10 @@
       "MANIPULATION": "Manipulation suspected"
     },
     "title": "Stories",
-    "description": "Admitted claims in the fact-check process. Assign each story to a fact-checker and follow it through to a verdict.",
+    "description": "Admitted claims in the fact-check process, from the research to a verdict.",
     "empty": "No stories match",
+    "emptyAssigned": "No stories are assigned to you yet",
+    "emptyAssignedHint": "Stories appear here when someone gives them to you.",
     "emptyHint": "Try another search, or clear a filter.",
     "filters": {
       "search": "Search",
@@ -492,6 +500,8 @@
     "notFound": "Story not found",
     "notFoundHint": "There is no story with this ID, or it has been archived.",
     "assignee": "Assignee",
+    "needsAssignee": "Needs an assignee",
+    "notAssignedYet": "Not assigned yet. Waiting for someone to assign it",
     "writtenBy": "Written by {{name}} · Submitted {{at}}",
     "approvedBy": "Approved by {{name}} · {{at}}",
     "approvedByRole": "Approved by {{name}} ({{role}}) · {{at}}",
@@ -596,6 +606,7 @@
       "researchMissing": "The Methodology and the Research notes are needed before the report can be submitted.",
       "goToResearch": "Go to Research",
       "assignFirst": "Give the story to someone before it is submitted",
+      "waitingForAssignee": "Waiting for someone to assign this story before it can be submitted",
       "hasImage": "This picture is used for the story on the website.",
       "noImage": "No picture yet: the default thumbnail is used.",
       "uploadImage": "Upload image",

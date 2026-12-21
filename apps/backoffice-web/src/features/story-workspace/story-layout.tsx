@@ -102,7 +102,9 @@ export function StoryLayout() {
     // The drop-down says it for those who can change it
     meta = reassignable
       ? null
-      : `${t('story.assignee')} : ${story.assignee?.name ?? t('stories.unassigned')}`;
+      : story.assignee
+        ? `${t('story.assignee')} : ${story.assignee.name}`
+        : t('story.notAssignedYet');
   } else if (status === 'ready_for_review') {
     meta = t('story.writtenBy', {
       name: facts.submittedBy ?? '–',
@@ -173,7 +175,7 @@ export function StoryLayout() {
               <span className="text-sm text-text-muted">{meta}</span>
             </div>
             <div className="ml-auto flex flex-wrap items-center gap-x-6 gap-y-2 md:flex-nowrap">
-              {reassignable && <AssigneeField story={story} />}
+              {reassignable && <AssigneeField story={story} highlight />}
               {mayAssign && !reassignable && (
                 <div className="flex items-center gap-2 text-sm">
                   <span className="text-text-muted">{t('story.assignee')}</span>

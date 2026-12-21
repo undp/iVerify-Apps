@@ -121,6 +121,12 @@ export function StoryList({
   const verdictOf = (id: string | null | undefined) =>
     verdicts.data?.find((item) => item.id === id);
   const canAssign = !archived && can('story.assign');
+  // Without the permission to see every story, the list is only what has been given to the person: when it is empty
+  // and nothing is filtered, that is what to say (the usual "no match" would send them looking for a filter)
+  const ownStoriesOnly =
+    !archived &&
+    !can('story.view_all') &&
+    !Object.values(list.filters).some(Boolean);
   // The person who has the story is always in the list, so the box shows who it is, also when they could no longer be given it
   const assigneeOptions = (story: StoryItem) => {
     const pool = isSensitive(story) ? sensitivePeople.data : people.data;
@@ -413,10 +419,17 @@ export function StoryList({
             minWidth="min-w-[72rem]"
             loading={stories.isPending}
             empty={
-              <EmptyState
-                title={t('stories.empty')}
-                description={t('stories.emptyHint')}
-              />
+              ownStoriesOnly ? (
+                <EmptyState
+                  title={t('stories.emptyAssigned')}
+                  description={t('stories.emptyAssignedHint')}
+                />
+              ) : (
+                <EmptyState
+                  title={t('stories.empty')}
+                  description={t('stories.emptyHint')}
+                />
+              )
             }
           />
           <Pagination

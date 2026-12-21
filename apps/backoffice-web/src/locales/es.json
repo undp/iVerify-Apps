@@ -240,6 +240,12 @@
     },
     "greeting": "Buenos días, {{name}}. Así está cada historia.",
     "greetingPlain": "Bienvenido, {{name}}.",
+    "start": {
+      "intake": "Empiece por Recepción: admita las afirmaciones que hay que verificar y asigne cada historia a alguien desde Verificaciones.",
+      "assign": "Empiece por Verificaciones: asigne a alguien cada historia que no tiene responsable.",
+      "review": "Empiece por Verificaciones: abra una historia lista para revisión.",
+      "work": "Empiece por Verificaciones: allí están las historias que le han asignado."
+    },
     "nothing": {
       "title": "Todavía no hay nada que mostrar",
       "body": "Su rol no incluye las historias ni las entradas. Use el menú para abrir las páginas a las que tiene acceso."
@@ -382,8 +388,10 @@
       "MANIPULATION": "Manipulación sospechada"
     },
     "title": "Historias",
-    "description": "Afirmaciones admitidas en el proceso de verificación. Asigne cada historia a un verificador y sígala hasta el veredicto.",
+    "description": "Afirmaciones admitidas en el proceso de verificación, desde la investigación hasta el veredicto.",
     "empty": "Ninguna historia coincide",
+    "emptyAssigned": "Todavía no tiene historias asignadas",
+    "emptyAssignedHint": "Las historias aparecen aquí cuando alguien se las asigna.",
     "emptyHint": "Pruebe otra búsqueda o quite un filtro.",
     "filters": {
       "search": "Buscar",
@@ -493,6 +501,8 @@
     "notFound": "Historia no encontrada",
     "notFoundHint": "No hay ninguna historia con este identificador, o fue archivada.",
     "assignee": "Responsable",
+    "needsAssignee": "Falta un responsable",
+    "notAssignedYet": "Todavía sin asignar. Esperando que alguien la asigne",
     "writtenBy": "Redactada por {{name}} · Enviada el {{at}}",
     "approvedBy": "Aprobada por {{name}} · {{at}}",
     "approvedByRole": "Aprobada por {{name}} ({{role}}) · {{at}}",
@@ -597,6 +607,7 @@
       "researchMissing": "La metodología y las notas de investigación son necesarias antes de enviar el informe.",
       "goToResearch": "Ir a la investigación",
       "assignFirst": "Asigne la historia a alguien antes de enviarla",
+      "waitingForAssignee": "Esperando que alguien asigne esta historia para poder enviarla",
       "hasImage": "Esta imagen se usa para la historia en el sitio web.",
       "noImage": "Aún no hay imagen: se usa la miniatura predeterminada.",
       "uploadImage": "Subir imagen",

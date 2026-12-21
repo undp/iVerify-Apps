@@ -1,4 +1,10 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GraphqlError } from './graphql/transport';
 import { presetRange } from './lib/date-range';
@@ -1089,6 +1095,25 @@ describe('Stories', () => {
     ).toBeInTheDocument();
     expect(await screen.findByText('No stories match')).toBeInTheDocument();
   });
+
+  it('tells a person who only sees their own stories that none are assigned to them yet, and keeps the usual text for a filter', async () => {
+    state.stories = [];
+    open('/stories', ['story.view', 'story.edit']);
+    expect(
+      await screen.findByText('No stories are assigned to you yet'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Stories appear here when someone gives them to you.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('No stories match')).toBeNull();
+  });
+
+  it('keeps "no stories match" for a person who sees every story', async () => {
+    state.stories = [];
+    open('/stories', ['story.view', 'story.view_all']);
+    expect(await screen.findByText('No stories match')).toBeInTheDocument();
+    expect(screen.queryByText('No stories are assigned to you yet')).toBeNull();
+  });
 });
 
 describe('the dashboard', () => {
@@ -1143,6 +1168,47 @@ describe('the dashboard', () => {
     expect(screen.queryByRole('combobox', { name: 'Period' })).toBeNull();
     expect(called('StoryCounts')).toHaveLength(0);
     expect(called('Stories')).toHaveLength(0);
+  });
+
+  it('says where to start from what the person may do, whatever their role is called', async () => {
+    const start = async (permissions: string[]) => {
+      cleanup();
+      open('/', permissions);
+      await screen.findByText(/^(Good morning|Welcome), Lucas/);
+    };
+    await start(['intake.view', 'intake.manage', 'story.view', 'story.assign']);
+    expect(
+      screen.getByText(/^Start in Intake: admit the claims/),
+    ).toBeInTheDocument();
+    await start(['story.view', 'story.view_all', 'story.assign', 'story.edit']);
+    expect(
+      screen.getByText(
+        'Start in Stories: give each story that has no assignee to someone.',
+      ),
+    ).toBeInTheDocument();
+    await start(['story.view', 'story.view_all', 'story.review', 'story.edit']);
+    expect(
+      screen.getByText(
+        'Start in Stories: open a story that is ready for review.',
+      ),
+    ).toBeInTheDocument();
+    await start(['story.view', 'story.edit']);
+    expect(
+      screen.getByText(
+        'Start in Stories: the stories given to you are listed there.',
+      ),
+    ).toBeInTheDocument();
+    await start(['story.view']);
+    expect(screen.queryByText(/^Start in /)).toBeNull();
+    // A line names a menu: without that menu there is no line for it
+    await start(['intake.manage', 'story.view', 'story.review']);
+    expect(
+      screen.getByText(
+        'Start in Stories: open a story that is ready for review.',
+      ),
+    ).toBeInTheDocument();
+    await start(['intake.view', 'story.edit']);
+    expect(screen.queryByText(/^Start in /)).toBeNull();
   });
 
   it('says where to start when the role has neither the stories nor the intake', async () => {

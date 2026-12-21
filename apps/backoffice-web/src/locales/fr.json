@@ -240,6 +240,12 @@
     },
     "greeting": "Bonjour {{name}}. Voici où en est chaque dossier.",
     "greetingPlain": "Bienvenue, {{name}}.",
+    "start": {
+      "intake": "Commencez par Réception : admettez les affirmations à vérifier, puis confiez chaque dossier à quelqu’un depuis Vérifications.",
+      "assign": "Commencez par Vérifications : confiez à quelqu’un chaque dossier qui n’a pas de responsable.",
+      "review": "Commencez par Vérifications : ouvrez un dossier prêt pour la relecture.",
+      "work": "Commencez par Vérifications : les dossiers qui vous sont confiés y sont listés."
+    },
     "nothing": {
       "title": "Rien à afficher pour le moment",
       "body": "Votre rôle ne comprend ni les dossiers ni les demandes. Utilisez le menu pour ouvrir les pages auxquelles vous avez accès."
@@ -382,8 +388,10 @@
       "MANIPULATION": "Manipulation suspectée"
     },
     "title": "Dossiers",
-    "description": "Affirmations admises dans le processus de vérification. Confiez chaque dossier à un vérificateur et suivez-le jusqu’au verdict.",
+    "description": "Affirmations admises dans le processus de vérification, de la recherche jusqu’au verdict.",
     "empty": "Aucun dossier ne correspond",
+    "emptyAssigned": "Aucun dossier ne vous est confié pour l’instant",
+    "emptyAssignedHint": "Les dossiers apparaissent ici quand quelqu’un vous les confie.",
     "emptyHint": "Essayez une autre recherche ou retirez un filtre.",
     "filters": {
       "search": "Recherche",
@@ -493,6 +501,8 @@
     "notFound": "Dossier introuvable",
     "notFoundHint": "Aucun dossier n'a cet identifiant, ou il a été archivé.",
     "assignee": "Responsable",
+    "needsAssignee": "Responsable à désigner",
+    "notAssignedYet": "Pas encore confié. En attente que quelqu’un le confie",
     "writtenBy": "Rédigé par {{name}} · Soumis le {{at}}",
     "approvedBy": "Approuvé par {{name}} · {{at}}",
     "approvedByRole": "Approuvé par {{name}} ({{role}}) · {{at}}",
@@ -597,6 +607,7 @@
       "researchMissing": "La méthodologie et les notes de recherche sont nécessaires avant de soumettre le rapport.",
       "goToResearch": "Aller à la recherche",
       "assignFirst": "Confiez le dossier à quelqu'un avant de le soumettre",
+      "waitingForAssignee": "En attente que quelqu’un confie ce dossier avant de pouvoir le soumettre",
       "hasImage": "Cette image est utilisée pour le dossier sur le site.",
       "noImage": "Pas d'image pour le moment : la vignette par défaut est utilisée.",
       "uploadImage": "Téléverser une image",

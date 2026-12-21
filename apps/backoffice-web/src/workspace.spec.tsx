@@ -1504,6 +1504,34 @@ describe('Writing the report', () => {
     ).toBeInTheDocument();
   });
 
+  it('tells a person who cannot assign stories that it waits for someone to, instead of telling them to give it away', async () => {
+    given({ status: 'PENDING', assignee: null });
+    open(`/stories/${ID}/writing`, [
+      'story.view',
+      'story.view_all',
+      'story.edit',
+    ]);
+    await screen.findByText('12 / 90');
+    expect(button('Submit for review')).toBeDisabled();
+    expect(
+      screen.getByText(
+        'Waiting for someone to assign this story before it can be submitted',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Give the story to someone before it is submitted'),
+    ).toBeNull();
+    expect(
+      screen.getByText('Not assigned yet. Waiting for someone to assign it'),
+    ).toBeInTheDocument();
+  });
+
+  it('points a person who can assign stories to the box, while the story has nobody', async () => {
+    given({ status: 'PENDING', assignee: null });
+    open(`/stories/${ID}/writing`);
+    expect(await screen.findByText('Needs an assignee')).toBeInTheDocument();
+  });
+
   it("shows the API's own reason when it refuses", async () => {
     given();
     open(`/stories/${ID}/writing`);

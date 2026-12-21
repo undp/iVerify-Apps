@@ -42,6 +42,10 @@ export function Tabs({
     <RadixTabs.Root
       value={value}
       onValueChange={onValueChange}
+      // A tab opens when it is clicked, or chosen with Enter or Space, not just by having the focus. With the focus alone
+      // opening it, "Leave without saving?" came back after Cancel: the focus returns to the tab that was clicked and
+      // opened it again
+      activationMode="manual"
       className={className}
     >
       <RadixTabs.List

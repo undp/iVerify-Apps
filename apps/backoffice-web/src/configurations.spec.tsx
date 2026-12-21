@@ -1,4 +1,10 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as files from './features/configurations/configurations-files';
 import { GraphqlError } from './graphql/transport';
@@ -836,6 +842,32 @@ describe('Story settings', () => {
     await waitFor(() =>
       expect(router.state.location.search).toBe('?tab=categories'),
     );
+  });
+
+  it('does not ask again after Cancel, when the focus goes back to the tab that was clicked', async () => {
+    const router = open('/settings/configurations?tab=story');
+    await screen.findByRole('button', { name: 'Save changes' });
+    fireEvent.click(screen.getByRole('radio', { name: /4:3/ }));
+    const tab = screen.getByRole('tab', { name: 'Categories' });
+    // A click on a tab also gives it the focus; the dialog hands the focus back to it when it closes
+    act(() => tab.focus());
+    fireEvent.mouseDown(tab);
+    const ask = await screen.findByRole('dialog', {
+      name: 'Leave without saving?',
+    });
+    fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { hidden: true }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(document.activeElement).toBe(tab);
+    // Time for a second question to come up, if the focus alone were enough to open the tab
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(
+      screen.queryByRole('dialog', { hidden: true }),
+    ).not.toBeInTheDocument();
+    expect(router.state.location.search).toBe('?tab=story');
   });
 
   it('lets the tab be left freely when nothing was changed', async () => {

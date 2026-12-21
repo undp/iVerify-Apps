@@ -14,6 +14,7 @@ import { useStoryActions } from '../stories/stories-api';
  */
 export function AssigneeField({
   story,
+  highlight = false,
 }: {
   story: {
     id: string;
@@ -21,6 +22,8 @@ export function AssigneeField({
     assignee?: { id: string; name: string } | null;
     flags?: readonly string[];
   };
+  /** Draws the eye to the box while the story has nobody (the header of a story that is still pending) */
+  highlight?: boolean;
 }) {
   const { t } = useTranslation();
   const id = useId();
@@ -38,15 +41,27 @@ export function AssigneeField({
     });
   }
 
+  const needed = highlight && !current;
   return (
     <div className="flex items-center gap-2">
-      <label htmlFor={id} className="text-sm whitespace-nowrap text-text-muted">
-        {t('story.assignee')}
+      <label
+        htmlFor={id}
+        className={
+          needed
+            ? 'text-sm font-medium whitespace-nowrap text-primary'
+            : 'text-sm whitespace-nowrap text-text-muted'
+        }
+      >
+        {needed ? t('story.needsAssignee') : t('story.assignee')}
       </label>
       <Select
         id={id}
         aria-label={t('stories.assignTo', { id: story.storyId })}
-        className="h-9 w-56 text-[13px]"
+        className={
+          needed
+            ? 'h-9 w-56 text-[13px] ring-2 ring-primary/40'
+            : 'h-9 w-56 text-[13px]'
+        }
         value={current?.id ?? ''}
         placeholder={t('stories.unassigned')}
         options={options}

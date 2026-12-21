@@ -72,6 +72,18 @@ export function DashboardPage() {
   const categories = useCategories();
   const verdicts = useVerdicts();
   const first = user?.name.split(' ')[0] ?? '';
+  // Where to start, from what the person may do (not from the name of their role, which the admins can change). The line
+  // names a menu, so it is only chosen when the person has that menu
+  const start =
+    can('intake.manage') && seesIntake
+      ? 'intake'
+      : seesStories && can('story.assign')
+        ? 'assign'
+        : seesStories && can('story.review')
+          ? 'review'
+          : seesStories && can('story.edit')
+            ? 'work'
+            : null;
 
   const recent = stories.data?.items ?? [];
   const value = (n: number | undefined) => n ?? '–';
@@ -88,6 +100,11 @@ export function DashboardPage() {
               name: first,
             })}
           </p>
+          {start && (
+            <p className="text-[15px] text-text-muted">
+              {t(`dashboard.start.${start}`)}
+            </p>
+          )}
         </div>
         {seesStories && (
           <FormField

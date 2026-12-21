@@ -498,7 +498,11 @@ export function WritingStep() {
             <WithdrawReport />
             {editable && status === 'pending' && (
               <span className="text-sm text-text-muted">
-                {t('story.writing.assignFirst')}
+                {t(
+                  can('story.assign')
+                    ? 'story.writing.assignFirst'
+                    : 'story.writing.waitingForAssignee',
+                )}
               </span>
             )}
             {researchMissing && (
