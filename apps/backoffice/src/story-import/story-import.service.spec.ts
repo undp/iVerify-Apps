@@ -415,4 +415,56 @@ describe('StoryImportService', () => {
       expect(result.warnings[0]).toMatch(/6 tag\(s\) were left out/);
     });
   });
+
+  describe('the check (a dry run that says more)', () => {
+    it('says what would be added, writes nothing and does not touch the audit log', async () => {
+      const checks = await service.check([
+        item({ checkId: 1, verdict: 'True', category: 'Politics' }),
+        item({ checkId: 2, verdict: 'Half-ish', category: 'Sports' }),
+      ]);
+      expect(checks.map((check) => check.outcome)).toEqual([
+        StoryImportOutcome.WOULD_CREATE,
+        StoryImportOutcome.WOULD_CREATE,
+      ]);
+      expect(manager.save).not.toHaveBeenCalled();
+      expect(repo.manager.transaction).not.toHaveBeenCalled();
+      expect(audit.record).not.toHaveBeenCalled();
+      expect(counters.next).not.toHaveBeenCalled();
+      expect(media.importStoryPicture).not.toHaveBeenCalled();
+    });
+
+    it('names the verdict and the category that have no match, and only those', async () => {
+      const [found, missing, none] = await service.check([
+        item({ checkId: 1, verdict: 'True', category: 'Politics' }),
+        item({ checkId: 2, verdict: ' Half-ish ', category: 'Sports' }),
+        item({ checkId: 3 }),
+      ]);
+      expect([found.unmatchedVerdict, found.unmatchedCategory]).toEqual([
+        null,
+        null,
+      ]);
+      expect([missing.unmatchedVerdict, missing.unmatchedCategory]).toEqual([
+        'Half-ish',
+        'Sports',
+      ]);
+      expect([none.unmatchedVerdict, none.unmatchedCategory]).toEqual([
+        null,
+        null,
+      ]);
+    });
+
+    it('says which are already here and which cannot be imported', async () => {
+      existing = [{ checkId: 7, storyId: 'STORY-2025-009' }];
+      const [here, bad, fine] = await service.check([
+        item({ checkId: 7 }),
+        item({ checkId: 8, title: '   ' }),
+        item({ checkId: 9 }),
+      ]);
+      expect(here.outcome).toBe(StoryImportOutcome.DUPLICATE);
+      expect(here.storyId).toBe('STORY-2025-009');
+      expect(bad.outcome).toBe(StoryImportOutcome.FAILED);
+      expect(bad.message).toBe('The title is empty');
+      expect(fine.outcome).toBe(StoryImportOutcome.WOULD_CREATE);
+    });
+  });
 });

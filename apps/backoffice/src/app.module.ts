@@ -20,6 +20,7 @@ import { rolesProviders } from './roles/roles.providers';
 import { intakeProviders } from './intake/intake.providers';
 import { mediaControllers, mediaProviders } from './media/media.providers';
 import { notificationsProviders } from './notifications/notifications.providers';
+import { migrationCheckProviders } from './meedan-migration/migration-check.providers';
 import { storyImportProviders } from './story-import/story-import.providers';
 import { storageProviders } from './storage/storage.providers';
 import {
@@ -95,6 +96,7 @@ import {
     ...storageProviders,
     ...mediaProviders,
     ...storyImportProviders,
+    ...migrationCheckProviders,
     ...notificationsProviders,
     ...publishingProviders,
     ...wordpressProviders,

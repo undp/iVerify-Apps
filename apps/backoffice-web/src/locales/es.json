@@ -194,7 +194,8 @@
     "nameRequired": "Escribe tu nombre.",
     "nameTooLong": "El nombre puede tener como máximo {{max}} caracteres.",
     "photoType": "La foto debe ser PNG, JPEG o WebP.",
-    "photoTooBig": "La foto puede pesar como máximo {{max}} MB."
+    "photoTooBig": "La foto puede pesar como máximo {{max}} MB.",
+    "version": "Versión {{version}}"
   },
   "imageSearch": {
     "label": "Buscar esta imagen:",
@@ -1043,7 +1044,8 @@
       "story": "Historia",
       "tipline": "Línea de denuncia",
       "final": "Control de calidad final",
-      "savedFilters": "Filtros guardados"
+      "savedFilters": "Filtros guardados",
+      "migration": "Migración"
     },
     "edit": "Editar",
     "remove": "Quitar",
@@ -1520,5 +1522,190 @@
     "placeholder": "Escriba una etiqueta y pulse Intro",
     "none": "Sin etiquetas",
     "suggestions": "Etiquetas ya en uso"
+  },
+  "migration": {
+    "title": "Migración desde Meedan Check",
+    "hide": "Ocultar esta pestaña de nuevo",
+    "intro": "Traiga a este back office las historias de un espacio de trabajo de Meedan Check. Primero conéctese y compruebe qué falta aquí; la importación viene después.",
+    "steps": {
+      "connect": "Conexión",
+      "check": "Comprobación",
+      "import": "Importación",
+      "later": "siguiente etapa"
+    },
+    "unlock": {
+      "remaining_one": "Falta {{count}} toque para mostrar la herramienta de migración",
+      "remaining_many": "Faltan {{count}} toques para mostrar la herramienta de migración",
+      "remaining_other": "Faltan {{count}} toques para mostrar la herramienta de migración",
+      "shown": "La herramienta de migración ya se muestra en Configuraciones",
+      "already": "La herramienta de migración ya se muestra en Configuraciones"
+    },
+    "labelLanguages": {
+      "en": "Inglés",
+      "es": "Español",
+      "fr": "Francés",
+      "mkd": "Macedonio",
+      "en-mw": "Inglés (Malaui)",
+      "es-hn": "Español (Honduras)",
+      "pt": "Portugués",
+      "pt-cv": "Portugués (Cabo Verde)",
+      "hy": "Armenio",
+      "hy-am": "Armenio (Armenia)"
+    },
+    "connect": {
+      "title": "Conectar con Meedan Check",
+      "hint": "Todavía no se escribe nada aquí. La clave solo se usa para este trabajo: no se guarda y desaparece al ocultar esta pestaña o salir de la página.",
+      "workspace": "Espacio de trabajo",
+      "workspaceHint": "El nombre corto del espacio de trabajo en Meedan, por ejemplo iverify-honduras-cheki",
+      "workspaceShape": "Use solo letras, dígitos, guiones y guiones bajos",
+      "apiKey": "Clave de API",
+      "apiKeyHint": "De los ajustes del espacio de trabajo de Meedan",
+      "startDate": "Desde",
+      "startDateHint": "Historias creadas desde este día",
+      "endDate": "Hasta",
+      "endDateHint": "Opcional. Déjelo vacío para todo hasta ahora",
+      "language": "Idioma de los nombres en Meedan",
+      "languageHint": "El idioma que el espacio de trabajo usó para los nombres de sus tareas y estados, como el de Honduras",
+      "languagePlaceholder": "Elija un idioma",
+      "resolvedStatus": "Una historia con veredicto que nunca se publicó entra en",
+      "resolvedStatusHint": "Las historias publicadas en Meedan se importan como Publicadas, elija lo que elija aquí",
+      "required": "Este campo es obligatorio",
+      "endBeforeStart": "El final es anterior al inicio",
+      "test": "Comprobar la conexión",
+      "connected": "Conectado a {{team}}: {{total}} elementos en el espacio de trabajo, {{matching}} creados en estas fechas.",
+      "noMatches": "No se creó nada en estas fechas. Cámbielas y vuelva a intentarlo.",
+      "checkHint": "La comprobación lee las historias e indica qué falta aquí. No escribe nada.",
+      "runCheck": "Hacer la comprobación"
+    },
+    "check": {
+      "running": "Leyendo Meedan: {{read}} de {{total}} elementos",
+      "progress": "Avance de la comprobación",
+      "cancel": "Detener la comprobación",
+      "cancelled": "Se detuvo la comprobación.",
+      "change": "Cambiar la conexión",
+      "again": "Repetir la comprobación",
+      "againFailed": "No se pudo repetir la comprobación. Revise la conexión y vuelva a intentarlo."
+    },
+    "failures": {
+      "key": "Meedan no aceptó la clave. Revísela y vuelva a conectarse.",
+      "workspace": "Meedan no tiene ningún espacio de trabajo con este nombre para esta clave.",
+      "unreachable": "Meedan no respondió. Inténtelo de nuevo en un momento.",
+      "busy": "Meedan está ocupado o falló. Inténtelo de nuevo en un momento.",
+      "invalid": "Meedan rechazó la pregunta. Puede que esta versión de la herramienta no sirva para este espacio de trabajo.",
+      "unexpected": "La comprobación se detuvo por un fallo aquí. Inténtelo de nuevo y avise a un administrador si sigue ocurriendo."
+    },
+    "errors": {
+      "MEEDAN_KEY": "Meedan no aceptó la clave.",
+      "MEEDAN_WORKSPACE": "Meedan no tiene ningún espacio de trabajo con este nombre para esta clave.",
+      "MEEDAN_UNREACHABLE": "Meedan no respondió. Inténtelo de nuevo en un momento.",
+      "MEEDAN_BUSY": "Meedan está ocupado o falló. Inténtelo de nuevo en un momento.",
+      "MEEDAN_INVALID": "Meedan rechazó la pregunta."
+    },
+    "report": {
+      "summary": "Se leyeron {{read}} de {{matching}} elementos de {{team}}. Esto es lo que pasaría si se importaran ahora. No se ha escrito nada.",
+      "totals": {
+        "wouldCreate": "Se añadirían",
+        "alreadyHere": "Ya están aquí",
+        "cannotImport": "No se pueden importar"
+      },
+      "findings": "Lo que necesita su atención",
+      "ready": "No hay nada que corregir antes de importar.",
+      "notReady": "Corrija lo marcado como «Debe corregirse» antes de importar y vuelva a hacer la comprobación.",
+      "severity": {
+        "MUST": "Debe corregirse",
+        "SHOULD": "Conviene corregir",
+        "INFO": "Informativo"
+      },
+      "verdicts": "Veredictos en Meedan",
+      "verdictsHint": "Una historia necesita un veredicto que exista aquí. Añada los marcados «No está» en Configuraciones, Veredictos.",
+      "categories": "Categorías en Meedan",
+      "categoriesHint": "Una historia se importa sin categoría si esta no existe aquí. Añada las marcadas «No está» en Configuraciones, Categorías.",
+      "name": "Nombre",
+      "stories": "Historias",
+      "here": "Aquí",
+      "found": "Está",
+      "missing": "No está",
+      "problems": "Historias que no se pueden importar",
+      "problemsHint": "Cada una queda fuera de la importación. Corríjala en Meedan o déjela fuera.",
+      "byImportedStatus": "Se añadirían como",
+      "byMeedanStatus": "Estado en Meedan",
+      "byReportState": "Informe en Meedan",
+      "reportStates": {
+        "published": "Publicado",
+        "paused": "En pausa",
+        "none": "Sin informe"
+      },
+      "next": "La importación en sí es la siguiente etapa de esta herramienta. Mientras tanto use este informe para prepararse: añada lo que falta y vuelva a hacer la comprobación."
+    },
+    "findings": {
+      "nothing_to_import": {
+        "title": "No se encontró nada que importar",
+        "hint": "Ningún elemento de este espacio de trabajo coincide con las fechas. Revise el espacio de trabajo y las fechas."
+      },
+      "cannot_import": {
+        "title_one": "{{count}} elemento no se puede importar",
+        "title_many": "{{count}} elementos no se pueden importar",
+        "title_other": "{{count}} elementos no se pueden importar",
+        "hint": "Están en la lista de abajo con el motivo y quedarían fuera."
+      },
+      "verdict_missing": {
+        "title_one": "{{count}} historia necesita un veredicto que no está aquí",
+        "title_many": "{{count}} historias necesitan un veredicto que no está aquí",
+        "title_other": "{{count}} historias necesitan un veredicto que no está aquí",
+        "hint": "Añada en Configuraciones los veredictos marcados «No está» abajo; si no, esas historias se importarían sin veredicto."
+      },
+      "no_verdict": {
+        "title_one": "{{count}} historia no tiene veredicto en Meedan",
+        "title_many": "{{count}} historias no tienen veredicto en Meedan",
+        "title_other": "{{count}} historias no tienen veredicto en Meedan",
+        "hint": "Están listas para revisión o publicadas, pero Meedan no les da veredicto. Se importarían sin él."
+      },
+      "category_missing": {
+        "title_one": "{{count}} historia tiene una categoría que no está aquí",
+        "title_many": "{{count}} historias tienen una categoría que no está aquí",
+        "title_other": "{{count}} historias tienen una categoría que no está aquí",
+        "hint": "Añada las categorías marcadas «No está» abajo; si no, esas historias se importarían sin categoría."
+      },
+      "server_language": {
+        "title": "El idioma del sitio puede no coincidir con los nombres de Meedan",
+        "hint": "El sitio está configurado en «{{server}}» y los nombres de Meedan están en «{{meedan}}». Los veredictos y las categorías se buscan por su nombre en inglés y en el idioma del sitio. Pida a quien administra el servidor que configure PUBLISHING_LANGUAGE."
+      },
+      "no_storage": {
+        "title_one": "{{count}} historia tiene una imagen y no hay dónde guardarla",
+        "title_many": "{{count}} historias tienen una imagen y no hay dónde guardarlas",
+        "title_other": "{{count}} historias tienen una imagen y no hay dónde guardarlas",
+        "hint": "Esta instalación no tiene almacenamiento de imágenes, así que se importarían sin sus imágenes."
+      },
+      "not_assigned": {
+        "title_one": "{{count}} historia está en trabajo y nadie la tiene asignada",
+        "title_many": "{{count}} historias están en trabajo y nadie las tiene asignadas",
+        "title_other": "{{count}} historias están en trabajo y nadie las tiene asignadas",
+        "hint": "Meedan no dice quién trabajó en ellas. Asígnelas después de la importación."
+      },
+      "already_here": {
+        "title_one": "{{count}} historia ya está aquí",
+        "title_many": "{{count}} historias ya están aquí",
+        "title_other": "{{count}} historias ya están aquí",
+        "hint": "Se importaron antes y no se tocan."
+      },
+      "titles_from_claim": {
+        "title_one": "{{count}} historia no tiene titular de informe",
+        "title_many": "{{count}} historias no tienen titular de informe",
+        "title_other": "{{count}} historias no tienen titular de informe",
+        "hint": "Su título es la afirmación tal como llegó."
+      },
+      "titles_shortened": {
+        "title_one": "{{count}} título supera los 300 caracteres",
+        "title_many": "{{count}} títulos superan los 300 caracteres",
+        "title_other": "{{count}} títulos superan los 300 caracteres",
+        "hint": "Se cortan a 300 caracteres."
+      },
+      "pictures_not_checked": {
+        "title_one": "{{count}} historia tiene una imagen",
+        "title_many": "{{count}} historias tienen una imagen",
+        "title_other": "{{count}} historias tienen una imagen",
+        "hint": "Aquí no se comprueba si cada imagen se puede obtener. Una imagen que no se puede obtener se omite durante la importación y la historia se importa igual."
+      }
+    }
   }
 }

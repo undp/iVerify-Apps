@@ -194,7 +194,8 @@
     "nameRequired": "Saisissez votre nom.",
     "nameTooLong": "Le nom peut compter au plus {{max}} caractères.",
     "photoType": "La photo doit être au format PNG, JPEG ou WebP.",
-    "photoTooBig": "La photo peut peser au plus {{max}} Mo."
+    "photoTooBig": "La photo peut peser au plus {{max}} Mo.",
+    "version": "Version {{version}}"
   },
   "imageSearch": {
     "label": "Rechercher cette image :",
@@ -1043,7 +1044,8 @@
       "story": "Dossier",
       "tipline": "Ligne d’alerte",
       "final": "Contrôle qualité final",
-      "savedFilters": "Filtres enregistrés"
+      "savedFilters": "Filtres enregistrés",
+      "migration": "Migration"
     },
     "edit": "Modifier",
     "remove": "Retirer",
@@ -1520,5 +1522,190 @@
     "placeholder": "Saisissez une étiquette puis appuyez sur Entrée",
     "none": "Aucune étiquette",
     "suggestions": "Étiquettes déjà utilisées"
+  },
+  "migration": {
+    "title": "Migration depuis Meedan Check",
+    "hide": "Masquer à nouveau cet onglet",
+    "intro": "Importez dans ce back-office les dossiers d’un espace de travail Meedan Check. Connectez-vous d’abord et vérifiez ce qui manque ici ; l’import vient ensuite.",
+    "steps": {
+      "connect": "Connexion",
+      "check": "Vérification",
+      "import": "Import",
+      "later": "étape suivante"
+    },
+    "unlock": {
+      "remaining_one": "Encore {{count}} appui pour afficher l’outil de migration",
+      "remaining_many": "Encore {{count}} appuis pour afficher l’outil de migration",
+      "remaining_other": "Encore {{count}} appuis pour afficher l’outil de migration",
+      "shown": "L’outil de migration est maintenant affiché dans Configurations",
+      "already": "L’outil de migration est déjà affiché dans Configurations"
+    },
+    "labelLanguages": {
+      "en": "Anglais",
+      "es": "Espagnol",
+      "fr": "Français",
+      "mkd": "Macédonien",
+      "en-mw": "Anglais (Malawi)",
+      "es-hn": "Espagnol (Honduras)",
+      "pt": "Portugais",
+      "pt-cv": "Portugais (Cap-Vert)",
+      "hy": "Arménien",
+      "hy-am": "Arménien (Arménie)"
+    },
+    "connect": {
+      "title": "Se connecter à Meedan Check",
+      "hint": "Rien n’est encore écrit ici. La clé ne sert que pour ce travail : elle n’est pas enregistrée et disparaît quand vous masquez cet onglet ou quittez la page.",
+      "workspace": "Espace de travail",
+      "workspaceHint": "Le nom court de l’espace de travail dans Meedan, par exemple iverify-honduras-cheki",
+      "workspaceShape": "Utilisez uniquement des lettres, des chiffres, des tirets et des tirets bas",
+      "apiKey": "Clé d’API",
+      "apiKeyHint": "Dans les paramètres de l’espace de travail Meedan",
+      "startDate": "Du",
+      "startDateHint": "Dossiers créés à partir de ce jour",
+      "endDate": "Au",
+      "endDateHint": "Facultatif. Laissez vide pour tout jusqu’à maintenant",
+      "language": "Langue des noms dans Meedan",
+      "languageHint": "La langue que l’espace de travail a utilisée pour les noms de ses tâches et de ses statuts, comme celle du Honduras",
+      "languagePlaceholder": "Choisir une langue",
+      "resolvedStatus": "Un dossier avec un verdict jamais publié arrive à l’état",
+      "resolvedStatusHint": "Les dossiers publiés dans Meedan sont importés comme Publiés, quel que soit votre choix ici",
+      "required": "Ce champ est obligatoire",
+      "endBeforeStart": "La fin est avant le début",
+      "test": "Vérifier la connexion",
+      "connected": "Connecté à {{team}} : {{total}} éléments dans l’espace de travail, {{matching}} créés à ces dates.",
+      "noMatches": "Rien n’a été créé à ces dates. Modifiez-les et réessayez.",
+      "checkHint": "La vérification lit les dossiers et indique ce qui manque ici. Elle n’écrit rien.",
+      "runCheck": "Lancer la vérification"
+    },
+    "check": {
+      "running": "Lecture de Meedan : {{read}} sur {{total}} éléments",
+      "progress": "Progression de la vérification",
+      "cancel": "Arrêter la vérification",
+      "cancelled": "La vérification a été arrêtée.",
+      "change": "Modifier la connexion",
+      "again": "Relancer la vérification",
+      "againFailed": "La vérification n’a pas pu être relancée. Vérifiez la connexion et réessayez."
+    },
+    "failures": {
+      "key": "Meedan n’a pas accepté la clé. Vérifiez-la et reconnectez-vous.",
+      "workspace": "Meedan n’a aucun espace de travail de ce nom pour cette clé.",
+      "unreachable": "Meedan n’a pas répondu. Réessayez dans un instant.",
+      "busy": "Meedan est occupé ou a échoué. Réessayez dans un instant.",
+      "invalid": "Meedan a refusé la question. Cette version de l’outil ne convient peut-être pas à cet espace de travail.",
+      "unexpected": "La vérification s’est arrêtée à cause d’une erreur ici. Réessayez et prévenez un administrateur si cela continue."
+    },
+    "errors": {
+      "MEEDAN_KEY": "Meedan n’a pas accepté la clé.",
+      "MEEDAN_WORKSPACE": "Meedan n’a aucun espace de travail de ce nom pour cette clé.",
+      "MEEDAN_UNREACHABLE": "Meedan n’a pas répondu. Réessayez dans un instant.",
+      "MEEDAN_BUSY": "Meedan est occupé ou a échoué. Réessayez dans un instant.",
+      "MEEDAN_INVALID": "Meedan a refusé la question."
+    },
+    "report": {
+      "summary": "{{read}} éléments sur {{matching}} de {{team}} ont été lus. Voici ce qui se passerait si on les importait maintenant. Rien n’a été écrit.",
+      "totals": {
+        "wouldCreate": "Seraient ajoutés",
+        "alreadyHere": "Déjà ici",
+        "cannotImport": "Ne peuvent pas être importés"
+      },
+      "findings": "Ce qui demande votre attention",
+      "ready": "Rien ne doit être corrigé avant l’import.",
+      "notReady": "Corrigez les points marqués « À corriger » avant l’import, puis relancez la vérification.",
+      "severity": {
+        "MUST": "À corriger",
+        "SHOULD": "À corriger si possible",
+        "INFO": "Pour information"
+      },
+      "verdicts": "Verdicts dans Meedan",
+      "verdictsHint": "Un dossier a besoin d’un verdict qui existe ici. Ajoutez ceux marqués « Absent » dans Configurations, Verdicts.",
+      "categories": "Catégories dans Meedan",
+      "categoriesHint": "Un dossier est importé sans catégorie si celle-ci n’existe pas ici. Ajoutez celles marquées « Absent » dans Configurations, Catégories.",
+      "name": "Nom",
+      "stories": "Dossiers",
+      "here": "Ici",
+      "found": "Présent",
+      "missing": "Absent",
+      "problems": "Dossiers qui ne peuvent pas être importés",
+      "problemsHint": "Chacun est exclu de l’import. Corrigez-le dans Meedan, ou laissez-le de côté.",
+      "byImportedStatus": "Seraient ajoutés comme",
+      "byMeedanStatus": "Statut dans Meedan",
+      "byReportState": "Rapport dans Meedan",
+      "reportStates": {
+        "published": "Publié",
+        "paused": "En pause",
+        "none": "Sans rapport"
+      },
+      "next": "L’import lui-même est l’étape suivante de cet outil. D’ici là, utilisez ce rapport pour préparer : ajoutez ce qui manque, puis relancez la vérification."
+    },
+    "findings": {
+      "nothing_to_import": {
+        "title": "Rien à importer n’a été trouvé",
+        "hint": "Aucun élément de cet espace de travail ne correspond aux dates. Vérifiez l’espace de travail et les dates."
+      },
+      "cannot_import": {
+        "title_one": "{{count}} élément ne peut pas être importé",
+        "title_many": "{{count}} éléments ne peuvent pas être importés",
+        "title_other": "{{count}} éléments ne peuvent pas être importés",
+        "hint": "Ils sont listés ci-dessous avec la raison et seraient exclus."
+      },
+      "verdict_missing": {
+        "title_one": "{{count}} dossier a besoin d’un verdict absent d’ici",
+        "title_many": "{{count}} dossiers ont besoin d’un verdict absent d’ici",
+        "title_other": "{{count}} dossiers ont besoin d’un verdict absent d’ici",
+        "hint": "Ajoutez dans Configurations les verdicts marqués « Absent » ci-dessous, sinon ces dossiers seraient importés sans verdict."
+      },
+      "no_verdict": {
+        "title_one": "{{count}} dossier n’a pas de verdict dans Meedan",
+        "title_many": "{{count}} dossiers n’ont pas de verdict dans Meedan",
+        "title_other": "{{count}} dossiers n’ont pas de verdict dans Meedan",
+        "hint": "Ils sont prêts pour la relecture ou publiés, mais Meedan ne leur donne aucun verdict. Ils seraient importés sans verdict."
+      },
+      "category_missing": {
+        "title_one": "{{count}} dossier a une catégorie absente d’ici",
+        "title_many": "{{count}} dossiers ont une catégorie absente d’ici",
+        "title_other": "{{count}} dossiers ont une catégorie absente d’ici",
+        "hint": "Ajoutez les catégories marquées « Absent » ci-dessous, sinon ces dossiers seraient importés sans catégorie."
+      },
+      "server_language": {
+        "title": "La langue du site ne correspond peut-être pas aux noms de Meedan",
+        "hint": "Le site est réglé sur « {{server}} » et les noms de Meedan sont en « {{meedan}} ». Les verdicts et les catégories sont retrouvés par leur nom en anglais et dans la langue du site. Demandez à la personne qui gère le serveur de régler PUBLISHING_LANGUAGE."
+      },
+      "no_storage": {
+        "title_one": "{{count}} dossier a une image et il n’y a nulle part où la conserver",
+        "title_many": "{{count}} dossiers ont une image et il n’y a nulle part où les conserver",
+        "title_other": "{{count}} dossiers ont une image et il n’y a nulle part où les conserver",
+        "hint": "Cette installation n’a pas de stockage d’images, donc ils seraient importés sans leurs images."
+      },
+      "not_assigned": {
+        "title_one": "{{count}} dossier est en cours de traitement et personne n’en est chargé",
+        "title_many": "{{count}} dossiers sont en cours de traitement et personne n’en est chargé",
+        "title_other": "{{count}} dossiers sont en cours de traitement et personne n’en est chargé",
+        "hint": "Meedan n’indique pas qui y a travaillé. Attribuez-les après l’import."
+      },
+      "already_here": {
+        "title_one": "{{count}} dossier est déjà ici",
+        "title_many": "{{count}} dossiers sont déjà ici",
+        "title_other": "{{count}} dossiers sont déjà ici",
+        "hint": "Ils ont été importés auparavant et ne sont pas touchés."
+      },
+      "titles_from_claim": {
+        "title_one": "{{count}} dossier n’a pas de titre de rapport",
+        "title_many": "{{count}} dossiers n’ont pas de titre de rapport",
+        "title_other": "{{count}} dossiers n’ont pas de titre de rapport",
+        "hint": "Leur titre est l’affirmation telle qu’elle a été reçue."
+      },
+      "titles_shortened": {
+        "title_one": "{{count}} titre dépasse 300 caractères",
+        "title_many": "{{count}} titres dépassent 300 caractères",
+        "title_other": "{{count}} titres dépassent 300 caractères",
+        "hint": "Ils sont coupés à 300 caractères."
+      },
+      "pictures_not_checked": {
+        "title_one": "{{count}} dossier a une image",
+        "title_many": "{{count}} dossiers ont une image",
+        "title_other": "{{count}} dossiers ont une image",
+        "hint": "On ne vérifie pas ici si chaque image peut être récupérée. Une image introuvable est ignorée pendant l’import et le dossier est tout de même importé."
+      }
+    }
   }
 }

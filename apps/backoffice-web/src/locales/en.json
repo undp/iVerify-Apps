@@ -194,7 +194,8 @@
     "nameRequired": "Enter your name.",
     "nameTooLong": "The name can be at most {{max}} characters.",
     "photoType": "The photo must be a PNG, JPEG or WebP.",
-    "photoTooBig": "The photo must be at most {{max}} MB."
+    "photoTooBig": "The photo must be at most {{max}} MB.",
+    "version": "Version {{version}}"
   },
   "imageSearch": {
     "label": "Search this image:",
@@ -1041,7 +1042,8 @@
       "story": "Story",
       "tipline": "Tipline",
       "final": "Final quality check",
-      "savedFilters": "Saved filters"
+      "savedFilters": "Saved filters",
+      "migration": "Migration"
     },
     "edit": "Edit",
     "remove": "Remove",
@@ -1516,5 +1518,179 @@
     "placeholder": "Type a tag and press Enter",
     "none": "No tags",
     "suggestions": "Tags already in use"
+  },
+  "migration": {
+    "title": "Migration from Meedan Check",
+    "hide": "Hide this tab again",
+    "intro": "Bring the stories of a Meedan Check workspace into this back office. First connect and check what is missing here; the import itself comes after.",
+    "steps": {
+      "connect": "Connect",
+      "check": "Check",
+      "import": "Import",
+      "later": "next stage"
+    },
+    "unlock": {
+      "remaining_one": "{{count}} more tap to show the migration tool",
+      "remaining_other": "{{count}} more taps to show the migration tool",
+      "shown": "The migration tool is now shown in Configurations",
+      "already": "The migration tool is already shown in Configurations"
+    },
+    "labelLanguages": {
+      "en": "English",
+      "es": "Spanish",
+      "fr": "French",
+      "mkd": "Macedonian",
+      "en-mw": "English (Malawi)",
+      "es-hn": "Spanish (Honduras)",
+      "pt": "Portuguese",
+      "pt-cv": "Portuguese (Cape Verde)",
+      "hy": "Armenian",
+      "hy-am": "Armenian (Armenia)"
+    },
+    "connect": {
+      "title": "Connect to Meedan Check",
+      "hint": "Nothing is written here yet. The key is used only for this work: it is not saved, and it is gone when you hide this tab or leave the page.",
+      "workspace": "Workspace",
+      "workspaceHint": "The short name of the workspace in Meedan, for example iverify-honduras-cheki",
+      "workspaceShape": "Use letters, digits, dashes and underscores only",
+      "apiKey": "API key",
+      "apiKeyHint": "From the Meedan workspace settings",
+      "startDate": "From",
+      "startDateHint": "Stories created on or after this day",
+      "endDate": "Until",
+      "endDateHint": "Optional. Leave empty for everything up to now",
+      "language": "Language of the Meedan names",
+      "languageHint": "The language the workspace used for its task and status names, such as the one of Honduras",
+      "languagePlaceholder": "Choose a language",
+      "resolvedStatus": "A story with a verdict that was never published goes in at",
+      "resolvedStatusHint": "Stories published in Meedan are imported as Published whatever you choose here",
+      "required": "This is required",
+      "endBeforeStart": "The end is before the start",
+      "test": "Check the connection",
+      "connected": "Connected to {{team}}: {{total}} items in the workspace, {{matching}} created in these dates.",
+      "noMatches": "Nothing was created in these dates. Change them and try again.",
+      "checkHint": "The check reads the stories and says what is missing here. It writes nothing.",
+      "runCheck": "Run the check"
+    },
+    "check": {
+      "running": "Reading Meedan: {{read}} of {{total}} items",
+      "progress": "Progress of the check",
+      "cancel": "Stop the check",
+      "cancelled": "The check was stopped.",
+      "change": "Change the connection",
+      "again": "Run the check again",
+      "againFailed": "The check could not be started again. Check the connection and try again."
+    },
+    "failures": {
+      "key": "Meedan did not accept the key. Check it and connect again.",
+      "workspace": "Meedan has no workspace with this name for this key.",
+      "unreachable": "Meedan did not answer. Try again in a moment.",
+      "busy": "Meedan is busy or failed. Try again in a moment.",
+      "invalid": "Meedan refused the question. This version of the tool may not fit this workspace.",
+      "unexpected": "The check stopped because of a fault here. Try again, and tell an administrator if it keeps happening."
+    },
+    "errors": {
+      "MEEDAN_KEY": "Meedan did not accept the key.",
+      "MEEDAN_WORKSPACE": "Meedan has no workspace with this name for this key.",
+      "MEEDAN_UNREACHABLE": "Meedan did not answer. Try again in a moment.",
+      "MEEDAN_BUSY": "Meedan is busy or failed. Try again in a moment.",
+      "MEEDAN_INVALID": "Meedan refused the question."
+    },
+    "report": {
+      "summary": "{{read}} of {{matching}} items of {{team}} were read. This is what would happen if they were imported now. Nothing has been written.",
+      "totals": {
+        "wouldCreate": "Would be added",
+        "alreadyHere": "Already here",
+        "cannotImport": "Cannot be imported"
+      },
+      "findings": "What needs your attention",
+      "ready": "Nothing has to be fixed before importing.",
+      "notReady": "Fix the items marked \"Must fix\" before importing, then run the check again.",
+      "severity": {
+        "MUST": "Must fix",
+        "SHOULD": "Should fix",
+        "INFO": "For information"
+      },
+      "verdicts": "Verdicts in Meedan",
+      "verdictsHint": "A story needs a verdict that exists here. Add the ones marked \"Not here\" in Configurations, Verdicts.",
+      "categories": "Categories in Meedan",
+      "categoriesHint": "A story is imported without a category that does not exist here. Add the ones marked \"Not here\" in Configurations, Categories.",
+      "name": "Name",
+      "stories": "Stories",
+      "here": "Here",
+      "found": "Here",
+      "missing": "Not here",
+      "problems": "Stories that cannot be imported",
+      "problemsHint": "Each one is left out of the import. Fix it in Meedan, or leave it out.",
+      "byImportedStatus": "Would be added as",
+      "byMeedanStatus": "Status in Meedan",
+      "byReportState": "Report in Meedan",
+      "reportStates": {
+        "published": "Published",
+        "paused": "Paused",
+        "none": "No report"
+      },
+      "next": "The import itself is the next stage of this tool. Until then use this report to prepare: add what is missing, then run the check again."
+    },
+    "findings": {
+      "nothing_to_import": {
+        "title": "Nothing was found to import",
+        "hint": "No items of this workspace match the dates. Check the workspace and the dates."
+      },
+      "cannot_import": {
+        "title_one": "{{count}} item cannot be imported",
+        "title_other": "{{count}} items cannot be imported",
+        "hint": "They are listed below with the reason, and would be left out."
+      },
+      "verdict_missing": {
+        "title_one": "{{count}} story needs a verdict that is not here",
+        "title_other": "{{count}} stories need a verdict that is not here",
+        "hint": "Add the verdicts marked \"Not here\" below in Configurations, or those stories would be imported without one."
+      },
+      "no_verdict": {
+        "title_one": "{{count}} story has no verdict in Meedan",
+        "title_other": "{{count}} stories have no verdict in Meedan",
+        "hint": "They are ready for review or published, but Meedan gives them no verdict. They would be imported without one."
+      },
+      "category_missing": {
+        "title_one": "{{count}} story has a category that is not here",
+        "title_other": "{{count}} stories have a category that is not here",
+        "hint": "Add the categories marked \"Not here\" below, or those stories would be imported without a category."
+      },
+      "server_language": {
+        "title": "The language of the site may not match the Meedan names",
+        "hint": "The site is set to \"{{server}}\" and the Meedan names are in \"{{meedan}}\". Verdicts and categories are matched by name in English and in the language of the site. Ask whoever runs the server to set PUBLISHING_LANGUAGE."
+      },
+      "no_storage": {
+        "title_one": "{{count}} story has a picture and there is nowhere to keep it",
+        "title_other": "{{count}} stories have a picture and there is nowhere to keep them",
+        "hint": "This installation has no picture storage set up, so they would be imported without their pictures."
+      },
+      "not_assigned": {
+        "title_one": "{{count}} story is being worked on and nobody is assigned",
+        "title_other": "{{count}} stories are being worked on and nobody is assigned",
+        "hint": "Meedan does not say who worked on them. Assign them after the import."
+      },
+      "already_here": {
+        "title_one": "{{count}} story is already here",
+        "title_other": "{{count}} stories are already here",
+        "hint": "They were imported before and are left alone."
+      },
+      "titles_from_claim": {
+        "title_one": "{{count}} story has no report headline",
+        "title_other": "{{count}} stories have no report headline",
+        "hint": "Their title is the claim as it was sent in."
+      },
+      "titles_shortened": {
+        "title_one": "{{count}} title is longer than 300 characters",
+        "title_other": "{{count}} titles are longer than 300 characters",
+        "hint": "They are cut to 300 characters."
+      },
+      "pictures_not_checked": {
+        "title_one": "{{count}} story has a picture",
+        "title_other": "{{count}} stories have a picture",
+        "hint": "Whether each picture can be fetched is not checked here. A picture that cannot be fetched is skipped during the import and the story is still imported."
+      }
+    }
   }
 }

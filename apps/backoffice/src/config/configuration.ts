@@ -65,6 +65,8 @@ export interface AppConfig {
   import: {
     /** Let the pictures be fetched from addresses inside this network (only for trying things locally) */
     allowPrivateImageHosts: boolean;
+    /** The address of Meedan Check's GraphQL API, read by the migration check */
+    meedanUrl: string;
   };
   /** Where files such as story pictures are kept (an S3 bucket); with no bucket, no pictures can be stored */
   storage: {
@@ -145,6 +147,10 @@ const publishingSetting = (name: keyof typeof PUBLISHING_DEFAULTS): number =>
   process.env[name] === undefined || process.env[name] === ''
     ? PUBLISHING_DEFAULTS[name]
     : Number(process.env[name]);
+
+/** Where Meedan Check's API is, unless MEEDAN_URL says otherwise */
+export const DEFAULT_MEEDAN_URL =
+  'https://check-api.checkmedia.org/api/graphql';
 
 const DIGEST_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -244,6 +250,23 @@ export function validateEnv(
     } catch {
       problems.push(
         'WORDPRESS_URL must be a web address such as https://example.org',
+      );
+    }
+  }
+  if (env['MEEDAN_URL']) {
+    try {
+      const { protocol, hostname } = new URL(String(env['MEEDAN_URL']));
+      if (protocol !== 'http:' && protocol !== 'https:') throw new Error();
+      // The key goes in the headers: in clear only to a stand-in on this machine
+      const here = ['localhost', '127.0.0.1', '[::1]'].includes(hostname);
+      if (protocol === 'http:' && !here) {
+        problems.push(
+          'MEEDAN_URL must start with https:// (http:// is only for a stand-in on this machine)',
+        );
+      }
+    } catch {
+      problems.push(
+        `MEEDAN_URL must be a web address such as ${DEFAULT_MEEDAN_URL}`,
       );
     }
   }
@@ -387,6 +410,7 @@ export default (): AppConfig => {
     },
     import: {
       allowPrivateImageHosts: process.env.IMPORT_IMAGE_ALLOW_PRIVATE === 'true',
+      meedanUrl: process.env.MEEDAN_URL || DEFAULT_MEEDAN_URL,
     },
     storage: {
       bucket: process.env.S3_BUCKET || undefined,

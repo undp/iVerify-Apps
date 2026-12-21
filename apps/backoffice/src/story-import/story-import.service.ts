@@ -33,6 +33,12 @@ export interface StoryImportResult {
   warnings: string[];
 }
 
+/** What the check says about one story: the result of a dry run, and the names that found no match. */
+export interface StoryCheckResult extends StoryImportResult {
+  unmatchedVerdict: string | null;
+  unmatchedCategory: string | null;
+}
+
 /** Statuses from which the story has been through the writing step, so it counts as submitted. */
 const SUBMITTED_STATUSES = new Set([
   'ready_for_review',
@@ -76,6 +82,52 @@ export class StoryImportService {
     by: Caller,
     importImages = false,
   ): Promise<StoryImportResult[]> {
+    const { results, fresh, lookups } = await this.prepare(items);
+
+    const ids = new Map<number, string>(); // the database ID of each story just added, by position
+
+    // 4. Oldest first, so that the numbers within a year follow the order the items were created
+    fresh.sort(
+      (a, b) => items[a].createdAt.getTime() - items[b].createdAt.getTime(),
+    );
+    for (const index of fresh) {
+      const item = items[index];
+      const result = results[index];
+      const resolved = this.resolve(item, lookups);
+      result.warnings = resolved.warnings;
+      if (dryRun) {
+        result.outcome = StoryImportOutcome.WOULD_CREATE;
+        continue;
+      }
+      try {
+        const created = await this.create(item, resolved, by);
+        result.storyId = created.storyId;
+        ids.set(index, created.id);
+        result.outcome = StoryImportOutcome.CREATED;
+      } catch (error) {
+        if (isUniqueViolation(error)) {
+          // Another request added it between the check and the insert
+          result.outcome = StoryImportOutcome.DUPLICATE;
+          result.message = 'A story with this check ID is already here';
+        } else {
+          this.logger.warn(
+            `Check ID ${item.checkId} was not imported: ${(error as Error).message}`,
+          );
+          result.message = `Could not be saved: ${(error as Error).message}`;
+        }
+      }
+    }
+    if (importImages) {
+      await this.bringPictures(items, results, fresh, ids, dryRun, by);
+    }
+    return results;
+  }
+
+  /**
+   * What can be said about the stories before anything is written: which cannot be imported, which are already
+   * here, and what the others would be matched with. Shared by the import and by the check.
+   */
+  private async prepare(items: ImportStoryInput[]) {
     const results: StoryImportResult[] = items.map((item) => ({
       checkId: item.checkId,
       outcome: StoryImportOutcome.FAILED,
@@ -120,44 +172,29 @@ export class StoryImportService {
 
     // 3. Things to match by name, looked up once for the whole request
     const lookups = await this.lookups(fresh.map((i) => items[i]));
+    return { results, fresh, lookups };
+  }
 
-    const ids = new Map<number, string>(); // the database ID of each story just added, by position
-
-    // 4. Oldest first, so that the numbers within a year follow the order the items were created
-    fresh.sort(
-      (a, b) => items[a].createdAt.getTime() - items[b].createdAt.getTime(),
-    );
+  /**
+   * A dry run that says more than `import` does and writes nothing, not even in the audit log: for each story
+   * whether it would be added, is already here or cannot be imported, and which verdict and category names have
+   * no match here.
+   */
+  async check(items: ImportStoryInput[]): Promise<StoryCheckResult[]> {
+    const { results, fresh, lookups } = await this.prepare(items);
+    const checks: StoryCheckResult[] = results.map((result) => ({
+      ...result,
+      unmatchedVerdict: null,
+      unmatchedCategory: null,
+    }));
     for (const index of fresh) {
-      const item = items[index];
-      const result = results[index];
-      const resolved = this.resolve(item, lookups);
-      result.warnings = resolved.warnings;
-      if (dryRun) {
-        result.outcome = StoryImportOutcome.WOULD_CREATE;
-        continue;
-      }
-      try {
-        const created = await this.create(item, resolved, by);
-        result.storyId = created.storyId;
-        ids.set(index, created.id);
-        result.outcome = StoryImportOutcome.CREATED;
-      } catch (error) {
-        if (isUniqueViolation(error)) {
-          // Another request added it between the check and the insert
-          result.outcome = StoryImportOutcome.DUPLICATE;
-          result.message = 'A story with this check ID is already here';
-        } else {
-          this.logger.warn(
-            `Check ID ${item.checkId} was not imported: ${(error as Error).message}`,
-          );
-          result.message = `Could not be saved: ${(error as Error).message}`;
-        }
-      }
+      const resolved = this.resolve(items[index], lookups);
+      checks[index].outcome = StoryImportOutcome.WOULD_CREATE;
+      checks[index].warnings = resolved.warnings;
+      checks[index].unmatchedVerdict = resolved.unmatchedVerdict;
+      checks[index].unmatchedCategory = resolved.unmatchedCategory;
     }
-    if (importImages) {
-      await this.bringPictures(items, results, fresh, ids, dryRun, by);
-    }
-    return results;
+    return checks;
   }
 
   /** The pictures of the stories that were just added (or would be), a few at a time. */
@@ -292,6 +329,10 @@ export class StoryImportService {
     };
     const verdictId = named('verdict', item.verdict, lookups.verdicts);
     const categoryId = named('category', item.category, lookups.categories);
+    const unmatchedVerdict =
+      item.verdict?.trim() && !verdictId ? item.verdict.trim() : null;
+    const unmatchedCategory =
+      item.category?.trim() && !categoryId ? item.category.trim() : null;
 
     let assigneeId: string | null = null;
     const email = item.assigneeEmail?.trim().toLowerCase();
@@ -316,7 +357,15 @@ export class StoryImportService {
     ) {
       if (!assigneeId) warnings.push('The story is not assigned to anyone');
     }
-    return { verdictId, categoryId, assigneeId, tags: kept, warnings };
+    return {
+      verdictId,
+      categoryId,
+      assigneeId,
+      tags: kept,
+      warnings,
+      unmatchedVerdict,
+      unmatchedCategory,
+    };
   }
 
   // ---------------------------------------------------------------- writing

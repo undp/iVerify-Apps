@@ -16,6 +16,7 @@ import { describeError } from '../api/errors';
 import { formatDate } from '../lib/format';
 import { useInterfaceLanguages } from '../api/interface-languages';
 import { setLanguage } from '../i18n';
+import { VersionLine } from '../features/migration/version-line';
 
 const NAME_MAX = 200;
 const PHOTO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
@@ -350,6 +351,8 @@ export function ProfilePage() {
           }
         />
       </section>
+
+      <VersionLine />
 
       <Dialog
         open={forgot}

@@ -500,6 +500,138 @@ input LoginInput {
   password: String!
 }
 
+input MeedanConnectionInput {
+  """
+  The API key of the workspace. Used for this call and never stored or logged
+  """
+  apiKey: String!
+
+  """Items created up to this date"""
+  endDate: String
+
+  """
+  The language the workspace named its tasks and statuses in, such as es-hn
+  """
+  language: String!
+
+  """
+  Where an item that has a verdict but was never published goes in: ready_for_review or final_approval
+  """
+  resolvedStatus: String = "final_approval"
+
+  """Items created from this date on (a date or a time)"""
+  startDate: String!
+
+  """The workspace (team) name in Meedan Check"""
+  workspace: String!
+}
+
+type MeedanProbe {
+  itemsInWorkspace: Int!
+
+  """Items that match the dates"""
+  matching: Int!
+  teamName: String!
+}
+
+type MigrationCheck {
+  endDate: String
+
+  """key, workspace, unreachable, busy, invalid or unexpected"""
+  failure: String
+  failureMessage: String
+  finishedAt: DateTime
+  id: ID!
+
+  """Items read so far"""
+  read: Int!
+  report: MigrationReport
+  startDate: String!
+  startedAt: DateTime!
+  status: MigrationCheckState!
+
+  """Items in all that match"""
+  total: Int!
+  workspace: String!
+}
+
+enum MigrationCheckState {
+  CANCELLED
+  DONE
+  FAILED
+  RUNNING
+}
+
+type MigrationCount {
+  count: Int!
+  name: String!
+}
+
+type MigrationFinding {
+  code: String!
+  count: Int!
+  detail: String
+  severity: MigrationFindingSeverity!
+}
+
+"""
+MUST: fix it before importing. SHOULD: the import works but the result is poorer. INFO: for the reader.
+"""
+enum MigrationFindingSeverity {
+  INFO
+  MUST
+  SHOULD
+}
+
+type MigrationNameMatch {
+  """Whether a verdict or category by this name is here already"""
+  found: Boolean!
+  name: String!
+  stories: Int!
+}
+
+type MigrationProblem {
+  checkId: Int!
+  message: String!
+}
+
+type MigrationReport {
+  alreadyHere: Int!
+  byImportedStatus: [MigrationCount!]!
+  byMeedanStatus: [MigrationCount!]!
+  byReportState: [MigrationCount!]!
+  cannotImport: Int!
+  categories: [MigrationNameMatch!]!
+  evidenceInOldFormat: Int!
+  findings: [MigrationFinding!]!
+  itemsInWorkspace: Int!
+  matching: Int!
+  problems: [MigrationProblem!]!
+  read: Int!
+
+  """Nothing has to be fixed before importing"""
+  ready: Boolean!
+  teamName: String!
+  verdicts: [MigrationNameMatch!]!
+  withCategory: Int!
+  withEvidence: Int!
+  withPicture: Int!
+  withRatingJustification: Int!
+  withReportHeadline: Int!
+  withSubmitterEmail: Int!
+  wouldCreate: Int!
+}
+
+type MigrationSetup {
+  labelLanguages: [String!]!
+
+  """The language the site is published in"""
+  serverLanguage: String!
+
+  """Whether pictures can be kept"""
+  storageConfigured: Boolean!
+}
+
 type Mutation {
   acceptInvitation(input: AcceptInvitationInput!): AuthPayload!
   admitIntake(input: AdmitIntakeInput!): Story!
@@ -511,6 +643,7 @@ type Mutation {
     reason: String
   ): Story!
   assignStory(id: ID!, userId: ID!): Story!
+  cancelMigrationCheck(id: ID!): MigrationCheck!
   changePassword(input: ChangePasswordInput!): AuthPayload!
   createCategory(input: CreateCategoryInput!): Category!
   createCriterion(input: CreateCriterionInput!): Criterion!
@@ -533,6 +666,7 @@ type Mutation {
   markAllNotificationsRead: Boolean!
   markNotificationRead(id: ID!): Boolean!
   moveStoryBack(id: ID!, remark: String!, toStatus: StoryStatus!): Story!
+  probeMeedan(input: MeedanConnectionInput!): MeedanProbe!
   publishStory(id: ID!): Story!
   refreshTokens(refreshToken: String!): AuthPayload!
   rejectIntake(id: ID!, reason: String): Intake!
@@ -553,6 +687,7 @@ type Mutation {
   setStoryVerdict(id: ID!, verdictId: ID): Story!
   setTiplineChannelEnabled(channel: TiplineChannel!, enabled: Boolean!): TiplineSettings!
   setUserActive(id: ID!, isActive: Boolean!): User!
+  startMigrationCheck(input: MeedanConnectionInput!): MigrationCheck!
   submitStoryForReview(id: ID!): Story!
   unpublishStory(id: ID!, remark: String!): Story!
   updateCategory(input: UpdateCategoryInput!): Category!
@@ -697,6 +832,8 @@ type Query {
   invitation(token: String!): InvitationInfo!
   languages: [Language!]!
   me: AuthUser!
+  migrationCheck(id: ID!): MigrationCheck!
+  migrationSetup: MigrationSetup!
   myNotifications(limit: Int): NotificationsPage!
   permissions: [Permission!]!
   publishingStatus: PublishingStatus!

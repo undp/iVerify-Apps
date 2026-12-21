@@ -684,6 +684,33 @@ A one-off move of the stories of a Meedan workspace, driven by a script (the Pos
 - A page of stories is a big request: `REQUEST_BODY_LIMIT_KB` (2048 by default) is the largest JSON request the API
   takes.
 
+### The migration check (Configurations, Migration)
+
+The first stage of a guided screen for the same move. It connects to a Meedan workspace and says what is missing here,
+and **writes nothing** (the import itself is the next stage). It needs the `story.import` permission.
+
+- **The screen.** The Migration tab is hidden. A person who holds `story.import` shows it by tapping the version line at
+  the foot of their profile page seven times (from the fourth tap a message counts the taps left), like the developer
+  options of a phone. It stays shown for that person in that browser for 24 hours (a cookie, `SameSite=Strict`), and has
+  "Hide this tab again". It only keeps the tab out of sight: the API checks the permission on every call.
+- **What the person types:** the workspace name, the API key, the dates, the language of the workspace's task and status
+  names (`meedanLanguage` of the Postman collection) and where an item with a verdict that was never published goes in. The
+  address of Meedan is a setting of the installation, `MEEDAN_URL` (the public Check API by default; it must be https unless it is a stand-in on this machine, and redirects are not followed, so the key is never sent to another address), never typed by a person. A key can only have visible characters, and the language of the names can be any code whose language has names (`es-co` uses `es`).
+- **The API.** `probeMeedan` (is the key right, how many items match), `startMigrationCheck`, `migrationCheck(id)` (read
+  every second while it runs), `cancelMigrationCheck` and `migrationSetup`. The key comes in the input of a mutation, so it
+  is never in an address; it is used for the call and held by the running check only, and is not stored, logged, put in
+  the audit log or returned. A check is kept in memory for three hours, can be read only by the person who started it, and
+  one check of a person runs at a time (a person's earlier finished check is dropped when they start another, and a full store drops its oldest finished check). A check is held by the process that runs it: after a restart, or behind a second instance, the page reports that there is no such check, and the check is started again. A check ends by itself when Meedan keeps sending the same page, sends many more pages than its own count says, or after 45 minutes. Meedan's problems come back as `MEEDAN_KEY`, `MEEDAN_WORKSPACE`,
+  `MEEDAN_UNREACHABLE`, `MEEDAN_BUSY` or `MEEDAN_INVALID`. The audit log records `migration.checked` (who, which workspace,
+  the counts).
+- **The report.** What would be added, what is already here, what cannot be imported (with the reason), the verdicts and
+  categories Meedan uses with whether each exists here, and a list of findings marked *must fix* (nothing to import,
+  items that cannot be imported, a verdict a published story needs that is not here), *should fix* (a category or a verdict
+  that is missing, pictures with nowhere to keep them, the site language not matching the Meedan names) or *for
+  information*. Pictures are not fetched by the check.
+- **The mapping** is the one of the Postman collection, ported to `src/meedan-migration/meedan-mapper.ts` with the label
+  tables of the old services in `meedan-labels.ts`, so the check and the import see an item the same way.
+
 ## Errors
 
 GraphQL errors carry a code in `extensions.code`: `BAD_REQUEST`, `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`

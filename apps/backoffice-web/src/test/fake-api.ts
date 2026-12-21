@@ -286,10 +286,34 @@ export const state = {
     }[]
   >,
   publishingConfigured: true,
+  /** The migration wizard: what Meedan answers to the connection test, and the check that is started */
+  migration: {
+    probeError: null as GraphqlError | null,
+    probe: {
+      teamName: 'iVerify Honduras',
+      itemsInWorkspace: 293,
+      matching: 38,
+    },
+    /** The check as the API gives it; `reads` is how many times it is read as RUNNING before it is over */
+    check: null as null | Record<string, unknown>,
+    runningReads: 1,
+    reads: 0,
+  },
   failNext: null as { name: string; error: GraphqlError } | null,
 };
 
 export function resetFakeApi() {
+  state.migration = {
+    probeError: null,
+    probe: {
+      teamName: 'iVerify Honduras',
+      itemsInWorkspace: 293,
+      matching: 38,
+    },
+    check: null,
+    runningReads: 1,
+    reads: 0,
+  };
   state.whatsappEnabled = true;
   state.messengerEnabled = false;
   state.tiplineMessenger = {
@@ -1814,6 +1838,44 @@ export async function fakeExecute(
         },
       };
     }
+    case 'MigrationSetup':
+      return {
+        migrationSetup: {
+          labelLanguages: ['en', 'es', 'es-hn', 'fr'],
+          serverLanguage: 'es',
+          storageConfigured: true,
+        },
+      };
+    case 'ProbeMeedan':
+      if (state.migration.probeError) throw state.migration.probeError;
+      return { probeMeedan: state.migration.probe };
+    case 'StartMigrationCheck':
+      state.migration.reads = 0;
+      return { startMigrationCheck: { id: 'check-1', status: 'RUNNING' } };
+    case 'MigrationCheck': {
+      const done = state.migration.reads >= state.migration.runningReads;
+      state.migration.reads += 1;
+      const check = state.migration.check ?? {};
+      return {
+        migrationCheck: {
+          id: 'check-1',
+          status: done ? 'DONE' : 'RUNNING',
+          workspace: 'iverify-honduras-cheki',
+          startDate: '2025-01-01T00:00:00.000Z',
+          endDate: null,
+          read: done ? 38 : 10,
+          total: 38,
+          failure: null,
+          failureMessage: null,
+          report: null,
+          ...(done ? check : {}),
+        },
+      };
+    }
+    case 'CancelMigrationCheck':
+      state.migration.check = { status: 'CANCELLED' };
+      state.migration.runningReads = 0;
+      return { cancelMigrationCheck: { id: 'check-1', status: 'CANCELLED' } };
     case 'TiplineSettings':
       return {
         tiplineSettings: {

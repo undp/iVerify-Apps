@@ -179,6 +179,45 @@ describe('publishing settings', () => {
     },
   );
 
+  it('accepts a Meedan address that is a web address, and refuses the rest', () => {
+    expect(() =>
+      validateEnv({ ...validEnv, MEEDAN_URL: 'http://localhost:4040/graphql' }),
+    ).not.toThrow();
+    for (const url of ['check-api.example.org', 'ftp://example.org', 'nope']) {
+      expect(() => validateEnv({ ...validEnv, MEEDAN_URL: url })).toThrow(
+        /MEEDAN_URL must be a web address/,
+      );
+    }
+    expect(() =>
+      validateEnv({ ...validEnv, MEEDAN_URL: 'https://check.example.org/x' }),
+    ).not.toThrow();
+  });
+
+  it('sends the Meedan key in clear only to a stand-in on this machine', () => {
+    expect(() =>
+      validateEnv({ ...validEnv, MEEDAN_URL: 'http://check.example.org/x' }),
+    ).toThrow(/MEEDAN_URL must start with https/);
+    expect(() =>
+      validateEnv({ ...validEnv, MEEDAN_URL: 'http://127.0.0.1:4040/x' }),
+    ).not.toThrow();
+  });
+
+  it('reads the Meedan address, from Meedan Check itself unless told otherwise', () => {
+    const saved = { ...process.env };
+    try {
+      delete process.env.MEEDAN_URL;
+      expect(configuration().import.meedanUrl).toBe(
+        'https://check-api.checkmedia.org/api/graphql',
+      );
+      process.env.MEEDAN_URL = 'http://localhost:4040/graphql';
+      expect(configuration().import.meedanUrl).toBe(
+        'http://localhost:4040/graphql',
+      );
+    } finally {
+      process.env = saved;
+    }
+  });
+
   it('checks the numbers and the language', () => {
     expect(() =>
       validateEnv({ ...validEnv, PUBLISHING_MAX_ATTEMPTS: '0' }),
