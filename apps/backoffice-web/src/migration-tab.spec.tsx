@@ -720,6 +720,10 @@ describe('The migration tab, step 3: the import', () => {
     expect(
       screen.getByText('No category called "Elecciones 2025"'),
     ).toBeInTheDocument();
+    // The report of what would happen is gone once it happened
+    expect(
+      screen.queryByText(/Nothing has been written/),
+    ).not.toBeInTheDocument();
     // After the import there is a way on: another check, or another connection; the fix choices are gone
     expect(
       screen.getByRole('button', { name: 'Run the check again' }),

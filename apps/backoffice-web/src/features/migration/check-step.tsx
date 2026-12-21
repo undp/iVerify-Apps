@@ -107,20 +107,19 @@ export function CheckStep({
 
       {status === 'DONE' && job.report && (
         <>
-          <ReportView
-            report={job.report}
-            fix={
-              importId
-                ? undefined
-                : {
-                    connection,
-                    onConnection,
-                    handled,
-                    onChanged: (kind, name) =>
-                      setHandled((now) => new Set(now).add(`${kind}:${name}`)),
-                  }
-            }
-          />
+          {/* Once the import has started the report is out of date: what it would do is being done */}
+          {!importId && (
+            <ReportView
+              report={job.report}
+              fix={{
+                connection,
+                onConnection,
+                handled,
+                onChanged: (kind, name) =>
+                  setHandled((now) => new Set(now).add(`${kind}:${name}`)),
+              }}
+            />
+          )}
           {changed && !importId && (
             <Card className="flex max-w-3xl flex-col gap-3" tone="muted">
               <p role="status" className="text-[15px] text-text">
@@ -154,9 +153,11 @@ export function CheckStep({
           <Button variant="secondary" onClick={onBack}>
             {t('migration.check.change')}
           </Button>
-          <Button loading={again} onClick={onAgain}>
-            {t('migration.check.again')}
-          </Button>
+          {!changed && (
+            <Button loading={again} onClick={onAgain}>
+              {t('migration.check.again')}
+            </Button>
+          )}
         </div>
       )}
     </div>
