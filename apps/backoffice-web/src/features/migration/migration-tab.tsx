@@ -15,6 +15,9 @@ const EMPTY: Connection = {
   endDate: '',
   language: 'en',
   resolvedStatus: 'final_approval',
+  verdictAliases: {},
+  categoryAliases: {},
+  importImages: false,
 };
 
 /**
@@ -28,6 +31,7 @@ export function MigrationTab() {
   const { lock } = useMigrationUnlock(user?.id);
   const [connection, setConnection] = useState<Connection>(EMPTY);
   const [checkId, setCheckId] = useState<string | null>(null);
+  const [importId, setImportId] = useState<string | null>(null);
   const again = useStartMigrationCheck();
 
   const steps = [
@@ -35,7 +39,7 @@ export function MigrationTab() {
     t('migration.steps.check'),
     t('migration.steps.import'),
   ];
-  const current = checkId ? 1 : 0;
+  const current = importId ? 2 : checkId ? 1 : 0;
 
   return (
     <section className="flex flex-col gap-6" aria-labelledby="migration-title">
@@ -72,11 +76,6 @@ export function MigrationTab() {
             )}
           >
             {index + 1}. {label}
-            {index === 2 && (
-              <span className="ml-2 text-xs font-normal">
-                ({t('migration.steps.later')})
-              </span>
-            )}
           </li>
         ))}
       </ol>
@@ -84,12 +83,23 @@ export function MigrationTab() {
       {checkId ? (
         <>
           <CheckStep
+            key={checkId}
             id={checkId}
-            onBack={() => setCheckId(null)}
+            connection={connection}
+            onConnection={setConnection}
+            importId={importId}
+            onImportStarted={setImportId}
+            onBack={() => {
+              setCheckId(null);
+              setImportId(null);
+            }}
             again={again.isPending}
             onAgain={() =>
               again.mutate(connection, {
-                onSuccess: (job) => setCheckId(job.id),
+                onSuccess: (job) => {
+                  setCheckId(job.id);
+                  setImportId(null);
+                },
               })
             }
           />

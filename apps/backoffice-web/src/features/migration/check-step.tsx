@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/button';
 import { Card } from '../../components/card';
@@ -7,19 +8,30 @@ import { Spinner } from '../../components/spinner';
 import {
   describeMigrationError,
   failureKey,
+  type Connection,
   useCancelMigrationCheck,
   useMigrationCheck,
 } from './migration-api';
+import { ImportStep } from './import-step';
 import { ReportView } from './report-view';
 
 /** Step 2: the check running in the background, then what it found. */
 export function CheckStep({
   id,
+  connection,
+  onConnection,
+  importId,
+  onImportStarted,
   onBack,
   onAgain,
   again,
 }: {
   id: string;
+  connection: Connection;
+  onConnection: (connection: Connection) => void;
+  /** The import that followed this check, once started */
+  importId: string | null;
+  onImportStarted: (id: string) => void;
   /** Back to the connection, to change something */
   onBack: () => void;
   /** Start the same check once more (after something was fixed) */
@@ -32,6 +44,9 @@ export function CheckStep({
   const cancel = useCancelMigrationCheck();
   const job = check.data;
   const status = job?.status;
+  // Something was added or mapped after this check: what it says is out of date until it is run again
+  const [handled, setHandled] = useState<ReadonlySet<string>>(new Set());
+  const changed = handled.size > 0;
 
   if (check.isError) {
     return (
@@ -90,9 +105,51 @@ export function CheckStep({
         </Card>
       )}
 
-      {status === 'DONE' && job.report && <ReportView report={job.report} />}
+      {status === 'DONE' && job.report && (
+        <>
+          <ReportView
+            report={job.report}
+            fix={
+              importId
+                ? undefined
+                : {
+                    connection,
+                    onConnection,
+                    handled,
+                    onChanged: (kind, name) =>
+                      setHandled((now) => new Set(now).add(`${kind}:${name}`)),
+                  }
+            }
+          />
+          {changed && !importId && (
+            <Card className="flex max-w-3xl flex-col gap-3" tone="muted">
+              <p role="status" className="text-[15px] text-text">
+                {t('migration.fix.runAgain')}
+              </p>
+              <div>
+                <Button loading={again} onClick={onAgain}>
+                  {t('migration.check.again')}
+                </Button>
+              </div>
+            </Card>
+          )}
+          {!changed && job.report.ready && (
+            <ImportStep
+              checkId={id}
+              report={job.report}
+              connection={connection}
+              onConnection={onConnection}
+              importId={importId}
+              onStarted={onImportStarted}
+              onBack={onBack}
+              onAgain={onAgain}
+              again={again}
+            />
+          )}
+        </>
+      )}
 
-      {status !== 'RUNNING' && (
+      {status !== 'RUNNING' && !importId && (
         <div className="flex flex-wrap gap-3">
           <Button variant="secondary" onClick={onBack}>
             {t('migration.check.change')}

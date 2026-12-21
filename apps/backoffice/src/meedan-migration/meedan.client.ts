@@ -15,7 +15,9 @@ export type MeedanFailure =
   | 'workspace' // there is no such workspace, or the key is not for it
   | 'unreachable' // no answer, or an answer that is not Meedan's
   | 'busy' // Meedan asked to slow down, or failed twice on its side
-  | 'invalid'; // Meedan refused the question
+  | 'invalid' // Meedan refused the question
+  | 'timeout' // the work went on longer than it may
+  | 'stuck'; // Meedan keeps sending pages and does not come to an end
 
 /** An error whose message is safe to show: it never holds the key. */
 export class MeedanError extends Error {

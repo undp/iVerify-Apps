@@ -1526,12 +1526,11 @@
   "migration": {
     "title": "Migración desde Meedan Check",
     "hide": "Ocultar esta pestaña de nuevo",
-    "intro": "Traiga a este back office las historias de un espacio de trabajo de Meedan Check. Primero conéctese y compruebe qué falta aquí; la importación viene después.",
+    "intro": "Traiga a este back office las historias de un espacio de trabajo de Meedan Check. Conéctese, compruebe qué falta aquí, corríjalo y luego importe.",
     "steps": {
       "connect": "Conexión",
       "check": "Comprobación",
-      "import": "Importación",
-      "later": "siguiente etapa"
+      "import": "Importación"
     },
     "unlock": {
       "remaining_one": "Falta {{count}} toque para mostrar la herramienta de migración",
@@ -1592,6 +1591,8 @@
       "unreachable": "Meedan no respondió. Inténtelo de nuevo en un momento.",
       "busy": "Meedan está ocupado o falló. Inténtelo de nuevo en un momento.",
       "invalid": "Meedan rechazó la pregunta. Puede que esta versión de la herramienta no sirva para este espacio de trabajo.",
+      "timeout": "La comprobación tardó demasiado y se detuvo. Reduzca las fechas y vuelva a intentarlo.",
+      "stuck": "Meedan sigue enviando las mismas historias, así que se detuvo la comprobación. Vuelva a intentarlo y reduzca las fechas si se repite.",
       "unexpected": "La comprobación se detuvo por un fallo aquí. Inténtelo de nuevo y avise a un administrador si sigue ocurriendo."
     },
     "errors": {
@@ -1634,8 +1635,7 @@
         "published": "Publicado",
         "paused": "En pausa",
         "none": "Sin informe"
-      },
-      "next": "La importación en sí es la siguiente etapa de esta herramienta. Mientras tanto use este informe para prepararse: añada lo que falta y vuelva a hacer la comprobación."
+      }
     },
     "findings": {
       "nothing_to_import": {
@@ -1706,6 +1706,86 @@
         "title_other": "{{count}} historias tienen una imagen",
         "hint": "Aquí no se comprueba si cada imagen se puede obtener. Una imagen que no se puede obtener se omite durante la importación y la historia se importa igual."
       }
+    },
+    "fix": {
+      "kind": {
+        "verdict": "veredicto",
+        "category": "categoría"
+      },
+      "hint": "Elija qué hacer con cada nombre que no está aquí. No se añade nada sin su confirmación.",
+      "whatToDo": "Qué hacer",
+      "addNew": {
+        "verdict": "Añadirlo como veredicto nuevo",
+        "category": "Añadirla como categoría nueva"
+      },
+      "use": "Usar «{{name}}»",
+      "placeholder": "Elegir",
+      "choose": "Qué hacer con {{name}}",
+      "apply": "Aplicar",
+      "mapped": "«{{name}}» se leerá como «{{target}}». Vuelva a hacer la comprobación.",
+      "mappedTo": "Se lee como «{{target}}»",
+      "addedDone": "Añadido",
+      "added": "Se añadió «{{name}}»",
+      "add": "Añadir",
+      "askTitle": {
+        "verdict": "¿Añadir un veredicto nuevo?",
+        "category": "¿Añadir una categoría nueva?"
+      },
+      "ask": {
+        "verdict": "El veredicto «{{name}}» se añadirá a la lista, en gris, con ese nombre. Puede cambiar su nombre, color e icono en Configuraciones, Veredictos.",
+        "category": "La categoría «{{name}}» se añadirá a la lista con ese nombre. Puede cambiarla en Configuraciones, Categorías."
+      },
+      "addAllBody": "Esto se añadirá a las listas, con los nombres que usa Meedan. Después puede cambiarlos en Configuraciones.",
+      "runAgain": "Algo cambió después de esta comprobación. Vuelva a hacerla para ver qué queda.",
+      "addedMany_one": "Se añadió {{count}} elemento",
+      "addedMany_many": "Se añadieron {{count}} elementos",
+      "addedMany_other": "Se añadieron {{count}} elementos",
+      "addAll_one": "Añadir el elemento que falta como nuevo",
+      "addAll_many": "Añadir los {{count}} elementos que faltan como nuevos",
+      "addAll_other": "Añadir los {{count}} elementos que faltan como nuevos",
+      "addAllTitle_one": "¿Añadir {{count}} elemento?",
+      "addAllTitle_many": "¿Añadir {{count}} elementos?",
+      "addAllTitle_other": "¿Añadir {{count}} elementos?"
+    },
+    "importFailures": {
+      "key": "Meedan no aceptó la clave. Lo añadido hasta ahora se queda.",
+      "workspace": "Meedan no tiene ningún espacio de trabajo con este nombre para esta clave. Lo añadido hasta ahora se queda.",
+      "unreachable": "Meedan no respondió. Lo añadido hasta ahora se queda; vuelva a iniciar la importación para continuar.",
+      "busy": "Meedan está ocupado o falló. Lo añadido hasta ahora se queda; vuelva a iniciar la importación para continuar.",
+      "invalid": "Meedan rechazó la pregunta. Lo añadido hasta ahora se queda.",
+      "timeout": "La importación tardó demasiado y se detuvo. Lo añadido hasta ahora se queda; vuelva a iniciar la importación o reduzca las fechas.",
+      "stuck": "Meedan sigue enviando las mismas historias, así que se detuvo la importación. Lo añadido hasta ahora se queda.",
+      "unexpected": "La importación se detuvo por un fallo aquí. Lo añadido hasta ahora se queda y las cifras mostradas pueden quedarse algo cortas; repita la comprobación para ver qué falta todavía, y avise a un administrador si sigue ocurriendo."
+    },
+    "import": {
+      "title": "Importación",
+      "safe": "Una historia que ya está aquí nunca se añade dos veces, así que la importación se puede detener y volver a iniciar.",
+      "start": "Iniciar la importación",
+      "progress": "Avance de la importación",
+      "done": "La importación ha terminado.",
+      "cancelled": "Se detuvo la importación. Lo añadido se queda; vuelva a iniciarla para continuar.",
+      "stop": "Detener la importación",
+      "again": "Haga más tarde la comprobación y la importación de nuevo para traer lo que se creó en Meedan desde entonces.",
+      "failures": "Historias que no se pudieron guardar",
+      "warnings": "Lo que se dejó fuera",
+      "warningsHint": "Las historias se importaron igualmente. Esto es lo que no se pudo asociar o conservar.",
+      "picturesHint": "Cada imagen se obtiene del informe y se guarda como imagen de la historia. Una que no se pueda obtener se omite.",
+      "noStorage": "No hay almacenamiento de imágenes configurado, o ninguna historia tiene imagen.",
+      "counts": {
+        "created": "Añadidas",
+        "alreadyHere": "Ya están aquí",
+        "failed": "Con error"
+      },
+      "running": "Importando: {{read}} de {{total}} elementos leídos",
+      "summary_one": "Se añadirá {{count}} historia. Las {{here}} que ya están aquí no se tocan.",
+      "summary_many": "Se añadirán {{count}} historias. Las {{here}} que ya están aquí no se tocan.",
+      "summary_other": "Se añadirán {{count}} historias. Las {{here}} que ya están aquí no se tocan.",
+      "pictures_one": "Guardar también la imagen de la historia que la tiene ({{count}})",
+      "pictures_many": "Guardar también las imágenes de las {{count}} historias que las tienen",
+      "pictures_other": "Guardar también las imágenes de las {{count}} historias que las tienen",
+      "leftOut_one": "Entiendo que {{count}} historia no se puede importar y se deja fuera",
+      "leftOut_many": "Entiendo que {{count}} historias no se pueden importar y se dejan fuera",
+      "leftOut_other": "Entiendo que {{count}} historias no se pueden importar y se dejan fuera"
     }
   }
 }

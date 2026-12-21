@@ -5,13 +5,16 @@ import { Caller } from '../common/caller';
 import { CurrentCaller, RequirePermissions } from '../common/decorators';
 import { MeedanError } from './meedan.client';
 import { MigrationCheckService } from './migration-check.service';
+import { MigrationImportService } from './migration-import.service';
 import {
   CheckType,
+  ImportType,
   MeedanConnectionInput,
   MeedanProbeType,
   MigrationSetupType,
   toCheckInput,
   toCheckType,
+  toImportType,
 } from './migration-check.types';
 
 /**
@@ -21,7 +24,10 @@ import {
  */
 @Resolver()
 export class MigrationCheckResolver {
-  constructor(private readonly checks: MigrationCheckService) {}
+  constructor(
+    private readonly checks: MigrationCheckService,
+    private readonly imports: MigrationImportService,
+  ) {}
 
   @RequirePermissions('story.import')
   @Query(() => MigrationSetupType, { name: 'migrationSetup' })
@@ -66,6 +72,49 @@ export class MigrationCheckResolver {
     @CurrentCaller() by: Caller,
   ) {
     return toCheckType(this.checks.cancel(id, by.user.id));
+  }
+
+  /**
+   * Starts the import in the background. It needs a finished check of yours made with the same settings, with nothing
+   * blocking in it; the key is sent again here and held by the running import only.
+   */
+  @RequirePermissions('story.import')
+  @Mutation(() => ImportType)
+  async startMigrationImport(
+    @Args('input') input: MeedanConnectionInput,
+    @Args('checkId', { type: () => ID }, ParseUUIDPipe) checkId: string,
+    @Args('acknowledgeSkipped', { type: () => Boolean, defaultValue: false })
+    acknowledgeSkipped: boolean,
+    @CurrentCaller() by: Caller,
+  ) {
+    return toImportType(
+      await this.imports.start(
+        toCheckInput(input),
+        checkId,
+        acknowledgeSkipped,
+        !!input.importImages,
+        by,
+      ),
+    );
+  }
+
+  @RequirePermissions('story.import')
+  @Query(() => ImportType, { name: 'migrationImport' })
+  migrationImport(
+    @Args('id', { type: () => ID }, ParseUUIDPipe) id: string,
+    @CurrentCaller() by: Caller,
+  ) {
+    return toImportType(this.imports.get(id, by.user.id));
+  }
+
+  /** Stops the import after the page it is on; what was added stays. */
+  @RequirePermissions('story.import')
+  @Mutation(() => ImportType)
+  cancelMigrationImport(
+    @Args('id', { type: () => ID }, ParseUUIDPipe) id: string,
+    @CurrentCaller() by: Caller,
+  ) {
+    return toImportType(this.imports.cancel(id, by.user.id));
   }
 }
 

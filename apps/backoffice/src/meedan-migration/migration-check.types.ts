@@ -7,14 +7,20 @@ import {
   registerEnumType,
 } from '@nestjs/graphql';
 import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
   IsIn,
   IsISO8601,
   IsOptional,
   IsString,
   Length,
   Matches,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { WORKSPACE_PATTERN } from './meedan.client';
+import type { ImportJob } from './migration-import.service';
 import type {
   CheckInput,
   CheckJob,
@@ -45,6 +51,23 @@ export enum CheckState {
   CANCELLED = 'cancelled',
 }
 registerEnumType(CheckState, { name: 'MigrationCheckState' });
+
+/** A Meedan name that stands for one that exists here. */
+@InputType()
+export class MigrationAliasInput {
+  @Field({ description: 'The name as Meedan has it' })
+  @IsString()
+  @Length(1, 200)
+  from: string;
+
+  @Field({ description: 'The name of the verdict or category here' })
+  @IsString()
+  @Length(1, 200)
+  to: string;
+}
+
+const aliasesOf = (list?: MigrationAliasInput[]): Record<string, string> =>
+  Object.fromEntries((list ?? []).map(({ from, to }) => [from, to]));
 
 /** What the person types, plus the choices that shape the reading. The key is used for this call only. */
 @InputType()
@@ -98,6 +121,39 @@ export class MeedanConnectionInput {
   @IsOptional()
   @IsIn(['ready_for_review', 'final_approval'])
   resolvedStatus: 'ready_for_review' | 'final_approval';
+
+  @Field(() => [MigrationAliasInput], {
+    nullable: true,
+    description:
+      'Meedan verdict names that stand for a verdict that exists here',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(300)
+  @ValidateNested({ each: true })
+  @Type(() => MigrationAliasInput)
+  verdictAliases?: MigrationAliasInput[];
+
+  @Field(() => [MigrationAliasInput], {
+    nullable: true,
+    description: 'The same for categories',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(300)
+  @ValidateNested({ each: true })
+  @Type(() => MigrationAliasInput)
+  categoryAliases?: MigrationAliasInput[];
+
+  @Field({
+    nullable: true,
+    defaultValue: false,
+    description:
+      'Import only: fetch the picture of each story from its report and keep it',
+  })
+  @IsOptional()
+  @IsBoolean()
+  importImages: boolean;
 }
 
 export const toCheckInput = (input: MeedanConnectionInput): CheckInput => ({
@@ -107,6 +163,8 @@ export const toCheckInput = (input: MeedanConnectionInput): CheckInput => ({
   endDate: input.endDate || null,
   language: input.language,
   resolvedStatus: input.resolvedStatus ?? 'final_approval',
+  verdictAliases: aliasesOf(input.verdictAliases),
+  categoryAliases: aliasesOf(input.categoryAliases),
 });
 
 @ObjectType('MeedanProbe')
@@ -203,6 +261,51 @@ export class CheckType {
   failure: string | null;
   @Field(() => String, { nullable: true }) failureMessage: string | null;
 }
+
+export enum ImportState {
+  RUNNING = 'running',
+  DONE = 'done',
+  FAILED = 'failed',
+  CANCELLED = 'cancelled',
+}
+registerEnumType(ImportState, { name: 'MigrationImportState' });
+
+@ObjectType('MigrationImport')
+export class ImportType {
+  @Field(() => ID) id: string;
+  @Field(() => ImportState) status: ImportJob['status'];
+  @Field() workspace: string;
+  @Field(() => Date) startedAt: Date;
+  @Field(() => Date, { nullable: true }) finishedAt: Date | null;
+  @Field() importImages: boolean;
+  @Field(() => Int, { description: 'Items read so far' }) read: number;
+  @Field(() => Int, { description: 'Items in all that match' }) total: number;
+  @Field(() => Int) created: number;
+  @Field(() => Int) alreadyHere: number;
+  @Field(() => Int) failed: number;
+  @Field(() => [ProblemType]) failures: Problem[];
+  @Field(() => [CountOfType]) warnings: CountOf[];
+  @Field(() => String, { nullable: true }) failure: string | null;
+  @Field(() => String, { nullable: true }) failureMessage: string | null;
+}
+
+export const toImportType = (job: ImportJob): ImportType => ({
+  id: job.id,
+  status: job.status,
+  workspace: job.workspace,
+  startedAt: job.startedAt,
+  finishedAt: job.finishedAt,
+  importImages: job.importImages,
+  read: job.read,
+  total: job.total,
+  created: job.created,
+  alreadyHere: job.alreadyHere,
+  failed: job.failed,
+  failures: job.failures,
+  warnings: job.warnings,
+  failure: job.failure,
+  failureMessage: job.failureMessage,
+});
 
 export const toCheckType = (job: CheckJob): CheckType => ({
   id: job.id,

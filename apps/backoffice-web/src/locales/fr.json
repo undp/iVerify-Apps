@@ -1526,12 +1526,11 @@
   "migration": {
     "title": "Migration depuis Meedan Check",
     "hide": "Masquer à nouveau cet onglet",
-    "intro": "Importez dans ce back-office les dossiers d’un espace de travail Meedan Check. Connectez-vous d’abord et vérifiez ce qui manque ici ; l’import vient ensuite.",
+    "intro": "Importez dans ce back-office les dossiers d’un espace de travail Meedan Check. Connectez-vous, vérifiez ce qui manque ici, corrigez-le, puis importez.",
     "steps": {
       "connect": "Connexion",
       "check": "Vérification",
-      "import": "Import",
-      "later": "étape suivante"
+      "import": "Import"
     },
     "unlock": {
       "remaining_one": "Encore {{count}} appui pour afficher l’outil de migration",
@@ -1592,6 +1591,8 @@
       "unreachable": "Meedan n’a pas répondu. Réessayez dans un instant.",
       "busy": "Meedan est occupé ou a échoué. Réessayez dans un instant.",
       "invalid": "Meedan a refusé la question. Cette version de l’outil ne convient peut-être pas à cet espace de travail.",
+      "timeout": "La vérification a pris trop de temps et a été arrêtée. Réduisez les dates et réessayez.",
+      "stuck": "Meedan renvoie toujours les mêmes récits : la vérification a été arrêtée. Réessayez, et réduisez les dates si cela se reproduit.",
       "unexpected": "La vérification s’est arrêtée à cause d’une erreur ici. Réessayez et prévenez un administrateur si cela continue."
     },
     "errors": {
@@ -1634,8 +1635,7 @@
         "published": "Publié",
         "paused": "En pause",
         "none": "Sans rapport"
-      },
-      "next": "L’import lui-même est l’étape suivante de cet outil. D’ici là, utilisez ce rapport pour préparer : ajoutez ce qui manque, puis relancez la vérification."
+      }
     },
     "findings": {
       "nothing_to_import": {
@@ -1706,6 +1706,86 @@
         "title_other": "{{count}} dossiers ont une image",
         "hint": "On ne vérifie pas ici si chaque image peut être récupérée. Une image introuvable est ignorée pendant l’import et le dossier est tout de même importé."
       }
+    },
+    "fix": {
+      "kind": {
+        "verdict": "verdict",
+        "category": "catégorie"
+      },
+      "hint": "Choisissez quoi faire de chaque nom absent d’ici. Rien n’est ajouté sans votre confirmation.",
+      "whatToDo": "Que faire",
+      "addNew": {
+        "verdict": "L’ajouter comme nouveau verdict",
+        "category": "L’ajouter comme nouvelle catégorie"
+      },
+      "use": "Utiliser « {{name}} »",
+      "placeholder": "Choisir",
+      "choose": "Que faire de {{name}}",
+      "apply": "Appliquer",
+      "mapped": "« {{name}} » sera lu comme « {{target}} ». Relancez la vérification.",
+      "mappedTo": "Lu comme « {{target}} »",
+      "addedDone": "Ajouté",
+      "added": "« {{name}} » a été ajouté",
+      "add": "Ajouter",
+      "askTitle": {
+        "verdict": "Ajouter un nouveau verdict ?",
+        "category": "Ajouter une nouvelle catégorie ?"
+      },
+      "ask": {
+        "verdict": "Le verdict « {{name}} » sera ajouté à la liste, en gris, avec ce nom. Vous pourrez changer son nom, sa couleur et son icône dans Configurations, Verdicts.",
+        "category": "La catégorie « {{name}} » sera ajoutée à la liste avec ce nom. Vous pourrez la modifier dans Configurations, Catégories."
+      },
+      "addAllBody": "Ces éléments seront ajoutés aux listes, avec les noms utilisés par Meedan. Vous pourrez les modifier ensuite dans Configurations.",
+      "runAgain": "Quelque chose a changé après cette vérification. Relancez-la pour voir ce qui reste.",
+      "addedMany_one": "{{count}} élément a été ajouté",
+      "addedMany_many": "{{count}} éléments ont été ajoutés",
+      "addedMany_other": "{{count}} éléments ont été ajoutés",
+      "addAll_one": "Ajouter l’élément manquant comme nouveau",
+      "addAll_many": "Ajouter les {{count}} éléments manquants comme nouveaux",
+      "addAll_other": "Ajouter les {{count}} éléments manquants comme nouveaux",
+      "addAllTitle_one": "Ajouter {{count}} élément ?",
+      "addAllTitle_many": "Ajouter {{count}} éléments ?",
+      "addAllTitle_other": "Ajouter {{count}} éléments ?"
+    },
+    "importFailures": {
+      "key": "Meedan n’a pas accepté la clé. Ce qui a été ajouté jusque-là reste.",
+      "workspace": "Meedan n’a aucun espace de travail de ce nom pour cette clé. Ce qui a été ajouté jusque-là reste.",
+      "unreachable": "Meedan n’a pas répondu. Ce qui a été ajouté jusque-là reste ; relancez l’import pour continuer.",
+      "busy": "Meedan est occupé ou a échoué. Ce qui a été ajouté jusque-là reste ; relancez l’import pour continuer.",
+      "invalid": "Meedan a refusé la question. Ce qui a été ajouté jusque-là reste.",
+      "timeout": "L’import a pris trop de temps et a été arrêté. Ce qui a été ajouté reste ; relancez l’import ou réduisez les dates.",
+      "stuck": "Meedan renvoie toujours les mêmes récits : l’import a été arrêté. Ce qui a été ajouté reste.",
+      "unexpected": "L’import s’est arrêté à cause d’une erreur ici. Ce qui a été ajouté jusque-là reste et les chiffres affichés peuvent être un peu en dessous ; relancez la vérification pour voir ce qui manque encore, et prévenez un administrateur si cela continue."
+    },
+    "import": {
+      "title": "Import",
+      "safe": "Un dossier déjà présent n’est jamais ajouté deux fois : l’import peut donc être arrêté puis relancé.",
+      "start": "Lancer l’import",
+      "progress": "Progression de l’import",
+      "done": "L’import est terminé.",
+      "cancelled": "L’import a été arrêté. Ce qui a été ajouté reste ; relancez-le pour continuer.",
+      "stop": "Arrêter l’import",
+      "again": "Relancez plus tard la vérification et l’import pour récupérer ce qui a été créé dans Meedan depuis.",
+      "failures": "Dossiers qui n’ont pas pu être enregistrés",
+      "warnings": "Ce qui a été laissé de côté",
+      "warningsHint": "Les dossiers ont tout de même été importés. Voici ce qui n’a pas pu être associé ou conservé.",
+      "picturesHint": "Chaque image est récupérée dans le rapport et conservée comme image du dossier. Une image introuvable est ignorée.",
+      "noStorage": "Aucun stockage d’images n’est configuré, ou aucun dossier n’a d’image.",
+      "counts": {
+        "created": "Ajoutés",
+        "alreadyHere": "Déjà ici",
+        "failed": "Échecs"
+      },
+      "running": "Import en cours : {{read}} éléments lus sur {{total}}",
+      "summary_one": "{{count}} dossier sera ajouté. {{here}} déjà présents sont laissés tels quels.",
+      "summary_many": "{{count}} dossiers seront ajoutés. {{here}} déjà présents sont laissés tels quels.",
+      "summary_other": "{{count}} dossiers seront ajoutés. {{here}} déjà présents sont laissés tels quels.",
+      "pictures_one": "Conserver aussi l’image du dossier qui en a une ({{count}})",
+      "pictures_many": "Conserver aussi les images des {{count}} dossiers qui en ont une",
+      "pictures_other": "Conserver aussi les images des {{count}} dossiers qui en ont une",
+      "leftOut_one": "Je comprends que {{count}} dossier ne peut pas être importé et est laissé de côté",
+      "leftOut_many": "Je comprends que {{count}} dossiers ne peuvent pas être importés et sont laissés de côté",
+      "leftOut_other": "Je comprends que {{count}} dossiers ne peuvent pas être importés et sont laissés de côté"
     }
   }
 }

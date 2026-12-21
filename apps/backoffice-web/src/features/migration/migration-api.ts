@@ -5,6 +5,7 @@ import { graphql } from '../../gql';
 import type {
   MigrationCheckQuery,
   MigrationFindingSeverity,
+  MigrationImportQuery,
 } from '../../gql/graphql';
 import { GraphqlError } from '../../graphql/transport';
 import { execute } from '../../graphql/execute';
@@ -23,7 +24,15 @@ export interface Connection {
   endDate: string;
   language: string;
   resolvedStatus: 'final_approval' | 'ready_for_review';
+  /** Meedan verdict and category names that stand for one that exists here, by the Meedan name */
+  verdictAliases: Record<string, string>;
+  categoryAliases: Record<string, string>;
+  /** Import only: keep the picture of each report */
+  importImages: boolean;
 }
+
+const aliases = (map: Record<string, string>) =>
+  Object.entries(map).map(([from, to]) => ({ from, to }));
 
 const MigrationSetupDocument = graphql(`
   query MigrationSetup {
@@ -134,6 +143,9 @@ const input = (connection: Connection) => ({
   endDate: connection.endDate ? `${connection.endDate}T23:59:59.999Z` : null,
   language: connection.language,
   resolvedStatus: connection.resolvedStatus,
+  verdictAliases: aliases(connection.verdictAliases),
+  categoryAliases: aliases(connection.categoryAliases),
+  importImages: connection.importImages,
 });
 
 export function useMigrationSetup() {
@@ -184,6 +196,100 @@ export function useCancelMigrationCheck() {
     mutationFn: async (id: string) =>
       (await execute(CancelMigrationCheckDocument, { id }))
         .cancelMigrationCheck,
+  });
+}
+
+const StartMigrationImportDocument = graphql(`
+  mutation StartMigrationImport(
+    $input: MeedanConnectionInput!
+    $checkId: ID!
+    $acknowledgeSkipped: Boolean!
+  ) {
+    startMigrationImport(
+      input: $input
+      checkId: $checkId
+      acknowledgeSkipped: $acknowledgeSkipped
+    ) {
+      id
+      status
+    }
+  }
+`);
+
+const MigrationImportDocument = graphql(`
+  query MigrationImport($id: ID!) {
+    migrationImport(id: $id) {
+      id
+      status
+      workspace
+      importImages
+      read
+      total
+      created
+      alreadyHere
+      failed
+      failure
+      failureMessage
+      failures {
+        checkId
+        message
+      }
+      warnings {
+        name
+        count
+      }
+    }
+  }
+`);
+
+const CancelMigrationImportDocument = graphql(`
+  mutation CancelMigrationImport($id: ID!) {
+    cancelMigrationImport(id: $id) {
+      id
+      status
+    }
+  }
+`);
+
+export type MigrationImport = MigrationImportQuery['migrationImport'];
+
+/** Starts the import that follows a finished check made with the same settings. */
+export function useStartMigrationImport() {
+  return useMutation({
+    mutationFn: async (variables: {
+      connection: Connection;
+      checkId: string;
+      acknowledgeSkipped: boolean;
+    }) =>
+      (
+        await execute(StartMigrationImportDocument, {
+          input: input(variables.connection),
+          checkId: variables.checkId,
+          acknowledgeSkipped: variables.acknowledgeSkipped,
+        })
+      ).startMigrationImport,
+  });
+}
+
+/** An import, read again every second while it runs. */
+export function useMigrationImport(id: string | null) {
+  return useQuery({
+    queryKey: ['migration', 'import', id],
+    enabled: !!id,
+    queryFn: async () =>
+      (await execute(MigrationImportDocument, { id: id as string }))
+        .migrationImport,
+    refetchInterval: (query) =>
+      query.state.data?.status === 'RUNNING' ? 1000 : false,
+    gcTime: 0,
+  });
+}
+
+export function useCancelMigrationImport() {
+  return useMutation({
+    mutationFn: async (id: string) =>
+      (await execute(CancelMigrationImportDocument, { id }))
+        .cancelMigrationImport,
   });
 }
 

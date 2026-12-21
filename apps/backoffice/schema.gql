@@ -506,8 +506,16 @@ input MeedanConnectionInput {
   """
   apiKey: String!
 
+  """The same for categories"""
+  categoryAliases: [MigrationAliasInput!]
+
   """Items created up to this date"""
   endDate: String
+
+  """
+  Import only: fetch the picture of each story from its report and keep it
+  """
+  importImages: Boolean = false
 
   """
   The language the workspace named its tasks and statuses in, such as es-hn
@@ -522,6 +530,9 @@ input MeedanConnectionInput {
   """Items created from this date on (a date or a time)"""
   startDate: String!
 
+  """Meedan verdict names that stand for a verdict that exists here"""
+  verdictAliases: [MigrationAliasInput!]
+
   """The workspace (team) name in Meedan Check"""
   workspace: String!
 }
@@ -532,6 +543,14 @@ type MeedanProbe {
   """Items that match the dates"""
   matching: Int!
   teamName: String!
+}
+
+input MigrationAliasInput {
+  """The name as Meedan has it"""
+  from: String!
+
+  """The name of the verdict or category here"""
+  to: String!
 }
 
 type MigrationCheck {
@@ -581,6 +600,35 @@ enum MigrationFindingSeverity {
   INFO
   MUST
   SHOULD
+}
+
+type MigrationImport {
+  alreadyHere: Int!
+  created: Int!
+  failed: Int!
+  failure: String
+  failureMessage: String
+  failures: [MigrationProblem!]!
+  finishedAt: DateTime
+  id: ID!
+  importImages: Boolean!
+
+  """Items read so far"""
+  read: Int!
+  startedAt: DateTime!
+  status: MigrationImportState!
+
+  """Items in all that match"""
+  total: Int!
+  warnings: [MigrationCount!]!
+  workspace: String!
+}
+
+enum MigrationImportState {
+  CANCELLED
+  DONE
+  FAILED
+  RUNNING
 }
 
 type MigrationNameMatch {
@@ -644,6 +692,7 @@ type Mutation {
   ): Story!
   assignStory(id: ID!, userId: ID!): Story!
   cancelMigrationCheck(id: ID!): MigrationCheck!
+  cancelMigrationImport(id: ID!): MigrationImport!
   changePassword(input: ChangePasswordInput!): AuthPayload!
   createCategory(input: CreateCategoryInput!): Category!
   createCriterion(input: CreateCriterionInput!): Criterion!
@@ -688,6 +737,7 @@ type Mutation {
   setTiplineChannelEnabled(channel: TiplineChannel!, enabled: Boolean!): TiplineSettings!
   setUserActive(id: ID!, isActive: Boolean!): User!
   startMigrationCheck(input: MeedanConnectionInput!): MigrationCheck!
+  startMigrationImport(acknowledgeSkipped: Boolean! = false, checkId: ID!, input: MeedanConnectionInput!): MigrationImport!
   submitStoryForReview(id: ID!): Story!
   unpublishStory(id: ID!, remark: String!): Story!
   updateCategory(input: UpdateCategoryInput!): Category!
@@ -833,6 +883,7 @@ type Query {
   languages: [Language!]!
   me: AuthUser!
   migrationCheck(id: ID!): MigrationCheck!
+  migrationImport(id: ID!): MigrationImport!
   migrationSetup: MigrationSetup!
   myNotifications(limit: Int): NotificationsPage!
   permissions: [Permission!]!

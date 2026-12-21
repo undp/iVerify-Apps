@@ -260,6 +260,33 @@ describe('mapMeedanItem', () => {
     });
   });
 
+  it('maps a category by the alias the person chose, found without regard to case', () => {
+    const { item } = mapMeedanItem(node(), {
+      ...OPTIONS,
+      categoryAliases: { política: 'Politics' },
+    });
+    expect(item.category).toBe('Politics');
+    expect(mapMeedanItem(node(), OPTIONS).item.category).toBe('Política');
+  });
+
+  it.each(['constructor', 'toString', '__proto__', 'hasOwnProperty'])(
+    'does not mistake the name "%s" for something every object has',
+    (name) => {
+      const odd = node({ status: name });
+      odd.tasks = {
+        edges: [task('Categoría', name)],
+      };
+      const { item } = mapMeedanItem(odd, {
+        ...OPTIONS,
+        categoryAliases: {},
+        verdictAliases: {},
+      });
+      expect(item.category).toBe(name);
+      expect(item.verdict).toBe(name);
+      expect(item.status).toBe('published');
+    },
+  );
+
   it('takes the first of a list of report options', () => {
     const listed = node();
     listed.report = {

@@ -26,7 +26,8 @@ import {
   type ItemFacts,
   type ResolvedStatus,
 } from './meedan-mapper';
-import { MeedanClient, MeedanError, PAGE_SIZE } from './meedan.client';
+import { MeedanClient, MeedanError } from './meedan.client';
+import { readPages } from './meedan-reader';
 import type { MeedanCredentials, MeedanRange } from './meedan.types';
 
 export type CheckStatus = 'running' | 'done' | 'failed' | 'cancelled';
@@ -109,6 +110,8 @@ export interface CheckJob {
   endDate: string | null;
   language: string;
   resolvedStatus: ResolvedStatus;
+  /** What it was made with (see fingerprintOf); an import must match it */
+  fingerprint: string;
   status: CheckStatus;
   startedAt: Date;
   finishedAt: Date | null;
@@ -124,7 +127,39 @@ export interface CheckJob {
 export interface CheckInput extends MeedanCredentials, MeedanRange {
   language: string;
   resolvedStatus: ResolvedStatus;
+  /** Meedan verdict names that stand for a verdict that exists here, by the Meedan name */
+  verdictAliases?: Record<string, string>;
+  categoryAliases?: Record<string, string>;
 }
+
+/**
+ * What a check was made with, without the key: the import is allowed only with the settings its check had, so what
+ * was checked is what is imported.
+ */
+export function fingerprintOf(input: CheckInput): string {
+  const sorted = (aliases: Record<string, string> = {}) =>
+    Object.entries(aliases)
+      .map(([from, to]) => [norm(from), norm(to)])
+      .sort(([a], [b]) => a.localeCompare(b));
+  return JSON.stringify([
+    input.workspace.toLowerCase(),
+    input.startDate,
+    input.endDate ?? null,
+    input.language.toLowerCase(),
+    input.resolvedStatus,
+    sorted(input.verdictAliases),
+    sorted(input.categoryAliases),
+  ]);
+}
+
+/**
+ * What stops an import: nothing to read, or a verdict that published stories need and is not here. Stories that cannot
+ * be imported are left out, after the person confirms, so they do not stop it.
+ */
+export const BLOCKING_FINDINGS: FindingCode[] = [
+  'nothing_to_import',
+  'verdict_missing',
+];
 
 /** Stories sent to the dry run together; the same as the most one import request can carry */
 const BATCH = 100;
@@ -133,12 +168,8 @@ const MAX_PROBLEMS = 200;
 const KEEP_MS = 3 * 60 * 60 * 1000;
 /** Checks kept in memory at once; finished ones are dropped to make room, so only this many running ones refuse a start */
 const MAX_JOBS = 20;
-/** The most a check may take in all, so one that never ends cannot hold its person's place for ever */
-export const MAX_RUN_MS = 45 * 60 * 1000;
-/** Pages read beyond what the count asked of Meedan says there should be */
-const PAGE_SLACK = 5;
 /** Statuses a story cannot sensibly be in without a verdict */
-const NEEDS_VERDICT = new Set([
+export const NEEDS_VERDICT = new Set([
   'ready_for_review',
   'final_approval',
   'published',
@@ -207,6 +238,7 @@ export class MigrationCheckService {
       endDate: input.endDate ?? null,
       language: input.language,
       resolvedStatus: input.resolvedStatus,
+      fingerprint: fingerprintOf(input),
       status: 'running',
       startedAt: new Date(),
       finishedAt: null,
@@ -393,81 +425,66 @@ export class MigrationCheckService {
       if (facts.titleShortened) f.titlesShortened += 1;
     };
 
-    let cursor: string | null = null;
-    let more = true;
-    let pages = 0;
-    // Meedan counts the items; a few more pages than that needs means it is not moving on
-    const mostPages = Math.ceil(probe.matching / PAGE_SIZE) + PAGE_SLACK;
-    while (more) {
-      if (Date.now() - job.startedAt.getTime() > MAX_RUN_MS) {
-        throw new MeedanError('busy', 'The check took too long');
-      }
-      if (++pages > mostPages) {
-        throw new MeedanError('invalid', 'Meedan did not stop sending pages');
-      }
-      const page = await this.meedan.page(
-        credentials,
-        credentials,
-        cursor,
-        signal,
-      );
-      const mapped = page.nodes.map((node) =>
-        mapMeedanItem(node, {
-          language: credentials.language,
-          resolvedStatus: credentials.resolvedStatus,
-        }),
-      );
-      for (let at = 0; at < mapped.length; at += BATCH) {
-        const slice = mapped.slice(at, at + BATCH);
-        const items: ImportStoryInput[] = slice.map((entry) => entry.item);
-        const checks = await this.imports.check(items);
-        checks.forEach((check, index) => {
-          const { item, facts } = slice[index];
-          addFacts(facts, item.status);
-          if (check.outcome === StoryImportOutcome.DUPLICATE) {
-            tally.alreadyHere += 1;
-            return;
-          }
-          if (check.outcome === StoryImportOutcome.FAILED) {
-            tally.cannotImport += 1;
-            if (tally.problems.length < MAX_PROBLEMS) {
-              tally.problems.push({
-                checkId: item.checkId,
-                message: check.message ?? 'It cannot be imported',
-              });
+    await readPages(
+      this.meedan,
+      credentials,
+      probe.matching,
+      job.startedAt,
+      signal,
+      async (nodes) => {
+        const mapped = nodes.map((node) =>
+          mapMeedanItem(node, {
+            language: credentials.language,
+            resolvedStatus: credentials.resolvedStatus,
+            verdictAliases: credentials.verdictAliases,
+            categoryAliases: credentials.categoryAliases,
+          }),
+        );
+        for (let at = 0; at < mapped.length; at += BATCH) {
+          const slice = mapped.slice(at, at + BATCH);
+          const items: ImportStoryInput[] = slice.map((entry) => entry.item);
+          const checks = await this.imports.check(items);
+          checks.forEach((check, index) => {
+            const { item, facts } = slice[index];
+            addFacts(facts, item.status);
+            if (check.outcome === StoryImportOutcome.DUPLICATE) {
+              tally.alreadyHere += 1;
+              return;
             }
-            return;
-          }
-          tally.wouldCreate += 1;
-          if (item.verdict?.trim()) {
-            ofName(tally.verdicts, item.verdict, !check.unmatchedVerdict);
-          }
-          if (item.category?.trim()) {
-            ofName(tally.categories, item.category, !check.unmatchedCategory);
-          }
-          if (NEEDS_VERDICT.has(item.status)) {
-            if (!item.verdict?.trim()) tally.noVerdict += 1;
-            else if (check.unmatchedVerdict) tally.verdictMissing += 1;
-          }
-          if (check.unmatchedCategory) tally.categoryMissing += 1;
-          if (
-            ['in_progress', 'ready_for_review', 'final_approval'].includes(
-              item.status,
-            )
-          ) {
-            tally.notAssigned += 1;
-          }
-        });
-      }
-      job.read += page.nodes.length;
-      // A page that does not move the cursor on would be read for ever
-      more =
-        page.hasNextPage &&
-        page.nodes.length > 0 &&
-        !!page.endCursor &&
-        page.endCursor !== cursor;
-      cursor = page.endCursor;
-    }
+            if (check.outcome === StoryImportOutcome.FAILED) {
+              tally.cannotImport += 1;
+              if (tally.problems.length < MAX_PROBLEMS) {
+                tally.problems.push({
+                  checkId: item.checkId,
+                  message: check.message ?? 'It cannot be imported',
+                });
+              }
+              return;
+            }
+            tally.wouldCreate += 1;
+            if (item.verdict?.trim()) {
+              ofName(tally.verdicts, item.verdict, !check.unmatchedVerdict);
+            }
+            if (item.category?.trim()) {
+              ofName(tally.categories, item.category, !check.unmatchedCategory);
+            }
+            if (NEEDS_VERDICT.has(item.status)) {
+              if (!item.verdict?.trim()) tally.noVerdict += 1;
+              else if (check.unmatchedVerdict) tally.verdictMissing += 1;
+            }
+            if (check.unmatchedCategory) tally.categoryMissing += 1;
+            if (
+              ['in_progress', 'ready_for_review', 'final_approval'].includes(
+                item.status,
+              )
+            ) {
+              tally.notAssigned += 1;
+            }
+          });
+        }
+        job.read += nodes.length;
+      },
+    );
 
     return this.report(credentials, probe, job, tally);
   }
@@ -505,7 +522,7 @@ export class MigrationCheckService {
       }
     };
     if (job.read === 0) add('nothing_to_import', 'must', 1);
-    add('cannot_import', 'must', tally.cannotImport);
+    add('cannot_import', 'should', tally.cannotImport);
     add('verdict_missing', 'must', tally.verdictMissing);
     add('no_verdict', 'should', tally.noVerdict);
     add('category_missing', 'should', tally.categoryMissing);
@@ -558,7 +575,9 @@ export class MigrationCheckService {
       verdicts: [...tally.verdicts.values()].sort(byName),
       categories: [...tally.categories.values()].sort(byName),
       findings,
-      ready: !findings.some((finding) => finding.severity === 'must'),
+      ready: !findings.some((finding) =>
+        BLOCKING_FINDINGS.includes(finding.code),
+      ),
     };
   }
 }

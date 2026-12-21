@@ -298,6 +298,10 @@ export const state = {
     check: null as null | Record<string, unknown>,
     runningReads: 1,
     reads: 0,
+    /** The import as the API gives it once it is over, and how many reads show it still running */
+    importJob: null as null | Record<string, unknown>,
+    importRunningReads: 1,
+    importReads: 0,
   },
   failNext: null as { name: string; error: GraphqlError } | null,
 };
@@ -313,6 +317,9 @@ export function resetFakeApi() {
     check: null,
     runningReads: 1,
     reads: 0,
+    importJob: null,
+    importRunningReads: 1,
+    importReads: 0,
   };
   state.whatsappEnabled = true;
   state.messengerEnabled = false;
@@ -1872,6 +1879,36 @@ export async function fakeExecute(
         },
       };
     }
+    case 'StartMigrationImport':
+      state.migration.importReads = 0;
+      return { startMigrationImport: { id: 'import-1', status: 'RUNNING' } };
+    case 'MigrationImport': {
+      const done =
+        state.migration.importReads >= state.migration.importRunningReads;
+      state.migration.importReads += 1;
+      return {
+        migrationImport: {
+          id: 'import-1',
+          status: done ? 'DONE' : 'RUNNING',
+          workspace: 'iverify-honduras-cheki',
+          importImages: false,
+          read: done ? 38 : 10,
+          total: 38,
+          created: done ? 36 : 8,
+          alreadyHere: 0,
+          failed: 0,
+          failure: null,
+          failureMessage: null,
+          failures: [],
+          warnings: [],
+          ...(done ? (state.migration.importJob ?? {}) : {}),
+        },
+      };
+    }
+    case 'CancelMigrationImport':
+      state.migration.importJob = { status: 'CANCELLED', created: 8 };
+      state.migration.importRunningReads = 0;
+      return { cancelMigrationImport: { id: 'import-1', status: 'CANCELLED' } };
     case 'CancelMigrationCheck':
       state.migration.check = { status: 'CANCELLED' };
       state.migration.runningReads = 0;

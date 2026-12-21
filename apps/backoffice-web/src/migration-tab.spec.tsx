@@ -96,8 +96,8 @@ describe('The migration tab, step 1: connect', () => {
       'aria-current',
       'step',
     );
-    expect(within(steps).getByText(/3\. Import/)).toHaveTextContent(
-      'next stage',
+    expect(within(steps).getByText(/3\. Import/)).not.toHaveAttribute(
+      'aria-current',
     );
   });
 
@@ -150,6 +150,9 @@ describe('The migration tab, step 1: connect', () => {
         endDate: null,
         language: 'en',
         resolvedStatus: 'final_approval',
+        verdictAliases: [],
+        categoryAliases: [],
+        importImages: false,
       },
     });
     expect(
@@ -449,5 +452,389 @@ describe('Who sees the tab', () => {
     expect(
       screen.queryByText('Connect to Meedan Check'),
     ).not.toBeInTheDocument();
+  });
+});
+
+const choose = async (combobox: HTMLElement, option: string | RegExp) => {
+  fireEvent.keyDown(combobox, { key: 'Enter' });
+  fireEvent.click(await screen.findByRole('option', { name: option }));
+};
+
+/** The Apply button of the row of a missing name */
+const applyFor = async (name: string) =>
+  within(
+    (
+      await screen.findByRole('combobox', {
+        name: `What to do about ${name}`,
+      })
+    ).closest('tr') as HTMLElement,
+  ).getByRole('button', { name: 'Apply' });
+
+const reportWith = (changes: Record<string, unknown>) => ({
+  ...REPORT,
+  ...changes,
+});
+
+/** Runs a check that ends with the report given, up to the point where the report is shown */
+const checked = async (
+  report: Record<string, unknown>,
+  permissions = MAY_IMPORT,
+) => {
+  state.migration.check = { report };
+  state.migration.runningReads = 0;
+  open('/settings/configurations?tab=migration', permissions);
+  await heading('Configurations');
+  await fill();
+  fireEvent.click(screen.getByRole('button', { name: 'Check the connection' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Run the check' }));
+  await screen.findByText('Would be added');
+};
+
+describe('The migration tab, fixing what is missing', () => {
+  it('offers, for a name that is not here, to add it or to use one that is here', async () => {
+    await checked(REPORT);
+    const select = await screen.findByRole('combobox', {
+      name: 'What to do about ENGAÑOSO',
+    });
+    fireEvent.keyDown(select, { key: 'Enter' });
+    expect(
+      await screen.findByRole('option', { name: 'Add it as a new verdict' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('option', { name: 'Use "False"' }),
+    ).toBeInTheDocument();
+    // What is here already has nothing to decide
+    expect(
+      screen.queryByRole('combobox', { name: 'What to do about VERDADERO' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('adds a verdict only after it is named and confirmed, and then asks for the check again', async () => {
+    await checked(REPORT);
+    await choose(
+      await screen.findByRole('combobox', {
+        name: 'What to do about ENGAÑOSO',
+      }),
+      'Add it as a new verdict',
+    );
+    fireEvent.click(await applyFor('ENGAÑOSO'));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Add a new verdict?',
+    });
+    expect(dialog).toHaveTextContent('The verdict "ENGAÑOSO" will be added');
+    expect(called('CreateVerdict')).toHaveLength(0);
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(called('CreateVerdict')).toHaveLength(1));
+    expect(called('CreateVerdict')[0].variables).toEqual({
+      input: {
+        colour: '#6b7280',
+        translations: [
+          {
+            languageCode: 'en',
+            name: 'ENGAÑOSO',
+            description: 'Added from Meedan Check',
+          },
+          { languageCode: 'es', name: 'ENGAÑOSO' },
+        ],
+      },
+    });
+    expect(
+      await screen.findByText(/Something changed after this check/),
+    ).toBeInTheDocument();
+    // What the check said is out of date, so the import is not offered until it is run again
+    expect(
+      screen.queryByRole('button', { name: 'Start the import' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('adds nothing when the question is answered with Cancel', async () => {
+    await checked(REPORT);
+    await choose(
+      await screen.findByRole('combobox', {
+        name: 'What to do about Elecciones 2025',
+      }),
+      'Add it as a new category',
+    );
+    fireEvent.click(await applyFor('Elecciones 2025'));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Add a new category?',
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expect(called('CreateCategory')).toHaveLength(0);
+  });
+
+  it('reads a Meedan name as one that is here, and sends that with the next check', async () => {
+    await checked(REPORT);
+    await choose(
+      await screen.findByRole('combobox', {
+        name: 'What to do about ENGAÑOSO',
+      }),
+      'Use "False"',
+    );
+    fireEvent.click(await applyFor('ENGAÑOSO'));
+    expect(await screen.findByText(/Read as "False"/)).toBeInTheDocument();
+    expect(called('CreateVerdict')).toHaveLength(0);
+
+    fireEvent.click(
+      (
+        await screen.findAllByRole('button', { name: 'Run the check again' })
+      )[0],
+    );
+    await waitFor(() => expect(called('StartMigrationCheck')).toHaveLength(2));
+    expect(
+      (
+        called('StartMigrationCheck')[1].variables as {
+          input: { verdictAliases: unknown };
+        }
+      ).input.verdictAliases,
+    ).toEqual([{ from: 'ENGAÑOSO', to: 'False' }]);
+  });
+
+  it('lists everything it would add before adding anything, and adds it after one confirmation', async () => {
+    await checked(REPORT);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Add all 2 missing as new' }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Add 2 items?' });
+    expect(dialog).toHaveTextContent('verdict: ENGAÑOSO');
+    expect(dialog).toHaveTextContent('category: Elecciones 2025');
+    expect(called('CreateVerdict')).toHaveLength(0);
+    expect(called('CreateCategory')).toHaveLength(0);
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(called('CreateVerdict')).toHaveLength(1));
+    await waitFor(() => expect(called('CreateCategory')).toHaveLength(1));
+    expect(await screen.findByText('2 items were added')).toBeInTheDocument();
+  });
+});
+
+describe('The migration tab, after something was fixed', () => {
+  it('does not add again what is already added or mapped, with "Add all" or with the choices', async () => {
+    await checked(REPORT);
+    await choose(
+      await screen.findByRole('combobox', {
+        name: 'What to do about ENGAÑOSO',
+      }),
+      'Use "False"',
+    );
+    fireEvent.click(await applyFor('ENGAÑOSO'));
+    expect(await screen.findByText(/Read as "False"/)).toBeInTheDocument();
+    // Only the category is left to add
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Add the 1 missing as new' }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Add 1 item?' });
+    expect(dialog).not.toHaveTextContent('ENGAÑOSO');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(called('CreateCategory')).toHaveLength(1));
+    expect(called('CreateVerdict')).toHaveLength(0);
+    // The stale report shows them as done, with nothing left to choose
+    expect(await screen.findByText('Added')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Add all/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('does not take a name like "constructor" for one that was mapped', async () => {
+    await checked(
+      reportWith({
+        verdicts: [{ name: 'constructor', stories: 2, found: false }],
+        categories: [],
+      }),
+    );
+    expect(
+      await screen.findByRole('combobox', {
+        name: 'What to do about constructor',
+      }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('The migration tab, step 3: the import', () => {
+  const clean = reportWith({
+    ready: true,
+    cannotImport: 0,
+    problems: [],
+    verdicts: [{ name: 'VERDADERO', stories: 36, found: true }],
+    categories: [],
+    findings: [
+      { code: 'already_here', severity: 'INFO', count: 1, detail: null },
+    ],
+  });
+
+  it('is not offered while a verdict that stories need is missing', async () => {
+    await checked(REPORT);
+    expect(
+      screen.queryByRole('button', { name: 'Start the import' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('is offered after a check with nothing blocking, and says what will happen', async () => {
+    await checked(clean);
+    expect(
+      await screen.findByText(
+        '36 stories will be added. 1 already here are left alone.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Start the import' }),
+    ).toBeEnabled();
+  });
+
+  it('starts with the check it follows and the key, shows the progress, then the result', async () => {
+    state.migration.importJob = {
+      created: 36,
+      alreadyHere: 1,
+      failed: 1,
+      failures: [{ checkId: 9001, message: 'Could not be saved: too long' }],
+      warnings: [{ name: 'No category called "Elecciones 2025"', count: 5 }],
+    };
+    state.migration.importRunningReads = 1;
+    await checked(clean);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Start the import' }),
+    );
+    expect(
+      await screen.findByText('Importing: 10 of 38 items read'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('progressbar', { name: 'Progress of the import' }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText('The import is finished.'),
+    ).toBeInTheDocument();
+    expect(called('StartMigrationImport')[0].variables).toMatchObject({
+      checkId: 'check-1',
+      acknowledgeSkipped: false,
+      input: { workspace: 'iverify-honduras-cheki', apiKey: KEY },
+    });
+    expect(
+      screen.getByText('Could not be saved: too long'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('9001')).toBeInTheDocument();
+    expect(
+      screen.getByText('No category called "Elecciones 2025"'),
+    ).toBeInTheDocument();
+    // After the import there is a way on: another check, or another connection; the fix choices are gone
+    expect(
+      screen.getByRole('button', { name: 'Run the check again' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Change the connection' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Run the check again' }),
+    );
+    await waitFor(() => expect(called('StartMigrationCheck')).toHaveLength(2));
+    expect(
+      await screen.findByRole('button', { name: 'Start the import' }),
+    ).toBeInTheDocument();
+  });
+
+  it('needs the person to confirm that stories which cannot be imported are left out', async () => {
+    await checked(
+      reportWith({
+        ready: true,
+        findings: [
+          { code: 'cannot_import', severity: 'SHOULD', count: 1, detail: null },
+        ],
+        verdicts: [],
+        categories: [],
+      }),
+    );
+    const start = await screen.findByRole('button', {
+      name: 'Start the import',
+    });
+    expect(start).toBeDisabled();
+    fireEvent.click(
+      screen.getByRole('checkbox', {
+        name: /I understand that 1 story cannot be imported/,
+      }),
+    );
+    expect(start).toBeEnabled();
+    fireEvent.click(start);
+    await waitFor(() =>
+      expect(called('StartMigrationImport')[0].variables).toMatchObject({
+        acknowledgeSkipped: true,
+      }),
+    );
+  });
+
+  it('keeps the pictures only when asked to, and not at all with nowhere to keep them', async () => {
+    await checked(clean);
+    const pictures = await screen.findByRole('checkbox', {
+      name: /Also keep the pictures of the 27 stories/,
+    });
+    fireEvent.click(pictures);
+    fireEvent.click(screen.getByRole('button', { name: 'Start the import' }));
+    await waitFor(() =>
+      expect(called('StartMigrationImport')[0].variables).toMatchObject({
+        input: { importImages: true },
+      }),
+    );
+  });
+
+  it('says what the API refused, in its words', async () => {
+    await checked(clean);
+    state.failNext = {
+      name: 'StartMigrationImport',
+      error: new GraphqlError('An import is already running', 'CONFLICT'),
+    };
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Start the import' }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'An import is already running',
+    );
+  });
+
+  it('can be stopped, and what was added stays', async () => {
+    state.migration.importRunningReads = 100;
+    await checked(clean);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Start the import' }),
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Stop the import' }),
+    );
+    expect(
+      await screen.findByText(/The import was stopped\. What was added stays/),
+    ).toBeInTheDocument();
+    expect(called('CancelMigrationImport')[0].variables).toEqual({
+      id: 'import-1',
+    });
+  });
+
+  it('says why an import that failed stopped, in words of the screen', async () => {
+    state.migration.importJob = { status: 'FAILED', failure: 'busy' };
+    state.migration.importRunningReads = 0;
+    await checked(clean);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Start the import' }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Meedan is busy or failed. What was added so far stays',
+    );
+  });
+
+  it('keeps the key out of the page, the address and the storage', async () => {
+    state.migration.importRunningReads = 0;
+    await checked(clean);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Start the import' }),
+    );
+    await screen.findByText('The import is finished.');
+    expect(document.body.innerHTML).not.toContain(KEY);
+    expect(
+      JSON.stringify({ ...localStorage, ...sessionStorage }),
+    ).not.toContain(KEY);
+    expect(document.cookie).not.toContain(KEY);
   });
 });

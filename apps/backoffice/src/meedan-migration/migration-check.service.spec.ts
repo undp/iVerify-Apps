@@ -286,12 +286,15 @@ describe('MigrationCheckService', () => {
       );
     });
 
-    it('must be fixed when some stories cannot be imported, and when there is nothing to import', async () => {
+    it('is only worth fixing when some stories cannot be imported, and must be fixed when there is nothing to import', async () => {
       meedan.page.mockResolvedValue(pageOf([node(1, { title: 'BAD' })]));
-      expect(codes(await run()).cannot_import).toMatchObject({
-        severity: 'must',
+      const job = await run();
+      expect(codes(job).cannot_import).toMatchObject({
+        severity: 'should',
         count: 1,
       });
+      // They are left out when the person confirms, so they do not stop the import
+      expect(job.report?.ready).toBe(true);
 
       meedan.page.mockResolvedValue(pageOf([]));
       const empty = await run();
@@ -528,7 +531,7 @@ describe('MigrationCheckService', () => {
         pageOf([node(++n)], true, `c${n}`),
       );
       const job = await run();
-      expect(job).toMatchObject({ status: 'failed', failure: 'invalid' });
+      expect(job).toMatchObject({ status: 'failed', failure: 'stuck' });
       // 4 items matched: one page, and five more are allowed
       expect(meedan.page.mock.calls.length).toBeLessThanOrEqual(6);
     });
@@ -543,7 +546,7 @@ describe('MigrationCheckService', () => {
       });
       const job = await run();
       jest.restoreAllMocks();
-      expect(job).toMatchObject({ status: 'failed', failure: 'busy' });
+      expect(job).toMatchObject({ status: 'failed', failure: 'timeout' });
     });
   });
 

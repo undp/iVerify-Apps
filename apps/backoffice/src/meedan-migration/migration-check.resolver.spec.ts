@@ -14,6 +14,7 @@ const input = {
 
 describe('MigrationCheckResolver', () => {
   let checks: Record<'setup' | 'probe' | 'start' | 'get' | 'cancel', jest.Mock>;
+  let imports: Record<'start' | 'get' | 'cancel', jest.Mock>;
   let resolver: MigrationCheckResolver;
 
   beforeEach(() => {
@@ -24,7 +25,8 @@ describe('MigrationCheckResolver', () => {
       get: jest.fn(),
       cancel: jest.fn(),
     };
-    resolver = new MigrationCheckResolver(checks as never);
+    imports = { start: jest.fn(), get: jest.fn(), cancel: jest.fn() };
+    resolver = new MigrationCheckResolver(checks as never, imports as never);
   });
 
   it.each(['key', 'workspace', 'unreachable', 'busy', 'invalid'] as const)(
@@ -64,5 +66,31 @@ describe('MigrationCheckResolver', () => {
     resolver.cancelMigrationCheck('job-1', by);
     expect(checks.get).toHaveBeenCalledWith('job-1', 'u1');
     expect(checks.cancel).toHaveBeenCalledWith('job-1', 'u1');
+  });
+
+  it('starts an import for the caller with the check it follows and what was confirmed', async () => {
+    imports.start.mockResolvedValue({ id: 'import-1' });
+    await resolver.startMigrationImport(
+      { ...(input as object), importImages: true } as never,
+      'check-1',
+      true,
+      by,
+    );
+    expect(imports.start).toHaveBeenCalledWith(
+      expect.objectContaining({ workspace: 'team' }),
+      'check-1',
+      true,
+      true,
+      by,
+    );
+  });
+
+  it('reads and cancels an import as the caller only', () => {
+    imports.get.mockReturnValue({ id: 'import-1' });
+    imports.cancel.mockReturnValue({ id: 'import-1' });
+    resolver.migrationImport('import-1', by);
+    resolver.cancelMigrationImport('import-1', by);
+    expect(imports.get).toHaveBeenCalledWith('import-1', 'u1');
+    expect(imports.cancel).toHaveBeenCalledWith('import-1', 'u1');
   });
 });

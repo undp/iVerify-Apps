@@ -684,10 +684,11 @@ A one-off move of the stories of a Meedan workspace, driven by a script (the Pos
 - A page of stories is a big request: `REQUEST_BODY_LIMIT_KB` (2048 by default) is the largest JSON request the API
   takes.
 
-### The migration check (Configurations, Migration)
+### The migration wizard (Configurations, Migration)
 
-The first stage of a guided screen for the same move. It connects to a Meedan workspace and says what is missing here,
-and **writes nothing** (the import itself is the next stage). It needs the `story.import` permission.
+A guided screen for the same move: connect to a Meedan workspace, check what is missing here (this **writes nothing**),
+fix it, then import. It needs the `story.import` permission, and the tab lives in Configurations, so the person also
+needs the permission to open that page (`config.manage`); adding a verdict or category needs it as well.
 
 - **The screen.** The Migration tab is hidden. A person who holds `story.import` shows it by tapping the version line at
   the foot of their profile page seven times (from the fourth tap a message counts the taps left), like the developer
@@ -708,6 +709,24 @@ and **writes nothing** (the import itself is the next stage). It needs the `stor
   items that cannot be imported, a verdict a published story needs that is not here), *should fix* (a category or a verdict
   that is missing, pictures with nowhere to keep them, the site language not matching the Meedan names) or *for
   information*. Pictures are not fetched by the check.
+- **Fixing what is missing.** For each verdict or category Meedan has and this installation does not, the person adds it as
+  new (a confirmation names it first; the English name is the Meedan name, a verdict starts grey with the description
+  "Added from Meedan Check", and the language of the site gets the same name when it is one of ours), or says that the Meedan
+  name stands for one that exists (an alias: `verdictAliases` and `categoryAliases` of the input, kept in the screen and sent
+  with the check and the import). "Add all missing as new" lists the names and asks once. Nothing is added unasked.
+- **The import** (`startMigrationImport`, `migrationImport(id)`, `cancelMigrationImport`). It starts only from a finished
+  check of the same person, made with the same settings (workspace, dates, language, where unpublished stories with a
+  verdict go in, and the aliases), that has no `nothing_to_import` and no `verdict_missing` finding; stories that cannot be
+  imported are left out after the person confirms (`acknowledgeSkipped`). The key is sent again and held by the running job
+  only. It reads a page at a time, oldest first, and gives each page to `importStories` (check ID verification, Story IDs
+  numbered by year, one `story.imported` audit entry per story), with the pictures when `importImages` is true. Counts
+  (added, already here, failed), the stories that failed and the warnings by kind are in the job. One import runs at a time;
+  it can be stopped between pages and started again, as nothing is added twice. The audit log records `migration.imported`
+  (who, workspace, counts and the settings used), never the key. Just before a page is saved, the story import looks again at
+  the verdicts and categories here, so a story whose verdict was removed after the check is counted as failed, not saved.
+  The import has its own limit of three hours (the check has 45 minutes); another person cannot stop someone else's running
+  import, so it blocks a new one until it ends or its time is up. Story IDs are numbered in the order of saving: a later run
+  over older dates gets later numbers, and stories that come in live meanwhile are numbered in between.
 - **The mapping** is the one of the Postman collection, ported to `src/meedan-migration/meedan-mapper.ts` with the label
   tables of the old services in `meedan-labels.ts`, so the check and the import see an item the same way.
 

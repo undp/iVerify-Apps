@@ -1522,12 +1522,11 @@
   "migration": {
     "title": "Migration from Meedan Check",
     "hide": "Hide this tab again",
-    "intro": "Bring the stories of a Meedan Check workspace into this back office. First connect and check what is missing here; the import itself comes after.",
+    "intro": "Bring the stories of a Meedan Check workspace into this back office. Connect, check what is missing here, fix it, then import.",
     "steps": {
       "connect": "Connect",
       "check": "Check",
-      "import": "Import",
-      "later": "next stage"
+      "import": "Import"
     },
     "unlock": {
       "remaining_one": "{{count}} more tap to show the migration tool",
@@ -1587,6 +1586,8 @@
       "unreachable": "Meedan did not answer. Try again in a moment.",
       "busy": "Meedan is busy or failed. Try again in a moment.",
       "invalid": "Meedan refused the question. This version of the tool may not fit this workspace.",
+      "timeout": "The check took too long and was stopped. Narrow the dates and try again.",
+      "stuck": "Meedan keeps sending the same stories, so the check was stopped. Try again, and narrow the dates if it keeps happening.",
       "unexpected": "The check stopped because of a fault here. Try again, and tell an administrator if it keeps happening."
     },
     "errors": {
@@ -1629,8 +1630,7 @@
         "published": "Published",
         "paused": "Paused",
         "none": "No report"
-      },
-      "next": "The import itself is the next stage of this tool. Until then use this report to prepare: add what is missing, then run the check again."
+      }
     },
     "findings": {
       "nothing_to_import": {
@@ -1691,6 +1691,80 @@
         "title_other": "{{count}} stories have a picture",
         "hint": "Whether each picture can be fetched is not checked here. A picture that cannot be fetched is skipped during the import and the story is still imported."
       }
+    },
+    "fix": {
+      "kind": {
+        "verdict": "verdict",
+        "category": "category"
+      },
+      "hint": "Choose what to do with each name that is not here. Nothing is added without your confirmation.",
+      "whatToDo": "What to do",
+      "addNew": {
+        "verdict": "Add it as a new verdict",
+        "category": "Add it as a new category"
+      },
+      "use": "Use \"{{name}}\"",
+      "placeholder": "Choose",
+      "choose": "What to do about {{name}}",
+      "apply": "Apply",
+      "mapped": "\"{{name}}\" will be read as \"{{target}}\". Run the check again.",
+      "mappedTo": "Read as \"{{target}}\"",
+      "addedDone": "Added",
+      "added": "\"{{name}}\" was added",
+      "add": "Add",
+      "askTitle": {
+        "verdict": "Add a new verdict?",
+        "category": "Add a new category?"
+      },
+      "ask": {
+        "verdict": "The verdict \"{{name}}\" will be added to the list, in grey, with that name. You can change its name, colour and icon in Configurations, Verdicts.",
+        "category": "The category \"{{name}}\" will be added to the list with that name. You can change it in Configurations, Categories."
+      },
+      "addAllBody": "These will be added to the lists, with the names Meedan uses. You can change them afterwards in Configurations.",
+      "runAgain": "Something changed after this check. Run the check again to see what is left.",
+      "addedMany_one": "{{count}} item was added",
+      "addedMany_other": "{{count}} items were added",
+      "addAll_one": "Add the {{count}} missing as new",
+      "addAll_other": "Add all {{count}} missing as new",
+      "addAllTitle_one": "Add {{count}} item?",
+      "addAllTitle_other": "Add {{count}} items?"
+    },
+    "importFailures": {
+      "key": "Meedan did not accept the key. What was added so far stays.",
+      "workspace": "Meedan has no workspace with this name for this key. What was added so far stays.",
+      "unreachable": "Meedan did not answer. What was added so far stays; start the import again to go on.",
+      "busy": "Meedan is busy or failed. What was added so far stays; start the import again to go on.",
+      "invalid": "Meedan refused the question. What was added so far stays.",
+      "timeout": "The import took too long and was stopped. What was added so far stays; start the import again, or narrow the dates.",
+      "stuck": "Meedan keeps sending the same stories, so the import was stopped. What was added so far stays.",
+      "unexpected": "The import stopped because of a fault here. What was added so far stays and the numbers shown may be a little short; run the check again to see what is still missing, and tell an administrator if it keeps happening."
+    },
+    "import": {
+      "title": "Import",
+      "safe": "A story that is already here is never added twice, so the import can be stopped and started again.",
+      "start": "Start the import",
+      "progress": "Progress of the import",
+      "done": "The import is finished.",
+      "cancelled": "The import was stopped. What was added stays; start it again to go on.",
+      "stop": "Stop the import",
+      "again": "Run the check and the import again later to bring in what was created in Meedan since.",
+      "failures": "Stories that could not be saved",
+      "warnings": "What was left out",
+      "warningsHint": "The stories were imported all the same. These are things that could not be matched or kept.",
+      "picturesHint": "Each picture is fetched from the report and kept as the story picture. One that cannot be fetched is skipped.",
+      "noStorage": "There is no picture storage set up, or no story has a picture.",
+      "counts": {
+        "created": "Added",
+        "alreadyHere": "Already here",
+        "failed": "Failed"
+      },
+      "running": "Importing: {{read}} of {{total}} items read",
+      "summary_one": "{{count}} story will be added. {{here}} already here are left alone.",
+      "summary_other": "{{count}} stories will be added. {{here}} already here are left alone.",
+      "pictures_one": "Also keep the picture of the {{count}} story that has one",
+      "pictures_other": "Also keep the pictures of the {{count}} stories that have one",
+      "leftOut_one": "I understand that {{count}} story cannot be imported and is left out",
+      "leftOut_other": "I understand that {{count}} stories cannot be imported and are left out"
     }
   }
 }

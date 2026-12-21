@@ -13,11 +13,12 @@ export interface MapOptions {
   /** Where an item that has a verdict but was never published goes in */
   resolvedStatus: ResolvedStatus;
   /**
-   * Meedan status names that stand for a verdict of ours with another name, by the Meedan name. The Postman collection
-   * has them (`verdictAliases`); the wizard does not pass any yet, so a name it cannot match is reported and the person
-   * adds that verdict, which is what the later stage offers.
+   * Meedan status names that stand for a verdict of ours with another name, by the Meedan name (the `verdictAliases` of
+   * the Postman collection). The wizard fills them when a person maps a Meedan verdict to one that exists here.
    */
   verdictAliases?: Record<string, string>;
+  /** The same for the category answers of the tasks */
+  categoryAliases?: Record<string, string>;
 }
 
 /** What was found about an item, for the report; none of it is imported as it is. */
@@ -94,19 +95,18 @@ export function mapMeedanItem(
   node: MeedanNode,
   options: MapOptions,
 ): MappedItem {
-  const workflow: Record<string, 'pending' | 'in_progress'> = {};
+  const workflow = new Map<string, 'pending' | 'in_progress'>();
   for (const name of labelsOf(options.language, 'status_unstarted')) {
-    workflow[norm(name)] = 'pending';
+    workflow.set(norm(name), 'pending');
   }
   for (const name of labelsOf(options.language, 'status_in_progress')) {
-    workflow[norm(name)] = 'in_progress';
+    workflow.set(norm(name), 'in_progress');
   }
-  const aliases = Object.fromEntries(
-    Object.entries(options.verdictAliases ?? {}).map(([key, value]) => [
-      norm(key),
-      value,
-    ]),
-  );
+  // Names come from Meedan, so a name such as "constructor" must not find what every object inherits
+  const byName = (aliases: Record<string, string> = {}) =>
+    new Map(Object.entries(aliases).map(([key, value]) => [norm(key), value]));
+  const aliases = byName(options.verdictAliases);
+  const categoryAliases = byName(options.categoryAliases);
 
   const fields = node.verification?.data?.fields ?? [];
   const label =
@@ -124,15 +124,15 @@ export function mapMeedanItem(
 
   let status: ImportStoryInput['status'];
   let verdict: string | null = null;
-  const verdictName = () => aliases[key] || label;
+  const verdictName = () => aliases.get(key) || label;
   if (state === 'published') {
     status = 'published';
-    if (!workflow[key]) verdict = verdictName();
+    if (!workflow.has(key)) verdict = verdictName();
   } else if (state === 'paused') {
     status = 'unpublished';
-    if (!workflow[key]) verdict = verdictName();
-  } else if (workflow[key]) {
-    status = workflow[key];
+    if (!workflow.has(key)) verdict = verdictName();
+  } else if (workflow.has(key)) {
+    status = workflow.get(key) as 'pending' | 'in_progress';
   } else {
     status = options.resolvedStatus;
     verdict = verdictName();
@@ -145,10 +145,11 @@ export function mapMeedanItem(
   const evidence = evidenceText(
     taskAnswer(node, labelFor(options.language, 'evidences_and_references')),
   );
-  const category = taskAnswer(
+  const categoryName = taskAnswer(
     node,
     labelFor(options.language, 'meedan_category'),
   );
+  const category = categoryAliases.get(norm(categoryName)) || categoryName;
   const email = taskAnswer(node, labelFor(options.language, 'email_address'));
 
   // The title is the report's headline; an item without a report has only the claim as it was sent in,
