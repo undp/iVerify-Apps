@@ -1,3 +1,6 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import { BadRequestException } from '@nestjs/common';
 import { fileFingerprint, IntakeValidationError } from '@iverify/backoffice-db';
 import { of } from 'rxjs';
@@ -146,26 +149,105 @@ describe('Triage AppService', () => {
       expect(s3.uploadFile.mock.calls[2][2]).toBe('application/pdf');
     });
 
-    it('rejects unsupported MIME types, oversized files, too many files and non-PDF bytes', async () => {
+    it('keeps any kind of file, as a download, with a plain binary type when none usable is given', async () => {
+      await buildService(config).createItemFromWp(undefined, 'x', [
+        {
+          originalname: 'page.html',
+          buffer: Buffer.from('<script>alert(1)</script>'),
+          mimetype: 'text/html',
+        },
+        {
+          originalname: 'archive.zip',
+          buffer: Buffer.from('zip'),
+          mimetype: '',
+        },
+        {
+          originalname: 'odd.bin',
+          buffer: Buffer.from('odd'),
+          mimetype: 'text/plain\r\nX-Evil: 1',
+        },
+      ]);
+      expect(s3.uploadFile.mock.calls.map((call) => call[2])).toEqual([
+        'text/html',
+        'application/octet-stream',
+        'application/octet-stream',
+      ]);
+      for (const call of s3.uploadFile.mock.calls) {
+        expect(call[4]).toEqual({ contentDisposition: 'attachment' });
+      }
+    });
+
+    it('reads files that were written to the disk, one at a time, and checks a PDF by its first bytes', async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'triage-spec-'));
+      try {
+        const pdf = join(dir, 'a');
+        const other = join(dir, 'b');
+        const fake = join(dir, 'c');
+        writeFileSync(
+          pdf,
+          Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(5000)]),
+        );
+        writeFileSync(other, 'zip-bytes');
+        writeFileSync(fake, 'not a pdf');
+        await buildService(config).createItemFromWp(undefined, 'x', [
+          {
+            originalname: 'a.pdf',
+            path: pdf,
+            size: 5009,
+            mimetype: 'application/pdf',
+          },
+          {
+            originalname: 'b.zip',
+            path: other,
+            size: 9,
+            mimetype: 'application/zip',
+          },
+        ]);
+        expect(s3.uploadFile.mock.calls[1][1].toString()).toBe('zip-bytes');
+        expect(intakes.receive.mock.calls[0][0].attachmentHashes).toEqual([
+          fileFingerprint(readFileSync(pdf)),
+          fileFingerprint(Buffer.from('zip-bytes')),
+        ]);
+        s3.uploadFile.mockClear();
+        await expect(
+          buildService(config).createItemFromWp(undefined, 'x', [
+            {
+              originalname: 'c.pdf',
+              path: fake,
+              size: 9,
+              mimetype: 'application/pdf',
+            },
+          ]),
+        ).rejects.toThrow('File is not a valid PDF');
+        await expect(
+          buildService(config).createItemFromWp(undefined, 'x', [
+            {
+              originalname: 'huge',
+              path: other,
+              size: 50 * 1024 * 1024 + 1,
+              mimetype: 'video/mp4',
+            },
+          ]),
+        ).rejects.toThrow('50 MB');
+        expect(s3.uploadFile).not.toHaveBeenCalled();
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+    it('keeps a very long file name from making a key the bucket would refuse', async () => {
+      await buildService(config).createItemFromWp(undefined, 'x', [
+        {
+          originalname: `${'n'.repeat(500)}.zip`,
+          buffer: Buffer.from('z'),
+          mimetype: 'application/zip',
+        },
+      ]);
+      expect(s3.uploadFile.mock.calls[0][3].length).toBeLessThan(200);
+    });
+
+    it('rejects oversized files, too many files and non-PDF bytes', async () => {
       const svc = buildService(config);
-      await expect(
-        svc.createItemFromWp(undefined, 'x', [
-          {
-            originalname: 'xss.html',
-            buffer: Buffer.from('<script>alert(1)</script>'),
-            mimetype: 'text/html',
-          },
-        ]),
-      ).rejects.toThrow(BadRequestException);
-      await expect(
-        svc.createItemFromWp(undefined, 'x', [
-          {
-            originalname: 'icon.svg',
-            buffer: Buffer.from('<svg/>'),
-            mimetype: 'image/svg+xml',
-          },
-        ]),
-      ).rejects.toThrow(BadRequestException);
       await expect(
         svc.createItemFromWp(
           undefined,
@@ -181,7 +263,7 @@ describe('Triage AppService', () => {
         svc.createItemFromWp(undefined, 'x', [
           {
             originalname: 'big.jpg',
-            buffer: Buffer.alloc(10 * 1024 * 1024 + 1),
+            buffer: Buffer.alloc(50 * 1024 * 1024 + 1),
             mimetype: 'image/jpeg',
           },
         ]),

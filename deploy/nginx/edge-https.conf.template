@@ -1,3 +1,9 @@
+# The website's tip form is open to everyone: how often one address may ask for a token or send a tip, and how many
+# uploads one address may have going at once (a tip may carry 250 MB). The limits are by the address nginx sees: behind
+# a load balancer that is the balancer's, so they are generous; set the real address (real_ip) to make them tighter.
+limit_req_zone  $binary_remote_addr zone=triage_public:10m rate=120r/m;
+limit_conn_zone $binary_remote_addr zone=triage_uploads:10m;
+
 resolver 127.0.0.11 valid=10s ipv6=off;
 
 server {
@@ -69,10 +75,15 @@ server {
     }
 
     # The website's tip form, and Meta's webhooks for the WhatsApp and Messenger tiplines (signed by Meta; triage checks the signature)
+    # Up to 5 files of 50 MB each, so the whole request may be larger than anywhere else
     location = /triage/submit-story {
+        client_max_body_size 260m;
+        limit_req zone=triage_public burst=30 nodelay;
+        limit_conn triage_uploads 10;
         proxy_pass $triage;
     }
     location = /triage/get-token {
+        limit_req zone=triage_public burst=30 nodelay;
         proxy_pass $triage;
     }
     location = /triage/tipline/whatsapp/webhook {

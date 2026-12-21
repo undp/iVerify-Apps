@@ -58,8 +58,8 @@ describe('RolesService.seedDefaultRoles', () => {
     const inserted = query.mock.calls
       .filter(([sql]) => String(sql).includes('INSERT INTO "translations"'))
       .map(([, params]) => params as string[]);
-    // six roles, three languages, two fields
-    expect(inserted).toHaveLength(36);
+    // seven roles, three languages, two fields
+    expect(inserted).toHaveLength(42);
     expect(inserted).toContainEqual([
       'l-fr',
       'id-SUPERVISOR',
@@ -84,6 +84,12 @@ describe('RolesService.seedDefaultRoles', () => {
       'id-SENIOR_FACT_CHECKER',
       'name',
       'Verificador sénior',
+    ]);
+    expect(inserted).toContainEqual([
+      'l-fr',
+      'id-SENIOR_EDITOR',
+      'name',
+      'Éditeur senior',
     ]);
   });
 

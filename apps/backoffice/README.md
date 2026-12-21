@@ -416,10 +416,10 @@ true` for Archived Stories), `storyCounts`, `story(id)` (with `lastRemark`) and 
   already in final approval. `setStorySensitive`
   (needs `story.assign` and `story.handle_sensitive`) puts the flag on or takes it off and records `story.flags_changed`.
   `stories(filter: {flag})` and a saved filter's `flag` filter by it. The Admin has the permission, and the default roles
-  Senior Fact-Checker and Senior Supervisor (the Fact-Checker's and the Supervisor's permissions with it). The migration
-  gives it to the roles that manage roles and, on an installation that already has roles, adds the two senior roles;
-  the existing Fact-Checker, Editor and Supervisor do not get it, so with the default roles only the Admin and the Senior
-  Supervisor can review a sensitive story; give the Editor the permission, or make a senior editor role, if the Editor is the reviewer.
+  Senior Fact-Checker, Senior Editor and Senior Supervisor (the Fact-Checker's, the Editor's and the Supervisor's
+  permissions with it). The migration gives it to the roles that manage roles and, on an installation that already has
+  roles, adds the three senior roles; the existing Fact-Checker, Editor and Supervisor do not get it. Senior Editor is
+  the reviewer for sensitive stories.
 - **Final quality check**: `setStoryFinalChecks` (`story.publish`) ticks the `FINAL` checklist while the story is in Final
   Approval, and `finalChecklist` on the story says what is ticked. `publishStory` is refused until every item is ticked (an
   empty list asks for nothing). The ticks are kept in the same table as the review ticks, told apart by `kind`.

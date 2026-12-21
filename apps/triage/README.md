@@ -33,7 +33,9 @@ back office. Triage and the back office must use the **same bucket and key prefi
 
 **Website form.** `POST /triage/submit-story` (with an API key or a submit-story token) answers with the intake:
 `{ id, intakeId, state, created }`. A submission that cannot be recorded (a bad link, nothing to check) gets 400 with
-the reason.
+the reason. The form may send up to 5 files of 50 MB each, of any type; they are written to the temporary folder while
+the request is handled (not kept in memory) and removed afterwards, and stored as downloads. The edge proxy accepts up to
+260 MB on this address (`deploy/nginx/edge.conf`) and limits how often one address may ask for a token or send a tip.
 
 **Radio.** With `ENABLE_RADIO_MESSAGE=true`, every two hours the newest radio intake says where to go on from. Each
 post gets a reference made from its content, so a post sent twice makes one intake.

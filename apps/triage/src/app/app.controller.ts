@@ -19,6 +19,8 @@ import {
 } from '@nestjs/swagger';
 import { AppService } from './app.service';
 import { FilesInterceptor } from '@nestjs/platform-express';
+import { tmpdir } from 'os';
+import { unlink } from 'fs/promises';
 import { AuthService } from '@iverify/auth';
 import { JwtOrApiKeyAuthGuard } from './guards/jwt-or-apikey-auth.guard';
 
@@ -60,8 +62,11 @@ export class AppController {
   @ApiBearerAuth('jwt')
   @ApiSecurity('api-key')
   @UseInterceptors(
+    // Up to 5 files of 50 MB: they are written to the temporary folder, not kept in memory, so one request cannot use
+    // the memory of the whole service. They are read one at a time and removed when the request is over.
     FilesInterceptor('files', 5, {
-      limits: { fileSize: 10 * 1024 * 1024 },
+      dest: tmpdir(),
+      limits: { fileSize: 50 * 1024 * 1024 },
     }),
   )
   async submitStory(@Body() body, @UploadedFiles() files: any) {
@@ -75,6 +80,12 @@ export class AppController {
       throw new HttpException(
         e.message,
         e.status >= 400 && e.status < 600 ? e.status : 500,
+      );
+    } finally {
+      await Promise.all(
+        (Array.isArray(files) ? files : []).map((file) =>
+          file?.path ? unlink(file.path).catch(() => undefined) : undefined,
+        ),
       );
     }
   }

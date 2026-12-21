@@ -154,4 +154,31 @@ export const DEFAULT_ROLES: DefaultRole[] = [
     },
     permissions: ['story.view', 'story.edit', 'story.handle_sensitive'],
   },
+  {
+    key: 'SENIOR_EDITOR',
+    name: 'Senior Editor',
+    description:
+      'Like the Editor, and may also review stories flagged as Sensitive',
+    texts: {
+      fr: {
+        name: 'Éditeur senior',
+        description:
+          'Comme l’Éditeur, et peut aussi relire les dossiers marqués comme sensibles',
+      },
+      es: {
+        name: 'Editor sénior',
+        description:
+          'Como el Editor, y también puede revisar las historias marcadas como sensibles',
+      },
+    },
+    permissions: [
+      'intake.view',
+      'story.view',
+      'story.view_all',
+      'story.edit',
+      'story.review',
+      'story.set_verdict',
+      'story.handle_sensitive',
+    ],
+  },
 ];

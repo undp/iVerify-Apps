@@ -55,15 +55,30 @@ describe('permissions', () => {
       }
     });
 
-    it('give the permission for sensitive stories to the Admin and the two senior roles only', () => {
+    it('give the permission for sensitive stories to the Admin and the three senior roles only', () => {
       const holders = DEFAULT_ROLES.filter((role) =>
         (role.permissions as string[]).includes('story.handle_sensitive'),
       ).map((role) => role.key);
       expect(holders.sort()).toEqual([
         'ADMIN',
+        'SENIOR_EDITOR',
         'SENIOR_FACT_CHECKER',
         'SENIOR_SUPERVISOR',
       ]);
+    });
+
+    it('make the senior roles the plain roles plus the permission for sensitive stories', () => {
+      const permissionsOf = (key: string) =>
+        [...(DEFAULT_ROLES.find((role) => role.key === key)?.permissions ?? [])]
+          .filter((permission) => permission !== 'story.handle_sensitive')
+          .sort();
+      expect(permissionsOf('SENIOR_EDITOR')).toEqual(permissionsOf('EDITOR'));
+      expect(permissionsOf('SENIOR_FACT_CHECKER')).toEqual(
+        permissionsOf('FACT_CHECKER'),
+      );
+      expect(permissionsOf('SENIOR_SUPERVISOR')).toEqual(
+        permissionsOf('SUPERVISOR'),
+      );
     });
 
     it('keep user and role management, unpublishing and configuration to the Admin', () => {

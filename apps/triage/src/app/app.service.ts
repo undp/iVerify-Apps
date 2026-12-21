@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'crypto';
+import { open, readFile } from 'fs/promises';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { UnitedwaveClientService } from '@iverify/unitedwave-client';
 import { S3Service } from '@iverify/s3';
@@ -23,30 +24,43 @@ const UPLOAD_MIME_ALIASES: Record<string, string> = {
   'audio/vnd.wave': 'audio/wav',
 };
 
-const ALLOWED_UPLOAD_MIME_TYPES = new Set([
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'application/pdf',
-  'video/mp4',
-  'video/webm',
-  'video/quicktime',
-  'audio/mpeg',
-  'audio/mp4',
-  'audio/ogg',
-  'audio/wav',
-]);
-
+/**
+ * What the file is called in the bucket and in the download. Any kind of file may be sent, so a type that is not
+ * written as type/subtype (or is missing) becomes a plain binary file.
+ */
 const normalizeUploadMime = (mimeType: unknown): string => {
   const raw = String(mimeType ?? '')
     .split(';')[0]
     .trim()
     .toLowerCase();
-  return UPLOAD_MIME_ALIASES[raw] ?? raw;
+  const mime = UPLOAD_MIME_ALIASES[raw] ?? raw;
+  return /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/.test(mime)
+    ? mime
+    : 'application/octet-stream';
+};
+
+/** The bytes of an uploaded file: kept in memory (as in the tests) or written to the temporary folder by the upload. */
+const bytesOf = async (file: any): Promise<Buffer> => {
+  if (Buffer.isBuffer(file?.buffer)) return file.buffer;
+  return file?.path ? readFile(file.path) : Buffer.alloc(0);
+};
+
+/** The first bytes of an uploaded file, without reading all of it. */
+const headOf = async (file: any, length: number): Promise<Buffer> => {
+  if (Buffer.isBuffer(file?.buffer)) return file.buffer.subarray(0, length);
+  if (!file?.path) return Buffer.alloc(0);
+  const handle = await open(file.path, 'r');
+  try {
+    const head = Buffer.alloc(length);
+    const { bytesRead } = await handle.read(head, 0, length, 0);
+    return head.subarray(0, bytesRead);
+  } finally {
+    await handle.close();
+  }
 };
 
 const MAX_UPLOAD_FILES = 5;
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 const RadioFilterConvert = {
   'Désinfo - Politique': 'POLITIQUE',
@@ -183,19 +197,15 @@ export class AppService {
     }
     for (const file of uploadList) {
       const mime = normalizeUploadMime(file?.mimetype);
-      if (!ALLOWED_UPLOAD_MIME_TYPES.has(mime)) {
-        throw new BadRequestException(
-          `Unsupported file type: ${mime || 'unknown'}`,
-        );
-      }
-      const size = Buffer.isBuffer(file?.buffer) ? file.buffer.length : 0;
+      const size = Buffer.isBuffer(file?.buffer)
+        ? file.buffer.length
+        : Number(file?.size) || 0;
       if (size > MAX_UPLOAD_BYTES) {
-        throw new BadRequestException('Uploaded file exceeds the 10 MB limit');
+        throw new BadRequestException('Uploaded file exceeds the 50 MB limit');
       }
       if (
         mime === 'application/pdf' &&
-        (!Buffer.isBuffer(file.buffer) ||
-          !file.buffer.subarray(0, 1024).includes('%PDF-', 0, 'latin1'))
+        !(await headOf(file, 1024)).includes('%PDF-', 0, 'latin1')
       ) {
         throw new BadRequestException('File is not a valid PDF');
       }
@@ -206,18 +216,21 @@ export class AppService {
       const mime = normalizeUploadMime(file?.mimetype);
       const name = String(file.originalname ?? 'file')
         .replace(/\s+/g, '')
-        .replace(/[^\w.-]/g, '_');
+        .replace(/[^\w.-]/g, '_')
+        .slice(-100);
       const key = `${this.config.submissionsKeyPrefix}triage/${randomUUID()}-${name}`;
+      // One file in memory at a time
+      const data = await bytesOf(file);
       attachmentUrls.push(
         await this.s3.uploadFile(
           this.config.submissionsBucket,
-          file.buffer,
+          data,
           mime,
           key,
           { contentDisposition: 'attachment' },
         ),
       );
-      attachmentHashes.push(fileFingerprint(file.buffer));
+      attachmentHashes.push(fileFingerprint(data));
     }
     try {
       const { intake, created } = await this.backoffice.intakes.receive({

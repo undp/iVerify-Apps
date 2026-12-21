@@ -1,14 +1,15 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 /**
- * The permission to handle stories flagged as Sensitive (`story.handle_sensitive`): to work on, review and publish them, on
- * top of the permission the step needs. It is a permission of its own, and only the Admin (the roles that manage roles) is
- * given it here. The existing Fact-Checker and Supervisor do not get it.
+ * The permission to handle stories flagged as Sensitive (`story.handle_sensitive`): to work on, review and publish
+ * them, on top of the permission the step needs. It is a permission of its own, and only the Admin (the roles that
+ * manage roles) is given it here. The existing Fact-Checker, Editor and Supervisor do not get it.
  *
- * Two roles that hold it are added to an installation that already has roles: Senior Fact-Checker (the Fact-Checker's
- * permissions and this one) and Senior Supervisor (the Supervisor's and this one), with their names in the delivered
- * languages. A new installation gets them with the other default roles when the back office first starts, so nothing is
- * added here when there are no roles yet (adding them would stop the others from being made).
+ * Three roles that hold it are added to an installation that already has roles: Senior Fact-Checker (the
+ * Fact-Checker's permissions and this one), Senior Editor (the Editor's and this one) and Senior Supervisor (the
+ * Supervisor's and this one), with their names in the delivered languages. A new installation gets them with the
+ * other default roles when the back office first starts, so nothing is added here when there are no roles yet
+ * (adding them would stop the others from being made).
  */
 export class AddSensitivePermission1792156000000 implements MigrationInterface {
   name = 'AddSensitivePermission1792156000000';
@@ -62,6 +63,33 @@ export class AddSensitivePermission1792156000000 implements MigrationInterface {
           name: 'Verificador sénior',
           description:
             'Como el Verificador, y también puede trabajar en las historias marcadas como sensibles',
+        },
+      },
+    },
+    {
+      key: 'SENIOR_EDITOR',
+      name: 'Senior Editor',
+      description:
+        'Like the Editor, and may also review stories flagged as Sensitive',
+      permissions: [
+        'intake.view',
+        'story.view',
+        'story.view_all',
+        'story.edit',
+        'story.review',
+        'story.set_verdict',
+        'story.handle_sensitive',
+      ],
+      texts: {
+        fr: {
+          name: 'Éditeur senior',
+          description:
+            'Comme l’Éditeur, et peut aussi relire les dossiers marqués comme sensibles',
+        },
+        es: {
+          name: 'Editor sénior',
+          description:
+            'Como el Editor, y también puede revisar las historias marcadas como sensibles',
         },
       },
     },
