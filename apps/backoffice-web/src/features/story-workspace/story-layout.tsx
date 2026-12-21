@@ -189,8 +189,10 @@ export function StoryLayout() {
                 </div>
               )}
               {!story.archivedAt &&
-                status !== 'published' &&
-                status !== 'unpublished' && <SensitiveToggle story={story} />}
+                story.status !== 'PUBLISHED' &&
+                story.status !== 'UNPUBLISHED' && (
+                  <SensitiveToggle story={story} />
+                )}
               {status === 'final_approval' &&
                 !story.archivedAt &&
                 can('story.archive') &&

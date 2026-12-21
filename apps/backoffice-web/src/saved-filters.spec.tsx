@@ -284,6 +284,21 @@ describe('Saved filters in the navigation', () => {
     ).toHaveAttribute('href', '/stories?verdict=v2');
   });
 
+  it('counts a folder that filters by flag with that flag', async () => {
+    state.stories[0].flags = ['SENSITIVE'];
+    seed({ filters: [{ key: 'flag', value: 'sensitive' }] });
+    const live = state.stories.filter((story) => !story.archivedAt);
+    const matching = live.filter((story) =>
+      (story.flags ?? []).includes('SENSITIVE'),
+    ).length;
+    // Fewer than all of them, so a folder that left the flag out would show another number
+    expect(matching).toBeLessThan(live.length);
+    open('/', ['story.view', 'intake.view']);
+    expect(
+      await screen.findByRole('link', { name: `Needs a verdict ${matching}` }),
+    ).toBeInTheDocument();
+  });
+
   it('shows how many rows each folder opens, beside its name', async () => {
     seed({ filters: [{ key: 'status', value: 'PENDING' }] });
     seed({

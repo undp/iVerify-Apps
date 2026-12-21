@@ -1,11 +1,13 @@
 import { createHash, randomUUID } from 'crypto';
-import { open, readFile } from 'fs/promises';
+import { createReadStream } from 'fs';
+import { open, stat } from 'fs/promises';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { UnitedwaveClientService } from '@iverify/unitedwave-client';
 import { S3Service } from '@iverify/s3';
 import { TriageConfig } from './config';
 import {
   fileFingerprint,
+  fileFingerprintOfStream,
   IntakeRequest,
   IntakeValidationError,
 } from '@iverify/backoffice-db';
@@ -25,6 +27,25 @@ const UPLOAD_MIME_ALIASES: Record<string, string> = {
 };
 
 /**
+ * The only types a file is stored with in the bucket, which serves its files publicly: pictures, PDF, audio and video.
+ * Any other file (a web page, a vector picture, a script) is kept as plain binary, so it is never served as something a
+ * browser would run.
+ */
+const STORED_AS_SENT = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'application/pdf',
+  'video/mp4',
+  'video/webm',
+  'video/quicktime',
+  'audio/mpeg',
+  'audio/mp4',
+  'audio/ogg',
+  'audio/wav',
+]);
+
+/**
  * What the file is called in the bucket and in the download. Any kind of file may be sent, so a type that is not
  * written as type/subtype (or is missing) becomes a plain binary file.
  */
@@ -37,12 +58,6 @@ const normalizeUploadMime = (mimeType: unknown): string => {
   return /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/.test(mime)
     ? mime
     : 'application/octet-stream';
-};
-
-/** The bytes of an uploaded file: kept in memory (as in the tests) or written to the temporary folder by the upload. */
-const bytesOf = async (file: any): Promise<Buffer> => {
-  if (Buffer.isBuffer(file?.buffer)) return file.buffer;
-  return file?.path ? readFile(file.path) : Buffer.alloc(0);
 };
 
 /** The first bytes of an uploaded file, without reading all of it. */
@@ -219,18 +234,42 @@ export class AppService {
         .replace(/[^\w.-]/g, '_')
         .slice(-100);
       const key = `${this.config.submissionsKeyPrefix}triage/${randomUUID()}-${name}`;
-      // One file in memory at a time
-      const data = await bytesOf(file);
-      attachmentUrls.push(
-        await this.s3.uploadFile(
-          this.config.submissionsBucket,
-          data,
-          mime,
-          key,
-          { contentDisposition: 'attachment' },
-        ),
-      );
-      attachmentHashes.push(fileFingerprint(data));
+      const stored = STORED_AS_SENT.has(mime)
+        ? mime
+        : 'application/octet-stream';
+      const options = { contentDisposition: 'attachment' };
+      if (file.path) {
+        // Written to the disk by the upload: read as a stream, so a file of 50 MB is never kept whole in memory
+        attachmentHashes.push(
+          await fileFingerprintOfStream(createReadStream(file.path)),
+        );
+        const stream = createReadStream(file.path);
+        try {
+          attachmentUrls.push(
+            await this.s3.uploadFile(
+              this.config.submissionsBucket,
+              stream,
+              stored,
+              key,
+              { ...options, contentLength: (await stat(file.path)).size },
+            ),
+          );
+        } finally {
+          // Also when the upload failed halfway: the file is not left open
+          stream.destroy();
+        }
+      } else {
+        attachmentUrls.push(
+          await this.s3.uploadFile(
+            this.config.submissionsBucket,
+            file.buffer,
+            stored,
+            key,
+            options,
+          ),
+        );
+        attachmentHashes.push(fileFingerprint(file.buffer));
+      }
     }
     try {
       const { intake, created } = await this.backoffice.intakes.receive({

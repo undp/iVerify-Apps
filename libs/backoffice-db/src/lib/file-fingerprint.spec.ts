@@ -1,4 +1,9 @@
-import { FILE_FINGERPRINT, fileFingerprint } from './file-fingerprint';
+import { Readable } from 'node:stream';
+import {
+  FILE_FINGERPRINT,
+  fileFingerprint,
+  fileFingerprintOfStream,
+} from './file-fingerprint';
 
 describe('fileFingerprint', () => {
   it('is the same for the same content and different for any change', () => {
@@ -15,5 +20,12 @@ describe('fileFingerprint', () => {
     );
     expect(FILE_FINGERPRINT.test(fileFingerprint(Buffer.from('')))).toBe(true);
     expect(FILE_FINGERPRINT.test('')).toBe(false);
+  });
+
+  it('is the same when the file is read as a stream, in pieces', async () => {
+    const pieces = [Buffer.from('a ph'), Buffer.from('oto')];
+    await expect(fileFingerprintOfStream(Readable.from(pieces))).resolves.toBe(
+      fileFingerprint(Buffer.concat(pieces)),
+    );
   });
 });

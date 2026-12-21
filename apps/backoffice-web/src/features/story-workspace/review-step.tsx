@@ -108,6 +108,7 @@ export function ReviewStep() {
               <RadioCards
                 label={t('story.review.verdict')}
                 value={story.verdictId ?? ''}
+                disabled={!maySetVerdict || !inReview}
                 onValueChange={(verdictId) =>
                   maySetVerdict &&
                   inReview &&
@@ -132,7 +133,7 @@ export function ReviewStep() {
                   ),
                 }))}
               />
-              {proposed && (
+              {proposed && story.verdictId && (
                 <p className="text-[13px] leading-5 text-text-muted">
                   {t(
                     story.verdictId === story.proposedVerdictId

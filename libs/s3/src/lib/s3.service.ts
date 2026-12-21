@@ -1,3 +1,4 @@
+import type { Readable } from 'node:stream';
 import { Injectable } from '@nestjs/common';
 import {
   S3Client,
@@ -42,10 +43,15 @@ export class S3Service {
    */
   async uploadFile(
     bucketName: string,
-    buffer: Buffer,
+    buffer: Buffer | Readable,
     mimeType: string,
     fileKey: string,
-    options: { acl?: string | null; contentDisposition?: string } = {},
+    options: {
+      acl?: string | null;
+      contentDisposition?: string;
+      /** The size in bytes; needed when the file comes as a stream, so it need not be kept whole in memory */
+      contentLength?: number;
+    } = {},
   ): Promise<string> {
     const acl =
       options.acl !== undefined
@@ -58,6 +64,9 @@ export class S3Service {
       ...(acl ? { ACL: acl as ObjectCannedACL } : {}),
       ...(options.contentDisposition
         ? { ContentDisposition: options.contentDisposition }
+        : {}),
+      ...(options.contentLength !== undefined
+        ? { ContentLength: options.contentLength }
         : {}),
       ContentType: mimeType,
     };

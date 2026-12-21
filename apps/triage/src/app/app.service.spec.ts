@@ -149,7 +149,7 @@ describe('Triage AppService', () => {
       expect(s3.uploadFile.mock.calls[2][2]).toBe('application/pdf');
     });
 
-    it('keeps any kind of file, as a download, with a plain binary type when none usable is given', async () => {
+    it('keeps any kind of file as a download, and as plain binary unless it is a picture, PDF, audio or video', async () => {
       await buildService(config).createItemFromWp(undefined, 'x', [
         {
           originalname: 'page.html',
@@ -168,7 +168,7 @@ describe('Triage AppService', () => {
         },
       ]);
       expect(s3.uploadFile.mock.calls.map((call) => call[2])).toEqual([
-        'text/html',
+        'application/octet-stream',
         'application/octet-stream',
         'application/octet-stream',
       ]);
@@ -203,7 +203,14 @@ describe('Triage AppService', () => {
             mimetype: 'application/zip',
           },
         ]);
-        expect(s3.uploadFile.mock.calls[1][1].toString()).toBe('zip-bytes');
+        // sent as a stream of the file on the disk, with its size, so it is never kept whole in memory
+        expect(s3.uploadFile.mock.calls[1][1].path).toBe(other);
+        expect(s3.uploadFile.mock.calls[1][4]).toEqual({
+          contentDisposition: 'attachment',
+          contentLength: 9,
+        });
+        expect(s3.uploadFile.mock.calls[1][2]).toBe('application/octet-stream');
+        expect(s3.uploadFile.mock.calls[0][2]).toBe('application/pdf');
         expect(intakes.receive.mock.calls[0][0].attachmentHashes).toEqual([
           fileFingerprint(readFileSync(pdf)),
           fileFingerprint(Buffer.from('zip-bytes')),
@@ -230,6 +237,48 @@ describe('Triage AppService', () => {
           ]),
         ).rejects.toThrow('50 MB');
         expect(s3.uploadFile).not.toHaveBeenCalled();
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+    it('sends a file of no bytes from the disk as an empty file, not as an error', async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'triage-spec-'));
+      try {
+        const empty = join(dir, 'e');
+        writeFileSync(empty, '');
+        await buildService(config).createItemFromWp(undefined, 'x', [
+          { originalname: 'e.bin', path: empty, size: 0, mimetype: '' },
+        ]);
+        expect(s3.uploadFile.mock.calls[0][4]).toEqual({
+          contentDisposition: 'attachment',
+          contentLength: 0,
+        });
+        expect(intakes.receive.mock.calls[0][0].attachmentHashes).toEqual([
+          fileFingerprint(Buffer.alloc(0)),
+        ]);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+    it('closes the file when the upload fails halfway, and says so', async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'triage-spec-'));
+      try {
+        const big = join(dir, 'b');
+        writeFileSync(big, 'some bytes');
+        let stream: { destroyed: boolean } | undefined;
+        s3.uploadFile.mockImplementationOnce(async (_b, body) => {
+          stream = body;
+          throw new Error('S3 is down');
+        });
+        await expect(
+          buildService(config).createItemFromWp(undefined, 'x', [
+            { originalname: 'b.bin', path: big, size: 10, mimetype: '' },
+          ]),
+        ).rejects.toThrow('S3 is down');
+        expect(stream?.destroyed).toBe(true);
+        expect(intakes.receive).not.toHaveBeenCalled();
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }

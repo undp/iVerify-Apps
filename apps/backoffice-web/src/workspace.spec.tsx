@@ -1934,6 +1934,25 @@ describe('Editorial review', () => {
     ).not.toBeChecked();
   });
 
+  it('does not say a verdict was chosen when none is, and keeps the options from being changed outside the review', async () => {
+    given({ status: 'IN_PROGRESS', proposedVerdictId: 'v1', verdictId: null });
+    open(`/stories/${ID}/review`);
+    const option = await screen.findByRole('radio', { name: /Correct/ });
+    expect(
+      screen.queryByText(/A verdict other than the proposal is selected/),
+    ).toBeNull();
+    expect(option).toBeDisabled();
+  });
+
+  it('does not offer the Sensitive flag on a story that was taken off the website', async () => {
+    given({ status: 'UNPUBLISHED' });
+    open(`/stories/${ID}/research`);
+    await screen.findByText('Water safety');
+    expect(
+      screen.queryByRole('button', { name: 'Mark as sensitive' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('says nothing about a proposal on a story that has none', async () => {
     given({ status: 'READY_FOR_REVIEW', proposedVerdictId: null });
     open(`/stories/${ID}/review`);

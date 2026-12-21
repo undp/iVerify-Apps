@@ -26,6 +26,7 @@ export function useSavedFilterCount(
       verdictId: list.verdict ?? '',
       channel: list.channel ?? '',
       tag: list.tag ?? '',
+      flag: list.flag ?? '',
       from: list.from ?? '',
       to: list.to ?? '',
       page: 1,
