@@ -1,0 +1,1774 @@
+# ------------------------------------------------------
+# THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+# ------------------------------------------------------
+
+input AcceptInvitationInput {
+  """The password the person chooses"""
+  password: String!
+
+  """The secret in the link"""
+  token: String!
+}
+
+input AdmitIntakeInput {
+  """
+  Other new intakes to admit into the same story, picked from the similar ones. None are attached automatically
+  """
+  additionalIntakeIds: [ID!]
+
+  """
+  Intake checklist items that were ticked; the rest count as not ticked, and every required item has to be ticked
+  """
+  checklist: [ChecklistTickInput!]
+
+  """The claim text; the intake's own when left out"""
+  description: String
+
+  """The database ID or the Intake ID"""
+  intakeId: ID!
+
+  """Required; the intake suggests one as suggestedTitle"""
+  title: String!
+}
+
+type AssignableUser {
+  """Where the person's picture is read, or null when they have none"""
+  avatarUrl: String
+  id: ID!
+  name: String!
+
+  """The role's name in the language of the person asking, if it has been translated into it"""
+  roleName: String!
+}
+
+type AuditEvent {
+  """noun.verb, for example user.created"""
+  action: String!
+
+  """The actor's email when it happened"""
+  actorEmail: String
+
+  """Empty when the system made the change"""
+  actorId: ID
+
+  """The actor's name when it happened"""
+  actorName: String
+
+  """What changed, for example {"name": ["Old", "New"]}"""
+  changes: JSON
+  entityId: String!
+  entityType: String!
+  id: ID!
+  ip: String
+  occurredAt: DateTime!
+  reason: String
+}
+
+input AuditEventFilter {
+  """
+  An exact action such as user.created, or a prefix ending in a dot such as "user." for all of them
+  """
+  action: String
+
+  """Only changes made by this user"""
+  actorId: ID
+  entityId: String
+
+  """user, role, story, ..."""
+  entityType: String
+  from: DateTime
+  to: DateTime
+}
+
+type AuditEventPage {
+  items: [AuditEvent!]!
+
+  """How many events match in all"""
+  total: Int!
+}
+
+type AuthPayload {
+  accessToken: String!
+  refreshToken: String!
+  user: AuthUser!
+}
+
+type AuthUser {
+  """
+  Where the person's picture is read (relative to the API address); null when they have none
+  """
+  avatarUrl: String
+
+  """Member since: when the account was made"""
+  createdAt: DateTime!
+  email: String!
+  id: String!
+
+  """The language code the interface opens in; null follows the default"""
+  language: String
+  mustChangePassword: Boolean!
+  name: String!
+
+  """When the password was last set; null if it never was"""
+  passwordChangedAt: DateTime
+  permissions: [String!]!
+  roleDescription: String
+  roleId: String!
+  roleName: String!
+}
+
+type Category {
+  """The description in the language asked for"""
+  description: String!
+  id: ID!
+
+  """The name in the language asked for"""
+  name: String!
+
+  """Where it comes in the list, starting at 1"""
+  position: Int!
+
+  """How many stories are filed under it, archived ones too"""
+  storyCount: Int!
+
+  """Every language, for the admin form"""
+  translations: [CategoryTranslation!]!
+}
+
+input CategoryTextsInput {
+  description: String
+  languageCode: String!
+
+  """
+  Leave out to keep it; send null or empty to go back to the inherited text. The English name is required.
+  """
+  name: String
+}
+
+type CategoryTranslation {
+  description: String!
+  descriptionInherited: Boolean!
+  languageCode: String!
+
+  """The name in this language, or the one inherited from its base language"""
+  name: String!
+
+  """
+  True when this language has not written the name and uses its base language's
+  """
+  nameInherited: Boolean!
+}
+
+input ChangePasswordInput {
+  currentPassword: String!
+  newPassword: String!
+}
+
+type ChecklistLine {
+  checked: Boolean!
+
+  """The item as it read when it was recorded"""
+  text: String!
+}
+
+input ChecklistTickInput {
+  checked: Boolean!
+  criterionId: ID!
+}
+
+input CreateCategoryInput {
+  """Must include the English name"""
+  translations: [CategoryTextsInput!]!
+}
+
+input CreateCriterionInput {
+  """
+  Intake items only, and only for an optional one: the flag it adds to the story when it is ticked
+  """
+  flag: StoryFlag
+  kind: CriterionKind!
+
+  """Intake items only. False makes the item optional; the default is required"""
+  required: Boolean
+
+  """Must include the English text"""
+  translations: [CriterionTextInput!]!
+}
+
+input CreateLanguageInput {
+  """The language it takes every text from until a text is edited"""
+  baseLanguageId: ID!
+
+  """
+  For example pt-cv: 2 or 3 letters, optionally followed by parts of letters or digits
+  """
+  code: String!
+  name: String!
+}
+
+input CreateRoleInput {
+  description: String
+
+  """
+  Capital letters, digits and underscores, starting with a letter; it cannot be changed later
+  """
+  key: String!
+  name: String!
+  permissions: [String!]!
+
+  """The name and description in other languages"""
+  translations: [RoleTextInput!]
+}
+
+input CreateSavedFilterInput {
+  """Hex colour such as #2e7d32"""
+  colour: String!
+
+  """The filters to save; at least one has to be set"""
+  filters: [SavedFilterValueInput!]!
+  scope: SavedFilterScope!
+
+  """Must include the English name"""
+  translations: [SavedFilterTextsInput!]!
+}
+
+input CreateTiplineMenuItemInput {
+  kind: TiplineMenuKind!
+
+  """Must include English"""
+  translations: [TiplineMenuTextInput!]!
+}
+
+input CreateUserInput {
+  email: String!
+  name: String!
+  roleId: ID!
+}
+
+input CreateVerdictInput {
+  """Hex colour such as #2e7d32"""
+  colour: String!
+
+  """Must include the English name"""
+  translations: [VerdictTextsInput!]!
+}
+
+type Criterion {
+  """The flag a ticked optional item adds to the story made at admission"""
+  flag: StoryFlag
+  id: ID!
+  kind: CriterionKind!
+
+  """Where it comes in its checklist, starting at 1"""
+  position: Int!
+
+  """
+  False for an optional item, which does not stop an intake from being admitted. Only intake items can be optional
+  """
+  required: Boolean!
+
+  """The text in the language asked for"""
+  text: String!
+
+  """Every language, for the admin form"""
+  translations: [CriterionTranslation!]!
+}
+
+"""
+INTAKE is the checklist shown when an intake is admitted; REVIEW is the editorial review checklist; FINAL is the final quality check before publishing
+"""
+enum CriterionKind {
+  FINAL
+  INTAKE
+  REVIEW
+}
+
+input CriterionTextInput {
+  languageCode: String!
+
+  """
+  Leave out to keep it; send null or empty to go back to the inherited text. The English text is required.
+  """
+  text: String
+}
+
+type CriterionTranslation {
+  """
+  True when this language has not written the text and uses its base language's
+  """
+  inherited: Boolean!
+  languageCode: String!
+
+  """The text in this language, or the one inherited from its base language"""
+  text: String!
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+"""
+What a reference is: a photo or video, a document, or a person or place
+"""
+enum EvidenceKind {
+  DOCUMENT
+  MEDIA
+  SOURCE
+}
+
+type Health {
+  checkedAt: DateTime!
+  database: String!
+  status: String!
+}
+
+input ImportStoriesInput {
+  """Check everything and say what would happen, without adding anything"""
+  dryRun: Boolean! = false
+
+  """
+  Fetch the pictures from their addresses and keep them as the pictures of the stories. A picture that cannot be fetched is a warning, not a failure. In a dry run they are fetched and checked but not kept
+  """
+  importImages: Boolean! = false
+  items: [ImportStoryInput!]!
+}
+
+input ImportStoryInput {
+  """
+  The email of the user the story is assigned to. A user that is not here is a warning
+  """
+  assigneeEmail: String
+
+  """
+  The name of a category, matched like the verdict. An unknown name is a warning
+  """
+  category: String
+
+  """The ID Meedan Check gave the item: what makes it unique here"""
+  checkId: Int!
+  claim: String
+
+  """When the item was created in Meedan"""
+  createdAt: DateTime!
+
+  """The claim as it was submitted"""
+  description: String
+
+  """Markdown"""
+  evidenceAndReferences: String
+
+  """
+  Where the picture of the story can be fetched from (the image of its report). Used when importImages is true
+  """
+  imageUrl: String
+  ratingJustification: String
+
+  """
+  The status the item had in Meedan, kept in the audit log so the mapping can be checked afterwards
+  """
+  sourceStatus: String
+
+  """
+  The status to import the story in: pending, in_progress, ready_for_review, final_approval, published or unpublished
+  """
+  status: String!
+  subtitle: String
+  tags: [String!]
+
+  """The story title"""
+  title: String!
+
+  """
+  The name of a verdict, in English or in the language of the site. An unknown name is reported as a warning and the story is imported without a verdict
+  """
+  verdict: String
+}
+
+type Intake {
+  """
+  What each attachment is, in the order of attachmentUrls: image, audio, video, document or file
+  """
+  attachmentKinds: [String!]!
+
+  """Addresses of attached files"""
+  attachmentUrls: [String!]!
+
+  """website, radio, whatsapp, messenger, ..."""
+  channel: String!
+  decidedAt: DateTime
+  decidedByName: String
+
+  """The text that came with the submission"""
+  description: String!
+  id: ID!
+
+  """The readable ID, such as INTAKE-2026-0412"""
+  intakeId: String!
+  receivedAt: DateTime!
+  rejectionReason: String
+
+  """Who sent it. Null unless the caller holds intake.view_contact"""
+  senderEmail: String
+  state: IntakeState!
+
+  """
+  The title to pre-fill when admitting: the title sent with it, or [TEMP] and the start of the text
+  """
+  suggestedTitle: String!
+  title: String
+  url: String
+}
+
+input IntakeFilterInput {
+  channel: String
+
+  """Received from"""
+  from: DateTime
+
+  """Matches the Intake ID, title, text and link"""
+  search: String
+  state: IntakeState
+
+  """Received until"""
+  to: DateTime
+}
+
+type IntakePage {
+  items: [Intake!]!
+
+  """How many intakes match in all"""
+  total: Int!
+}
+
+"""NEW intakes wait for a decision; REJECTED ones are the Rejected Forms"""
+enum IntakeState {
+  ADMITTED
+  NEW
+  REJECTED
+}
+
+type InvitationInfo {
+  email: String
+  expiresAt: DateTime
+  name: String
+
+  """
+  invite for a new user, reset for a new password; only for a link that can be used
+  """
+  purpose: String
+  state: InvitationState!
+}
+
+"""Whether the link in an invitation can still be used"""
+enum InvitationState {
+  EXPIRED
+  UNKNOWN
+  USED
+  VALID
+}
+
+"""Any JSON value"""
+scalar JSON
+
+type Language {
+  """
+  The code of the language whose texts it uses until a text is edited. English has none.
+  """
+  baseLanguageCode: String
+
+  """Lower case, for example en, fr or pt-cv"""
+  code: String!
+  id: ID!
+
+  """
+  English, French and Spanish are delivered with the system and cannot be changed or removed
+  """
+  isBuiltIn: Boolean!
+
+  """
+  The language new users and the website start in; there is always exactly one
+  """
+  isDefault: Boolean!
+
+  """How the language is called, in its own words"""
+  name: String!
+}
+
+input LoginInput {
+  email: String!
+  password: String!
+}
+
+input MeedanConnectionInput {
+  """
+  The API key of the workspace. Used for this call and never stored or logged
+  """
+  apiKey: String!
+
+  """The same for categories"""
+  categoryAliases: [MigrationAliasInput!]
+
+  """Items created up to this date"""
+  endDate: String
+
+  """
+  Import only: fetch the picture of each story from its report and keep it
+  """
+  importImages: Boolean = false
+
+  """
+  The language the workspace named its tasks and statuses in, such as es-hn
+  """
+  language: String!
+
+  """
+  Where an item that has a verdict but was never published goes in: ready_for_review or final_approval
+  """
+  resolvedStatus: String = "final_approval"
+
+  """Items created from this date on (a date or a time)"""
+  startDate: String!
+
+  """Meedan verdict names that stand for a verdict that exists here"""
+  verdictAliases: [MigrationAliasInput!]
+
+  """The workspace (team) name in Meedan Check"""
+  workspace: String!
+}
+
+type MeedanProbe {
+  itemsInWorkspace: Int!
+
+  """Items that match the dates"""
+  matching: Int!
+  teamName: String!
+}
+
+input MigrationAliasInput {
+  """The name as Meedan has it"""
+  from: String!
+
+  """The name of the verdict or category here"""
+  to: String!
+}
+
+type MigrationCheck {
+  endDate: String
+
+  """key, workspace, unreachable, busy, invalid or unexpected"""
+  failure: String
+  failureMessage: String
+  finishedAt: DateTime
+  id: ID!
+
+  """Items read so far"""
+  read: Int!
+  report: MigrationReport
+  startDate: String!
+  startedAt: DateTime!
+  status: MigrationCheckState!
+
+  """Items in all that match"""
+  total: Int!
+  workspace: String!
+}
+
+enum MigrationCheckState {
+  CANCELLED
+  DONE
+  FAILED
+  RUNNING
+}
+
+type MigrationCount {
+  count: Int!
+  name: String!
+}
+
+type MigrationFinding {
+  code: String!
+  count: Int!
+  detail: String
+  severity: MigrationFindingSeverity!
+}
+
+"""
+MUST: fix it before importing. SHOULD: the import works but the result is poorer. INFO: for the reader.
+"""
+enum MigrationFindingSeverity {
+  INFO
+  MUST
+  SHOULD
+}
+
+type MigrationImport {
+  alreadyHere: Int!
+  created: Int!
+  failed: Int!
+  failure: String
+  failureMessage: String
+  failures: [MigrationProblem!]!
+  finishedAt: DateTime
+  id: ID!
+  importImages: Boolean!
+
+  """Items read so far"""
+  read: Int!
+  startedAt: DateTime!
+  status: MigrationImportState!
+
+  """Items in all that match"""
+  total: Int!
+  warnings: [MigrationCount!]!
+  workspace: String!
+}
+
+enum MigrationImportState {
+  CANCELLED
+  DONE
+  FAILED
+  RUNNING
+}
+
+type MigrationNameMatch {
+  """Whether a verdict or category by this name is here already"""
+  found: Boolean!
+  name: String!
+  stories: Int!
+}
+
+type MigrationProblem {
+  checkId: Int!
+  message: String!
+}
+
+type MigrationReport {
+  alreadyHere: Int!
+  byImportedStatus: [MigrationCount!]!
+  byMeedanStatus: [MigrationCount!]!
+  byReportState: [MigrationCount!]!
+  cannotImport: Int!
+  categories: [MigrationNameMatch!]!
+  evidenceInOldFormat: Int!
+  findings: [MigrationFinding!]!
+  itemsInWorkspace: Int!
+  matching: Int!
+  problems: [MigrationProblem!]!
+  read: Int!
+
+  """Nothing has to be fixed before importing"""
+  ready: Boolean!
+  teamName: String!
+  verdicts: [MigrationNameMatch!]!
+  withCategory: Int!
+  withEvidence: Int!
+  withPicture: Int!
+  withRatingJustification: Int!
+  withReportHeadline: Int!
+  withSubmitterEmail: Int!
+  wouldCreate: Int!
+}
+
+type MigrationSetup {
+  labelLanguages: [String!]!
+
+  """The language the site is published in"""
+  serverLanguage: String!
+
+  """Whether pictures can be kept"""
+  storageConfigured: Boolean!
+}
+
+type Mutation {
+  acceptInvitation(input: AcceptInvitationInput!): AuthPayload!
+  admitIntake(input: AdmitIntakeInput!): Story!
+  approveStoryReview(id: ID!): Story!
+  archiveStory(
+    id: ID!
+
+    """Why, if the person says"""
+    reason: String
+  ): Story!
+  assignStory(id: ID!, userId: ID!): Story!
+  cancelMigrationCheck(id: ID!): MigrationCheck!
+  cancelMigrationImport(id: ID!): MigrationImport!
+  changePassword(input: ChangePasswordInput!): AuthPayload!
+  createCategory(input: CreateCategoryInput!): Category!
+  createCriterion(input: CreateCriterionInput!): Criterion!
+  createLanguage(input: CreateLanguageInput!): Language!
+  createRole(input: CreateRoleInput!): Role!
+  createSavedFilter(input: CreateSavedFilterInput!): SavedFilter!
+  createTiplineMenuItem(input: CreateTiplineMenuItemInput!): TiplineMenuItem!
+  createUser(input: CreateUserInput!): UserInvitation!
+  createVerdict(input: CreateVerdictInput!): Verdict!
+  deleteCategory(id: ID!): Boolean!
+  deleteCriterion(id: ID!): Boolean!
+  deleteLanguage(id: ID!): Boolean!
+  deleteRole(id: ID!): Boolean!
+  deleteSavedFilter(id: ID!): Boolean!
+  deleteTiplineMenuItem(id: ID!): Boolean!
+  deleteVerdict(id: ID!): Boolean!
+  importStories(input: ImportStoriesInput!): [StoryImportResult!]!
+  login(input: LoginInput!): AuthPayload!
+  logout(refreshToken: String!): Boolean!
+  markAllNotificationsRead: Boolean!
+  markNotificationRead(id: ID!): Boolean!
+  moveStoryBack(id: ID!, remark: String!, toStatus: StoryStatus!): Story!
+  probeMeedan(input: MeedanConnectionInput!): MeedanProbe!
+  publishStory(id: ID!): Story!
+  refreshTokens(refreshToken: String!): AuthPayload!
+  rejectIntake(id: ID!, reason: String): Intake!
+  reorderCategories(ids: [ID!]!): [Category!]!
+  reorderCriteria(ids: [ID!]!, kind: CriterionKind!): [Criterion!]!
+  reorderTiplineMenu(ids: [ID!]!): [TiplineMenuItem!]!
+  reorderVerdicts(ids: [ID!]!): [Verdict!]!
+  resendSubmitterEmails(id: ID!): Story!
+  resetUserPassword(id: ID!): UserInvitation!
+  restoreIntake(id: ID!): Intake!
+  restoreStory(id: ID!): Story!
+  retryStoryPublication(id: ID!): Story!
+  setDefaultLanguage(id: ID!): Language!
+  setStoryAspectRatio(input: SetAspectRatioInput!): StorySettings!
+  setStoryFinalChecks(checks: [ChecklistTickInput!]!, id: ID!): Story!
+  setStoryReviewChecks(checks: [ChecklistTickInput!]!, id: ID!): Story!
+  setStorySensitive(id: ID!, sensitive: Boolean!): Story!
+  setStoryVerdict(id: ID!, verdictId: ID): Story!
+  setTiplineChannelEnabled(channel: TiplineChannel!, enabled: Boolean!): TiplineSettings!
+  setUserActive(id: ID!, isActive: Boolean!): User!
+  startMigrationCheck(input: MeedanConnectionInput!): MigrationCheck!
+  startMigrationImport(acknowledgeSkipped: Boolean! = false, checkId: ID!, input: MeedanConnectionInput!): MigrationImport!
+  submitStoryForReview(id: ID!): Story!
+  unpublishStory(id: ID!, remark: String!): Story!
+  updateCategory(input: UpdateCategoryInput!): Category!
+  updateCriterion(input: UpdateCriterionInput!): Criterion!
+  updateLanguage(input: UpdateLanguageInput!): Language!
+  updateMyProfile(input: UpdateMyProfileInput!): AuthUser!
+  updateRole(input: UpdateRoleInput!): Role!
+  updateSavedFilter(input: UpdateSavedFilterInput!): SavedFilter!
+  updateStory(input: UpdateStoryInput!): Story!
+  updateTiplineMenuItem(input: UpdateTiplineMenuItemInput!): TiplineMenuItem!
+  updateTiplineMessage(input: UpdateTiplineMessageInput!): TiplineMessage!
+  """
+  Changes a user. When the email changes while the person is still waiting for a link (an invitation they have not used, or a password reset), the links sent to the old address stop working and a new one is sent to the new address in the same step, and `invitation` says how that went (the link itself comes back only when no email went out).
+  """
+  updateUser(input: UpdateUserInput!): UpdatedUser!
+  updateVerdict(input: UpdateVerdictInput!): Verdict!
+  withdrawStoryFromReview(id: ID!): Story!
+}
+
+type Notification {
+  """Who did it"""
+  byName: String
+  createdAt: DateTime!
+  id: ID!
+
+  """
+  What happened: story_assigned, story_ready_for_review, story_final_approval, story_returned, story_withdrawn, story_sensitive, story_published or story_unpublished
+  """
+  kind: String!
+
+  """When it was read; null while it is new"""
+  readAt: DateTime
+
+  """The remark that came with it"""
+  remark: String
+
+  """The Story ID, such as STORY-2026-014"""
+  storyNumber: String
+  storyTitle: String
+
+  """The status the story was moved to"""
+  toStatus: String
+}
+
+type NotificationsPage {
+  items: [Notification!]!
+
+  """How many have not been read, among all of them"""
+  unreadCount: Int!
+}
+
+input PageInput {
+  """How many to return, up to 200 (default 50)"""
+  limit: Int
+
+  """How many to skip (default 0)"""
+  offset: Int
+}
+
+type Permission {
+  description: String!
+
+  """The part before the dot, for grouping columns in the grid"""
+  group: String!
+
+  """The name roles refer to, for example story.edit"""
+  name: String!
+}
+
+type Publication {
+  action: PublicationAction!
+
+  """How many times it has been tried"""
+  attempts: Float!
+  finishedAt: DateTime
+
+  """Why the last try failed, or why it gave up"""
+  lastError: String
+
+  """When it will be tried again, while it is waiting for a retry"""
+  nextAttemptAt: DateTime
+
+  """When the story was last sent to the site successfully"""
+  publishedAt: DateTime
+
+  """Why the story was taken off, for an unpublish"""
+  remark: String
+  requestedAt: DateTime!
+  requestedByName: String
+  state: PublicationState!
+
+  """
+  Whether what the site shows is the story as it reads now. Null while the story is not on the site
+  """
+  upToDate: Boolean
+
+  """Where the story can be seen on the site"""
+  url: String
+}
+
+"""
+What was last asked for: sending the story to the site, or taking it off
+"""
+enum PublicationAction {
+  PUBLISH
+  UNPUBLISH
+}
+
+"""
+QUEUED waits for the worker (or for its next try), WORKING is being sent, DONE is on the site, FAILED gave up
+"""
+enum PublicationState {
+  DONE
+  FAILED
+  QUEUED
+  WORKING
+}
+
+type PublishingStatus {
+  """
+  False when this deployment has no site to publish to; then nothing can be published
+  """
+  configured: Boolean!
+
+  """The language names are published in"""
+  language: String!
+}
+
+type Query {
+  assignableUsers(
+    """
+    For a story flagged as Sensitive: only the people who may handle sensitive stories
+    """
+    sensitive: Boolean
+  ): [AssignableUser!]!
+  auditEvents(filter: AuditEventFilter, page: PageInput): AuditEventPage!
+  categories(languageCode: String): [Category!]!
+  criteria(kind: CriterionKind!, languageCode: String): [Criterion!]!
+  health: Health!
+  intake(id: ID!): Intake!
+  intakes(filter: IntakeFilterInput, page: PageInput): IntakePage!
+  invitation(token: String!): InvitationInfo!
+  languages: [Language!]!
+  me: AuthUser!
+  migrationCheck(id: ID!): MigrationCheck!
+  migrationImport(id: ID!): MigrationImport!
+  migrationSetup: MigrationSetup!
+  myNotifications(limit: Int): NotificationsPage!
+  permissions: [Permission!]!
+  publishingStatus: PublishingStatus!
+  roles(languageCode: String): [Role!]!
+  savedFilters(languageCode: String, scope: SavedFilterScope): [SavedFilter!]!
+  securityEvents(filter: SecurityEventFilter, page: PageInput): SecurityEventPage!
+  similarIntakes(id: ID!): [SimilarIntake!]!
+  stories(filter: StoryFilterInput, page: PageInput): StoryPage!
+  story(id: ID!): Story!
+  storyCounts(from: DateTime, to: DateTime): StoryCounts!
+  storyHistory(id: ID!): [StoryStatusChange!]!
+  storySettings: StorySettings!
+  storyTags: [StoryTag!]!
+  tiplineMenu(languageCode: String): [TiplineMenuItem!]!
+  tiplineMessages(languageCode: String): [TiplineMessage!]!
+  tiplineMessenger: TiplinePlatform!
+  tiplineSettings: TiplineSettings!
+  tiplineWhatsapp: TiplinePlatform!
+  user(id: ID!): User!
+  users: [User!]!
+  verdicts(languageCode: String): [Verdict!]!
+}
+
+type Role {
+  """The description in the language asked for"""
+  description: String
+  id: ID!
+
+  """
+  A fixed identifier in capitals, such as FACT_CHECKER; it cannot be changed
+  """
+  key: String!
+
+  """The name in the language asked for"""
+  name: String!
+  permissions: [String!]!
+
+  """Every language, for the admin form"""
+  translations: [RoleTranslation!]!
+
+  """How many users have this role"""
+  userCount: Int!
+}
+
+input RoleTextInput {
+  description: String
+  languageCode: String!
+
+  """
+  Leave out to keep it; send null or empty to go back to the inherited text. English is the role's own name.
+  """
+  name: String
+}
+
+type RoleTranslation {
+  description: String!
+  descriptionInherited: Boolean!
+  languageCode: String!
+
+  """The name in this language, or the one inherited from its base language"""
+  name: String!
+
+  """
+  True when this language has not written the name and uses its base language's
+  """
+  nameInherited: Boolean!
+}
+
+type SavedFilter {
+  """Hex colour such as #2e7d32"""
+  colour: String!
+
+  """What it filters by, to apply it to the list"""
+  filters: [SavedFilterValue!]!
+  id: ID!
+
+  """The name in the language asked for"""
+  name: String!
+
+  """Where it comes in its list, starting at 1"""
+  position: Int!
+  scope: SavedFilterScope!
+
+  """Every language, for the admin form"""
+  translations: [SavedFilterTranslation!]!
+}
+
+"""The list a saved filter belongs to: Intake or Stories"""
+enum SavedFilterScope {
+  INTAKE
+  STORY
+}
+
+input SavedFilterTextsInput {
+  languageCode: String!
+
+  """
+  Leave out to keep it; send null or empty to go back to the inherited text. The English name is required.
+  """
+  name: String
+}
+
+type SavedFilterTranslation {
+  languageCode: String!
+
+  """The name in this language, or the one inherited from its base language"""
+  name: String!
+
+  """
+  True when this language has not written the name and uses its base language's
+  """
+  nameInherited: Boolean!
+}
+
+type SavedFilterValue {
+  """
+  The filter, as the list writes it in its address (status, channel, period ...)
+  """
+  key: String!
+  value: String!
+}
+
+input SavedFilterValueInput {
+  key: String!
+  value: String!
+}
+
+type SecurityEvent {
+  details: JSON
+  id: ID!
+  ip: String
+  occurredAt: DateTime!
+
+  """login.succeeded, login.failed, login.blocked, password.changed, ..."""
+  type: String!
+
+  """The account concerned, when there is one"""
+  userId: ID
+}
+
+input SecurityEventFilter {
+  from: DateTime
+  ip: String
+  to: DateTime
+  type: String
+  userId: ID
+}
+
+type SecurityEventPage {
+  items: [SecurityEvent!]!
+  total: Int!
+}
+
+input SetAspectRatioInput {
+  height: Int!
+  width: Int!
+}
+
+type SimilarIntake {
+  intake: Intake!
+
+  """Every reason that applies, the strongest first"""
+  reasons: [SimilarReason!]!
+}
+
+"""
+Why an intake is suggested as the same claim: it sent the same LINK, the same FILE, or a TEXT that is alike
+"""
+enum SimilarReason {
+  FILE
+  LINK
+  TEXT
+}
+
+type Story {
+  """Set while the story is in Archived Stories"""
+  archivedAt: DateTime
+  archivedByName: String
+
+  """Why it was archived, if the person said"""
+  archivedReason: String
+  assignee: StoryAssignee
+  categoryId: ID
+
+  """
+  The ID Meedan Check gave this item, for a story imported from a Meedan workspace. Null for stories made here
+  """
+  checkId: Int
+
+  """Step 2: the claim"""
+  claim: String!
+  createdAt: DateTime!
+
+  """The claim as submitted, edited when admitting"""
+  description: String!
+
+  """
+  The references one by one, numbered in this order ([1], [2], ...). evidenceAndReferences is the same as text.
+  """
+  evidence: [StoryReference!]!
+  evidenceAndReferences: String!
+
+  """The final quality check as ticked in final approval"""
+  finalChecklist: [ChecklistLine!]!
+
+  """
+  The risk flags that optional intake questions ticked at admission gave the story
+  """
+  flags: [StoryFlag!]!
+  id: ID!
+
+  """Step 2: describes the picture for people who cannot see it"""
+  imageAltText: String!
+
+  """
+  Where the picture of the story can be fetched (sign in is needed), or null while it has none and the default thumbnail is used
+  """
+  imageUrl: String
+
+  """The intake checklist as ticked when the intake was admitted"""
+  intakeChecklist: [ChecklistLine!]!
+
+  """The intakes admitted into this story, oldest first"""
+  intakes: [StoryIntake!]!
+
+  """
+  The remark that came with the move into the current status, if any. Older remarks are in storyHistory
+  """
+  lastRemark: StoryRemark
+
+  """
+  Step 1: the tools and techniques used, in order, so an editor can repeat the checks
+  """
+  methodology: String!
+
+  """
+  The verdict the fact-checker proposed while writing the report. The editor gives the verdict itself in the review (verdictId), which starts as this one
+  """
+  proposedVerdictId: ID
+
+  """How the story is getting on with the site; null if it was never sent"""
+  publication: Publication
+  ratingJustification: String!
+
+  """Step 1"""
+  researchNotes: String!
+
+  """
+  When the claim, the research notes, the evidence or the category were last saved; null if they never were
+  """
+  researchSavedAt: DateTime
+
+  """The review checklist as ticked in editorial review"""
+  reviewChecklist: [ChecklistLine!]!
+
+  """
+  Whether the editor has started the review of the report as it was last submitted (ticked a criterion or set the verdict). Until then the person who submitted it can withdraw it. False in lists
+  """
+  reviewStarted: Boolean!
+  status: StoryStatus!
+
+  """The readable ID, such as STO-2026-0031"""
+  storyId: String!
+  submittedAt: DateTime
+
+  """
+  What came of emailing the people who sent the claim in when the story was published (no address is given); null when nothing was recorded, as for a story published before this was kept
+  """
+  submitterNotice: SubmitterNotice
+  subtitle: String!
+  tags: [String!]!
+  title: String!
+  updatedAt: DateTime!
+  verdictId: ID
+
+  """Who set the verdict the story has, from the log"""
+  verdictSetByName: String
+
+  """
+  Raised by every change. Send it back as baseVersion when saving to be told if someone else saved first
+  """
+  version: Int!
+}
+
+type StoryAssignee {
+  id: ID!
+  name: String!
+}
+
+type StoryCounts {
+  """In Archived Stories"""
+  archived: Int!
+  finalApproval: Int!
+  inProgress: Int!
+  pending: Int!
+
+  """
+  Published stories; when a period is asked for, those that went on the website within it
+  """
+  published: Int!
+  readyForReview: Int!
+  unpublished: Int!
+}
+
+input StoryFilterInput {
+  """true lists Archived Stories instead of the live ones"""
+  archived: Boolean
+  assigneeId: ID
+  categoryId: ID
+
+  """
+  The tipline the story came through: website, radio, whatsapp, messenger (by the channel of its intakes)
+  """
+  channel: String
+
+  """Only the stories that carry this flag"""
+  flag: StoryFlag
+
+  """Created from (when the story was admitted)"""
+  from: DateTime
+
+  """Matches the Story ID, title, claim and tags"""
+  search: String
+  status: StoryStatus
+  tag: String
+
+  """Created until"""
+  to: DateTime
+
+  """true lists the most recently changed first, instead of the newest"""
+  updatedFirst: Boolean
+  verdictId: ID
+}
+
+"""
+SENSITIVE marks a case that needs careful handling (politics, an election, security); MANIPULATION marks signs of edited media or coordinated sharing
+"""
+enum StoryFlag {
+  MANIPULATION
+  SENSITIVE
+}
+
+"""
+CREATED: the story was added. WOULD_CREATE: it would be (a dry run). DUPLICATE: a story with that check ID is already here, so nothing was done. FAILED: it could not be imported, see the message.
+"""
+enum StoryImportOutcome {
+  CREATED
+  DUPLICATE
+  FAILED
+  WOULD_CREATE
+}
+
+type StoryImportResult {
+  checkId: Int!
+  message: String
+  outcome: StoryImportOutcome!
+
+  """
+  The Story ID the story has here: the new one, or the one that already had this check ID
+  """
+  storyId: String
+
+  """
+  Things that were left out or could not be matched, though the story was imported
+  """
+  warnings: [String!]!
+}
+
+type StoryIntake {
+  """
+  What each attachment is, in the order of attachmentUrls: image, audio, video, document or file
+  """
+  attachmentKinds: [String!]!
+  """
+  The files that came with it: web addresses, or paths on this API (/tipline/media/...) that need the access token
+  """
+  attachmentUrls: [String!]!
+  channel: String!
+  id: ID!
+  intakeId: String!
+  receivedAt: DateTime!
+  url: String
+}
+
+type StoryPage {
+  items: [StorySummary!]!
+
+  """How many stories match in all"""
+  total: Int!
+}
+
+type StoryReference {
+  fileMimeType: String
+  fileName: String
+  fileSize: Int
+
+  """
+  Where the file of the reference can be fetched (sign in is needed), or null when it has none
+  """
+  fileUrl: String
+  id: ID!
+  kind: EvidenceKind!
+
+  """A web address, or empty"""
+  link: String!
+
+  """How it supports or refutes the claim"""
+  notes: String!
+
+  """When it was observed or published, as written"""
+  observed: String!
+  title: String!
+}
+
+input StoryReferenceInput {
+  """
+  Chosen by the screen for a new reference (letters, digits, - and _), and kept for an existing one
+  """
+  id: ID!
+  kind: EvidenceKind!
+  link: String
+  notes: String
+  observed: String
+  title: String!
+}
+
+type StoryRemark {
+  at: DateTime!
+  byName: String
+  fromStatus: StoryStatus
+  remark: String!
+  toStatus: StoryStatus!
+}
+
+type StorySettings {
+  aspectHeight: Int!
+
+  """Pictures are cropped to width : height"""
+  aspectWidth: Int!
+
+  """
+  Whether there is a place to keep pictures. When there is not, no picture can be set and stories are published without one
+  """
+  storageConfigured: Boolean!
+
+  """
+  Where the default thumbnail can be fetched (sign in is needed); it is used for a story without a picture
+  """
+  thumbnailUrl: String!
+}
+
+"""
+PENDING until someone is assigned, IN_PROGRESS while it is researched and written, READY_FOR_REVIEW from submission until the editor approves the review, FINAL_APPROVAL until a supervisor publishes it, then PUBLISHED and UNPUBLISHED. Archived is not a status: see archivedAt.
+"""
+enum StoryStatus {
+  FINAL_APPROVAL
+  IN_PROGRESS
+  PENDING
+  PUBLISHED
+  READY_FOR_REVIEW
+  UNPUBLISHED
+}
+
+type StoryStatusChange {
+  at: DateTime!
+  byName: String
+
+  """The role the person has now"""
+  byRole: String
+
+  """Extra facts, such as the assignee before and after"""
+  details: JSON
+
+  """Empty for the admission that created the story"""
+  fromStatus: StoryStatus
+  id: ID!
+
+  """
+  admitted, advanced, sent_back, withdrawn, reassigned, archived or restored
+  """
+  kind: String!
+  remark: String
+
+  """The same as fromStatus for reassigning, archiving and restoring"""
+  toStatus: StoryStatus!
+}
+
+type StorySummary {
+  """Set while the story is in Archived Stories"""
+  archivedAt: DateTime
+  archivedByName: String
+
+  """Why it was archived, if the person said"""
+  archivedReason: String
+  assignee: StoryAssignee
+  categoryId: ID
+  createdAt: DateTime!
+
+  """
+  The risk flags that optional intake questions ticked at admission gave the story
+  """
+  flags: [StoryFlag!]!
+  id: ID!
+  status: StoryStatus!
+
+  """The readable ID, such as STO-2026-0031"""
+  storyId: String!
+  tags: [String!]!
+  title: String!
+  updatedAt: DateTime!
+  verdictId: ID
+
+  """
+  Raised by every change. Send it back as baseVersion when saving to be told if someone else saved first
+  """
+  version: Int!
+}
+
+type StoryTag {
+  """How many live stories carry it"""
+  count: Int!
+
+  """Lower case, as stories keep it"""
+  tag: String!
+}
+
+type SubmitterNotice {
+  """When it was done"""
+  at: DateTime!
+
+  """How many people were emailed"""
+  count: Int!
+
+  """How many could not be reached"""
+  failed: Int!
+  state: SubmitterNoticeState!
+}
+
+"""
+SENT when at least one person was emailed, FAILED when sending did not work, NO_EMAIL_ADDRESS when the claim came with none, NOT_CONFIGURED when email is not set up on this server
+"""
+enum SubmitterNoticeState {
+  FAILED
+  NOT_CONFIGURED
+  NO_EMAIL_ADDRESS
+  SENT
+}
+
+"""A tipline channel whose bot can be switched on and off"""
+enum TiplineChannel {
+  MESSENGER
+  WHATSAPP
+}
+
+type TiplineMenuItem {
+  id: ID!
+  kind: TiplineMenuKind!
+
+  """The label in the language asked for"""
+  label: String!
+
+  """Where it comes in the menu, starting at 1"""
+  position: Int!
+
+  """The text it answers with, for a REPLY option"""
+  reply: String!
+
+  """Every language, for the admin form"""
+  translations: [TiplineMenuTranslation!]!
+}
+
+"""
+SUBMIT_CLAIM asks the person for their claim; REPLY answers with a fixed text
+"""
+enum TiplineMenuKind {
+  REPLY
+  SUBMIT_CLAIM
+}
+
+input TiplineMenuTextInput {
+  """
+  Leave out to keep it; send null or empty to go back to the inherited text. The English label is required.
+  """
+  label: String
+  languageCode: String!
+  reply: String
+}
+
+type TiplineMenuTranslation {
+  label: String!
+  labelInherited: Boolean!
+  languageCode: String!
+  reply: String!
+  replyInherited: Boolean!
+}
+
+type TiplineMessage {
+  """
+  The text the bot starts with, in each language it has one in (English, French, Spanish). Other languages use their base language’s.
+  """
+  defaults: [TiplineMessageDefault!]!
+  id: ID!
+
+  """
+  Which message it is: welcome, menu_prompt, menu_button, claim_prompt, acknowledgement or inactive
+  """
+  key: String!
+
+  """The text in the language asked for"""
+  text: String!
+  translations: [TiplineMessageTranslation!]!
+}
+
+type TiplineMessageDefault {
+  languageCode: String!
+  text: String!
+}
+
+input TiplineMessageTextInput {
+  languageCode: String!
+
+  """
+  Leave out to keep it; send null or empty to go back to the inherited text. The English text is required.
+  """
+  text: String
+}
+
+type TiplineMessageTranslation {
+  inherited: Boolean!
+  languageCode: String!
+  text: String!
+}
+
+type TiplinePlatform {
+  """
+  When the triage service last checked the number; null when it never has
+  """
+  checkedAt: DateTime
+
+  """
+  The triage service has the settings of the platform (token, number or Page, secrets)
+  """
+  configured: Boolean!
+  displayPhoneNumber: String
+
+  """The address that opens a conversation with the tipline"""
+  entryPoint: String
+
+  """Why it is not online, when it is set up and not online"""
+  error: String
+
+  """Meta answered for the number or the Page with the token that is set"""
+  online: Boolean!
+  verifiedName: String
+
+  """
+  The path of the webhook, to put after the public address of the triage service in the Meta app
+  """
+  webhookPath: String!
+}
+
+type TiplineSettings {
+  """The same for Messenger, which has no bot yet"""
+  messengerEnabled: Boolean!
+
+  """
+  While false the WhatsApp bot only says it is not taking claims, and takes none
+  """
+  whatsappEnabled: Boolean!
+}
+
+input UpdateCategoryInput {
+  id: ID!
+
+  """Only the languages and fields that are sent are changed"""
+  translations: [CategoryTextsInput!]
+}
+
+input UpdateCriterionInput {
+  """Intake items only. Leave out to keep it; null takes the flag off"""
+  flag: StoryFlag
+  id: ID!
+
+  """Intake items only. Leave out to keep it; true takes the flag off too"""
+  required: Boolean
+  translations: [CriterionTextInput!]!
+}
+
+type UpdatedUser {
+  """
+  Only when the email changed while the person was waiting for a link: the new link that was made and sent to the new address, with the old ones withdrawn
+  """
+  invitation: UserInvitation
+  user: User!
+}
+
+input UpdateLanguageInput {
+  baseLanguageId: ID
+  id: ID!
+  name: String
+}
+
+input UpdateMyProfileInput {
+  """A language code such as fr; send null to follow the default"""
+  language: String
+  name: String
+}
+
+input UpdateRoleInput {
+  """Send null to clear the description"""
+  description: String
+  id: ID!
+  name: String
+
+  """The complete list of permissions the role should have afterwards"""
+  permissions: [String!]
+
+  """
+  The name and description in other languages; only the languages and fields that are sent are changed
+  """
+  translations: [RoleTextInput!]
+}
+
+input UpdateSavedFilterInput {
+  colour: String
+  id: ID!
+
+  """Only the languages and fields that are sent are changed"""
+  translations: [SavedFilterTextsInput!]
+}
+
+input UpdateStoryInput {
+  """
+  The version you were looking at. The save is refused if someone saved after it
+  """
+  baseVersion: Int
+
+  """The category to file the story under; null takes it off"""
+  categoryId: ID
+  claim: String
+  description: String
+
+  """
+  The references one by one. Replaces the list, and evidenceAndReferences is written from it (that text is then ignored if sent)
+  """
+  evidence: [StoryReferenceInput!]
+  evidenceAndReferences: String
+  id: ID!
+  imageAltText: String
+  methodology: String
+
+  """
+  The verdict you propose while writing the report; null takes it off. The editor decides the verdict in the review
+  """
+  proposedVerdictId: ID
+  ratingJustification: String
+  researchNotes: String
+  subtitle: String
+
+  """Replaces the tags. Lower-cased; empty and repeated tags are dropped"""
+  tags: [String!]
+  title: String
+}
+
+input UpdateTiplineMenuItemInput {
+  id: ID!
+
+  """Only the languages and fields that are sent are changed"""
+  translations: [TiplineMenuTextInput!]!
+}
+
+input UpdateTiplineMessageInput {
+  id: ID!
+  translations: [TiplineMessageTextInput!]!
+}
+
+input UpdateUserInput {
+  id: ID!
+  name: String
+  email: String
+  roleId: ID
+}
+
+input UpdateVerdictInput {
+  colour: String
+  id: ID!
+
+  """Only the languages and fields that are sent are changed"""
+  translations: [VerdictTextsInput!]
+}
+
+type User {
+  """Where the person's picture is read; null when they have none"""
+  avatarUrl: String
+  createdAt: DateTime!
+  email: String!
+  id: ID!
+
+  """
+  When the link they were sent expires, while they have not used it; null once they have or when none was sent
+  """
+  invitationExpiresAt: DateTime
+  isActive: Boolean!
+  lastLoginAt: DateTime
+
+  """True while the user still has a temporary password to replace"""
+  mustChangePassword: Boolean!
+  name: String!
+
+  """Stories assigned to this user that are not archived or published yet"""
+  openStories: Int!
+
+  """
+  When the password was last set, which for an invited user is when the invitation was made
+  """
+  passwordChangedAt: DateTime
+  roleId: ID!
+  roleName: String!
+}
+
+type UserInvitation {
+  """
+  Whether the email with the link went out. It does not when email is not set up, or the mail server refused it.
+  """
+  emailSent: Boolean!
+
+  """When the link in the email stops working"""
+  expiresAt: DateTime!
+
+  """
+  Only when no email went out: the link, to pass on to the person. It is shown this once and is not stored.
+  """
+  link: String
+
+  """
+  invite for a new user (or one who has never signed in), reset for a person whose password was reset
+  """
+  purpose: String!
+  user: User!
+}
+
+type Verdict {
+  """Hex colour such as #2e7d32"""
+  colour: String!
+
+  """The description in the language asked for"""
+  description: String!
+
+  """
+  Where the uploaded icon can be fetched (relative to the API address), or null while there is none
+  """
+  iconUrl: String
+  id: ID!
+
+  """The name in the language asked for"""
+  name: String!
+
+  """Where it comes in the list, starting at 1"""
+  position: Int!
+
+  """Every language, for the admin form"""
+  translations: [VerdictTranslation!]!
+}
+
+input VerdictTextsInput {
+  description: String
+  languageCode: String!
+
+  """
+  Leave out to keep it; send null or empty to go back to the inherited text. The English name is required.
+  """
+  name: String
+}
+
+type VerdictTranslation {
+  description: String!
+  descriptionInherited: Boolean!
+  languageCode: String!
+
+  """The name in this language, or the one inherited from its base language"""
+  name: String!
+
+  """
+  True when this language has not written the name and uses its base language's
+  """
+  nameInherited: Boolean!
+}

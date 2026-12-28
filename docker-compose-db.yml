@@ -1,0 +1,31 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    ports:
+      - '5434:5432'
+    environment:
+      POSTGRES_USER: iverify
+      POSTGRES_PASSWORD: iverify
+      POSTGRES_DB: iverify_backoffice
+    volumes:
+      - backoffice-db:/var/lib/postgresql
+
+  # An S3-compatible server for story pictures. Run the back office with
+  # S3_ENDPOINT=http://localhost:9090 S3_BUCKET=media S3_FORCE_PATH_STYLE=true
+  # AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x
+  s3:
+    image: adobe/s3mock
+    restart: unless-stopped
+    ports:
+      - '9090:9090'
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: media
+      COM_ADOBE_TESTING_S3MOCK_STORE_RETAIN_FILES_ON_EXIT: 'true'
+      debug: 'false'
+    volumes:
+      - backoffice-media:/s3mock
+
+volumes:
+  backoffice-db:
+  backoffice-media:

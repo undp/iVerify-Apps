@@ -1,218 +1,296 @@
-import { HttpException, Injectable, Logger } from '@nestjs/common';
-import { CrowdtangleClientService } from 'libs/crowdtangle-client/src/lib/crowdtangle-client.service';
-import { UnitedwaveClientService } from 'libs/unitedwave-client/src/lib/unitedwave-client.service';
-import { MeedanCheckClientService, ToxicityScores } from '@iverify/meedan-check-client';
-import { MlServiceClientService } from 'libs/ml-service-client/src/lib/ml-service-client.service';
+import { createHash, randomUUID } from 'crypto';
+import { createReadStream } from 'fs';
+import { open, stat } from 'fs/promises';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { UnitedwaveClientService } from '@iverify/unitedwave-client';
+import { S3Service } from '@iverify/s3';
 import { TriageConfig } from './config';
-import { PerspectiveClientService } from '@iverify/perspective-client/src/lib/perspective-client.service';
-import { MlServiceType } from '@iverify/iverify-common';
-import { TranslateService } from './TranslateService/TranslateService';
+import {
+  fileFingerprint,
+  fileFingerprintOfStream,
+  IntakeRequest,
+  IntakeValidationError,
+} from '@iverify/backoffice-db';
+import { BackofficeStores } from './backoffice/backoffice-stores';
+
+const UPLOAD_MIME_ALIASES: Record<string, string> = {
+  'image/jpg': 'image/jpeg',
+  'image/pjpeg': 'image/jpeg',
+  'audio/mp3': 'audio/mpeg',
+  'audio/x-mp3': 'audio/mpeg',
+  'audio/m4a': 'audio/mp4',
+  'audio/x-m4a': 'audio/mp4',
+  'application/ogg': 'audio/ogg',
+  'audio/wave': 'audio/wav',
+  'audio/x-wav': 'audio/wav',
+  'audio/vnd.wave': 'audio/wav',
+};
+
+/**
+ * The only types a file is stored with in the bucket, which serves its files publicly: pictures, PDF, audio and video.
+ * Any other file (a web page, a vector picture, a script) is kept as plain binary, so it is never served as something a
+ * browser would run.
+ */
+const STORED_AS_SENT = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'application/pdf',
+  'video/mp4',
+  'video/webm',
+  'video/quicktime',
+  'audio/mpeg',
+  'audio/mp4',
+  'audio/ogg',
+  'audio/wav',
+]);
+
+/**
+ * What the file is called in the bucket and in the download. Any kind of file may be sent, so a type that is not
+ * written as type/subtype (or is missing) becomes a plain binary file.
+ */
+const normalizeUploadMime = (mimeType: unknown): string => {
+  const raw = String(mimeType ?? '')
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
+  const mime = UPLOAD_MIME_ALIASES[raw] ?? raw;
+  return /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/.test(mime)
+    ? mime
+    : 'application/octet-stream';
+};
+
+/** The first bytes of an uploaded file, without reading all of it. */
+const headOf = async (file: any, length: number): Promise<Buffer> => {
+  if (Buffer.isBuffer(file?.buffer)) return file.buffer.subarray(0, length);
+  if (!file?.path) return Buffer.alloc(0);
+  const handle = await open(file.path, 'r');
+  try {
+    const head = Buffer.alloc(length);
+    const { bytesRead } = await handle.read(head, 0, length, 0);
+    return head.subarray(0, bytesRead);
+  } finally {
+    await handle.close();
+  }
+};
+
+const MAX_UPLOAD_FILES = 5;
+const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 const RadioFilterConvert = {
-  "Désinfo - Politique": "POLITIQUE",
-  "Désinfo - Sécurité": "SÉCURITÉ",
-  "Désinfo - Genre et Société":"GENRE ET SOCIÉTÉ",
-  "Désinfo - Environment et Santé":"ENVIRONNEMENT ET SANTÉ",
-  "Désinfo - Economie":"ECONOMIE"
-}
+  'Désinfo - Politique': 'POLITIQUE',
+  'Désinfo - Sécurité': 'SÉCURITÉ',
+  'Désinfo - Genre et Société': 'GENRE ET SOCIÉTÉ',
+  'Désinfo - Environment et Santé': 'ENVIRONNEMENT ET SANTÉ',
+  'Désinfo - Economie': 'ECONOMIE',
+};
 
 @Injectable()
 export class AppService {
   private readonly logger = new Logger('TriageAppService');
 
-
   constructor(
-    private ctClient: CrowdtangleClientService,
-    private mlClient: MlServiceClientService,
-    private perspectiveClient: PerspectiveClientService,
     private unitedwaveClient: UnitedwaveClientService,
-    private checkClient: MeedanCheckClientService,
     private config: TriageConfig,
-    private translate: TranslateService
-    ){}
+    private backoffice: BackofficeStores,
+    private s3: S3Service,
+  ) {}
 
   async pullRadioMessages(): Promise<any> {
     if (this.config.enableRadioMessages != 'true') {
-      this.logger.log('Radio messages feature disabled')
-      return
+      this.logger.log('Radio messages feature disabled');
+      return;
     }
-    let meedanResp;
+    let startTime: string | undefined;
     try {
-      meedanResp = await this.checkClient.getLatestMeedanReport(this.config.checkRadioTag).toPromise()
-      this.logger.log('Latest Meedan Radio Report', JSON.stringify(meedanResp))
-    } catch(e){
-      this.logger.error('Latest Meedan Radio Report failed', e.message)
+      startTime = await this.latestRadioStartInBackoffice();
+    } catch (e) {
+      this.logger.error(
+        'Finding where the last radio import stopped failed',
+        e.message,
+      );
       return;
     }
 
-    let startTime = undefined
-    if (meedanResp) {
-      const lastMeedanReport = meedanResp?.data?.search?.medias?.edges
-      if (lastMeedanReport.length > 0) {
-        startTime = lastMeedanReport[0].node?.tasks?.edges?.find(task => task.node?.label === this.config.originalPostTimeField).node?.first_response_value
-      }
-    }
+    this.logger.log('Latest radio import start time', startTime);
+    const postsCount = await this.unitedwaveClient
+      .getPostsCount(startTime)
+      .toPromise();
+    this.logger.log('Latest unitedwaveClient count', postsCount);
+    const postsPerPage = 50;
+    const pageCount = Math.ceil(Number(postsCount) / postsPerPage);
+    const pageIndex = pageCount - 1;
+    let createdItems = [];
+    let createdPosts = [];
+    for (let page = pageIndex; page >= 0; page--) {
+      const list = await this.unitedwaveClient.getPosts(page, startTime);
+      for (let i = list.length - 1; i >= 0; i--) {
+        const post = list[i];
+        const title = ['radio', post?.keywords, post?.date_reported]
+          .filter(Boolean)
+          .join(' - ');
+        const arr = (post.filters ?? '').split(',');
 
-  this.logger.log('Latest Meedan Radio Report Start time', startTime)
-   const postsCount = await this.unitedwaveClient.getPostsCount(startTime).toPromise();
-   this.logger.log('Latest unitedwaveClient count', postsCount)
-   const postsPerPage = 50;
-   const pageCount = Math.ceil(Number(postsCount) / postsPerPage);
-   const pageIndex = pageCount - 1;
-   let createdItems = [];
-   let createdPosts = [];
-   for (let page = pageIndex; page >= 0; page--) {
-     const list = await this.unitedwaveClient
-       .getPosts(page, startTime);
-     for (let i = list.length - 1; i >= 0; i--) {
-       const post = list[i];
-       const title = ['radio', post?.keywords, post?.date_reported]
-         .filter(Boolean)
-         .join(' - ');
-       const arr = post.filters.split(',');
+        const realValue = arr.find((item) => RadioFilterConvert[item]) || '';
+        const category: string = RadioFilterConvert[realValue] || '';
 
-       const realValue = arr.find((item) => RadioFilterConvert[item]) || '';
-       const category:string = RadioFilterConvert[realValue] || '';
-
-       console.log('posts-category', category, title);
-       // check  duplication
-       const isDuplicate = this.isDuplicatePost(post, createdPosts);
-       if (!isDuplicate) {
-        try {
-          const item = await this.checkClient.createItemFromRadio(
-            post?.clip_url,
-            title,
-            post?.source_text,
-            post?.date_reported
-          ).toPromise();
-
-          if (item && !item.error) {
-            createdItems = [...createdItems, item];
+        console.log('posts-category', category, title);
+        // check  duplication
+        const isDuplicate = this.isDuplicatePost(post, createdPosts);
+        if (!isDuplicate) {
+          try {
+            await this.backoffice.intakes.receive(
+              this.radioRequest(post, title),
+            );
+            createdItems = [...createdItems, post];
             createdPosts = [...createdPosts, post];
-
-            if (category) {
-              const annotationList = item.data.createProjectMedia.project_media.tasks.edges;
-
-              await this.checkClient.UpdateRadioCategory(category, annotationList).toPromise();
-            }
+          } catch (error) {
+            console.error('Error while creating item:', error.message);
           }
-        } catch (error) {
-          console.error('Error while creating item:', error);
         }
       }
-     }
-   }
-    this.logger.log(`Created ${createdItems.length} items.`)
+    }
+    this.logger.log(`Created ${createdItems.length} items.`);
     return createdItems.length;
   }
 
+  /** Where the radio import stopped last time, as the radio service wants it: the time the back office received its newest radio intake. */
+  private async latestRadioStartInBackoffice(): Promise<string | undefined> {
+    const latest = await this.backoffice.intakes.latestReceivedAt('radio');
+    return latest ? this.unitedwaveClient.formatDate(latest) : undefined;
+  }
+
+  /** A radio post as an intake. The same post sent twice makes one intake, whatever the time it is sent again. */
+  private radioRequest(post, title: string): IntakeRequest {
+    const reported = post?.date_reported ? new Date(post.date_reported) : null;
+    const reference = createHash('sha1')
+      .update(
+        [
+          post?.clip_url,
+          post?.clip_name,
+          post?.source_text,
+          post?.date_reported,
+        ].join('|'),
+      )
+      .digest('hex');
+    return {
+      channel: 'radio',
+      url: post?.clip_url || undefined,
+      title,
+      content: post?.source_text || undefined,
+      receivedAt:
+        reported && !Number.isNaN(reported.getTime()) ? reported : undefined,
+      externalReference: `radio:${reference}`,
+    };
+  }
+
   private isDuplicatePost(post, createdPosts) {
-    return createdPosts.some((createdPost) =>
-      createdPost.clip_url === post?.clip_url &&
-      createdPost.clip_name === post?.clip_name &&
-      createdPost.source_text === post?.source_text &&
-      createdPost.date_reported === post?.date_reported
+    return createdPosts.some(
+      (createdPost) =>
+        createdPost.clip_url === post?.clip_url &&
+        createdPost.clip_name === post?.clip_name &&
+        createdPost.source_text === post?.source_text &&
+        createdPost.date_reported === post?.date_reported,
     );
   }
 
-  async analyze(startDate: string, endDate: string): Promise<number> {
-    try{
-      const lists = await this.ctClient.getLists().toPromise();
-      this.logger.log('CT list of searches', JSON.stringify(lists))
-      const savedSearches = lists.filter(list => list.type === 'SAVED_SEARCH');
-      const listsIds = savedSearches.map(list => ({ id: list.id, token: list.token }));
-      let toxicPosts = [];
-      for(const listId of listsIds){
-        const pagination = {count: 100, offset: 0, iterations: 0};
-        const toxicPostsByList = await this.getToxicPostsByList(listId.id.toString(), pagination, startDate, endDate, [],listId.token);
-        toxicPosts = [...toxicPosts, ...toxicPostsByList]
-      }
-      if(!toxicPosts.length){
-        this.logger.log('No toxic posts found.')
-        return 0;
-      }
-      let createdItems = [];
-      const uniqueToxicPosts = [...new Set(toxicPosts)]
-      this.logger.log(`${uniqueToxicPosts.length} toxic posts found. Creating Meedan Check items...`);
-      for(const post of uniqueToxicPosts){
-        this.logger.log('Creating item...')
-        const item = await this.checkClient.createItem(post.postUrl, post.toxicScores).toPromise();
-        if(!item.error) createdItems = [...createdItems, item];
-      }
-      this.logger.log(`Created ${createdItems.length} items.`)
-      return createdItems.length;
-    } catch(e){
-      this.logger.error('Analyze error: ', e.message);
-      throw new HttpException(e.message, 500);
+  /**
+   * A tip from the website form. The files go to the bucket and the intake is written to the back office's database
+   * with their addresses; the answer is the intake that was made (or found again, for a retry).
+   */
+  async createItemFromWp(
+    url?: string,
+    content?: string,
+    files?: any,
+    email?: string,
+  ) {
+    const uploadList = Array.isArray(files) ? files : [];
+    if (uploadList.length > MAX_UPLOAD_FILES) {
+      throw new BadRequestException(
+        `At most ${MAX_UPLOAD_FILES} files may be uploaded`,
+      );
     }
-  }
-
-  private async getToxicPostsByList(listId: string, pagination: any, startDate: string, endDate: string, posts: any[],token?:string){
-    try{
-      this.logger.log(`Fething posts with params:
-        listId - ${listId},
-        count - ${pagination.count},
-        offset - ${pagination.offset},
-        startDate - ${startDate},
-        endDate - ${endDate}`);
-      this.logger.log(`Max post scan limit - ${this.config.postScanLimit}`)
-      const res = await this.ctClient.getPosts(listId, pagination.count, pagination.offset, startDate, endDate,token).toPromise();
-      this.logger.log(`Received ${res.posts.length} posts. Analyzing...`)
-      let postsCount = 0;
-      for(const post of res['posts']){
-        const postMessage = post.message ? post.message : '';
-        const postDescription = post.description ? post.description : '';
-        const text = `${postMessage}. ${postDescription}`;
-        this.logger.log(`Sending post for analysis...`)
-        const toxicScores = await this.mlAnalyze(text);
-        this.logger.log(`Received toxic score: ${toxicScores}`)
-        const isToxic = toxicScores && toxicScores.toxicity ? this.isToxic(toxicScores, post.postUrl, text.length) : false;
-        if(isToxic) posts.push({...post, toxicScores});
-        postsCount++;
+    for (const file of uploadList) {
+      const mime = normalizeUploadMime(file?.mimetype);
+      const size = Buffer.isBuffer(file?.buffer)
+        ? file.buffer.length
+        : Number(file?.size) || 0;
+      if (size > MAX_UPLOAD_BYTES) {
+        throw new BadRequestException('Uploaded file exceeds the 50 MB limit');
       }
-      const totalPostsAnalyzed = pagination.iterations * pagination.count + postsCount;
-      this.logger.log(`Analyzed ${totalPostsAnalyzed} posts, toxic so far: ${posts.length}`);
-      if(res['pagination'] && res.pagination['nextPage']){
-        const iterations = pagination.iterations + 1;
-        const offset = pagination.count * iterations;
-        if(offset < this.config.postScanLimit) {
-          return await this.getToxicPostsByList(listId, {...pagination, offset, iterations}, startDate, endDate, posts, token);
-        } else {
-          this.logger.log(`Max post scan limit reached ${this.config.postScanLimit} - skipping other posts`)
-          return posts;
+      if (
+        mime === 'application/pdf' &&
+        !(await headOf(file, 1024)).includes('%PDF-', 0, 'latin1')
+      ) {
+        throw new BadRequestException('File is not a valid PDF');
+      }
+    }
+    const attachmentUrls: string[] = [];
+    const attachmentHashes: string[] = [];
+    for (const file of uploadList) {
+      const mime = normalizeUploadMime(file?.mimetype);
+      const name = String(file.originalname ?? 'file')
+        .replace(/\s+/g, '')
+        .replace(/[^\w.-]/g, '_')
+        .slice(-100);
+      const key = `${this.config.submissionsKeyPrefix}triage/${randomUUID()}-${name}`;
+      const stored = STORED_AS_SENT.has(mime)
+        ? mime
+        : 'application/octet-stream';
+      const options = { contentDisposition: 'attachment' };
+      if (file.path) {
+        // Written to the disk by the upload: read as a stream, so a file of 50 MB is never kept whole in memory
+        attachmentHashes.push(
+          await fileFingerprintOfStream(createReadStream(file.path)),
+        );
+        const stream = createReadStream(file.path);
+        try {
+          attachmentUrls.push(
+            await this.s3.uploadFile(
+              this.config.submissionsBucket,
+              stream,
+              stored,
+              key,
+              { ...options, contentLength: (await stat(file.path)).size },
+            ),
+          );
+        } finally {
+          // Also when the upload failed halfway: the file is not left open
+          stream.destroy();
         }
       } else {
-        this.logger.log(`No more pages.`)
-        return posts
-      };
-    }catch(e){
-      this.logger.error('Error fetching and analyzing posts: ', e.message);
-      throw new HttpException(e.message, 500);
+        attachmentUrls.push(
+          await this.s3.uploadFile(
+            this.config.submissionsBucket,
+            file.buffer,
+            stored,
+            key,
+            options,
+          ),
+        );
+        attachmentHashes.push(fileFingerprint(file.buffer));
+      }
     }
-  }
-
-  private isToxic(toxicScores: ToxicityScores, postUrl: string, textLength: number): Boolean{
-    if(!toxicScores) {
-      this.logger.warn(`Invalid toxicScores for post ${postUrl} with text length ${textLength}, toxicScores: ${toxicScores}. Flagging post as non-toxic.`)
-      return false
-    }
-    return Object.keys(toxicScores).reduce((acc, val) => {
-      if(toxicScores[val] > this.config.toxicTreshold) acc = true;
-      return acc;
-    }, false)
-  }
-
-  async createItemFromWp(url: string, content: string, files?: any , email?: string){
-    const lang = process.env && process.env.language ? process.env.language : 'en';
-    let wp_key = this.translate.get('message_from_website', lang);
-    if(!wp_key) wp_key = 'message_from_website';
-    return await this.checkClient.createItemFromWp(url.trim(), content,files,email,wp_key);
-  }
-
-  private async mlAnalyze(text: string){
-    switch(this.config.mlServiceType){
-      case MlServiceType.UNICC_DETOXIFY_1: return await this.mlClient.analyze([text]).toPromise();
-      case MlServiceType.PERSPECTIVE: return await this.perspectiveClient.analyze(text, this.config.toxicTreshold).toPromise();
+    try {
+      const { intake, created } = await this.backoffice.intakes.receive({
+        channel: 'website',
+        url: url?.trim() || undefined,
+        content: content?.trim() || undefined,
+        email: email?.trim() || undefined,
+        attachmentUrls: attachmentUrls.length ? attachmentUrls : undefined,
+        attachmentHashes: attachmentHashes.length
+          ? attachmentHashes
+          : undefined,
+      });
+      this.logger.log(
+        `${created ? 'Created' : 'Already had'} ${intake.intakeId} from the website`,
+      );
+      return { ...intake, created };
+    } catch (error) {
+      // What the sender got wrong is theirs to fix: answer 400 with the reason
+      if (error instanceof IntakeValidationError)
+        throw new BadRequestException(error.message);
+      throw error;
     }
   }
 }

@@ -1,0 +1,41 @@
+name: Protect main
+
+# A pull request to main from the back-office branches always fails here, with a warning on the pull request.
+# `back-office` removed the Meedan Check era apps and libraries (publisher, wp-client and the others) that the countries
+# that have not cut over still run from `main`. Merging it would delete them.
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  not-from-back-office:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refuse a pull request from the back-office branches
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          case "$HEAD_REF" in
+            back-office | back-office-deployment) ;;
+            *) echo "Not from a back-office branch: nothing to check."; exit 0 ;;
+          esac
+
+          message="## 🚨 CRITICAL: do not merge this pull request
+
+          \`$HEAD_REF\` must **never** be merged into \`main\`.
+
+          This branch removed the apps and libraries the countries that have not cut over still run from \`main\`: \`publisher\`, \`wp-client\`, the old email and common libraries, the Meedan Check client, and the Meedan Check path in \`triage\`. Merging it would **delete them from \`main\`**, and \`main\` is what those countries deploy.
+
+          Close this pull request. If a change from this branch is really needed in \`main\`, cherry-pick that change onto a branch made from \`main\`."
+
+          gh pr comment "$PR" --repo "$REPO" --edit-last --create-if-none --body "$message" || true
+          echo "::error title=CRITICAL - never merge $HEAD_REF into main::This branch deleted the legacy apps and libraries that main still deploys. Close this pull request."
+          exit 1

@@ -1,0 +1,1791 @@
+{
+  "app": {
+    "title": "iVerify Fact-Checking Portal"
+  },
+  "common": {
+    "skipToContent": "Aller au contenu",
+    "comingSoon": "Cet écran arrive bientôt.",
+    "close": "Fermer",
+    "loading": "Chargement",
+    "dismiss": "Ignorer",
+    "required": "obligatoire",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "showing": "Affichage de {{from}} à {{to}} sur {{total}}",
+    "rowsPerPage": "Lignes par page",
+    "page": "Page {{page}} sur {{pages}}",
+    "pagination": "Pagination",
+    "rowActions": "Actions pour {{name}}",
+    "noResults": "Rien à afficher",
+    "errorTitle": "Une erreur s'est produite",
+    "errorBody": "Cet écran n'a pas pu être affiché. Réessayez et prévenez un administrateur si le problème persiste.",
+    "tryAgain": "Réessayer",
+    "characters": "{{count}} / {{max}}",
+    "breadcrumb": "Fil d'Ariane",
+    "steps": "Étapes",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "optional": "facultatif",
+    "preview": "Aperçu",
+    "reorder": "Réorganiser",
+    "file": "Fichier",
+    "sentToTipline": "Envoyé à la ligne d’alerte",
+    "period": {
+      "choose": "Choisir une période",
+      "anyTime": "Toute période",
+      "since": "Depuis le {{date}}",
+      "until": "Jusqu’au {{date}}",
+      "pickFirst": "Choisissez le premier jour de la période.",
+      "pickLast": "Depuis le {{date}}. Choisissez le dernier jour.",
+      "previousMonth": "Mois précédent",
+      "nextMonth": "Mois suivant",
+      "presets": {
+        "day": "Dernier jour",
+        "week": "Dernière semaine",
+        "twoWeeks": "2 dernières semaines",
+        "month": "Dernier mois"
+      }
+    },
+    "unsaved": {
+      "title": "Fermer sans enregistrer ?",
+      "body": "Ce que vous avez modifié ici n’a pas été enregistré. Si vous fermez maintenant, ce sera perdu.",
+      "close": "Fermer sans enregistrer"
+    }
+  },
+  "language": {
+    "label": "Langue de l'interface",
+    "names": {
+      "en": "English",
+      "fr": "Français",
+      "es": "Español"
+    }
+  },
+  "nav": {
+    "label": "Navigation principale",
+    "trashLabel": "Corbeille",
+    "dashboard": "Tableau de bord",
+    "intake": "Réception",
+    "stories": "Vérifications",
+    "settings": "Paramètres",
+    "users": "Utilisateurs",
+    "roles": "Rôles utilisateur",
+    "permissions": "Permissions des rôles",
+    "configurations": "Configurations",
+    "trash": "Corbeille",
+    "rejectedIntakes": "Réceptions rejetées",
+    "archivedStories": "Vérifications archivées",
+    "collapse": "Réduire le menu",
+    "expand": "Développer le menu",
+    "open": "Ouvrir le menu",
+    "close": "Fermer le menu"
+  },
+  "pages": {
+    "changePassword": "Changer votre mot de passe",
+    "profile": "Profil",
+    "notFound": "Page introuvable"
+  },
+  "login": {
+    "title": "Connexion",
+    "subtitle": "Bon retour. Connectez-vous pour continuer.",
+    "email": "Adresse e-mail",
+    "emailPlaceholder": "nom@organisation.org",
+    "password": "Mot de passe",
+    "forgot": "Mot de passe oublié ?",
+    "keep": "Rester connecté sur cet appareil",
+    "submit": "Se connecter",
+    "copyright": "© {{year}} iVerify",
+    "forgotTitle": "Mot de passe oublié ?",
+    "forgotBody": "Demandez à un administrateur de le réinitialiser. Il vous enverra par email un lien à usage unique pour choisir un nouveau mot de passe.",
+    "forgotClose": "Compris",
+    "errors": {
+      "invalid": "Adresse e-mail ou mot de passe incorrect.",
+      "tooMany": "Trop de tentatives. Attendez quelques minutes et réessayez.",
+      "network": "Le serveur est injoignable. Vérifiez votre connexion et réessayez.",
+      "other": "Connexion impossible. Réessayez.",
+      "missing": "Saisissez votre adresse e-mail et votre mot de passe."
+    },
+    "showcase": {
+      "eyebrow": "De la demande au verdict",
+      "heading": "Chaque demande, vérifiée en quatre étapes claires.",
+      "body": "Rechercher, rédiger, relire et publier ensemble, pour que des informations exactes parviennent aux personnes là où les fausses affirmations se répandent.",
+      "intake": "INT-2026-0412 · WhatsApp",
+      "ago": "il y a 12 min",
+      "claim": "« Cette vidéo montre la capitale sous les eaux cette semaine. »",
+      "inProgress": "En cours",
+      "category": "Environnement et santé",
+      "progress": "Avancement de la vérification",
+      "steps": {
+        "research": "Recherche",
+        "writing": "Rédaction du rapport",
+        "review": "Relecture"
+      },
+      "verdict": "Verdict",
+      "misleading": "Trompeur",
+      "misleadingWhy": "Anciennes images sorties de leur contexte",
+      "values": {
+        "impartial": "Impartial",
+        "professional": "Professionnel",
+        "transparent": "Transparent"
+      }
+    }
+  },
+  "password": {
+    "current": "Mot de passe actuel",
+    "new": "Nouveau mot de passe",
+    "confirm": "Confirmer le nouveau mot de passe",
+    "show": "Afficher",
+    "hide": "Masquer",
+    "strength": "Robustesse :",
+    "levels": {
+      "notSet": "Non défini",
+      "weak": "Faible",
+      "fair": "Moyenne",
+      "good": "Bonne",
+      "strong": "Forte"
+    },
+    "rules": {
+      "length": "Au moins 10 caractères",
+      "case": "Une majuscule et une minuscule",
+      "number": "Un chiffre",
+      "symbol": "Un symbole, comme ! ou #"
+    },
+    "met": "(fait)",
+    "notMet": "(pas encore)",
+    "update": "Mettre à jour le mot de passe",
+    "updated": "Mot de passe mis à jour",
+    "forgot": "Mot de passe actuel oublié ?",
+    "errors": {
+      "wrong": "Le mot de passe actuel est incorrect.",
+      "same": "Le nouveau mot de passe doit être différent de l'actuel.",
+      "mismatch": "Les mots de passe ne correspondent pas.",
+      "tooMany": "Trop de tentatives. Attendez quelques minutes et réessayez.",
+      "other": "Impossible de changer le mot de passe. Réessayez."
+    }
+  },
+  "changePassword": {
+    "title": "Choisissez un nouveau mot de passe",
+    "description": "Vous vous êtes connecté avec un mot de passe temporaire. Choisissez le vôtre pour continuer.",
+    "current": "Mot de passe temporaire",
+    "submit": "Enregistrer et continuer",
+    "signOut": "Se déconnecter"
+  },
+  "profile": {
+    "title": "Mon profil",
+    "subtitle": "Vos informations, votre langue et votre mot de passe.",
+    "details": "Détails du profil",
+    "fullName": "Nom complet",
+    "email": "Adresse e-mail",
+    "role": "Rôle",
+    "language": "Langue",
+    "defaultLanguage": "Langue par défaut",
+    "languageHint": "Vous pouvez toujours changer de langue pour une session depuis la barre supérieure.",
+    "languageSaved": "Langue enregistrée",
+    "password": "Mot de passe",
+    "edit": "Modifier",
+    "nameSaved": "Nom enregistré",
+    "memberSince": "Membre depuis",
+    "lastChanged": "Dernière modification le {{date}}.",
+    "addPhoto": "Ajouter une photo",
+    "replacePhoto": "Remplacer la photo",
+    "removePhoto": "Retirer la photo",
+    "choosePhoto": "Choisir une photo",
+    "photoSaved": "Votre photo a été enregistrée",
+    "photoRemoved": "Votre photo a été retirée",
+    "nameRequired": "Saisissez votre nom.",
+    "nameTooLong": "Le nom peut compter au plus {{max}} caractères.",
+    "photoType": "La photo doit être au format PNG, JPEG ou WebP.",
+    "photoTooBig": "La photo peut peser au plus {{max}} Mo.",
+    "version": "Version {{version}}"
+  },
+  "imageSearch": {
+    "label": "Rechercher cette image :",
+    "title": "Rechercher avec {{tool}}",
+    "private": "Cette image est privée : elle n’est pas envoyée à {{tool}} à votre place. Téléchargez-la, puis importez-la sur la page de {{tool}}.",
+    "download": "Télécharger l’image",
+    "open": "Ouvrir {{tool}}"
+  },
+  "editor": {
+    "addImage": "Ajouter une image",
+    "removeImage": "Retirer l’image : {{alt}}",
+    "imageFile": "Fichier image",
+    "imageChoose": "Choisir une image",
+    "imageHint": "JPG, PNG ou WebP, jusqu’à 5 Mo.",
+    "imageAlt": "Texte alternatif",
+    "imageAltHint": "Décrivez ce que montre l’image, pour les personnes qui ne peuvent pas la voir.",
+    "imageSubmit": "Ajouter l’image",
+    "imageRequired": "Choisissez une image.",
+    "imageAltRequired": "Décrivez ce que montre l’image.",
+    "imageWrongType": "Utilisez une image JPG, PNG ou WebP.",
+    "imageTooBig": "Cette image est trop volumineuse : la limite est de 5 Mo.",
+    "toolbar": "Mise en forme",
+    "bold": "Gras",
+    "italic": "Italique",
+    "underline": "Souligné",
+    "strike": "Barré",
+    "heading": "Titre",
+    "bulletList": "Liste à puces",
+    "orderedList": "Liste numérotée",
+    "quote": "Citation",
+    "link": "Lien",
+    "linkPrompt": "Adresse web (laissez vide pour retirer le lien)",
+    "clear": "Effacer la mise en forme",
+    "undo": "Annuler",
+    "redo": "Rétablir"
+  },
+  "dashboard": {
+    "title": {
+      "today": "Vérifications du jour",
+      "week": "Vérifications de la semaine",
+      "month": "Vérifications du mois",
+      "year": "Vérifications de l’année"
+    },
+    "greeting": "Bonjour {{name}}. Voici où en est chaque dossier.",
+    "greetingPlain": "Bienvenue, {{name}}.",
+    "start": {
+      "intake": "Commencez par Réception : admettez les affirmations à vérifier, puis confiez chaque dossier à quelqu’un depuis Vérifications.",
+      "assign": "Commencez par Vérifications : confiez à quelqu’un chaque dossier qui n’a pas de responsable.",
+      "review": "Commencez par Vérifications : ouvrez un dossier prêt pour la relecture.",
+      "work": "Commencez par Vérifications : les dossiers qui vous sont confiés y sont listés."
+    },
+    "nothing": {
+      "title": "Rien à afficher pour le moment",
+      "body": "Votre rôle ne comprend ni les dossiers ni les demandes. Utilisez le menu pour ouvrir les pages auxquelles vous avez accès."
+    },
+    "stats": {
+      "pending": "En attente",
+      "pendingCaption": "Demandes en attente dans l'accueil",
+      "progress": "En cours",
+      "progressCaption": "En cours de recherche ou de rédaction",
+      "review": "Prêt pour relecture",
+      "reviewCaption": "En attente d’un éditeur",
+      "published": "Publié",
+      "publishedCaption": {
+        "today": "En ligne sur le site aujourd’hui",
+        "week": "En ligne sur le site cette semaine",
+        "month": "En ligne sur le site ce mois-ci",
+        "year": "En ligne sur le site cette année"
+      }
+    },
+    "recent": "Dossiers mis à jour récemment",
+    "viewAll": "Voir tous les dossiers",
+    "columns": {
+      "story": "Dossier",
+      "status": "Statut",
+      "verdict": "Verdict",
+      "assignee": "Responsable",
+      "updated": "Mis à jour"
+    },
+    "period": "Période",
+    "periods": {
+      "today": "Aujourd’hui",
+      "week": "Cette semaine",
+      "month": "Ce mois-ci",
+      "year": "Cette année"
+    }
+  },
+  "intake": {
+    "title": "Demandes reçues",
+    "description": "Affirmations envoyées depuis le site et les lignes d'alerte. Examinez chacune, puis confiez-la à un vérificateur.",
+    "empty": "Aucune demande ne correspond",
+    "emptyHint": "Essayez une autre recherche ou retirez un filtre.",
+    "filters": {
+      "search": "Recherche",
+      "searchPlaceholder": "Rechercher par identifiant ou mot-clé",
+      "tipline": "Ligne d'alerte",
+      "allTiplines": "Toutes les lignes d'alerte",
+      "period": "Période"
+    },
+    "columns": {
+      "id": "Identifiant",
+      "description": "Description",
+      "tipline": "Ligne d'alerte",
+      "time": "Heure",
+      "action": "Action"
+    },
+    "menu": {
+      "admit": "Admettre",
+      "reject": "Rejeter"
+    },
+    "received": "Reçu {{ago}}",
+    "openRow": "Ouvrir la demande {{id}}",
+    "details": {
+      "title": "Détails de la demande",
+      "received": "Heure de réception",
+      "titleLabel": "Titre"
+    },
+    "dialog": {
+      "description": "Description de la demande",
+      "media": "Médias et contenu joints",
+      "sender": "Expéditeur / Contact",
+      "anonymous": "Anonyme",
+      "noMedia": "Rien n'était joint."
+    },
+    "admit": {
+      "title": "Admettre la demande",
+      "storyTitle": "Titre",
+      "checklist": "Liste de contrôle d'accueil",
+      "similar": "Envois qui pourraient être la même affirmation : {{count}}",
+      "viewAll": "Tout voir",
+      "submit": "Admettre pour vérification",
+      "done": "Le dossier {{id}} a été créé",
+      "hide": "Masquer",
+      "needChecklist": "Cochez chaque élément obligatoire de la liste de contrôle pour admettre cette demande comme dossier.",
+      "checklistHint": "Les éléments obligatoires doivent être cochés. Les éléments facultatifs ne bloquent pas l’admission ; un élément coché signale le dossier.",
+      "optional": "Facultatif",
+      "flagNote": "Signale le dossier comme {{flag}}",
+      "needTitle": "Donnez un titre au dossier pour l'admettre.",
+      "similarHelp": "Chaque envoi est proposé pour la raison indiquée. Un texte similaire peut aussi être une autre affirmation sur le même sujet : lisez-le avant de cocher. Cochez les envois qui rapportent la même affirmation : ils sont admis avec cette demande et rejoignent le même dossier.",
+      "reason": {
+        "link": "Même lien",
+        "file": "Même fichier",
+        "text": "Texte similaire"
+      },
+      "stateNew": "Nouvelle",
+      "stateAdmitted": "Admise",
+      "stateRejected": "Rejetée",
+      "similarClosed": "Déjà admise ou rejetée, elle ne peut donc pas être ajoutée."
+    },
+    "reject": {
+      "title": "Rejeter la demande",
+      "remarks": "Remarques",
+      "remarksPlaceholder": "Ajoutez des remarques ou le motif du rejet…",
+      "submit": "Rejeter",
+      "done": "{{id}} a été rejetée"
+    },
+    "restore": {
+      "title": "Rétablir la demande",
+      "reason": "Motif du rejet",
+      "submit": "Rétablir",
+      "done": "{{id}} a été rétablie",
+      "noReason": "Aucun motif n'a été donné."
+    },
+    "channels": {
+      "website": "Formulaire du site",
+      "whatsapp": "WhatsApp",
+      "messenger": "Messenger",
+      "radio": "Radio"
+    },
+    "noDescription": {
+      "audio": "Fichier audio reçu",
+      "image": "Image reçue",
+      "video": "Vidéo reçue",
+      "document": "Document reçu",
+      "file": "Fichier reçu",
+      "files_one": "{{count}} fichier reçu",
+      "files_many": "{{count}} fichiers reçus",
+      "files_other": "{{count}} fichiers reçus",
+      "link": "Lien reçu"
+    }
+  },
+  "rejected": {
+    "title": "Demandes rejetées",
+    "description": "Demandes qui n'ont pas été prises en charge par la vérification, avec le motif.",
+    "restore": "Rétablir"
+  },
+  "stories": {
+    "flags": {
+      "label": "Marqueurs",
+      "SENSITIVE": "Sensible",
+      "MANIPULATION": "Manipulation suspectée"
+    },
+    "title": "Dossiers",
+    "description": "Affirmations admises dans le processus de vérification, de la recherche jusqu’au verdict.",
+    "empty": "Aucun dossier ne correspond",
+    "emptyAssigned": "Aucun dossier ne vous est confié pour l’instant",
+    "emptyAssignedHint": "Les dossiers apparaissent ici quand quelqu’un vous les confie.",
+    "emptyHint": "Essayez une autre recherche ou retirez un filtre.",
+    "filters": {
+      "search": "Recherche",
+      "searchPlaceholder": "Rechercher par titre ou identifiant",
+      "category": "Catégorie",
+      "allCategories": "Toutes les catégories",
+      "verdict": "Verdict",
+      "allVerdicts": "Tous les verdicts",
+      "publishedPeriod": "Date de publication",
+      "assignee": "Responsable",
+      "allAssignees": "Tous les responsables",
+      "period": "Période",
+      "status": "Statut",
+      "allStatuses": "Tous les statuts",
+      "tipline": "Ligne de signalement",
+      "allTiplines": "Toutes les lignes",
+      "tag": "Étiquette",
+      "allTags": "Toutes les étiquettes",
+      "flag": "Marqueur",
+      "allFlags": "Tous les marqueurs"
+    },
+    "columns": {
+      "id": "Identifiant",
+      "title": "Titre",
+      "category": "Catégorie",
+      "status": "Statut",
+      "assignee": "Responsable",
+      "verdict": "Verdict",
+      "action": "Action"
+    },
+    "status": {
+      "pending": "En attente",
+      "in_progress": "En cours",
+      "ready_for_review": "Prêt pour relecture",
+      "final_approval": "Approbation finale",
+      "published": "Publié",
+      "unpublished": "Dépublié"
+    },
+    "verdict": {
+      "false": "Faux",
+      "misleading": "Trompeur",
+      "unverified": "Non vérifié",
+      "partial": "Partiellement vrai",
+      "correct": "Correct",
+      "baseless": "Sans fondement"
+    },
+    "notRated": "Pas encore évalué",
+    "unassigned": "Non attribué",
+    "assignTo": "Confier {{id}} à",
+    "assigned": "{{id}} a été confié à {{name}}",
+    "assigneeLocked": "On ne peut plus changer le responsable d’un dossier une fois qu’il est publié ou retiré du site.",
+    "assigneeLockedArchived": "Restaurez le dossier pour changer son responsable."
+  },
+  "archived": {
+    "title": "Dossiers archivés",
+    "description": "Anciennes vérifications sorties de la liste active.",
+    "restore": "Rétablir",
+    "restoreTitle": "Rétablir le dossier archivé",
+    "restored": "{{id}} a été rétabli",
+    "archivedBy": "Archivé par",
+    "remarks": "Remarques",
+    "reason": "Motif :"
+  },
+  "reference": {
+    "title": "Ajouter une référence ou une preuve",
+    "type": "Type de référence",
+    "types": {
+      "Media": "Média",
+      "Document": "Document",
+      "Source": "Source"
+    },
+    "observed": "Date d'observation / de publication",
+    "observedInvalid": "Saisissez une date réelle.",
+    "observedFuture": "La date ne peut pas être dans le futur.",
+    "titleLabel": "Titre / Description",
+    "titlePlaceholder": "p. ex. Première mise en ligne du même clip, 14 août 2019",
+    "titleRequired": "Donnez un titre à la référence.",
+    "link": "URL ou lien de la source",
+    "linkHint": "Lien direct vers la vidéo, le document, l'article ou le registre officiel.",
+    "evidence": "Fichier de preuve",
+    "upload": "Téléverser un fichier",
+    "uploadHint": "Une photo (JPG, PNG, WebP) jusqu'à 10 Mo, une vidéo (MP4, MOV, WebM) ou un audio (MP3, M4A, OGG, WAV) jusqu'à 50 Mo, ou un PDF jusqu'à 25 Mo.",
+    "notes": "Notes de vérification / détails",
+    "notesPlaceholder": "Résumez les principales conclusions ou comment cette preuve appuie ou réfute l’affirmation…",
+    "submit": "Ajouter la référence",
+    "remove": "Retirer {{title}}",
+    "linkInvalid": "Utilisez une adresse web qui commence par http:// ou https://.",
+    "fileWrongType": "Utilisez une photo (JPG, PNG, WebP), une vidéo (MP4, MOV, WebM), un audio (MP3, M4A, OGG, WAV) ou un PDF.",
+    "fileTooBig": "Ce fichier est trop volumineux : la limite est de {{size}}.",
+    "chooseFile": "Choisir un fichier",
+    "fileFailed": "La référence a été ajoutée, mais son fichier n’a pas pu être envoyé : {{reason}}"
+  },
+  "story": {
+    "sensitive": {
+      "notice": "Ce dossier est marqué comme sensible. Vous pouvez le lire, mais seules les personnes autorisées à traiter les dossiers sensibles peuvent le traiter, le relire, le publier ou l’archiver.",
+      "mark": "Marquer comme sensible",
+      "unmark": "Retirer le marqueur sensible",
+      "onTitle": "Marquer ce dossier comme sensible ?",
+      "onBody": "Seules les personnes autorisées à traiter les dossiers sensibles pourront le traiter, le relire, le publier ou l’archiver, et les personnes concernées sont prévenues. Une personne qui l’a actuellement sans cette autorisation ne pourra que le lire, jusqu’à ce que vous le confiiez à une autre personne.",
+      "onConfirm": "Marquer comme sensible",
+      "offTitle": "Retirer le marqueur sensible ?",
+      "offBody": "Le dossier suit de nouveau le circuit normal.",
+      "offConfirm": "Retirer le marqueur",
+      "on": "Dossier marqué comme sensible",
+      "off": "Marqueur sensible retiré"
+    },
+    "notFound": "Dossier introuvable",
+    "notFoundHint": "Aucun dossier n'a cet identifiant, ou il a été archivé.",
+    "assignee": "Responsable",
+    "needsAssignee": "Responsable à désigner",
+    "notAssignedYet": "Pas encore confié. En attente que quelqu’un le confie",
+    "writtenBy": "Rédigé par {{name}} · Soumis le {{at}}",
+    "approvedBy": "Approuvé par {{name}} · {{at}}",
+    "approvedByRole": "Approuvé par {{name}} ({{role}}) · {{at}}",
+    "publishedBy": "Publié par {{name}} · {{at}}",
+    "draftSaved": "Brouillon enregistré {{ago}}",
+    "draftSavedToast": "Brouillon enregistré",
+    "inFinalQueue": "Dans la file d'approbation finale",
+    "inPublished": "Dans le dossier Publié",
+    "saveDraft": "Enregistrer le brouillon",
+    "checked": "{{count}} sur {{total}} cochés",
+    "steps": {
+      "research": "Recherche",
+      "writing": "Rédaction du rapport",
+      "review": "Relecture éditoriale",
+      "approval": "Approbation finale et publication"
+    },
+    "verdictText": {
+      "false": "Inexact ou inventé.",
+      "misleading": "Trompeur, ou déforme les faits.",
+      "unverified": "Pas encore de preuve publique pour confirmer ou démentir.",
+      "partial": "En partie vrai, mais incomplet ou sans contexte.",
+      "correct": "L'information est correcte et exacte.",
+      "baseless": "Aucune justification ni preuve ; ne repose pas sur des faits."
+    },
+    "archive": {
+      "action": "Archiver",
+      "title": "Archiver le dossier",
+      "reason": "Motif de l'archivage",
+      "reasonPlaceholder": "Ajoutez des remarques ou le motif de l'archivage (p. ex. enquête en double, plus pertinent, remplacé)…",
+      "submit": "Archiver le dossier",
+      "done": "{{id}} a été archivé",
+      "note": "Le dossier passe dans les dossiers archivés. Rien n'est supprimé et il peut y être rétabli."
+    },
+    "research": {
+      "title": "Recherche",
+      "intro": "Définissez l'affirmation exacte, vérifiez-la auprès de sources fiables et consignez chaque preuve. Le rapport de l'étape suivante est rédigé à partir de ce que vous notez ici.",
+      "theClaim": "L'affirmation",
+      "claimToCheck": "Affirmation à vérifier",
+      "claimHint": "Une phrase claire, telle qu'elle a circulé.",
+      "category": "Catégorie",
+      "details": "Détails de la recherche",
+      "methodology": "Méthodologie",
+      "methodologyHint": "Les outils et techniques utilisés, dans l’ordre, pour qu’un éditeur puisse refaire vos vérifications.",
+      "notes": "Notes de recherche",
+      "notesHint": "Ce que vous avez vérifié, comment, et ce que vous avez trouvé. Notez ce que vous n'avez pas pu confirmer.",
+      "evidence": "Preuves et références",
+      "evidenceHint": "Au moins une référence est nécessaire pour continuer.",
+      "addReference": "Ajouter une référence",
+      "next": "Suite : Rédaction du rapport",
+      "continue": "Passer à la rédaction",
+      "required": "Ce champ est nécessaire pour passer à la rédaction du rapport.",
+      "original": "Demande de vérification",
+      "video": "Vidéo · {{length}}",
+      "intakeId": "Identifiant",
+      "tipline": "Ligne d'alerte",
+      "received": "Reçu",
+      "admittedBy": "Admis par",
+      "media": "Média reçu",
+      "mediaKind": {
+        "image": "Image",
+        "video": "Vidéo",
+        "audio": "Audio",
+        "document": "Document",
+        "file": "Fichier",
+        "link": "Lien",
+        "text": "Texte seulement"
+      },
+      "noCategory": "Aucune catégorie"
+    },
+    "writing": {
+      "title": "Rédaction du rapport",
+      "intro": "Transformez votre recherche en rapport destiné aux lecteurs. Restez neutre et citez la preuve de chaque constat.",
+      "headline": "Titre",
+      "headlineHint": "Un titre clair et neutre qui donne le verdict aux lecteurs.",
+      "headlineTooLong": "Le titre peut compter au plus {{max}} caractères.",
+      "thumbnail": "Vignette",
+      "altText": "Texte alternatif",
+      "altHint": "Décrivez l'image pour les personnes qui ne la voient pas.",
+      "replaceImage": "Remplacer l'image",
+      "useFrame": "Utiliser une image de l’affirmation",
+      "imageHint": "JPG, PNG ou WebP, jusqu'à 5 Mo. Tous les formats sont acceptés : l'image est recadrée au centre à {{ratio}}, le format défini dans la configuration.",
+      "imageWrongType": "L’image doit être au format JPG, PNG ou WebP.",
+      "imageTooBig": "Cette image est trop lourde : la limite est {{size}}.",
+      "claim": "Affirmation",
+      "imageCannotCrop": "Cette image n’a pas pu être recadrée ici. Essayez une image plus petite, ou recadrez-la d’abord.",
+      "claimHint": "Énoncez l'affirmation exactement telle qu'elle a circulé.",
+      "summary": "Résumé",
+      "summaryHint": "Deux ou trois phrases que les lecteurs voient en premier : ce qui était affirmé et ce que vous avez trouvé.",
+      "justification": "Justification",
+      "justificationHint": "Expliquez comment vous êtes parvenu au verdict. Citez chaque preuve par son numéro, comme [1].",
+      "evidence": "Preuves et références",
+      "evidenceHint": "Issues de votre recherche. Citez-les dans la justification par leur numéro.",
+      "classification": "Classement",
+      "proposedVerdict": "Verdict proposé",
+      "proposedVerdictHint": "Votre avis sur la note. L’éditeur le voit lors de la relecture, où il reste sélectionné tant qu’il n’en choisit pas un autre.",
+      "criteria": "Critères éditoriaux",
+      "criteriaHint": "À titre indicatif. L'éditeur les vérifie lors de la relecture éditoriale.",
+      "back": "Retour à la recherche",
+      "submit": "Soumettre pour relecture",
+      "submitted": "Le rapport a été soumis pour relecture",
+      "required": "Ce champ est nécessaire avant de soumettre le rapport.",
+      "researchMissing": "La méthodologie et les notes de recherche sont nécessaires avant de soumettre le rapport.",
+      "goToResearch": "Aller à la recherche",
+      "assignFirst": "Confiez le dossier à quelqu'un avant de le soumettre",
+      "waitingForAssignee": "En attente que quelqu’un confie ce dossier avant de pouvoir le soumettre",
+      "hasImage": "Cette image est utilisée pour le dossier sur le site.",
+      "noImage": "Pas d'image pour le moment : la vignette par défaut est utilisée.",
+      "uploadImage": "Téléverser une image",
+      "removeImage": "Retirer",
+      "chooseImage": "Choisir une image",
+      "altTextHint": "Décrivez l’image pour les personnes qui ne peuvent pas la voir.",
+      "evidenceEmpty": "Aucune référence pour l’instant. Ajoutez ce que la justification cite.",
+      "tags": "Étiquettes",
+      "tagsHint": "Des mots qui regroupent les dossiers, comme santé ou élection. Ils sont aussi publiés sur le site comme étiquettes."
+    },
+    "review": {
+      "title": "Relecture éditoriale",
+      "intro": "Lisez le rapport comme le liront les lecteurs, confirmez le verdict et vérifiez chaque critère éditorial. Puis approuvez-le pour le superviseur ou renvoyez-le avec des notes.",
+      "preview": "Aperçu du rapport",
+      "factCheckDate": "Vérification · {{date}}",
+      "byReviewedBy": "Par {{author}} · Relu par {{reviewer}}",
+      "claim": "Affirmation",
+      "verdict": "Verdict",
+      "proposedBadge": "Proposé",
+      "proposedKept": "Le vérificateur a proposé {{name}}. Cela reste le verdict tant que vous n’en choisissez pas un autre.",
+      "proposedChanged": "Un verdict autre que celui proposé est sélectionné. Le vérificateur a proposé {{name}}.",
+      "ratingJustification": "Justification de l'évaluation",
+      "evidenceAndReference": "Preuves et références",
+      "notesFor": "Notes pour le vérificateur",
+      "notes": "Notes de relecture",
+      "notesPlaceholder": "Que faut-il changer, et pourquoi ?",
+      "notesHint": "Obligatoire pour renvoyer le dossier. Le vérificateur voit ces notes sur le dossier.",
+      "notesRequired": "Écrivez ce qu’il faut changer avant de renvoyer le dossier.",
+      "criteria": "Critères éditoriaux",
+      "criteriaHint": "Cochez chacun après avoir lu le rapport.",
+      "details": "Détails du dossier",
+      "storyId": "Identifiant du dossier",
+      "factChecker": "Vérificateur",
+      "references": "Références",
+      "references": "Références",
+      "cited": "{{count}} citées",
+      "viewResearch": "Voir la recherche et les preuves",
+      "openEditor": "Ouvrir le rapport dans l'éditeur",
+      "sendBack": "Renvoyer au vérificateur",
+      "sentBack": "Le dossier a été renvoyé au vérificateur",
+      "checkAll": "Cochez tous les critères pour approuver",
+      "needVerdict": "Choisissez un verdict pour approuver",
+      "needVerdictAndChecks": "Choisissez un verdict et cochez tous les critères pour approuver",
+      "needVerdictOther": "Un verdict est nécessaire pour approuver et votre rôle ne peut pas le choisir : demandez à quelqu’un qui le peut",
+      "needVerdictAndChecksOther": "Cochez tous les critères pour approuver. Un verdict est aussi nécessaire et votre rôle ne peut pas le choisir",
+      "verdictNotYours": "Votre rôle ne peut pas choisir le verdict. Demandez à un éditeur qui le peut.",
+      "approve": "Approuver",
+      "approved": "Le rapport a été approuvé",
+      "by": "Par {{author}}",
+      "notYours": "Vous ne pouvez pas relire ce dossier",
+      "notInReview": "Ce dossier n'attend pas de relecture"
+    },
+    "approval": {
+      "title": "Approbation finale et publication",
+      "intro": "Faites un dernier contrôle qualité. Si quelque chose ne va pas, renvoyez le dossier pour corrections. Quand il est prêt, publiez-le sur le site iVerify.",
+      "confirmedByRole": "Confirmé par {{role}}",
+      "confirmedChip": "Confirmé",
+      "givenBy": "Donné par {{name}}",
+      "confirmedBy": "Confirmé par {{name}}",
+      "editContent": "Modifier le contenu",
+      "checkTitle": "Contrôle qualité final",
+      "checkHint": "Cochez chaque point avant de publier.",
+      "return": "Renvoyer pour corrections",
+      "returned": "Le dossier a été renvoyé pour corrections",
+      "completeFirst": "Terminez le contrôle qualité pour publier",
+      "needVerdict": "Ce dossier n'a pas de verdict : renvoyez-le à la révision éditoriale pour en choisir un",
+      "publish": "Publier sur le site",
+      "notConfigured": "Aucun site n'est configuré pour la publication",
+      "notYours": "Seul un superviseur peut publier",
+      "notAtThisStep": "Ce dossier n'attend pas l'approbation finale",
+      "returnBody": "Le dossier retourne en relecture éditoriale. Dites ce qu'il faut corriger.",
+      "takenOff": "Ce dossier a été retiré du site : {{remark}}",
+      "republishRemark": "Publié de nouveau après avoir été retiré du site",
+      "takenOffNote": "Publiez-le de nouveau, ou renvoyez-le pour corrections afin de le modifier."
+    },
+    "trail": {
+      "title": "Historique d'approbation",
+      "published": "Publié",
+      "viewReview": "Voir la relecture éditoriale",
+      "empty": "Rien d’enregistré pour le moment",
+      "submitted": "Rapport rédigé",
+      "approved": "Relecture éditoriale",
+      "research": "Recherche",
+      "references_one": "{{count}} référence",
+      "references_many": "{{count}} références",
+      "references_other": "{{count}} références",
+      "criteria": "{{done}} critères sur {{total}}"
+    },
+    "preview": {
+      "title": "Aperçu du dossier",
+      "articleHint": "L'article tel qu'il apparaîtra sur le site iVerify.",
+      "desktop": "Ordinateur",
+      "mobile": "Mobile",
+      "openNewTab": "Ouvrir dans un nouvel onglet",
+      "playVideo": "Lire la vidéo",
+      "playAudio": "Lire l'audio",
+      "factsVerified": "Faits vérifiés",
+      "byIverify": "par iVerify · {{date}}",
+      "statement": "Affirmation",
+      "evidenceAndLinks": "Preuves et liens",
+      "cardTitle": "Aperçu de la carte du site",
+      "cardHint": "Comment le dossier apparaît dans la liste des vérifications du site iVerify.",
+      "cardImage": "Image de la carte",
+      "cropsTo": "recadrée en {{ratio}}",
+      "cardTitleRow": "Titre",
+      "verdictLabel": "Étiquette du verdict",
+      "titleFits": "{{chars}} caractères, {{lines}} lignes",
+      "ready": "Prêt",
+      "fits": "Convient",
+      "set": "Défini",
+      "metaTitle": "Aperçu des cartes de partage",
+      "metaHint": "Comment le dossier apparaît quand il est partagé sur les réseaux sociaux, dans les messageries et dans les recherches.",
+      "socialFeed": "Fil social",
+      "messagingApps": "Messageries",
+      "searchResults": "Résultats de recherche",
+      "metaDescription": "Une vidéo censée montrer les inondations de cette semaine dans la capitale a été publiée pour la première fois en août 2019.",
+      "sharingChecks": "Contrôles de partage",
+      "titleLength": "Longueur du titre · {{chars}} caractères",
+      "descriptionLength": "Longueur de la description · {{chars}} caractères",
+      "shareImage": "Image de partage",
+      "altPresent": "Texte alternatif de l'image · Présent",
+      "notPublished": "Pas encore publié",
+      "defaultImage": "vignette par défaut",
+      "defaultShown": "Par défaut",
+      "titleChars": "{{chars}} caractères",
+      "long": "Long",
+      "notSet": "Non défini",
+      "check": "À vérifier"
+    },
+    "publish": {
+      "title": "Publier la vérification",
+      "confirm": "Confirmer et publier",
+      "done": "La vérification a été publiée",
+      "checks": "{{done}} contrôles qualité finaux sur {{total}} réussis",
+      "people": "Vérifié par {{writer}} · Approuvé par {{editor}}",
+      "destination": "Destination : {{url}}",
+      "note": "Il est envoyé au site maintenant. Cela peut prendre un moment.",
+      "queued": "Le dossier est en cours de publication",
+      "retried": "Nouvelle tentative de publication"
+    },
+    "published": {
+      "email": {
+        "title": "E-mail aux personnes qui ont envoyé l’affirmation",
+        "sent_one": "Envoyé à {{count}} personne le {{at}}.",
+        "sent_other": "Envoyé à {{count}} personnes le {{at}}.",
+        "someFailed_one": "{{count}} autre personne n’a pas pu être jointe.",
+        "someFailed_other": "{{count}} autres personnes n’ont pas pu être jointes.",
+        "failed": "L’e-mail n’a pas pu être envoyé ({{at}}). Le dossier est publié tout de même.",
+        "noAddress": "L’affirmation est arrivée sans adresse e-mail : personne n’a été prévenu.",
+        "notConfigured": "L’e-mail n’est pas configuré sur ce système : personne n’a été prévenu.",
+        "resend": "Renvoyer",
+        "resent": "L’e-mail a été renvoyé aux personnes qui n’avaient pas pu être jointes."
+      },
+      "banner": "Publié sur le site iVerify",
+      "bannerBody": "La vérification est en ligne et peut être consultée sur le <site>site public</site>. Vous pouvez maintenant la partager sur les comptes officiels du projet sur les réseaux sociaux.",
+      "share": "Partager sur les réseaux sociaux",
+      "shareHint": "Publiez la vérification sur les comptes officiels pour qu’elle touche les personnes là où l’affirmation s’est répandue.",
+      "shareOn": "Partager sur",
+      "shareOnHint": "Ouvre la plateforme avec le lien prêt à publier. L'image et le titre viennent de la page de l'article.",
+      "textCopied": "Texte copié. Collez-le dans la publication Facebook.",
+      "platforms": {
+        "facebook": "Facebook",
+        "x": "X",
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "email": "E-mail",
+        "more": "Plus…"
+      },
+      "shared": "{{count}} comptes sur {{total}} partagés",
+      "postText": "Texte de la publication",
+      "postHint": "Modifiez avant de partager. Le lien ajoute la carte d'aperçu montrée ici.",
+      "link": "Lien",
+      "copy": "Copier le lien",
+      "copied": "Lien copié",
+      "linkPreview": "Aperçu du lien",
+      "card": {
+        "button": "Télécharger la carte de partage",
+        "title": "Carte de partage",
+        "hint": "Une image de la vérification à publier sur les réseaux sociaux : le verdict, le titre, l’affirmation et ce que nous avons constaté.",
+        "size": "Format",
+        "square": "Carré",
+        "squareHint": "1080 × 1080 · publications Facebook, Instagram et WhatsApp",
+        "tall": "Vertical",
+        "tallHint": "1080 × 1920 · statuts WhatsApp et stories",
+        "claimLabel": "L’affirmation",
+        "findingLabel": "Ce que nous avons constaté",
+        "findingHint": "Repris du résumé du dossier. Raccourcissez-le si la carte est chargée. Il n’est pas enregistré.",
+        "checked": "Vérifié le {{date}}",
+        "download": "Télécharger",
+        "preparing": "Préparation de la carte…",
+        "preview": "Aperçu de la carte de partage",
+        "failed": "La carte n’a pas pu être créée. Réessayez."
+      },
+      "live": "Article en ligne",
+      "publishedAt": "Publié",
+      "by": "Par",
+      "view": "Voir sur le site",
+      "back": "Retour aux dossiers",
+      "publishing": "Publication sur le site",
+      "unpublishing": "Retrait du site",
+      "publishingBody": "Cela peut prendre un moment. La page se met à jour toute seule. Tentatives jusqu’ici : {{attempts}}.",
+      "failed": "Publication sur le site impossible",
+      "unpublishFailed": "Retrait du site impossible",
+      "retry": "Réessayer",
+      "takenOff": "Ce dossier a été retiré du site",
+      "moveBack": "Renvoyer à l'approbation finale",
+      "moveBackBody": "Le dossier retourne à l'approbation finale, où il peut être corrigé puis publié de nouveau. Dites pourquoi.",
+      "notPublished": "Ce dossier n'est pas publié.",
+      "nothingToShare": "Il n'y a rien à partager tant que le dossier n'est pas sur le site.",
+      "postTemplate": "VÉRIFICATION : {{title}}. Verdict : {{verdict}}. Voyez comment nous avons vérifié :",
+      "unpublish": "Dépublier"
+    },
+    "archivedBy": "Archivé par {{name}} · {{at}}",
+    "unpublishedNote": "Retiré du site",
+    "inArchive": "Dans les dossiers archivés",
+    "inUnpublished": "Dans le dossier Dépublié",
+    "movedBack": "Le dossier a été renvoyé à une étape précédente",
+    "withdraw": {
+      "button": "Retirer le rapport",
+      "title": "Retirer ce rapport ?",
+      "text": "Le rapport repasse à « En cours » pour que vous puissiez le modifier. L'éditeur n'a pas encore commencé la relecture. Soumettez-le de nouveau quand il est prêt.",
+      "confirm": "Retirer",
+      "done": "Le rapport a été retiré. Vous pouvez de nouveau le modifier.",
+      "started": "L'éditeur a commencé la relecture : lui seul peut renvoyer le rapport."
+    },
+    "remarkBanner": {
+      "label": "Remarque du dernier retour",
+      "sentBack": "Renvoyé de {{from}} à {{to}}",
+      "takenOff": "Retiré du site",
+      "by": "{{name}} · {{at}}"
+    },
+    "conflict": "Quelqu'un d'autre a enregistré ce dossier pendant que vous écriviez. Rechargez la page pour voir sa version, puis refaites vos modifications.",
+    "unsaved": {
+      "title": "Quitter sans enregistrer ?",
+      "body": "Ce que vous avez écrit dans ce dossier n'a pas été enregistré. Si vous quittez maintenant, il sera perdu.",
+      "leave": "Quitter"
+    },
+    "remark": {
+      "label": "Remarque",
+      "required": "Écrivez une remarque : elle est conservée avec le dossier et montrée à la personne qui le reprend."
+    },
+    "unpublish": {
+      "title": "Dépublier le dossier",
+      "body": "Le dossier est retiré du site et passe dans Dépublié. Dites pourquoi : la remarque est conservée avec le dossier.",
+      "queued": "Le dossier est en cours de retrait du site",
+      "retried": "Nouvelle tentative de retrait du site"
+    },
+    "locked": {
+      "review": "Ce dossier est chez l’éditeur : il ne peut pas être modifié ici. Renvoyez-le depuis la relecture éditoriale pour le modifier.",
+      "final": "Ce dossier est en approbation finale : il ne peut pas être modifié ici. Renvoyez-le pour corrections pour le modifier.",
+      "published": "Ce dossier est publié. Dépubliez-le avant de modifier quoi que ce soit.",
+      "unpublished": "Ce dossier a été retiré du site. Renvoyez-le pour corrections pour le modifier."
+    }
+  },
+  "users": {
+    "title": "Utilisateurs",
+    "description": "Toutes les personnes qui peuvent se connecter au portail. Invitez de nouvelles personnes, changez leur rôle ou désactivez les comptes devenus inutiles.",
+    "add": "Ajouter un utilisateur",
+    "empty": "Aucun utilisateur ne correspond",
+    "emptyHint": "Essayez une autre recherche ou retirez un filtre.",
+    "never": "Jamais connecté",
+    "filters": {
+      "search": "Recherche",
+      "searchPlaceholder": "Rechercher par nom ou adresse e-mail",
+      "role": "Rôle",
+      "allRoles": "Tous les rôles",
+      "status": "Statut",
+      "allStatuses": "Tous les statuts"
+    },
+    "columns": {
+      "name": "Nom",
+      "role": "Rôle",
+      "status": "Statut",
+      "open": "Dossiers ouverts",
+      "login": "Dernière connexion",
+      "action": "Action"
+    },
+    "state": {
+      "active": "Actif",
+      "invited": "Invité",
+      "deactivated": "Désactivé"
+    },
+    "menu": {
+      "edit": "Modifier",
+      "reset": "Envoyer un lien de réinitialisation",
+      "deactivate": "Désactiver",
+      "activate": "Activer",
+      "resend": "Renvoyer l’invitation"
+    },
+    "dialog": {
+      "title": "Ajouter un utilisateur",
+      "editTitle": "Modifier l'utilisateur",
+      "name": "Nom complet",
+      "namePlaceholder": "p. ex. Jeanne Martin",
+      "nameRequired": "Saisissez le nom complet.",
+      "email": "Adresse e-mail",
+      "emailInvalid": "Saisissez une adresse e-mail valide.",
+      "role": "Attribuer un rôle",
+      "noDescription": "Aucune description pour ce rôle.",
+      "submit": "Ajouter",
+      "added": "{{name}} a été ajouté(e)",
+      "saved": "{{name}} a été mis(e) à jour",
+      "inviteHint": "La personne reçoit par email un lien à usage unique pour choisir son mot de passe. Il ne fonctionne qu’une fois et expire après 7 jours ; personne n’a à transmettre de mot de passe.",
+      "emailChangedInvited": "L'invitation envoyée à l'ancienne adresse ne fonctionnera plus. À l'enregistrement, une nouvelle invitation est envoyée à la nouvelle adresse.",
+      "emailTaken": "Un utilisateur avec cet e-mail existe déjà."
+    },
+    "toggled": "{{name}} a été mis(e) à jour",
+    "deactivate": {
+      "title": "Désactiver l'utilisateur",
+      "body": "{{name}} ne pourra plus se connecter. Ses dossiers restent inchangés."
+    },
+    "activate": {
+      "title": "Activer l'utilisateur",
+      "body": "{{name}} pourra de nouveau se connecter."
+    },
+    "inviteSent": "Invitation envoyée le {{date}}",
+    "invited": "Une invitation a été envoyée à {{email}}",
+    "linkSent": "Un nouveau lien a été envoyé à {{email}}",
+    "inviteExpires": "le lien expire le {{date}}",
+    "inviteExpired": "lien expiré",
+    "resetConfirm": {
+      "title": "Envoyer un lien de réinitialisation",
+      "body": "Le mot de passe actuel de {{name}} cesse de fonctionner et la personne est déconnectée partout jusqu’à ce qu’elle en choisisse un nouveau avec le lien envoyé par email.",
+      "confirm": "Envoyer le lien"
+    },
+    "link": {
+      "title": "Transmettez ce lien",
+      "body": "Aucun email n’a pu être envoyé à {{name}} ({{email}}), personne n’a donc son lien. Transmettez celui-ci vous-même. Il ne fonctionne qu’une fois et expire le {{date}}.",
+      "label": "Lien à usage unique",
+      "copy": "Copier",
+      "copied": "Lien copié",
+      "done": "Terminé",
+      "hint": "C’est la seule fois que le lien est affiché. Il n’est pas conservé et ne peut plus être relu ; envoyez-en un nouveau s’il est perdu. L’envoi d’emails n’est pas configuré, ou le serveur de messagerie l’a refusé."
+    }
+  },
+  "roles": {
+    "title": "Rôles",
+    "description": "Les rôles que les personnes peuvent avoir dans le portail. Définissez ce que chaque rôle peut faire dans Permissions des rôles.",
+    "add": "Ajouter un rôle",
+    "columns": {
+      "role": "Rôle",
+      "key": "Clé du rôle",
+      "users": "Nombre d'utilisateurs",
+      "action": "Action"
+    },
+    "users_one": "{{count}} utilisateur",
+    "users_many": "{{count}} utilisateurs",
+    "users_other": "{{count}} utilisateurs",
+    "delete": "Supprimer",
+    "deleteRole": "Supprimer le rôle {{name}}",
+    "deleteTitle": "Supprimer le rôle",
+    "deleteConfirm": "Supprimer le rôle",
+    "deleteBody": "Aucun utilisateur n'a ce rôle. Le supprimer retire aussi ses permissions. Cette action est irréversible.",
+    "deleted": "Le rôle {{name}} a été supprimé",
+    "added": "Le rôle {{name}} a été ajouté",
+    "note": "Un rôle ne peut être supprimé que si aucun utilisateur ne l'a. Déplacez d'abord ses utilisateurs vers un autre rôle dans la page Utilisateurs.",
+    "dialog": {
+      "title": "Ajouter un rôle",
+      "key": "Clé du rôle",
+      "keyHint": "Majuscules, chiffres et tirets bas uniquement, en commençant par une lettre. Elle ne peut plus être changée ensuite.",
+      "keyInvalid": "Utilisez des majuscules, des chiffres et des tirets bas, en commençant par une lettre.",
+      "keyTaken": "Un rôle avec cette clé existe déjà.",
+      "name": "Nom du rôle",
+      "english": "Anglais",
+      "nameRequired": "Saisissez le nom en anglais.",
+      "editTitle": "Modifier le rôle",
+      "keyFixed": "La clé est fixée une fois le rôle créé.",
+      "description": "Description",
+      "translateIntro": "Traduisez le nom et la description de ce rôle pour chaque langue. Les champs vides reprennent l’anglais.",
+      "languageName": "Nom en {{language}}",
+      "languageDescription": "Description en {{language}}"
+    },
+    "edit": "Modifier",
+    "editRole": "Modifier {{name}}",
+    "saved": "{{name}} a été enregistré"
+  },
+  "permissions": {
+    "title": "Permissions des rôles",
+    "description": "Choisissez ce que chaque rôle peut faire. Un rôle peut avoir plusieurs permissions. Les changements s'appliquent à toutes les personnes ayant ce rôle une fois enregistrés.",
+    "role": "Rôle",
+    "save": "Enregistrer",
+    "saved": "Permissions enregistrées",
+    "cell": "{{role}} : {{permission}}",
+    "columns": {
+      "unowned": {
+        "title": "Visibilité des dossiers non attribués",
+        "hint": "Accès aux dossiers non attribués"
+      },
+      "users": {
+        "title": "Gestion des utilisateurs",
+        "hint": "Utilisateurs, rôles et permissions"
+      },
+      "intake": {
+        "title": "Gestion des demandes",
+        "hint": "Admettre ou rejeter les demandes"
+      },
+      "factcheck": {
+        "title": "Vérification",
+        "hint": "Rechercher et rédiger les rapports"
+      },
+      "review": {
+        "title": "Relecture des rapports",
+        "hint": "Relecture éditoriale"
+      },
+      "reports": {
+        "title": "Gestion des rapports",
+        "hint": "Assigner, archiver, rétablir et publier"
+      },
+      "sensitive": {
+        "title": "Dossiers sensibles",
+        "hint": "Traiter, relire et publier les dossiers marqués"
+      },
+      "unpublish": {
+        "title": "Dépublier des rapports",
+        "hint": "Retirer un rapport du site"
+      }
+    },
+    "leave": {
+      "title": "Quitter sans enregistrer ?",
+      "body": "Les modifications des autorisations n’ont pas été enregistrées. Si vous quittez maintenant, elles seront perdues.",
+      "leave": "Quitter"
+    }
+  },
+  "config": {
+    "title": "Configuration",
+    "description": "Les listes utilisées par le portail pour l'accueil et la vérification, et les langues dans lesquelles elles sont traduites.",
+    "tabs": {
+      "verdicts": "Verdicts",
+      "categories": "Catégories",
+      "intake": "Critères d'accueil",
+      "review": "Critères de relecture",
+      "languages": "Langues",
+      "story": "Dossier",
+      "tipline": "Ligne d’alerte",
+      "final": "Contrôle qualité final",
+      "savedFilters": "Filtres enregistrés",
+      "migration": "Migration"
+    },
+    "edit": "Modifier",
+    "remove": "Retirer",
+    "saveChanges": "Enregistrer",
+    "details": "Détails",
+    "languageSupport": "Langues",
+    "dialogTabs": "Sections du formulaire",
+    "translated": "Traduit",
+    "missing": "Manquant",
+    "verdicts": {
+      "title": "Verdicts",
+      "hint": "Les évaluations que les vérificateurs donnent à une affirmation. Chacune a une jauge, un nom et une explication montrés aux lecteurs.",
+      "add": "Ajouter un verdict",
+      "addTitle": "Ajouter un verdict",
+      "editTitle": "Modifier le verdict",
+      "icon": "Icône",
+      "upload": "Téléverser l'icône",
+      "iconHint": "SVG ou PNG, carré, au moins 96 × 96 px. Un SVG d'une seule couleur prend la couleur ci-dessous.",
+      "preview": "Aperçu",
+      "colour": "Couleur",
+      "colourHint": "Choisissez une couleur ou saisissez un code hexadécimal. Elle sert à l'étiquette et au badge du verdict sur le site.",
+      "colourInvalid": "Utilisez une couleur hexadécimale, comme #EA8A3C.",
+      "palette": "Couleurs",
+      "name": "Nom du verdict",
+      "nameRequired": "Saisissez un nom.",
+      "explanation": "Explication du verdict",
+      "explanationHint": "Une phrase que les lecteurs voient à côté du verdict.",
+      "translateIntro": "Traduisez le verdict pour chaque langue du site. Les champs vides reprennent l'anglais.",
+      "languageName": "Nom en {{language}}",
+      "languageExplanation": "Explication en {{language}}",
+      "saved": "Le verdict {{name}} a été enregistré",
+      "removeTitle": "Retirer le verdict",
+      "removeBody": "Un verdict ne peut être retiré que si aucun dossier ne l'utilise. Cette action est irréversible.",
+      "removed": "Le verdict {{name}} a été retiré",
+      "chooseIcon": "Choisir une icône",
+      "removeIcon": "Retirer l’icône",
+      "nameTaken": "Un verdict portant ce nom existe déjà.",
+      "iconErrors": {
+        "type": "L’icône doit être une image SVG, PNG, JPEG ou WebP.",
+        "size": "L’icône ne doit pas dépasser 256 Ko.",
+        "shape": "L’icône doit être carrée.",
+        "small": "L’icône doit faire au moins 96 × 96 px.",
+        "unreadable": "Ce fichier n’a pas pu être lu comme une image."
+      },
+      "iconRequired": "Choisissez une icône.",
+      "explanationRequired": "Saisissez une explication."
+    },
+    "categories": {
+      "title": "Catégories",
+      "hint": "Les thèmes utilisés pour regrouper les dossiers sur le site et dans les filtres.",
+      "add": "Ajouter une catégorie",
+      "addTitle": "Ajouter une catégorie",
+      "editTitle": "Modifier la catégorie",
+      "name": "Nom de la catégorie",
+      "nameRequired": "Saisissez un nom.",
+      "descriptionLabel": "Description",
+      "translateIntro": "Traduisez cette catégorie pour chaque langue du site. Les champs vides reprennent l'anglais.",
+      "languageName": "Nom en {{language}}",
+      "languageDescription": "Description en {{language}}",
+      "stories_one": "{{count}} dossier",
+      "stories_many": "{{count}} dossiers",
+      "stories_other": "{{count}} dossiers",
+      "saved": "La catégorie {{name}} a été enregistrée",
+      "removeTitle": "Retirer la catégorie",
+      "removeBody": "Une catégorie ne peut être supprimée que si aucun dossier n'y est classé. Cette action est irréversible.",
+      "inUse": "La catégorie {{name}} contient encore des dossiers : elle ne peut pas être retirée.",
+      "removed": "La catégorie {{name}} a été retirée",
+      "nameTaken": "Une catégorie portant ce nom existe déjà."
+    },
+    "criteria": {
+      "text": "Critère",
+      "textRequired": "Saisissez le texte.",
+      "languageText": "Texte en {{language}}",
+      "removeBody": "Cette action est irréversible.",
+      "textTaken": "Ce critère figure déjà dans la liste.",
+      "required": "Obligatoire pour admettre",
+      "requiredHint": "Une demande ne peut pas être admise tant que chaque élément obligatoire n’est pas coché. Un élément facultatif ne bloque jamais.",
+      "flag": "Marqueur si coché",
+      "flagHint": "Quand cet élément facultatif est coché à l’admission, le dossier reçoit ce marqueur.",
+      "flagNone": "Aucun marqueur",
+      "flagNeedsOptional": "Rendez l’élément facultatif pour lui donner un marqueur.",
+      "optional": "Facultatif",
+      "addsFlag": "Ajoute le marqueur {{flag}}"
+    },
+    "intake": {
+      "title": "Critères d'accueil",
+      "hint": "Ce qu'une affirmation doit remplir avant d'être admise pour vérification. Un élément peut être facultatif, et un élément facultatif coché signale le dossier.",
+      "add": "Ajouter un critère",
+      "addTitle": "Ajouter un critère d'accueil",
+      "editTitle": "Modifier le critère d'accueil",
+      "saved": "Le critère d'accueil a été enregistré",
+      "translateIntro": "Traduisez ce critère pour chaque langue du site. Les champs vides reprennent l'anglais.",
+      "removeTitle": "Retirer le critère d'accueil",
+      "removed": "Le critère d'accueil a été retiré"
+    },
+    "review": {
+      "title": "Critères de relecture éditoriale",
+      "hint": "Ce qu'un éditeur vérifie dans un rapport avant de l'approuver.",
+      "add": "Ajouter un critère",
+      "addTitle": "Ajouter un critère de relecture",
+      "editTitle": "Modifier le critère de relecture",
+      "saved": "Le critère de relecture a été enregistré",
+      "translateIntro": "Traduisez ce critère pour chaque langue du site. Les champs vides reprennent l'anglais.",
+      "removeTitle": "Retirer le critère de relecture",
+      "removed": "Le critère de relecture a été retiré"
+    },
+    "languages": {
+      "title": "Langues",
+      "hint": "Les langues dans lesquelles le portail et le site sont traduits. Une nouvelle langue part de la copie d’une langue existante.",
+      "add": "Ajouter une langue",
+      "addTitle": "Ajouter une langue",
+      "name": "Nom",
+      "nameRequired": "Saisissez un nom.",
+      "code": "Code",
+      "codeHint": "Code ISO, par exemple pt ou ar, ou pt-cv pour une variante.",
+      "codeInvalid": "Utilisez 2 ou 3 lettres minuscules, puis si vous le souhaitez un tiret et d’autres lettres ou chiffres, comme pt-cv.",
+      "codeTaken": "Cette langue existe déjà.",
+      "base": "Langue de base",
+      "baseHint": "La nouvelle langue démarre comme une copie de celle-ci, prête à être traduite.",
+      "builtIn": "Langue intégrée · Affichée par défaut aux nouveaux utilisateurs et sur le site",
+      "basedOn": "Basée sur {{name}}",
+      "current": "Langue par défaut actuelle",
+      "locked": "Ne peut pas être retirée",
+      "setDefault": "Définir par défaut",
+      "defaultSet": "{{name}} est maintenant la langue par défaut",
+      "removeLanguage": "Retirer {{name}}",
+      "removeTitle": "Retirer la langue",
+      "removeBody": "Supprimer une langue supprime aussi les traductions écrites dans cette langue. Cette action est irréversible.",
+      "defaultTitle": "Définir comme langue par défaut",
+      "defaultBody": "Faire de {{name}} la langue par défaut ? Les nouveaux utilisateurs et le site démarrent dans cette langue. Il y a toujours une langue par défaut.",
+      "removed": "{{name}} a été retirée",
+      "added": "{{name}} a été ajoutée",
+      "note": "L'anglais et la langue par défaut actuelle ne peuvent pas être retirés. Il y a toujours une langue par défaut.",
+      "names": {
+        "fr": "Français",
+        "es": "Espagnol"
+      }
+    },
+    "story": {
+      "title": "Dossier",
+      "hint": "Comment les images des dossiers apparaissent sur le site et dans le portail.",
+      "thumbnail": "Vignette par défaut",
+      "thumbnailHint": "Affichée pour tout dossier qui n'a pas d'image propre.",
+      "upload": "Téléverser une image",
+      "uploadHint": "JPG, PNG ou WebP, de 1200 à 6000 px de large, jusqu’à 2 Mo. Elle est recadrée au format ci-dessous.",
+      "ratio": "Format d'image",
+      "ratioHint": "Utilisé pour les vignettes et les cartes.",
+      "ratios": {
+        "widescreen": "Grand écran",
+        "social": "Cartes de lien social",
+        "photo": "Photo",
+        "standard": "Standard",
+        "square": "Carré",
+        "custom": "À définir"
+      },
+      "custom": "Personnalisé",
+      "preview": "Aperçu · {{ratio}}",
+      "card": "Carte du dossier",
+      "cardTitle": "Un dossier sans image propre",
+      "reset": "Rétablir les valeurs par défaut",
+      "saved": "Paramètres des dossiers enregistrés",
+      "thumbnailSaved": "Vignette par défaut enregistrée",
+      "chooseImage": "Choisir une image",
+      "noStorage": "Il n’y a pas encore d’endroit où conserver les images, la vignette ne peut donc pas être changée.",
+      "width": "Largeur",
+      "height": "Hauteur",
+      "staged": "{{name}} est enregistrée avec Enregistrer les modifications.",
+      "discardPicture": "Annuler",
+      "problems": {
+        "type": "Utilisez une image JPG, PNG ou WebP.",
+        "size": "L’image dépasse 2 Mo.",
+        "small": "L’image fait moins de 1200 px de large.",
+        "large": "L’image dépasse 6000 px.",
+        "unreadable": "Ce fichier n’a pas pu être lu comme une image."
+      },
+      "resetDone": "La vignette d’origine et le format 16:9 sont rétablis",
+      "resetConfirm": {
+        "title": "Rétablir les valeurs par défaut ?",
+        "body": "La vignette par défaut redevient celle livrée avec l’installation et le format 16:9. C’est enregistré tout de suite.",
+        "confirm": "Rétablir"
+      },
+      "unsaved": {
+        "title": "Quitter sans enregistrer ?",
+        "body": "La vignette ou le format modifié n’a pas été enregistré. Si vous quittez maintenant, il sera perdu.",
+        "leave": "Quitter"
+      },
+      "sideTooBig": "Utilisez un nombre entier de 1 à 1000"
+    },
+    "final": {
+      "title": "Contrôle qualité final",
+      "hint": "Ce qui est vérifié une dernière fois avant la publication d’un dossier.",
+      "add": "Ajouter un critère",
+      "addTitle": "Ajouter un critère du contrôle final",
+      "editTitle": "Modifier le critère du contrôle final",
+      "saved": "Le critère du contrôle final a été enregistré",
+      "translateIntro": "Traduisez ce critère pour chaque langue du site. Les champs vides reprennent l’anglais.",
+      "removeTitle": "Retirer le critère du contrôle final",
+      "removed": "Le critère du contrôle final a été retiré"
+    },
+    "savedFilters": {
+      "title": "Filtres enregistrés",
+      "hint": "Les dossiers sous Réception et Vérifications. Tout le monde peut les ouvrir ; ils se créent avec le bouton Enregistrer le filtre de ces listes. Ici, vous les renommez, changez leur couleur, ajoutez leur nom dans d’autres langues ou les supprimez.",
+      "empty": "Aucun filtre enregistré pour l’instant",
+      "emptyHint": "Réglez des filtres sur la liste Réception ou Vérifications et choisissez Enregistrer le filtre pour en créer un.",
+      "filters_one": "{{count}} filtre",
+      "filters_many": "{{count}} filtres",
+      "filters_other": "{{count}} filtres",
+      "removeTitle": "Supprimer le filtre enregistré",
+      "removeBody": "Le dossier disparaît de la navigation pour tout le monde. Les demandes et les vérifications elles-mêmes ne sont pas touchés."
+    }
+  },
+  "errors": {
+    "network": "Le serveur est injoignable. Vérifiez votre connexion et réessayez.",
+    "forbidden": "Vous n'avez pas l'autorisation de faire cela.",
+    "tooMany": "Trop de tentatives. Attendez quelques minutes et réessayez.",
+    "expired": "Votre session est terminée. Reconnectez-vous.",
+    "server": "Le serveur n'a pas pu le faire. Réessayez et prévenez un administrateur si le problème persiste.",
+    "other": "Une erreur s'est produite. Réessayez.",
+    "loadFailed": "Le chargement a échoué"
+  },
+  "tipline": {
+    "title": "Ligne d’alerte",
+    "hint": "Comment la ligne d’alerte est configurée dans le système",
+    "sections": {
+      "platforms": "Plateformes",
+      "menu": "Menu principal",
+      "content": "Contenu du bot et traductions"
+    },
+    "platforms": {
+      "title": "Plateformes de messagerie",
+      "hint": "Connectez votre ligne d’alerte aux services de messagerie pour que les citoyens puissent soumettre directement des affirmations. Seuls WhatsApp et Facebook Messenger sont activés pour cette instance."
+    },
+    "online": "En ligne",
+    "offline": "Hors ligne",
+    "status": "Statut",
+    "copy": "Copier {{what}}",
+    "copied": "Copié",
+    "checkAgain": "Vérifier à nouveau",
+    "checkFailed": "{{platform}} n’a pas pu être vérifié. Réessayez.",
+    "entryPoint": "Point d’entrée",
+    "qr": "Code QR",
+    "qrEmbed": "Intégration du code QR",
+    "qrSample": "Code QR",
+    "qrDownload": "Télécharger le code QR",
+    "whatsapp": {
+      "connectedNumber": "Numéro connecté",
+      "botStatus": "État du bot",
+      "botActive": "Actif (réception automatisée)",
+      "details": "Détails configurés ci-dessous",
+      "notConnected": "Non connecté",
+      "notSetUp": "WhatsApp n’est pas encore configuré. Son jeton d’accès et son numéro sont définis là où le service triage est déployé.",
+      "dialogTitle": "Ligne d’alerte WhatsApp",
+      "botOff": "Désactivé",
+      "entryPointHint": "Utilisez cette adresse n’importe où en ligne pour ouvrir WhatsApp et démarrer une conversation avec la ligne d’alerte :",
+      "qrHint": "Utilisez ce code ou téléchargez l’image pour afficher le code QR en ligne ou hors ligne. Scanner le code QR ouvre WhatsApp et démarre une conversation avec la ligne d’alerte.",
+      "setup": {
+        "title": "Configurer WhatsApp",
+        "intro": "Créez une application Meta avec WhatsApp, puis définissez ces quatre valeurs là où le service triage est déployé (elles ne sont jamais affichées ni enregistrées ici) :",
+        "webhook": "Dans l’application Meta, définissez le webhook sur l’adresse publique du service triage suivie de ce chemin, avec le jeton de vérification ci-dessus, et abonnez-vous aux messages :"
+      },
+      "enabledHint": "Désactivé, le bot envoie le message « Bot inactif » à toute personne qui lui écrit et ne reçoit aucune affirmation. Le numéro reste connecté."
+    },
+    "setup": {
+      "restart": "Redémarrez le service triage après les avoir définies. Il vérifie le numéro en quelques minutes, et le résultat s’affiche ici."
+    },
+    "messenger": {
+      "hint": "Connectez une page Facebook officielle pour recevoir les demandes de vérification et les messages automatisés directement dans votre boîte Messenger.",
+      "connectedNumber": "Page connectée",
+      "botStatus": "État du bot",
+      "botActive": "Actif (réception automatisée)",
+      "botOff": "Désactivé",
+      "details": "Détails configurés ci-dessous",
+      "notConnected": "Non connecté",
+      "notSetUp": "Messenger n’est pas encore configuré. Le jeton d’accès de sa page et la page sont définis là où le service triage est déployé.",
+      "dialogTitle": "Ligne d’alerte Messenger",
+      "entryPointHint": "Utilisez cette adresse n’importe où en ligne pour ouvrir Messenger et démarrer une conversation avec la ligne d’alerte :",
+      "qrHint": "Utilisez ce code ou téléchargez l’image pour afficher le code QR en ligne ou hors ligne. Scanner le code QR ouvre Messenger et démarre une conversation avec la ligne d’alerte.",
+      "setup": {
+        "title": "Configurer Messenger",
+        "intro": "Ajoutez Messenger à l’application Meta et connectez la page Facebook, puis définissez ces valeurs là où le service triage est déployé (elles ne sont jamais affichées ni enregistrées ici). Le jeton de vérification et le secret de l’application sont ceux de WhatsApp quand la même application Meta sert les deux : inutile de les définir deux fois :",
+        "webhook": "Dans l’application Meta, sous Messenger, définissez le webhook de la page sur l’adresse publique du service triage suivie de ce chemin, avec le jeton de vérification, et abonnez la page aux messages et aux postbacks de messagerie :"
+      },
+      "enabledHint": "Désactivé, le bot envoie le message « Bot inactif » à toute personne qui lui écrit et ne reçoit aucune affirmation. Le numéro reste connecté."
+    },
+    "menu": {
+      "title": "Menu principal",
+      "hint": "Ce que le bot propose à une personne qui écrit à la ligne d’alerte, dans cet ordre. Jusqu’à {{max}} options.",
+      "count": "{{used}}/{{max}} options du menu principal disponibles",
+      "add": "Ajouter une option",
+      "addTitle": "Ajouter une option de menu",
+      "editTitle": "Modifier l’option de menu",
+      "kind": "Ce que fait l’option",
+      "kinds": {
+        "SUBMIT_CLAIM": "Demande une affirmation",
+        "REPLY": "Répond par un texte"
+      },
+      "kindHints": {
+        "SUBMIT_CLAIM": "Le prochain message de la personne devient une réception.",
+        "REPLY": "Le bot répond par un texte fixe, par exemple le fonctionnement de la ligne d’alerte."
+      },
+      "label": "Libellé",
+      "labelHint": "Affiché dans la liste où la personne choisit. 24 caractères au plus.",
+      "labelRequired": "Saisissez un libellé.",
+      "reply": "Texte de la réponse",
+      "replyHint": "Ce que le bot répond quand cette option est choisie.",
+      "replyRequired": "Saisissez la réponse.",
+      "translateIntro": "Traduisez cette option pour chaque langue. Les champs vides reprennent l’anglais.",
+      "languageLabel": "Libellé en {{language}}",
+      "languageReply": "Réponse en {{language}}",
+      "saved": "L’option de menu {{name}} a été enregistrée",
+      "removeTitle": "Supprimer l’option de menu",
+      "removeBody": "Les personnes ne verront plus cette option. Cette action est irréversible.",
+      "removed": "L’option de menu {{name}} a été supprimée",
+      "empty": "Il n’y a aucune option : le bot accueille la personne et demande aussitôt l’affirmation.",
+      "full": "Le menu peut avoir {{max}} options au plus."
+    },
+    "messages": {
+      "title": "Contenu du bot et traductions",
+      "hint": "Les messages que le bot envoie. Choisissez une langue pour voir et modifier son texte ; une langue sans texte propre reprend celui de sa langue de base.",
+      "textRequired": "Saisissez le message.",
+      "saved": "Le message a été enregistré",
+      "language": "Langue des textes",
+      "custom": "Réponse personnalisée du bot",
+      "textOf": "{{name}} : réponse personnalisée du bot",
+      "customized": "Personnalisé",
+      "default": "Par défaut",
+      "about": "À propos de {{name}}",
+      "emptyUses": "Laissé vide, le bot envoie le texte en {{language}}.",
+      "imageTitle": "Cliquez ou glissez une image ici pour la téléverser.",
+      "imageSoon": "L’envoi d’une image avec l’accueil n’est pas encore disponible.",
+      "imageRules": "Formats : JPG ou PNG, 5 Mo au plus.",
+      "defaultToggle": "Réponse par défaut du bot",
+      "defaultLabel": "Réponse par défaut du bot :",
+      "restore": "Rétablir le texte par défaut",
+      "savedNote": "Toutes les modifications sont enregistrées",
+      "unsavedNote": "Des modifications ne sont pas enregistrées",
+      "discard": "Annuler les modifications",
+      "unsaved": {
+        "title": "Quitter sans enregistrer ?",
+        "body": "Les messages que vous avez modifiés n’ont pas été enregistrés. Si vous quittez maintenant, ils seront perdus.",
+        "leave": "Quitter"
+      },
+      "keys": {
+        "welcome": {
+          "title": "Accueil",
+          "hint": "La première chose que voit une personne qui écrit à la ligne d’alerte."
+        },
+        "menu_prompt": {
+          "title": "Question du menu",
+          "hint": "La question au-dessus de la liste d’options."
+        },
+        "menu_button": {
+          "title": "Bouton du menu",
+          "hint": "Le libellé du bouton qui ouvre la liste. 20 caractères au plus."
+        },
+        "claim_prompt": {
+          "title": "Demande de contenu",
+          "hint": "Envoyé quand une personne choisit l’option pour soumettre une affirmation."
+        },
+        "acknowledgement": {
+          "title": "Remerciement",
+          "hint": "Envoyé quand une affirmation a été reçue."
+        },
+        "inactive": {
+          "title": "Message d’inactivité / de pause",
+          "hint": "Envoyé à toute personne qui écrit pendant que le bot est en pause."
+        }
+      }
+    },
+    "enabled": {
+      "label": "Recevoir les affirmations via {{platform}}"
+    },
+    "checkedAt": "Vérifié par le service triage {{when}}",
+    "neverChecked": "Pas encore vérifié par le service triage",
+    "requirements": "Voir les exigences"
+  },
+  "claimFrame": {
+    "title": "Utiliser l’affirmation comme image",
+    "file": "Fichier {{n}}",
+    "cannot": "Ce fichier ne peut pas servir d’image.",
+    "videoHint": "Lancez la vidéo et mettez-la en pause sur l’image voulue.",
+    "imageHint": "L’image qui accompagnait l’affirmation.",
+    "useFrame": "Utiliser cette image",
+    "useImage": "Utiliser cette image"
+  },
+  "account": {
+    "menu": "Menu du compte",
+    "profile": "Profil",
+    "logout": "Se déconnecter"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "open": "Notifications",
+    "openUnread_one": "Notifications, {{count}} non lue",
+    "openUnread_many": "Notifications, {{count}} non lues",
+    "openUnread_other": "Notifications, {{count}} non lues",
+    "markAll": "Tout marquer comme lu",
+    "empty": "Vous êtes à jour.",
+    "unread": "non lue",
+    "someone": "Quelqu’un",
+    "kinds": {
+      "story_assigned": "{{by}} vous a confié {{story}} : {{title}}",
+      "story_ready_for_review": "{{story}} est prêt pour la relecture : {{title}}",
+      "story_final_approval": "{{story}} a passé la relecture et attend l’approbation finale : {{title}}",
+      "story_returned": "{{by}} a renvoyé {{story}} à l’étape « {{status}} » : « {{remark}} »",
+      "story_withdrawn": "{{by}} a retiré {{story}} de la relecture : {{title}}",
+      "story_sensitive": "{{by}} a marqué {{story}} comme sensible : {{title}}",
+      "story_published": "{{story}} est publié : {{title}}",
+      "story_unpublished": "{{story}} a été retiré du site : « {{remark}} »",
+      "unknown": "Il s’est passé quelque chose sur un dossier"
+    }
+  },
+  "invite": {
+    "title": "Bienvenue, {{name}}",
+    "resetTitle": "Choisissez un nouveau mot de passe",
+    "intro": "Choisissez le mot de passe avec lequel vous vous connecterez. Ce lien ne fonctionne qu’une fois.",
+    "account": "Votre email :",
+    "submit": "Définir le mot de passe et se connecter",
+    "toSignIn": "Aller à la connexion",
+    "expired": {
+      "title": "Ce lien a expiré",
+      "body": "Les liens cessent de fonctionner après quelques jours. Demandez à un administrateur de vous en envoyer un nouveau."
+    },
+    "used": {
+      "title": "Ce lien a déjà été utilisé",
+      "body": "Un lien ne fonctionne qu’une fois. Si vous avez choisi votre mot de passe avec lui, connectez-vous avec votre email et ce mot de passe. Sinon, demandez un nouveau lien à un administrateur."
+    },
+    "unknown": {
+      "title": "Ce lien n’est pas valide",
+      "body": "Vérifiez que l’adresse complète de l’email a bien été ouverte, ou demandez à un administrateur de vous envoyer un nouveau lien."
+    },
+    "errors": {
+      "other": "Le mot de passe n’a pas pu être défini. Le lien a peut-être expiré ou été utilisé. Rechargez la page, ou demandez un nouveau lien à un administrateur."
+    }
+  },
+  "savedFilters": {
+    "save": "Enregistrer le filtre",
+    "needFilter": "Réglez au moins un filtre pour l’enregistrer.",
+    "saved": "Le filtre {{name}} a été enregistré",
+    "updated": "Le filtre {{name}} a été mis à jour",
+    "removed": "Le filtre {{name}} a été supprimé",
+    "navLabel": "Filtres enregistrés de {{list}}",
+    "lists": {
+      "INTAKE": "Réception",
+      "STORY": "Vérifications"
+    },
+    "dialog": {
+      "addTitle": "Enregistrer le filtre",
+      "editTitle": "Modifier le filtre enregistré",
+      "submit": "Enregistrer le filtre",
+      "intro": "Les filtres réglés sont enregistrés comme un dossier sous {{list}}, que tout le monde peut ouvrir.",
+      "relative": "La période est enregistrée comme « {{period}} » : elle se compte toujours à partir du jour où le dossier est ouvert.",
+      "fixed": "La période est enregistrée avec les dates fixes du {{from}} au {{to}}.",
+      "name": "Nom du dossier",
+      "nameRequired": "Saisissez un nom de dossier",
+      "colour": "Couleur",
+      "colourHint": "Affichée à côté du dossier dans la navigation.",
+      "colourInvalid": "Utilisez une couleur hexadécimale comme #0385CA",
+      "translateIntro": "Donnez le nom du dossier dans les autres langues. Une langue laissée vide utilise le nom de sa langue de base.",
+      "languageName": "Nom du dossier en {{language}}"
+    }
+  },
+  "filterBar": {
+    "title": "Filtres",
+    "open": "Filtres",
+    "openActive": "Filtres, {{count}} choisi(s)",
+    "done": "Afficher les résultats",
+    "clear": "Effacer les filtres"
+  },
+  "tags": {
+    "current": "Étiquettes de ce dossier",
+    "remove": "Retirer l’étiquette {{tag}}",
+    "full": "{{max}} étiquettes au maximum",
+    "placeholder": "Saisissez une étiquette puis appuyez sur Entrée",
+    "none": "Aucune étiquette",
+    "suggestions": "Étiquettes déjà utilisées"
+  },
+  "migration": {
+    "title": "Migration depuis Meedan Check",
+    "hide": "Masquer à nouveau cet onglet",
+    "intro": "Importez dans ce back-office les dossiers d’un espace de travail Meedan Check. Connectez-vous, vérifiez ce qui manque ici, corrigez-le, puis importez.",
+    "steps": {
+      "connect": "Connexion",
+      "check": "Vérification",
+      "import": "Import"
+    },
+    "unlock": {
+      "remaining_one": "Encore {{count}} appui pour afficher l’outil de migration",
+      "remaining_many": "Encore {{count}} appuis pour afficher l’outil de migration",
+      "remaining_other": "Encore {{count}} appuis pour afficher l’outil de migration",
+      "shown": "L’outil de migration est maintenant affiché dans Configurations",
+      "already": "L’outil de migration est déjà affiché dans Configurations"
+    },
+    "labelLanguages": {
+      "en": "Anglais",
+      "es": "Espagnol",
+      "fr": "Français",
+      "mkd": "Macédonien",
+      "en-mw": "Anglais (Malawi)",
+      "es-hn": "Espagnol (Honduras)",
+      "pt": "Portugais",
+      "pt-cv": "Portugais (Cap-Vert)",
+      "hy": "Arménien",
+      "hy-am": "Arménien (Arménie)"
+    },
+    "connect": {
+      "title": "Se connecter à Meedan Check",
+      "hint": "Rien n’est encore écrit ici. La clé ne sert que pour ce travail : elle n’est pas enregistrée et disparaît quand vous masquez cet onglet ou quittez la page.",
+      "workspace": "Espace de travail",
+      "workspaceHint": "Le nom court de l’espace de travail dans Meedan, par exemple iverify-honduras-cheki",
+      "workspaceShape": "Utilisez uniquement des lettres, des chiffres, des tirets et des tirets bas",
+      "apiKey": "Clé d’API",
+      "apiKeyHint": "Dans les paramètres de l’espace de travail Meedan",
+      "startDate": "Du",
+      "startDateHint": "Dossiers créés à partir de ce jour",
+      "endDate": "Au",
+      "endDateHint": "Facultatif. Laissez vide pour tout jusqu’à maintenant",
+      "language": "Langue des noms dans Meedan",
+      "languageHint": "La langue que l’espace de travail a utilisée pour les noms de ses tâches et de ses statuts, comme celle du Honduras",
+      "languagePlaceholder": "Choisir une langue",
+      "resolvedStatus": "Un dossier avec un verdict jamais publié arrive à l’état",
+      "resolvedStatusHint": "Les dossiers publiés dans Meedan sont importés comme Publiés, quel que soit votre choix ici",
+      "required": "Ce champ est obligatoire",
+      "endBeforeStart": "La fin est avant le début",
+      "test": "Vérifier la connexion",
+      "connected": "Connecté à {{team}} : {{total}} éléments dans l’espace de travail, {{matching}} créés à ces dates.",
+      "noMatches": "Rien n’a été créé à ces dates. Modifiez-les et réessayez.",
+      "checkHint": "La vérification lit les dossiers et indique ce qui manque ici. Elle n’écrit rien.",
+      "runCheck": "Lancer la vérification"
+    },
+    "check": {
+      "running": "Lecture de Meedan : {{read}} sur {{total}} éléments",
+      "progress": "Progression de la vérification",
+      "cancel": "Arrêter la vérification",
+      "cancelled": "La vérification a été arrêtée.",
+      "change": "Modifier la connexion",
+      "again": "Relancer la vérification",
+      "againFailed": "La vérification n’a pas pu être relancée. Vérifiez la connexion et réessayez."
+    },
+    "failures": {
+      "key": "Meedan n’a pas accepté la clé. Vérifiez-la et reconnectez-vous.",
+      "workspace": "Meedan n’a aucun espace de travail de ce nom pour cette clé.",
+      "unreachable": "Meedan n’a pas répondu. Réessayez dans un instant.",
+      "busy": "Meedan est occupé ou a échoué. Réessayez dans un instant.",
+      "invalid": "Meedan a refusé la question. Cette version de l’outil ne convient peut-être pas à cet espace de travail.",
+      "timeout": "La vérification a pris trop de temps et a été arrêtée. Réduisez les dates et réessayez.",
+      "stuck": "Meedan renvoie toujours les mêmes récits : la vérification a été arrêtée. Réessayez, et réduisez les dates si cela se reproduit.",
+      "unexpected": "La vérification s’est arrêtée à cause d’une erreur ici. Réessayez et prévenez un administrateur si cela continue."
+    },
+    "errors": {
+      "MEEDAN_KEY": "Meedan n’a pas accepté la clé.",
+      "MEEDAN_WORKSPACE": "Meedan n’a aucun espace de travail de ce nom pour cette clé.",
+      "MEEDAN_UNREACHABLE": "Meedan n’a pas répondu. Réessayez dans un instant.",
+      "MEEDAN_BUSY": "Meedan est occupé ou a échoué. Réessayez dans un instant.",
+      "MEEDAN_INVALID": "Meedan a refusé la question."
+    },
+    "report": {
+      "summary": "{{read}} éléments sur {{matching}} de {{team}} ont été lus. Voici ce qui se passerait si on les importait maintenant. Rien n’a été écrit.",
+      "totals": {
+        "wouldCreate": "Seraient ajoutés",
+        "alreadyHere": "Déjà ici",
+        "cannotImport": "Ne peuvent pas être importés"
+      },
+      "findings": "Ce qui demande votre attention",
+      "ready": "Rien ne doit être corrigé avant l’import.",
+      "notReady": "Corrigez les points marqués « À corriger » avant l’import, puis relancez la vérification.",
+      "severity": {
+        "MUST": "À corriger",
+        "SHOULD": "À corriger si possible",
+        "INFO": "Pour information"
+      },
+      "verdicts": "Verdicts dans Meedan",
+      "verdictsHint": "Un dossier a besoin d’un verdict qui existe ici. Ajoutez ceux marqués « Absent » dans Configurations, Verdicts.",
+      "categories": "Catégories dans Meedan",
+      "categoriesHint": "Un dossier est importé sans catégorie si celle-ci n’existe pas ici. Ajoutez celles marquées « Absent » dans Configurations, Catégories.",
+      "name": "Nom",
+      "stories": "Dossiers",
+      "here": "Ici",
+      "found": "Présent",
+      "missing": "Absent",
+      "problems": "Dossiers qui ne peuvent pas être importés",
+      "problemsHint": "Chacun est exclu de l’import. Corrigez-le dans Meedan, ou laissez-le de côté.",
+      "byImportedStatus": "Seraient ajoutés comme",
+      "byMeedanStatus": "Statut dans Meedan",
+      "byReportState": "Rapport dans Meedan",
+      "reportStates": {
+        "published": "Publié",
+        "paused": "En pause",
+        "none": "Sans rapport"
+      }
+    },
+    "findings": {
+      "nothing_to_import": {
+        "title": "Rien à importer n’a été trouvé",
+        "hint": "Aucun élément de cet espace de travail ne correspond aux dates. Vérifiez l’espace de travail et les dates."
+      },
+      "cannot_import": {
+        "title_one": "{{count}} élément ne peut pas être importé",
+        "title_many": "{{count}} éléments ne peuvent pas être importés",
+        "title_other": "{{count}} éléments ne peuvent pas être importés",
+        "hint": "Ils sont listés ci-dessous avec la raison et seraient exclus."
+      },
+      "verdict_missing": {
+        "title_one": "{{count}} dossier a besoin d’un verdict absent d’ici",
+        "title_many": "{{count}} dossiers ont besoin d’un verdict absent d’ici",
+        "title_other": "{{count}} dossiers ont besoin d’un verdict absent d’ici",
+        "hint": "Ajoutez dans Configurations les verdicts marqués « Absent » ci-dessous, sinon ces dossiers seraient importés sans verdict."
+      },
+      "no_verdict": {
+        "title_one": "{{count}} dossier n’a pas de verdict dans Meedan",
+        "title_many": "{{count}} dossiers n’ont pas de verdict dans Meedan",
+        "title_other": "{{count}} dossiers n’ont pas de verdict dans Meedan",
+        "hint": "Ils sont prêts pour la relecture ou publiés, mais Meedan ne leur donne aucun verdict. Ils seraient importés sans verdict."
+      },
+      "category_missing": {
+        "title_one": "{{count}} dossier a une catégorie absente d’ici",
+        "title_many": "{{count}} dossiers ont une catégorie absente d’ici",
+        "title_other": "{{count}} dossiers ont une catégorie absente d’ici",
+        "hint": "Ajoutez les catégories marquées « Absent » ci-dessous, sinon ces dossiers seraient importés sans catégorie."
+      },
+      "server_language": {
+        "title": "La langue du site ne correspond peut-être pas aux noms de Meedan",
+        "hint": "Le site est réglé sur « {{server}} » et les noms de Meedan sont en « {{meedan}} ». Les verdicts et les catégories sont retrouvés par leur nom en anglais et dans la langue du site. Demandez à la personne qui gère le serveur de régler PUBLISHING_LANGUAGE."
+      },
+      "no_storage": {
+        "title_one": "{{count}} dossier a une image et il n’y a nulle part où la conserver",
+        "title_many": "{{count}} dossiers ont une image et il n’y a nulle part où les conserver",
+        "title_other": "{{count}} dossiers ont une image et il n’y a nulle part où les conserver",
+        "hint": "Cette installation n’a pas de stockage d’images, donc ils seraient importés sans leurs images."
+      },
+      "not_assigned": {
+        "title_one": "{{count}} dossier est en cours de traitement et personne n’en est chargé",
+        "title_many": "{{count}} dossiers sont en cours de traitement et personne n’en est chargé",
+        "title_other": "{{count}} dossiers sont en cours de traitement et personne n’en est chargé",
+        "hint": "Meedan n’indique pas qui y a travaillé. Attribuez-les après l’import."
+      },
+      "already_here": {
+        "title_one": "{{count}} dossier est déjà ici",
+        "title_many": "{{count}} dossiers sont déjà ici",
+        "title_other": "{{count}} dossiers sont déjà ici",
+        "hint": "Ils ont été importés auparavant et ne sont pas touchés."
+      },
+      "titles_from_claim": {
+        "title_one": "{{count}} dossier n’a pas de titre de rapport",
+        "title_many": "{{count}} dossiers n’ont pas de titre de rapport",
+        "title_other": "{{count}} dossiers n’ont pas de titre de rapport",
+        "hint": "Leur titre est l’affirmation telle qu’elle a été reçue."
+      },
+      "titles_shortened": {
+        "title_one": "{{count}} titre dépasse 300 caractères",
+        "title_many": "{{count}} titres dépassent 300 caractères",
+        "title_other": "{{count}} titres dépassent 300 caractères",
+        "hint": "Ils sont coupés à 300 caractères."
+      },
+      "pictures_not_checked": {
+        "title_one": "{{count}} dossier a une image",
+        "title_many": "{{count}} dossiers ont une image",
+        "title_other": "{{count}} dossiers ont une image",
+        "hint": "On ne vérifie pas ici si chaque image peut être récupérée. Une image introuvable est ignorée pendant l’import et le dossier est tout de même importé."
+      }
+    },
+    "fix": {
+      "kind": {
+        "verdict": "verdict",
+        "category": "catégorie"
+      },
+      "hint": "Choisissez quoi faire de chaque nom absent d’ici. Rien n’est ajouté sans votre confirmation.",
+      "whatToDo": "Que faire",
+      "addNew": {
+        "verdict": "L’ajouter comme nouveau verdict",
+        "category": "L’ajouter comme nouvelle catégorie"
+      },
+      "use": "Utiliser « {{name}} »",
+      "placeholder": "Choisir",
+      "choose": "Que faire de {{name}}",
+      "apply": "Appliquer",
+      "mapped": "« {{name}} » sera lu comme « {{target}} ». Relancez la vérification.",
+      "mappedTo": "Lu comme « {{target}} »",
+      "addedDone": "Ajouté",
+      "added": "« {{name}} » a été ajouté",
+      "add": "Ajouter",
+      "askTitle": {
+        "verdict": "Ajouter un nouveau verdict ?",
+        "category": "Ajouter une nouvelle catégorie ?"
+      },
+      "ask": {
+        "verdict": "Le verdict « {{name}} » sera ajouté à la liste, en gris, avec ce nom. Vous pourrez changer son nom, sa couleur et son icône dans Configurations, Verdicts.",
+        "category": "La catégorie « {{name}} » sera ajoutée à la liste avec ce nom. Vous pourrez la modifier dans Configurations, Catégories."
+      },
+      "addAllBody": "Ces éléments seront ajoutés aux listes, avec les noms utilisés par Meedan. Vous pourrez les modifier ensuite dans Configurations.",
+      "runAgain": "Quelque chose a changé après cette vérification. Relancez-la pour voir ce qui reste.",
+      "addedMany_one": "{{count}} élément a été ajouté",
+      "addedMany_many": "{{count}} éléments ont été ajoutés",
+      "addedMany_other": "{{count}} éléments ont été ajoutés",
+      "addAll_one": "Ajouter l’élément manquant comme nouveau",
+      "addAll_many": "Ajouter les {{count}} éléments manquants comme nouveaux",
+      "addAll_other": "Ajouter les {{count}} éléments manquants comme nouveaux",
+      "addAllTitle_one": "Ajouter {{count}} élément ?",
+      "addAllTitle_many": "Ajouter {{count}} éléments ?",
+      "addAllTitle_other": "Ajouter {{count}} éléments ?"
+    },
+    "importFailures": {
+      "key": "Meedan n’a pas accepté la clé. Ce qui a été ajouté jusque-là reste.",
+      "workspace": "Meedan n’a aucun espace de travail de ce nom pour cette clé. Ce qui a été ajouté jusque-là reste.",
+      "unreachable": "Meedan n’a pas répondu. Ce qui a été ajouté jusque-là reste ; relancez l’import pour continuer.",
+      "busy": "Meedan est occupé ou a échoué. Ce qui a été ajouté jusque-là reste ; relancez l’import pour continuer.",
+      "invalid": "Meedan a refusé la question. Ce qui a été ajouté jusque-là reste.",
+      "timeout": "L’import a pris trop de temps et a été arrêté. Ce qui a été ajouté reste ; relancez l’import ou réduisez les dates.",
+      "stuck": "Meedan renvoie toujours les mêmes récits : l’import a été arrêté. Ce qui a été ajouté reste.",
+      "unexpected": "L’import s’est arrêté à cause d’une erreur ici. Ce qui a été ajouté jusque-là reste et les chiffres affichés peuvent être un peu en dessous ; relancez la vérification pour voir ce qui manque encore, et prévenez un administrateur si cela continue."
+    },
+    "import": {
+      "title": "Import",
+      "safe": "Un dossier déjà présent n’est jamais ajouté deux fois : l’import peut donc être arrêté puis relancé.",
+      "start": "Lancer l’import",
+      "progress": "Progression de l’import",
+      "done": "L’import est terminé.",
+      "cancelled": "L’import a été arrêté. Ce qui a été ajouté reste ; relancez-le pour continuer.",
+      "stop": "Arrêter l’import",
+      "again": "Relancez plus tard la vérification et l’import pour récupérer ce qui a été créé dans Meedan depuis.",
+      "failures": "Dossiers qui n’ont pas pu être enregistrés",
+      "warnings": "Ce qui a été laissé de côté",
+      "warningsHint": "Les dossiers ont tout de même été importés. Voici ce qui n’a pas pu être associé ou conservé.",
+      "picturesHint": "Chaque image est récupérée dans le rapport et conservée comme image du dossier. Une image introuvable est ignorée.",
+      "noStorage": "Aucun stockage d’images n’est configuré, ou aucun dossier n’a d’image.",
+      "counts": {
+        "created": "Ajoutés",
+        "alreadyHere": "Déjà ici",
+        "failed": "Échecs"
+      },
+      "running": "Import en cours : {{read}} éléments lus sur {{total}}",
+      "summary_one": "{{count}} dossier sera ajouté. {{here}} déjà présents sont laissés tels quels.",
+      "summary_many": "{{count}} dossiers seront ajoutés. {{here}} déjà présents sont laissés tels quels.",
+      "summary_other": "{{count}} dossiers seront ajoutés. {{here}} déjà présents sont laissés tels quels.",
+      "pictures_one": "Conserver aussi l’image du dossier qui en a une ({{count}})",
+      "pictures_many": "Conserver aussi les images des {{count}} dossiers qui en ont une",
+      "pictures_other": "Conserver aussi les images des {{count}} dossiers qui en ont une",
+      "leftOut_one": "Je comprends que {{count}} dossier ne peut pas être importé et est laissé de côté",
+      "leftOut_many": "Je comprends que {{count}} dossiers ne peuvent pas être importés et sont laissés de côté",
+      "leftOut_other": "Je comprends que {{count}} dossiers ne peuvent pas être importés et sont laissés de côté"
+    }
+  }
+}

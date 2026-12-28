@@ -1,0 +1,1770 @@
+{
+  "app": {
+    "title": "iVerify Fact-Checking Portal"
+  },
+  "common": {
+    "skipToContent": "Skip to content",
+    "comingSoon": "This screen is on its way.",
+    "close": "Close",
+    "loading": "Loading",
+    "dismiss": "Dismiss",
+    "required": "required",
+    "previous": "Previous",
+    "next": "Next",
+    "showing": "Showing {{from}}-{{to}} of {{total}}",
+    "rowsPerPage": "Rows per page",
+    "page": "Page {{page}} of {{pages}}",
+    "pagination": "Pagination",
+    "rowActions": "Actions for {{name}}",
+    "noResults": "Nothing to show",
+    "errorTitle": "Something went wrong",
+    "errorBody": "This screen could not be shown. Try again, and tell an administrator if it keeps happening.",
+    "tryAgain": "Try again",
+    "characters": "{{count}} / {{max}}",
+    "breadcrumb": "Breadcrumb",
+    "steps": "Steps",
+    "cancel": "Cancel",
+    "save": "Save",
+    "optional": "optional",
+    "preview": "Preview",
+    "reorder": "Reorder",
+    "file": "File",
+    "sentToTipline": "Sent to the tipline",
+    "period": {
+      "choose": "Choose a period",
+      "anyTime": "Any time",
+      "since": "From {{date}}",
+      "until": "Until {{date}}",
+      "pickFirst": "Pick the first day of the period.",
+      "pickLast": "From {{date}}. Pick the last day.",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "presets": {
+        "day": "Last day",
+        "week": "Last week",
+        "twoWeeks": "Last 2 weeks",
+        "month": "Last month"
+      }
+    },
+    "unsaved": {
+      "title": "Close without saving?",
+      "body": "What you changed here has not been saved. If you close now it will be lost.",
+      "close": "Close without saving"
+    }
+  },
+  "language": {
+    "label": "Interface language",
+    "names": {
+      "en": "English",
+      "fr": "Français",
+      "es": "Español"
+    }
+  },
+  "nav": {
+    "label": "Main navigation",
+    "trashLabel": "Trash",
+    "dashboard": "Dashboard",
+    "intake": "Intake",
+    "stories": "Stories",
+    "settings": "Settings",
+    "users": "Users",
+    "roles": "User roles",
+    "permissions": "Role permissions",
+    "configurations": "Configurations",
+    "trash": "Trash",
+    "rejectedIntakes": "Rejected intakes",
+    "archivedStories": "Archived stories",
+    "collapse": "Collapse menu",
+    "expand": "Expand menu",
+    "open": "Open menu",
+    "close": "Close menu"
+  },
+  "pages": {
+    "changePassword": "Change your password",
+    "profile": "Profile",
+    "notFound": "Page not found"
+  },
+  "login": {
+    "title": "Sign in",
+    "subtitle": "Welcome back. Sign in to continue.",
+    "email": "Email",
+    "emailPlaceholder": "name@organisation.org",
+    "password": "Password",
+    "forgot": "Forgot password?",
+    "keep": "Keep me signed in on this device",
+    "submit": "Sign in",
+    "copyright": "© {{year}} iVerify",
+    "forgotTitle": "Forgot your password?",
+    "forgotBody": "Ask an administrator to reset it. They will email you a one-time link to choose a new password.",
+    "forgotClose": "Got it",
+    "errors": {
+      "invalid": "Invalid email or password.",
+      "tooMany": "Too many attempts. Wait a few minutes and try again.",
+      "network": "The server cannot be reached. Check your connection and try again.",
+      "other": "Could not sign in. Try again.",
+      "missing": "Enter your email and your password."
+    },
+    "showcase": {
+      "eyebrow": "From request to verdict",
+      "heading": "Every request, checked in four clear steps.",
+      "body": "Research, write, review and publish together, so accurate information reaches people where false claims spread.",
+      "intake": "INT-2026-0412 · WhatsApp",
+      "ago": "12 min ago",
+      "claim": "“This video shows the capital under water this week.”",
+      "inProgress": "In progress",
+      "category": "Environment and Health",
+      "progress": "Fact-check progress",
+      "steps": {
+        "research": "Research",
+        "writing": "Writing the report",
+        "review": "Review"
+      },
+      "verdict": "Verdict",
+      "misleading": "Misleading",
+      "misleadingWhy": "Old footage shared out of context",
+      "values": {
+        "impartial": "Impartial",
+        "professional": "Professional",
+        "transparent": "Transparent"
+      }
+    }
+  },
+  "password": {
+    "current": "Current password",
+    "new": "New password",
+    "confirm": "Confirm new password",
+    "show": "Show",
+    "hide": "Hide",
+    "strength": "Strength:",
+    "levels": {
+      "notSet": "Not set",
+      "weak": "Weak",
+      "fair": "Fair",
+      "good": "Good",
+      "strong": "Strong"
+    },
+    "rules": {
+      "length": "At least 10 characters",
+      "case": "An uppercase and a lowercase letter",
+      "number": "A number",
+      "symbol": "A symbol, like ! or #"
+    },
+    "met": "(done)",
+    "notMet": "(not yet)",
+    "update": "Update password",
+    "updated": "Password updated",
+    "forgot": "Forgot your current password?",
+    "errors": {
+      "wrong": "The current password is not correct.",
+      "same": "The new password must be different from the current one.",
+      "mismatch": "The passwords do not match.",
+      "tooMany": "Too many attempts. Wait a few minutes and try again.",
+      "other": "Could not change the password. Try again."
+    }
+  },
+  "changePassword": {
+    "title": "Choose a new password",
+    "description": "You signed in with a temporary password. Choose your own to continue.",
+    "current": "Temporary password",
+    "submit": "Save and continue",
+    "signOut": "Sign out"
+  },
+  "profile": {
+    "title": "My profile",
+    "subtitle": "Your details, language and password.",
+    "details": "Profile Details",
+    "fullName": "Full name",
+    "email": "Email",
+    "role": "Role",
+    "language": "Language",
+    "defaultLanguage": "Default language",
+    "languageHint": "You can still switch language for a session from the top bar.",
+    "languageSaved": "Language saved",
+    "password": "Password",
+    "edit": "Edit",
+    "nameSaved": "Name saved",
+    "memberSince": "Member since",
+    "lastChanged": "Last changed {{date}}.",
+    "addPhoto": "Add a photo",
+    "replacePhoto": "Replace photo",
+    "removePhoto": "Remove photo",
+    "choosePhoto": "Choose a photo",
+    "photoSaved": "Your photo was saved",
+    "photoRemoved": "Your photo was removed",
+    "nameRequired": "Enter your name.",
+    "nameTooLong": "The name can be at most {{max}} characters.",
+    "photoType": "The photo must be a PNG, JPEG or WebP.",
+    "photoTooBig": "The photo must be at most {{max}} MB.",
+    "version": "Version {{version}}"
+  },
+  "imageSearch": {
+    "label": "Search this image:",
+    "title": "Search with {{tool}}",
+    "private": "This image is private, so it is not sent to {{tool}} for you. Download it, then upload it on the {{tool}} page.",
+    "download": "Download image",
+    "open": "Open {{tool}}"
+  },
+  "editor": {
+    "addImage": "Add image",
+    "removeImage": "Remove the image: {{alt}}",
+    "imageFile": "Image file",
+    "imageChoose": "Choose image",
+    "imageHint": "JPG, PNG or WebP, up to 5 MB.",
+    "imageAlt": "Alt text",
+    "imageAltHint": "Say what the image shows, for people who cannot see it.",
+    "imageSubmit": "Add image",
+    "imageRequired": "Choose an image.",
+    "imageAltRequired": "Say what the image shows.",
+    "imageWrongType": "Use a JPG, PNG or WebP image.",
+    "imageTooBig": "That image is too big: the limit is 5 MB.",
+    "toolbar": "Formatting",
+    "bold": "Bold",
+    "italic": "Italic",
+    "underline": "Underline",
+    "strike": "Strikethrough",
+    "heading": "Heading",
+    "bulletList": "Bulleted list",
+    "orderedList": "Numbered list",
+    "quote": "Quote",
+    "link": "Link",
+    "linkPrompt": "Web address (leave it empty to remove the link)",
+    "clear": "Clear formatting",
+    "undo": "Undo",
+    "redo": "Redo"
+  },
+  "dashboard": {
+    "title": {
+      "today": "Fact-checks today",
+      "week": "Fact-checks this week",
+      "month": "Fact-checks this month",
+      "year": "Fact-checks this year"
+    },
+    "greeting": "Good morning, {{name}}. Here is where every story stands.",
+    "greetingPlain": "Welcome, {{name}}.",
+    "start": {
+      "intake": "Start in Intake: admit the claims that need checking, then give each story to someone from Stories.",
+      "assign": "Start in Stories: give each story that has no assignee to someone.",
+      "review": "Start in Stories: open a story that is ready for review.",
+      "work": "Start in Stories: the stories given to you are listed there."
+    },
+    "nothing": {
+      "title": "Nothing to show here yet",
+      "body": "Your role does not include the stories or the intake. Use the menu to open the pages you can use."
+    },
+    "stats": {
+      "pending": "Pending",
+      "pendingCaption": "Claims waiting in Intake",
+      "progress": "In progress",
+      "progressCaption": "Being researched or written",
+      "review": "Ready for review",
+      "reviewCaption": "Waiting for an editor",
+      "published": "Published",
+      "publishedCaption": {
+        "today": "Live on the website today",
+        "week": "Live on the website this week",
+        "month": "Live on the website this month",
+        "year": "Live on the website this year"
+      }
+    },
+    "recent": "Recently updated stories",
+    "viewAll": "View all stories",
+    "columns": {
+      "story": "Story",
+      "status": "Status",
+      "verdict": "Verdict",
+      "assignee": "Assignee",
+      "updated": "Updated"
+    },
+    "period": "Period",
+    "periods": {
+      "today": "Today",
+      "week": "This week",
+      "month": "This month",
+      "year": "This year"
+    }
+  },
+  "intake": {
+    "title": "Intake",
+    "description": "Claims sent in from the website and tiplines. Review each one, then assign it to a fact-checker.",
+    "empty": "No intakes match",
+    "emptyHint": "Try another search, or clear a filter.",
+    "filters": {
+      "search": "Search",
+      "searchPlaceholder": "Search by Intake ID or keyword",
+      "tipline": "Tipline",
+      "allTiplines": "All tiplines",
+      "period": "Time Period"
+    },
+    "columns": {
+      "id": "Intake ID",
+      "description": "Description",
+      "tipline": "Tipline",
+      "time": "Time",
+      "action": "Action"
+    },
+    "menu": {
+      "admit": "Admit",
+      "reject": "Reject"
+    },
+    "received": "Received {{ago}}",
+    "openRow": "Open intake {{id}}",
+    "details": {
+      "title": "Intake details",
+      "received": "Time received",
+      "titleLabel": "Title"
+    },
+    "dialog": {
+      "description": "Intake description",
+      "media": "Attached media & content",
+      "sender": "Sender / Contact",
+      "anonymous": "Anonymous",
+      "noMedia": "Nothing was attached."
+    },
+    "admit": {
+      "title": "Admit Intake",
+      "storyTitle": "Title",
+      "checklist": "Intake checklist",
+      "similar": "Submissions that may be the same claim: {{count}}",
+      "viewAll": "View all",
+      "submit": "Admit for Fact-Checking",
+      "done": "The story {{id}} was created",
+      "hide": "Hide",
+      "needChecklist": "Tick every required item of the intake checklist to admit this intake as a story.",
+      "checklistHint": "Required items have to be ticked. Optional items do not stop the admission; a ticked one flags the story.",
+      "optional": "Optional",
+      "flagNote": "Flags the story as {{flag}}",
+      "needTitle": "Give the story a title to admit it.",
+      "similarHelp": "Each one is suggested for the reason shown. A similar text can also be a different claim about the same subject, so read it before ticking. Tick the submissions that report the same claim: they are admitted together with this intake and become part of the same story.",
+      "reason": {
+        "link": "Same link",
+        "file": "Same file",
+        "text": "Similar text"
+      },
+      "stateNew": "New",
+      "stateAdmitted": "Admitted",
+      "stateRejected": "Rejected",
+      "similarClosed": "Already admitted or rejected, so it cannot be added."
+    },
+    "reject": {
+      "title": "Reject Intake",
+      "remarks": "Remarks",
+      "remarksPlaceholder": "Add remarks or reason for rejection…",
+      "submit": "Reject",
+      "done": "{{id}} was rejected"
+    },
+    "restore": {
+      "title": "Restore Intake",
+      "reason": "Rejection reason",
+      "submit": "Restore",
+      "done": "{{id}} was restored",
+      "noReason": "No reason was given."
+    },
+    "channels": {
+      "website": "Website form",
+      "whatsapp": "WhatsApp",
+      "messenger": "Messenger",
+      "radio": "Radio"
+    },
+    "noDescription": {
+      "audio": "Audio file received",
+      "image": "Image received",
+      "video": "Video received",
+      "document": "Document received",
+      "file": "File received",
+      "files_one": "{{count}} file received",
+      "files_other": "{{count}} files received",
+      "link": "Link received"
+    }
+  },
+  "rejected": {
+    "title": "Rejected Intakes",
+    "description": "Requests that were not taken into the fact-check process, with the reason.",
+    "restore": "Restore"
+  },
+  "stories": {
+    "flags": {
+      "label": "Flags",
+      "SENSITIVE": "Sensitive",
+      "MANIPULATION": "Manipulation suspected"
+    },
+    "title": "Stories",
+    "description": "Admitted claims in the fact-check process, from the research to a verdict.",
+    "empty": "No stories match",
+    "emptyAssigned": "No stories are assigned to you yet",
+    "emptyAssignedHint": "Stories appear here when someone gives them to you.",
+    "emptyHint": "Try another search, or clear a filter.",
+    "filters": {
+      "search": "Search",
+      "searchPlaceholder": "Search by title or story ID",
+      "category": "Category",
+      "allCategories": "All categories",
+      "verdict": "Verdict",
+      "allVerdicts": "All verdicts",
+      "publishedPeriod": "Publishing date",
+      "assignee": "Assignee",
+      "allAssignees": "All assignees",
+      "period": "Time Period",
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "tipline": "Tipline",
+      "allTiplines": "All tiplines",
+      "tag": "Tag",
+      "allTags": "All tags",
+      "flag": "Flag",
+      "allFlags": "All flags"
+    },
+    "columns": {
+      "id": "Story ID",
+      "title": "Title",
+      "category": "Category",
+      "status": "Status",
+      "assignee": "Assignee",
+      "verdict": "Verdict",
+      "action": "Action"
+    },
+    "status": {
+      "pending": "Pending",
+      "in_progress": "In progress",
+      "ready_for_review": "Ready for review",
+      "final_approval": "Final approval",
+      "published": "Published",
+      "unpublished": "Unpublished"
+    },
+    "verdict": {
+      "false": "False",
+      "misleading": "Misleading",
+      "unverified": "Unverified",
+      "partial": "Partially true",
+      "correct": "Correct",
+      "baseless": "Baseless"
+    },
+    "notRated": "Not rated yet",
+    "unassigned": "Unassigned",
+    "assignTo": "Assign {{id}} to",
+    "assigned": "{{id}} was given to {{name}}",
+    "assigneeLocked": "Who has a story cannot be changed once it is published or taken off the site.",
+    "assigneeLockedArchived": "Restore the story to change who has it."
+  },
+  "archived": {
+    "title": "Archived Stories",
+    "description": "Older fact-checks moved out of the active list.",
+    "restore": "Restore",
+    "restoreTitle": "Restore Archived Stories",
+    "restored": "{{id}} was restored",
+    "archivedBy": "Archived by",
+    "remarks": "Remarks",
+    "reason": "Reason:"
+  },
+  "reference": {
+    "title": "Add Reference/Evidence",
+    "type": "Reference type",
+    "types": {
+      "Media": "Media",
+      "Document": "Document",
+      "Source": "Source"
+    },
+    "observed": "Date observed / published",
+    "observedInvalid": "Enter a real date.",
+    "observedFuture": "The date cannot be in the future.",
+    "titleLabel": "Title / Description",
+    "titlePlaceholder": "e.g. Earliest upload of the same clip, 14 Aug 2019",
+    "titleRequired": "Give the reference a title.",
+    "link": "URL or Source link",
+    "linkHint": "Direct link to video, document, article, or official register.",
+    "evidence": "Evidence file",
+    "upload": "Upload file",
+    "uploadHint": "A photo (JPG, PNG, WebP) up to 10 MB, a video (MP4, MOV, WebM) or audio (MP3, M4A, OGG, WAV) up to 50 MB, or a PDF up to 25 MB.",
+    "notes": "Verification notes / details",
+    "notesPlaceholder": "Summarize key findings or how this evidence supports or refutes the claim…",
+    "submit": "Add reference",
+    "remove": "Remove {{title}}",
+    "linkInvalid": "Use a web address that starts with http:// or https://.",
+    "fileWrongType": "Use a photo (JPG, PNG, WebP), a video (MP4, MOV, WebM), audio (MP3, M4A, OGG, WAV) or a PDF.",
+    "fileTooBig": "That file is too big: the limit is {{size}}.",
+    "chooseFile": "Choose a file",
+    "fileFailed": "The reference was added, but its file could not be sent: {{reason}}"
+  },
+  "story": {
+    "sensitive": {
+      "notice": "This story is flagged as Sensitive. You can read it, but only people who may handle sensitive stories can work on it, review it, publish it or archive it.",
+      "mark": "Mark as sensitive",
+      "unmark": "Remove the sensitive flag",
+      "onTitle": "Flag this story as Sensitive?",
+      "onBody": "Only people who may handle sensitive stories will be able to work on it, review it, publish it or archive it, and the people who may are told. Someone who has it now without that permission can only read it until you give it to another person.",
+      "onConfirm": "Flag as Sensitive",
+      "offTitle": "Remove the Sensitive flag?",
+      "offBody": "The story follows the normal workflow again.",
+      "offConfirm": "Remove the flag",
+      "on": "Flagged as Sensitive",
+      "off": "Sensitive flag removed"
+    },
+    "notFound": "Story not found",
+    "notFoundHint": "There is no story with this ID, or it has been archived.",
+    "assignee": "Assignee",
+    "needsAssignee": "Needs an assignee",
+    "notAssignedYet": "Not assigned yet. Waiting for someone to assign it",
+    "writtenBy": "Written by {{name}} · Submitted {{at}}",
+    "approvedBy": "Approved by {{name}} · {{at}}",
+    "approvedByRole": "Approved by {{name}} ({{role}}) · {{at}}",
+    "publishedBy": "Published by {{name}} · {{at}}",
+    "draftSaved": "Draft saved {{ago}}",
+    "draftSavedToast": "Draft saved",
+    "inFinalQueue": "In the Final approval queue",
+    "inPublished": "In the Published folder",
+    "saveDraft": "Save draft",
+    "checked": "{{count}} of {{total}} checked",
+    "steps": {
+      "research": "Research",
+      "writing": "Writing the report",
+      "review": "Editorial review",
+      "approval": "Final approval and publishing"
+    },
+    "verdictText": {
+      "false": "Incorrect or fabricated.",
+      "misleading": "Deceptive, or distorts the facts.",
+      "unverified": "No public evidence yet to confirm or deny it.",
+      "partial": "Partly true, but incomplete or missing context.",
+      "correct": "The information is correct and accurate.",
+      "baseless": "No justification or evidence; not based on facts."
+    },
+    "archive": {
+      "action": "Archive",
+      "title": "Archive Story",
+      "reason": "Reason for archiving",
+      "reasonPlaceholder": "Add remarks or reason for archiving (e.g. duplicate investigation, no longer relevant, superseded)…",
+      "submit": "Archive story",
+      "done": "{{id}} was archived",
+      "note": "The story moves to Archived stories. Nothing is deleted, and it can be restored from there."
+    },
+    "research": {
+      "title": "Research",
+      "intro": "Define the exact claim, check it against reliable sources and record every piece of evidence. The report in the next step is written from what you note here.",
+      "theClaim": "The claim",
+      "claimToCheck": "Claim to check",
+      "claimHint": "One clear sentence, stated exactly as it circulated.",
+      "category": "Category",
+      "details": "Research details",
+      "methodology": "Methodology",
+      "methodologyHint": "The tools and techniques you used, in order, so an editor can repeat your checks.",
+      "notes": "Research notes",
+      "notesHint": "What you checked, how you checked it, and what you found. Note anything you could not confirm.",
+      "evidence": "Evidence and references",
+      "evidenceHint": "At least one reference is needed to continue.",
+      "addReference": "Add reference",
+      "next": "Next: Writing the report",
+      "continue": "Continue to writing",
+      "required": "This is needed before you can go on to writing the report.",
+      "original": "Fact check request",
+      "video": "Video · {{length}}",
+      "intakeId": "Intake ID",
+      "tipline": "Tipline",
+      "received": "Received",
+      "admittedBy": "Admitted by",
+      "media": "Received media",
+      "mediaKind": {
+        "image": "Image",
+        "video": "Video",
+        "audio": "Audio",
+        "document": "Document",
+        "file": "File",
+        "link": "Link",
+        "text": "Text only"
+      },
+      "noCategory": "No category"
+    },
+    "writing": {
+      "title": "Writing the report",
+      "intro": "Turn your research into the report readers will see. Keep it neutral and cite the evidence for every finding.",
+      "headline": "Headline",
+      "headlineHint": "A clear, neutral headline that tells readers the verdict.",
+      "headlineTooLong": "The headline can be at most {{max}} characters.",
+      "thumbnail": "Thumbnail",
+      "altText": "Alt text",
+      "altHint": "Describe the image for people who cannot see it.",
+      "replaceImage": "Replace image",
+      "useFrame": "Use frame from claim",
+      "imageHint": "JPG, PNG or WebP, up to 5 MB. Any shape is accepted: it is cropped from the middle to {{ratio}}, the shape set in Configurations.",
+      "imageWrongType": "The picture must be a JPG, PNG or WebP image.",
+      "imageTooBig": "That picture is too big: the limit is {{size}}.",
+      "claim": "Claim",
+      "imageCannotCrop": "That picture could not be cropped here. Try a smaller picture, or crop it first.",
+      "claimHint": "State the claim exactly as it circulated.",
+      "summary": "Summary",
+      "summaryHint": "Two or three sentences readers see first: what was claimed and what you found.",
+      "justification": "Justification",
+      "justificationHint": "Explain how you reached the verdict. Cite each piece of evidence with its number, like [1].",
+      "evidence": "Evidence and references",
+      "evidenceHint": "From your research. Cite them in the justification by number.",
+      "classification": "Classification",
+      "proposedVerdict": "Proposed verdict",
+      "proposedVerdictHint": "Your view of the rating. The editor sees it in the review, where it stays selected unless they choose another.",
+      "criteria": "Editorial criteria",
+      "criteriaHint": "For reference. The editor checks these in Editorial review.",
+      "back": "Back to research",
+      "submit": "Submit for review",
+      "submitted": "The report was submitted for review",
+      "required": "This is needed before the report can be submitted.",
+      "researchMissing": "The Methodology and the Research notes are needed before the report can be submitted.",
+      "goToResearch": "Go to Research",
+      "assignFirst": "Give the story to someone before it is submitted",
+      "waitingForAssignee": "Waiting for someone to assign this story before it can be submitted",
+      "hasImage": "This picture is used for the story on the website.",
+      "noImage": "No picture yet: the default thumbnail is used.",
+      "uploadImage": "Upload image",
+      "removeImage": "Remove",
+      "chooseImage": "Choose a picture",
+      "altTextHint": "Describe the image for people who cannot see it.",
+      "evidenceEmpty": "No references yet. Add what the justification cites.",
+      "tags": "Tags",
+      "tagsHint": "Words that group stories, such as health or election. They also go on the website as its tags."
+    },
+    "review": {
+      "title": "Editorial review",
+      "intro": "Read the report as readers will see it, confirm the verdict and check every editorial criterion. Then approve it for the supervisor or send it back with notes.",
+      "preview": "Report preview",
+      "factCheckDate": "Fact-check · {{date}}",
+      "byReviewedBy": "By {{author}} · Reviewed by {{reviewer}}",
+      "claim": "Claim",
+      "verdict": "Verdict",
+      "proposedBadge": "Proposed",
+      "proposedKept": "The fact-checker proposed {{name}}. It stays the verdict unless you choose another.",
+      "proposedChanged": "A verdict other than the proposal is selected. The fact-checker proposed {{name}}.",
+      "ratingJustification": "Rating Justification",
+      "evidenceAndReference": "Evidence and Reference",
+      "notesFor": "Notes for the fact-checker",
+      "notes": "Review notes",
+      "notesPlaceholder": "What should change, and why?",
+      "notesHint": "Required if you send the story back. The fact-checker sees these on the story.",
+      "notesRequired": "Write what should change before sending the story back.",
+      "criteria": "Editorial criteria",
+      "criteriaHint": "Check each one after reading the report.",
+      "details": "Story details",
+      "storyId": "Story ID",
+      "factChecker": "Fact-checker",
+      "references": "References",
+      "references": "References",
+      "cited": "{{count}} cited",
+      "viewResearch": "View research and evidence",
+      "openEditor": "Open report in the editor",
+      "sendBack": "Send back to fact-checker",
+      "sentBack": "The story was sent back to the fact-checker",
+      "checkAll": "Check all criteria to approve",
+      "needVerdict": "Choose a verdict to approve",
+      "needVerdictAndChecks": "Choose a verdict and check all criteria to approve",
+      "needVerdictOther": "A verdict is needed to approve, and your role cannot set it: ask someone who can",
+      "needVerdictAndChecksOther": "Check all criteria to approve. A verdict is also needed, and your role cannot set it",
+      "verdictNotYours": "Your role cannot set the verdict. Ask an editor who can.",
+      "approve": "Approve",
+      "approved": "The report was approved",
+      "by": "By {{author}}",
+      "notYours": "You cannot review this story",
+      "notInReview": "This story is not waiting for review"
+    },
+    "approval": {
+      "title": "Final approval and publishing",
+      "intro": "Do a last quality check. If something is wrong, return the story for corrections. When it is ready, publish it to the iVerify website.",
+      "confirmedByRole": "Confirmed by {{role}}",
+      "confirmedChip": "Confirmed",
+      "givenBy": "Given by {{name}}",
+      "confirmedBy": "Confirmed by {{name}}",
+      "editContent": "Edit content",
+      "checkTitle": "Final quality check",
+      "checkHint": "Check each one before you publish.",
+      "return": "Return for corrections",
+      "returned": "The story was returned for corrections",
+      "completeFirst": "Complete the quality check to publish",
+      "needVerdict": "This story has no verdict: return it to the editorial review to set one",
+      "publish": "Publish to website",
+      "notConfigured": "No website is set up to publish to",
+      "notYours": "Only a supervisor can publish",
+      "notAtThisStep": "This story is not waiting for final approval",
+      "returnBody": "The story goes back to editorial review. Say what needs correcting.",
+      "takenOff": "This story was taken off the website: {{remark}}",
+      "republishRemark": "Published again after being taken off the website",
+      "takenOffNote": "Publish it again, or return it for corrections to change it."
+    },
+    "trail": {
+      "title": "Approval trail",
+      "published": "Published",
+      "viewReview": "View editorial review",
+      "empty": "Nothing recorded yet",
+      "submitted": "Report written",
+      "approved": "Editorial review",
+      "research": "Research",
+      "references_one": "{{count}} reference",
+      "references_many": "{{count}} references",
+      "references_other": "{{count}} references",
+      "criteria": "{{done}} of {{total}} criteria"
+    },
+    "preview": {
+      "title": "Story preview",
+      "articleHint": "The article exactly as it will appear on the iVerify website.",
+      "desktop": "Desktop",
+      "mobile": "Mobile",
+      "openNewTab": "Open in new tab",
+      "playVideo": "Play video",
+      "playAudio": "Play audio",
+      "factsVerified": "Facts verified",
+      "byIverify": "by iVerify · {{date}}",
+      "statement": "Statement",
+      "evidenceAndLinks": "Evidence and links",
+      "cardTitle": "Website card preview",
+      "cardHint": "How the story appears in the fact-check listings on the iVerify website.",
+      "cardImage": "Card image",
+      "cropsTo": "cut to {{ratio}}",
+      "verdictLabel": "Verdict label",
+      "titleFits": "{{chars}} characters, {{lines}} lines",
+      "ready": "Ready",
+      "fits": "Fits",
+      "set": "Set",
+      "metaTitle": "Meta card previews",
+      "metaHint": "How the story appears when it is shared on social media, in messaging apps and in search.",
+      "socialFeed": "Social feed",
+      "messagingApps": "Messaging apps",
+      "searchResults": "Search results",
+      "metaDescription": "A video said to show this week's flooding in the capital was first posted in August 2019.",
+      "sharingChecks": "Sharing checks",
+      "titleLength": "Title length · {{chars}} characters",
+      "descriptionLength": "Description length · {{chars}} characters",
+      "shareImage": "Share image",
+      "altPresent": "Image alt text · Present",
+      "cardTitleRow": "Title",
+      "notPublished": "Not published yet",
+      "defaultImage": "default thumbnail",
+      "defaultShown": "Default",
+      "titleChars": "{{chars}} characters",
+      "long": "Long",
+      "notSet": "Not set",
+      "check": "Check"
+    },
+    "publish": {
+      "title": "Publish fact-check",
+      "confirm": "Confirm and publish",
+      "done": "The fact-check was published",
+      "checks": "{{done}} of {{total}} final quality checks passed",
+      "people": "Verified by {{writer}} · Approved by {{editor}}",
+      "destination": "Destination: {{url}}",
+      "note": "It is sent to the website now. This can take a moment.",
+      "queued": "The story is being published",
+      "retried": "Trying to publish again"
+    },
+    "published": {
+      "email": {
+        "title": "Email to the people who sent the claim",
+        "sent_one": "Sent to {{count}} person on {{at}}.",
+        "sent_other": "Sent to {{count}} people on {{at}}.",
+        "someFailed_one": "{{count}} other person could not be reached.",
+        "someFailed_other": "{{count}} other people could not be reached.",
+        "failed": "The email could not be sent ({{at}}). The story is published all the same.",
+        "noAddress": "The claim came with no email address, so nobody was emailed.",
+        "notConfigured": "Email is not set up on this system, so nobody was emailed.",
+        "resend": "Send again",
+        "resent": "The email was tried again for the people who had not been reached."
+      },
+      "banner": "Published on the iVerify website",
+      "bannerBody": "The fact-check is live and can be viewed in <site>Public site</site>. Now you can share it on the project's official social media accounts.",
+      "share": "Share on social media",
+      "shareHint": "Post the fact-check to the official accounts so it reaches people where the claim spread.",
+      "shareOn": "Share on",
+      "shareOnHint": "Opens the platform with the link ready to post. The picture and title come from the article page.",
+      "textCopied": "Post text copied. Paste it into the Facebook post.",
+      "platforms": {
+        "facebook": "Facebook",
+        "x": "X",
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "email": "Email",
+        "more": "More…"
+      },
+      "shared": "{{count}} of {{total}} accounts shared",
+      "postText": "Post text",
+      "postHint": "Edit before sharing. The link adds the preview card shown here.",
+      "link": "Link",
+      "copy": "Copy link",
+      "copied": "Link copied",
+      "linkPreview": "Link preview",
+      "card": {
+        "button": "Download share card",
+        "title": "Share card",
+        "hint": "A picture of the fact-check to post on social media: the verdict, the headline, the claim and what was found.",
+        "size": "Size",
+        "square": "Square",
+        "squareHint": "1080 × 1080 · posts on Facebook, Instagram and WhatsApp",
+        "tall": "Tall",
+        "tallHint": "1080 × 1920 · WhatsApp status and stories",
+        "claimLabel": "The claim",
+        "findingLabel": "What we found",
+        "findingHint": "Taken from the story's summary. Shorten it if the card looks crowded. It is not saved.",
+        "checked": "Checked {{date}}",
+        "download": "Download",
+        "preparing": "Preparing the card…",
+        "preview": "Preview of the share card",
+        "failed": "The card could not be made. Try again."
+      },
+      "live": "Live article",
+      "publishedAt": "Published",
+      "by": "By",
+      "view": "View on website",
+      "back": "Back to stories",
+      "publishing": "Publishing to the website",
+      "unpublishing": "Taking off the website",
+      "publishingBody": "This can take a moment. The page updates by itself. Tries so far: {{attempts}}.",
+      "failed": "Could not publish to the website",
+      "unpublishFailed": "Could not take it off the website",
+      "retry": "Try again",
+      "takenOff": "This story was taken off the website",
+      "moveBack": "Move back to final approval",
+      "moveBackBody": "The story goes back to final approval, where it can be corrected and published again. Say why.",
+      "notPublished": "This story is not published.",
+      "nothingToShare": "There is nothing to share until the story is on the website.",
+      "postTemplate": "FACT-CHECK: {{title}}. Verdict: {{verdict}}. Read how we checked it:",
+      "unpublish": "Unpublish"
+    },
+    "archivedBy": "Archived by {{name}} · {{at}}",
+    "unpublishedNote": "Taken off the website",
+    "inArchive": "In Archived stories",
+    "inUnpublished": "In the Unpublished folder",
+    "movedBack": "The story was moved back",
+    "withdraw": {
+      "button": "Withdraw report",
+      "title": "Withdraw this report?",
+      "text": "The report goes back to In progress so you can edit it. The editor has not started the review yet. Submit it again when it is ready.",
+      "confirm": "Withdraw",
+      "done": "The report was withdrawn. You can edit it again.",
+      "started": "The editor has started the review, so only the editor can send the report back."
+    },
+    "remarkBanner": {
+      "label": "Note from the last move",
+      "sentBack": "Sent back from {{from}} to {{to}}",
+      "takenOff": "Taken off the website",
+      "by": "{{name}} · {{at}}"
+    },
+    "conflict": "Someone else saved this story while you were writing. Reload the page to see their version, then make your changes again.",
+    "unsaved": {
+      "title": "Leave without saving?",
+      "body": "What you wrote in this story has not been saved. If you leave now it will be lost.",
+      "leave": "Leave"
+    },
+    "remark": {
+      "label": "Remark",
+      "required": "Write a remark: it is kept with the story and shown to whoever picks it up."
+    },
+    "unpublish": {
+      "title": "Unpublish story",
+      "body": "The story is taken off the website and moves to Unpublished. Say why: the remark is kept with the story.",
+      "queued": "The story is being taken off the website",
+      "retried": "Trying to take it off the website again"
+    },
+    "locked": {
+      "review": "This story is with the editor, so it cannot be changed here. Send it back from the editorial review to edit it.",
+      "final": "This story is in final approval, so it cannot be changed here. Return it for corrections to edit it.",
+      "published": "This story is published. Unpublish it before changing anything.",
+      "unpublished": "This story was taken off the website. Return it for corrections to edit it."
+    }
+  },
+  "users": {
+    "title": "Users",
+    "description": "Everyone who can sign in to the portal. Invite new people, change their role, or deactivate accounts that are no longer needed.",
+    "add": "Add User",
+    "empty": "No users match",
+    "emptyHint": "Try another search, or clear a filter.",
+    "never": "Never logged in",
+    "filters": {
+      "search": "Search",
+      "searchPlaceholder": "Search by name or email",
+      "role": "Role",
+      "allRoles": "All roles",
+      "status": "Status",
+      "allStatuses": "All statuses"
+    },
+    "columns": {
+      "name": "Name",
+      "role": "Role",
+      "status": "Status",
+      "open": "Open stories",
+      "login": "Last login",
+      "action": "Action"
+    },
+    "state": {
+      "active": "Active",
+      "invited": "Invited",
+      "deactivated": "Deactivated"
+    },
+    "menu": {
+      "edit": "Edit",
+      "reset": "Send password reset link",
+      "deactivate": "Deactivate",
+      "activate": "Activate",
+      "resend": "Resend invitation"
+    },
+    "dialog": {
+      "title": "Add New User",
+      "editTitle": "Edit user",
+      "name": "Full Name",
+      "namePlaceholder": "e.g. Jane Doe",
+      "nameRequired": "Enter the full name.",
+      "email": "Email",
+      "emailInvalid": "Enter a valid email address.",
+      "role": "Assign Role",
+      "noDescription": "No description for this role.",
+      "submit": "Add User",
+      "added": "{{name}} was added",
+      "saved": "{{name}} was updated",
+      "inviteHint": "The person is emailed a one-time link to choose their own password. It works once and expires after 7 days; nobody has to pass a password on.",
+      "emailChangedInvited": "The invitation sent to the old address will stop working. When you save, a new invitation is sent to the new address.",
+      "emailTaken": "A user with this email already exists."
+    },
+    "toggled": "{{name}} was updated",
+    "deactivate": {
+      "title": "Deactivate user",
+      "body": "{{name}} will no longer be able to sign in. Their stories stay as they are."
+    },
+    "activate": {
+      "title": "Activate user",
+      "body": "{{name}} will be able to sign in again."
+    },
+    "inviteSent": "Invite sent {{date}}",
+    "invited": "An invitation was emailed to {{email}}",
+    "linkSent": "A new link was emailed to {{email}}",
+    "inviteExpires": "link expires {{date}}",
+    "inviteExpired": "link expired",
+    "resetConfirm": {
+      "title": "Send a password reset link",
+      "body": "{{name}}’s current password stops working and they are signed out everywhere until they choose a new one with the link that is emailed to them.",
+      "confirm": "Send link"
+    },
+    "link": {
+      "title": "Pass this link on",
+      "body": "No email could be sent to {{name}} ({{email}}), so nobody has their link yet. Pass this one on yourself. It works once and expires on {{date}}.",
+      "label": "One-time link",
+      "copy": "Copy",
+      "copied": "Link copied",
+      "done": "Done",
+      "hint": "This is the only time the link is shown. It is not stored and cannot be read again; send a new one if it is lost. Email is not set up, or the mail server refused it."
+    }
+  },
+  "roles": {
+    "title": "User roles",
+    "description": "The roles people can hold in the portal. Set what each role can do in Role permissions.",
+    "add": "Add Role",
+    "columns": {
+      "role": "Role",
+      "key": "Role key",
+      "users": "User count",
+      "action": "Action"
+    },
+    "users_one": "{{count}} user",
+    "users_other": "{{count}} users",
+    "delete": "Delete",
+    "deleteRole": "Delete the role {{name}}",
+    "deleteTitle": "Delete User Role",
+    "deleteConfirm": "Delete role",
+    "deleteBody": "No users hold this role. Deleting it also removes its permissions. This cannot be undone.",
+    "deleted": "The role {{name}} was deleted",
+    "added": "The role {{name}} was added",
+    "note": "A role can only be deleted when no users hold it. Move its users to another role on the Users page first.",
+    "dialog": {
+      "title": "Add New Role",
+      "key": "Role key",
+      "keyHint": "Capital letters, digits and underscores only, starting with a letter. It cannot be changed later.",
+      "keyInvalid": "Use capital letters, digits and underscores, starting with a letter.",
+      "keyTaken": "A role with this key exists.",
+      "name": "Role name",
+      "english": "English",
+      "nameRequired": "Enter the English name.",
+      "editTitle": "Edit Role",
+      "keyFixed": "The key is fixed once the role is made.",
+      "description": "Description",
+      "translateIntro": "Translate the name and description of this role for each language. Empty fields fall back to English.",
+      "languageName": "Name in {{language}}",
+      "languageDescription": "Description in {{language}}"
+    },
+    "edit": "Edit",
+    "editRole": "Edit {{name}}",
+    "saved": "{{name}} was saved"
+  },
+  "permissions": {
+    "title": "Role permissions",
+    "description": "Choose what each role can do. A role can have several permissions. Changes apply to everyone with that role once you save.",
+    "role": "Role",
+    "save": "Save changes",
+    "saved": "Permissions saved",
+    "cell": "{{role}}: {{permission}}",
+    "columns": {
+      "unowned": {
+        "title": "Unowned Records Visibility",
+        "hint": "Access to not-assigned stories"
+      },
+      "users": {
+        "title": "User management",
+        "hint": "Users, Roles and Permissions"
+      },
+      "intake": {
+        "title": "Intake Management",
+        "hint": "Admit or Reject Intake Forms"
+      },
+      "factcheck": {
+        "title": "Fact-check",
+        "hint": "Research and Write Reports"
+      },
+      "review": {
+        "title": "Review reports",
+        "hint": "Editorial Review"
+      },
+      "reports": {
+        "title": "Report Management",
+        "hint": "Assign, Archive, Restore and Publish"
+      },
+      "sensitive": {
+        "title": "Sensitive stories",
+        "hint": "Work on, review and publish flagged stories"
+      },
+      "unpublish": {
+        "title": "Unpublish reports",
+        "hint": "Take a Report off the Website"
+      }
+    },
+    "leave": {
+      "title": "Leave without saving?",
+      "body": "The changes to the permissions have not been saved. If you leave now they will be lost.",
+      "leave": "Leave"
+    }
+  },
+  "config": {
+    "title": "Configurations",
+    "description": "The lists the portal uses across intake and fact-checking, and the languages they are translated into.",
+    "tabs": {
+      "verdicts": "Verdicts",
+      "categories": "Categories",
+      "intake": "Intake criteria",
+      "review": "Editorial review criteria",
+      "languages": "Languages",
+      "story": "Story",
+      "tipline": "Tipline",
+      "final": "Final quality check",
+      "savedFilters": "Saved filters",
+      "migration": "Migration"
+    },
+    "edit": "Edit",
+    "remove": "Remove",
+    "saveChanges": "Save changes",
+    "details": "Details",
+    "languageSupport": "Language support",
+    "dialogTabs": "Sections of the form",
+    "translated": "Translated",
+    "missing": "Missing",
+    "verdicts": {
+      "title": "Verdicts",
+      "hint": "The ratings fact-checkers give a claim. Each has a gauge, a name and an explanation shown to readers.",
+      "add": "Add verdict",
+      "addTitle": "Add Verdict",
+      "editTitle": "Edit Verdict",
+      "icon": "Icon",
+      "upload": "Upload icon",
+      "iconHint": "SVG or PNG, square, at least 96 × 96 px. A single-colour SVG takes the colour below.",
+      "preview": "Preview",
+      "colour": "Colour",
+      "colourHint": "Pick any colour, or type a hex code. It is used for the verdict label and badge on the website.",
+      "colourInvalid": "Use a hex colour, like #EA8A3C.",
+      "palette": "Colours",
+      "name": "Verdict name",
+      "nameRequired": "Enter a name.",
+      "explanation": "Verdict explanation",
+      "explanationHint": "One sentence readers see next to the verdict.",
+      "translateIntro": "Translate the verdict for each language on the website. Empty fields fall back to English.",
+      "languageName": "{{language}} name",
+      "languageExplanation": "{{language}} explanation",
+      "saved": "The verdict {{name}} was saved",
+      "removeTitle": "Remove Verdict",
+      "removeBody": "A verdict can only be removed when no stories use it. This action cannot be undone.",
+      "removed": "The verdict {{name}} was removed",
+      "chooseIcon": "Choose an icon",
+      "removeIcon": "Remove icon",
+      "nameTaken": "A verdict with this name already exists.",
+      "iconErrors": {
+        "type": "The icon must be an SVG, PNG, JPEG or WebP image.",
+        "size": "The icon must be at most 256 KB.",
+        "shape": "The icon must be square.",
+        "small": "The icon must be at least 96 × 96 px.",
+        "unreadable": "This file could not be read as an image."
+      },
+      "iconRequired": "Choose an icon.",
+      "explanationRequired": "Enter an explanation."
+    },
+    "categories": {
+      "title": "Categories",
+      "hint": "Topics used to group stories on the website and in filters.",
+      "add": "Add category",
+      "addTitle": "Add Category",
+      "editTitle": "Edit Category",
+      "name": "Category name",
+      "nameRequired": "Enter a name.",
+      "descriptionLabel": "Description",
+      "translateIntro": "Translate this category for each language on the website. Empty fields fall back to English.",
+      "languageName": "{{language}} name",
+      "languageDescription": "{{language}} description",
+      "stories_one": "{{count}} story",
+      "stories_other": "{{count}} stories",
+      "saved": "The category {{name}} was saved",
+      "removeTitle": "Remove Category",
+      "removeBody": "A category can only be deleted when no stories hold it. This action cannot be undone.",
+      "inUse": "The category {{name}} still has stories, so it cannot be removed.",
+      "removed": "The category {{name}} was removed",
+      "nameTaken": "A category with this name already exists."
+    },
+    "criteria": {
+      "text": "Criterion",
+      "textRequired": "Enter the text.",
+      "languageText": "{{language}} text",
+      "removeBody": "This action cannot be undone.",
+      "textTaken": "This criterion is already in the checklist.",
+      "required": "Required to admit",
+      "requiredHint": "An intake cannot be admitted until every required item is ticked. An optional item never blocks it.",
+      "flag": "Flag when ticked",
+      "flagHint": "When this optional item is ticked at admission, the story gets this flag.",
+      "flagNone": "No flag",
+      "flagNeedsOptional": "Make the item optional to give it a flag.",
+      "optional": "Optional",
+      "addsFlag": "Adds the flag {{flag}}"
+    },
+    "intake": {
+      "title": "Intake criteria",
+      "hint": "What a claim must meet before it is admitted for fact-checking. An item can be optional, and a ticked optional item flags the story.",
+      "add": "Add Criteria",
+      "addTitle": "Add Intake Criteria",
+      "editTitle": "Edit Intake Criteria",
+      "saved": "The intake criterion was saved",
+      "translateIntro": "Translate this criterion for each language on the website. Empty fields fall back to English.",
+      "removeTitle": "Remove Intake Criteria",
+      "removed": "The intake criterion was removed"
+    },
+    "review": {
+      "title": "Editorial review criteria",
+      "hint": "What an editor checks in a report before approving it.",
+      "add": "Add Criteria",
+      "addTitle": "Add Editorial Review Criteria",
+      "editTitle": "Edit Editorial Review Criteria",
+      "saved": "The review criterion was saved",
+      "translateIntro": "Translate this criterion for each language on the website. Empty fields fall back to English.",
+      "removeTitle": "Remove Editorial Review Criteria",
+      "removed": "The review criterion was removed"
+    },
+    "languages": {
+      "title": "Language",
+      "hint": "The languages the portal and the website are translated into. New languages start from a copy of an existing one.",
+      "add": "Add Language",
+      "addTitle": "Add Language",
+      "name": "Name",
+      "nameRequired": "Enter a name.",
+      "code": "Code",
+      "codeHint": "ISO code, for example pt or ar, or pt-cv for a variant.",
+      "codeInvalid": "Use 2 or 3 lower-case letters, then if you like a dash and more letters or digits, like pt-cv.",
+      "codeTaken": "This language exists.",
+      "base": "Base language",
+      "baseHint": "The new language starts as a copy of this one, ready to translate.",
+      "builtIn": "Built-in language · Shown to new users and on the website by default",
+      "basedOn": "Based on {{name}}",
+      "current": "Current default",
+      "locked": "Cannot be removed",
+      "setDefault": "Set as default",
+      "defaultSet": "{{name}} is now the default language",
+      "removeLanguage": "Remove {{name}}",
+      "removeTitle": "Remove Language",
+      "removeBody": "Removing a language also removes the translations written in it. This action cannot be undone.",
+      "defaultTitle": "Set as default language",
+      "defaultBody": "Make {{name}} the default language? New users and the website start in it. There is always one default.",
+      "removed": "{{name}} was removed",
+      "added": "{{name}} was added",
+      "note": "English and the current default language cannot be removed. There is always one default language.",
+      "names": {
+        "fr": "French",
+        "es": "Spanish"
+      }
+    },
+    "story": {
+      "title": "Story",
+      "hint": "How story images look on the website and in the portal.",
+      "thumbnail": "Default thumbnail",
+      "thumbnailHint": "Shown for any story that has no image of its own.",
+      "upload": "Upload image",
+      "uploadHint": "JPG, PNG or WebP, 1200 to 6000 px wide, up to 2 MB. It is cropped to the image ratio below.",
+      "ratio": "Image ratio",
+      "ratioHint": "Used for story thumbnails and cards.",
+      "ratios": {
+        "widescreen": "Widescreen",
+        "social": "Social link cards",
+        "photo": "Photo",
+        "standard": "Standard",
+        "square": "Square",
+        "custom": "Set your own"
+      },
+      "custom": "Custom",
+      "preview": "Preview · {{ratio}}",
+      "card": "Story card",
+      "cardTitle": "A story without its own image",
+      "reset": "Reset to defaults",
+      "saved": "Story settings saved",
+      "thumbnailSaved": "Default thumbnail saved",
+      "chooseImage": "Choose a picture",
+      "noStorage": "There is no place to keep pictures yet, so the thumbnail cannot be changed.",
+      "width": "Width",
+      "height": "Height",
+      "staged": "{{name}} is saved with Save changes.",
+      "discardPicture": "Discard",
+      "problems": {
+        "type": "Use a JPG, PNG or WebP picture.",
+        "size": "The picture is larger than 2 MB.",
+        "small": "The picture is narrower than 1200 px.",
+        "large": "The picture is larger than 6000 px.",
+        "unreadable": "This file could not be read as a picture."
+      },
+      "resetDone": "The delivered thumbnail and the 16:9 ratio are back",
+      "resetConfirm": {
+        "title": "Reset to defaults?",
+        "body": "The default thumbnail goes back to the one that came with the installation, and the image ratio to 16:9. This is saved at once.",
+        "confirm": "Reset"
+      },
+      "unsaved": {
+        "title": "Leave without saving?",
+        "body": "The thumbnail or image ratio you changed has not been saved. If you leave now it will be lost.",
+        "leave": "Leave"
+      },
+      "sideTooBig": "Use a whole number from 1 to 1000"
+    },
+    "final": {
+      "title": "Final quality check",
+      "hint": "What is checked once more before a story is published.",
+      "add": "Add Criteria",
+      "addTitle": "Add Final Quality Check Criteria",
+      "editTitle": "Edit Final Quality Check Criteria",
+      "saved": "The final check criterion was saved",
+      "translateIntro": "Translate this criterion for each language on the website. Empty fields fall back to English.",
+      "removeTitle": "Remove Final Quality Check Criteria",
+      "removed": "The final check criterion was removed"
+    },
+    "savedFilters": {
+      "title": "Saved filters",
+      "hint": "The folders under Intake and Stories. Everyone can open them; they are made with the Save filter button of those lists. Here you rename them, change their colour, add their names in other languages, or remove them.",
+      "empty": "No saved filters yet",
+      "emptyHint": "Set filters on the Intake or the Stories list and choose Save filter to make one.",
+      "filters_one": "{{count}} filter",
+      "filters_other": "{{count}} filters",
+      "removeTitle": "Remove saved filter",
+      "removeBody": "The folder disappears from the navigation for everyone. The intakes and stories themselves are not touched."
+    }
+  },
+  "errors": {
+    "network": "The server cannot be reached. Check your connection and try again.",
+    "forbidden": "You do not have permission to do this.",
+    "tooMany": "Too many attempts. Wait a few minutes and try again.",
+    "expired": "Your session has ended. Sign in again.",
+    "server": "The server could not do this. Try again, and tell an administrator if it keeps happening.",
+    "other": "Something went wrong. Try again.",
+    "loadFailed": "This could not be loaded"
+  },
+  "tipline": {
+    "title": "Tipline",
+    "hint": "How Tipline is configured to the system",
+    "sections": {
+      "platforms": "Platforms",
+      "menu": "Main Menu",
+      "content": "Bot Content & Translations"
+    },
+    "platforms": {
+      "title": "Messaging Platforms",
+      "hint": "Connect your tipline to incoming messaging services so citizens can submit claims directly. Only WhatsApp and Facebook Messenger are enabled for this instance."
+    },
+    "online": "Online",
+    "offline": "Offline",
+    "status": "Status",
+    "copy": "Copy {{what}}",
+    "copied": "Copied",
+    "checkAgain": "Check again",
+    "checkFailed": "Could not check {{platform}}. Try again.",
+    "entryPoint": "Entry point",
+    "qr": "QR code",
+    "qrEmbed": "QR code embed",
+    "qrSample": "QR code",
+    "qrDownload": "Download QR code",
+    "whatsapp": {
+      "connectedNumber": "Connected number",
+      "botStatus": "Bot status",
+      "botActive": "Active (Automated Intake)",
+      "details": "Configured details below",
+      "notConnected": "Not connected",
+      "notSetUp": "WhatsApp is not set up yet. Its access token and number are set where the triage service is deployed.",
+      "dialogTitle": "WhatsApp tipline",
+      "botOff": "Switched off",
+      "entryPointHint": "Use this address anywhere online to open WhatsApp and start a tipline conversation:",
+      "qrHint": "Use this code or download the image to display the QR code on online or offline promotion. Scanning the QR code opens WhatsApp and starts a tipline conversation.",
+      "setup": {
+        "title": "Set up WhatsApp",
+        "intro": "Create a Meta app with WhatsApp, then set these four values where the triage service is deployed (they are never shown or saved here):",
+        "webhook": "In the Meta app, set the webhook to the public address of the triage service followed by this path, with the verify token above, and subscribe to messages:"
+      },
+      "enabledHint": "When switched off, the bot sends the \"Inactive bot\" message to anyone who writes to it and takes no claims. The number stays connected."
+    },
+    "setup": {
+      "restart": "Restart the triage service after setting them. It checks the number within a few minutes, and the result shows here."
+    },
+    "messenger": {
+      "hint": "Connect an official Facebook Page to receive fact-checking requests and automated messages directly in your Messenger inbox.",
+      "connectedNumber": "Connected Page",
+      "botStatus": "Bot status",
+      "botActive": "Active (Automated Intake)",
+      "botOff": "Switched off",
+      "details": "Configured details below",
+      "notConnected": "Not connected",
+      "notSetUp": "Messenger is not set up yet. Its Page access token and Page are set where the triage service is deployed.",
+      "dialogTitle": "Messenger tipline",
+      "entryPointHint": "Use this address anywhere online to open Messenger and start a tipline conversation:",
+      "qrHint": "Use this code or download the image to display the QR code on online or offline promotion. Scanning the QR code opens Messenger and starts a tipline conversation.",
+      "setup": {
+        "title": "Set up Messenger",
+        "intro": "Add Messenger to the Meta app and connect the Facebook Page, then set these values where the triage service is deployed (they are never shown or saved here). The verify token and the app secret are the WhatsApp ones when the same Meta app serves both, so they need not be set twice:",
+        "webhook": "In the Meta app, under Messenger, set the webhook of the Page to the public address of the triage service followed by this path, with the verify token, and subscribe the Page to messages and messaging postbacks:"
+      },
+      "enabledHint": "When switched off, the bot sends the \"Inactive bot\" message to anyone who writes to it and takes no claims. The number stays connected."
+    },
+    "menu": {
+      "title": "Main Menu",
+      "hint": "What the bot offers a person who writes to the tipline, in this order. Up to {{max}} options.",
+      "count": "{{used}}/{{max}} main menu options available",
+      "add": "Add option",
+      "addTitle": "Add Menu Option",
+      "editTitle": "Edit Menu Option",
+      "kind": "What the option does",
+      "kinds": {
+        "SUBMIT_CLAIM": "Asks for a claim",
+        "REPLY": "Answers with a text"
+      },
+      "kindHints": {
+        "SUBMIT_CLAIM": "The next message the person sends becomes an intake.",
+        "REPLY": "The bot answers with a fixed text, such as how the tipline works."
+      },
+      "label": "Label",
+      "labelHint": "Shown on the list the person picks from. Up to 24 characters.",
+      "labelRequired": "Enter a label.",
+      "reply": "Text of the answer",
+      "replyHint": "What the bot answers with when this option is picked.",
+      "replyRequired": "Enter the answer.",
+      "translateIntro": "Translate this option for each language. Empty fields fall back to English.",
+      "languageLabel": "{{language}} label",
+      "languageReply": "{{language}} answer",
+      "saved": "The menu option {{name}} was saved",
+      "removeTitle": "Remove Menu Option",
+      "removeBody": "People will no longer see this option. This action cannot be undone.",
+      "removed": "The menu option {{name}} was removed",
+      "empty": "There are no options: the bot welcomes a person and asks for the claim at once.",
+      "full": "The menu can have at most {{max}} options."
+    },
+    "messages": {
+      "title": "Bot Content & Translations",
+      "hint": "The messages the bot sends. Choose a language to see and change its text; a language with no text of its own uses its base language’s.",
+      "textRequired": "Enter the message.",
+      "saved": "The message was saved",
+      "language": "Language of the texts",
+      "custom": "Custom bot response",
+      "textOf": "{{name}}: custom bot response",
+      "customized": "Customized",
+      "default": "Default",
+      "about": "About {{name}}",
+      "emptyUses": "Left empty, the bot sends the text in {{language}}.",
+      "imageTitle": "Click or drag an image here to upload.",
+      "imageSoon": "Sending an image with the greeting is not available yet.",
+      "imageRules": "Allowed: JPG or PNG, up to 5 MB.",
+      "defaultToggle": "Default Bot Response",
+      "defaultLabel": "Default Bot Response:",
+      "restore": "Restore default",
+      "savedNote": "All changes are saved",
+      "unsavedNote": "You have changes that are not saved",
+      "discard": "Discard",
+      "unsaved": {
+        "title": "Leave without saving?",
+        "body": "The messages you changed have not been saved. If you leave now they will be lost.",
+        "leave": "Leave"
+      },
+      "keys": {
+        "welcome": {
+          "title": "Greetings",
+          "hint": "The first thing a person sees when they write to the tipline."
+        },
+        "menu_prompt": {
+          "title": "Menu prompt",
+          "hint": "The question above the list of options."
+        },
+        "menu_button": {
+          "title": "Menu button",
+          "hint": "The label of the button that opens the list. Up to 20 characters."
+        },
+        "claim_prompt": {
+          "title": "Content prompt",
+          "hint": "Sent when a person picks the option to submit a claim."
+        },
+        "acknowledgement": {
+          "title": "Thank you for the claim",
+          "hint": "Sent when a claim has been received."
+        },
+        "inactive": {
+          "title": "Inactive / Pause Message",
+          "hint": "Sent to anyone who writes while the bot is paused."
+        }
+      }
+    },
+    "enabled": {
+      "label": "Take claims through {{platform}}"
+    },
+    "checkedAt": "Checked by the triage service {{when}}",
+    "neverChecked": "Not checked by the triage service yet",
+    "requirements": "Learn requirements"
+  },
+  "claimFrame": {
+    "title": "Use the claim as the picture",
+    "file": "File {{n}}",
+    "cannot": "This file cannot be used as a picture.",
+    "videoHint": "Play the video and pause it on the frame you want.",
+    "imageHint": "The picture the claim came with.",
+    "useFrame": "Use this frame",
+    "useImage": "Use this image"
+  },
+  "account": {
+    "menu": "Account menu",
+    "profile": "Profile",
+    "logout": "Log out"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "open": "Notifications",
+    "openUnread_one": "Notifications, {{count}} unread",
+    "openUnread_many": "Notifications, {{count}} unread",
+    "openUnread_other": "Notifications, {{count}} unread",
+    "markAll": "Mark all as read",
+    "empty": "You are all caught up.",
+    "unread": "unread",
+    "someone": "Someone",
+    "kinds": {
+      "story_assigned": "{{by}} gave you {{story}}: {{title}}",
+      "story_ready_for_review": "{{story}} is ready for review: {{title}}",
+      "story_final_approval": "{{story}} passed the review and waits for final approval: {{title}}",
+      "story_returned": "{{by}} sent {{story}} back to {{status}}: “{{remark}}”",
+      "story_withdrawn": "{{by}} took {{story}} back from review: {{title}}",
+      "story_sensitive": "{{by}} flagged {{story}} as Sensitive: {{title}}",
+      "story_published": "{{story}} is published: {{title}}",
+      "story_unpublished": "{{story}} was taken off the website: “{{remark}}”",
+      "unknown": "Something happened to a story"
+    }
+  },
+  "invite": {
+    "title": "Welcome, {{name}}",
+    "resetTitle": "Choose a new password",
+    "intro": "Choose the password you will sign in with. This link works once.",
+    "account": "Your email:",
+    "submit": "Set password and sign in",
+    "toSignIn": "Go to sign in",
+    "expired": {
+      "title": "This link has expired",
+      "body": "Links stop working after a few days. Ask an administrator to send you a new one."
+    },
+    "used": {
+      "title": "This link was already used",
+      "body": "A link works once. If you chose your password with it, sign in with your email and that password. Otherwise ask an administrator for a new link."
+    },
+    "unknown": {
+      "title": "This link is not valid",
+      "body": "Check that the whole address from the email was opened, or ask an administrator to send you a new link."
+    },
+    "errors": {
+      "other": "The password could not be set. The link may have expired or been used. Reload the page, or ask an administrator for a new link."
+    }
+  },
+  "savedFilters": {
+    "save": "Save filter",
+    "needFilter": "Set at least one filter to save it.",
+    "saved": "The filter {{name}} was saved",
+    "updated": "The filter {{name}} was updated",
+    "removed": "The filter {{name}} was removed",
+    "navLabel": "Saved filters of {{list}}",
+    "lists": {
+      "INTAKE": "Intake",
+      "STORY": "Stories"
+    },
+    "dialog": {
+      "addTitle": "Save filter",
+      "editTitle": "Edit saved filter",
+      "submit": "Save filter",
+      "intro": "The filters now set are saved as a folder under {{list}}, for everyone to open.",
+      "relative": "The time period is saved as “{{period}}”, so it always counts back from the day the folder is opened.",
+      "fixed": "The time period is saved as the fixed dates {{from}} to {{to}}.",
+      "name": "Folder name",
+      "nameRequired": "Enter a folder name",
+      "colour": "Colour",
+      "colourHint": "Shown beside the folder in the navigation.",
+      "colourInvalid": "Use a hex colour such as #0385CA",
+      "translateIntro": "Give the folder name in the other languages. A language left empty uses the name of its base language.",
+      "languageName": "Folder name in {{language}}"
+    }
+  },
+  "filterBar": {
+    "title": "Filters",
+    "open": "Filters",
+    "openActive": "Filters, {{count}} set",
+    "done": "Show results",
+    "clear": "Clear filters"
+  },
+  "tags": {
+    "current": "Tags on this story",
+    "remove": "Remove the tag {{tag}}",
+    "full": "No more than {{max}} tags",
+    "placeholder": "Type a tag and press Enter",
+    "none": "No tags",
+    "suggestions": "Tags already in use"
+  },
+  "migration": {
+    "title": "Migration from Meedan Check",
+    "hide": "Hide this tab again",
+    "intro": "Bring the stories of a Meedan Check workspace into this back office. Connect, check what is missing here, fix it, then import.",
+    "steps": {
+      "connect": "Connect",
+      "check": "Check",
+      "import": "Import"
+    },
+    "unlock": {
+      "remaining_one": "{{count}} more tap to show the migration tool",
+      "remaining_other": "{{count}} more taps to show the migration tool",
+      "shown": "The migration tool is now shown in Configurations",
+      "already": "The migration tool is already shown in Configurations"
+    },
+    "labelLanguages": {
+      "en": "English",
+      "es": "Spanish",
+      "fr": "French",
+      "mkd": "Macedonian",
+      "en-mw": "English (Malawi)",
+      "es-hn": "Spanish (Honduras)",
+      "pt": "Portuguese",
+      "pt-cv": "Portuguese (Cape Verde)",
+      "hy": "Armenian",
+      "hy-am": "Armenian (Armenia)"
+    },
+    "connect": {
+      "title": "Connect to Meedan Check",
+      "hint": "Nothing is written here yet. The key is used only for this work: it is not saved, and it is gone when you hide this tab or leave the page.",
+      "workspace": "Workspace",
+      "workspaceHint": "The short name of the workspace in Meedan, for example iverify-honduras-cheki",
+      "workspaceShape": "Use letters, digits, dashes and underscores only",
+      "apiKey": "API key",
+      "apiKeyHint": "From the Meedan workspace settings",
+      "startDate": "From",
+      "startDateHint": "Stories created on or after this day",
+      "endDate": "Until",
+      "endDateHint": "Optional. Leave empty for everything up to now",
+      "language": "Language of the Meedan names",
+      "languageHint": "The language the workspace used for its task and status names, such as the one of Honduras",
+      "languagePlaceholder": "Choose a language",
+      "resolvedStatus": "A story with a verdict that was never published goes in at",
+      "resolvedStatusHint": "Stories published in Meedan are imported as Published whatever you choose here",
+      "required": "This is required",
+      "endBeforeStart": "The end is before the start",
+      "test": "Check the connection",
+      "connected": "Connected to {{team}}: {{total}} items in the workspace, {{matching}} created in these dates.",
+      "noMatches": "Nothing was created in these dates. Change them and try again.",
+      "checkHint": "The check reads the stories and says what is missing here. It writes nothing.",
+      "runCheck": "Run the check"
+    },
+    "check": {
+      "running": "Reading Meedan: {{read}} of {{total}} items",
+      "progress": "Progress of the check",
+      "cancel": "Stop the check",
+      "cancelled": "The check was stopped.",
+      "change": "Change the connection",
+      "again": "Run the check again",
+      "againFailed": "The check could not be started again. Check the connection and try again."
+    },
+    "failures": {
+      "key": "Meedan did not accept the key. Check it and connect again.",
+      "workspace": "Meedan has no workspace with this name for this key.",
+      "unreachable": "Meedan did not answer. Try again in a moment.",
+      "busy": "Meedan is busy or failed. Try again in a moment.",
+      "invalid": "Meedan refused the question. This version of the tool may not fit this workspace.",
+      "timeout": "The check took too long and was stopped. Narrow the dates and try again.",
+      "stuck": "Meedan keeps sending the same stories, so the check was stopped. Try again, and narrow the dates if it keeps happening.",
+      "unexpected": "The check stopped because of a fault here. Try again, and tell an administrator if it keeps happening."
+    },
+    "errors": {
+      "MEEDAN_KEY": "Meedan did not accept the key.",
+      "MEEDAN_WORKSPACE": "Meedan has no workspace with this name for this key.",
+      "MEEDAN_UNREACHABLE": "Meedan did not answer. Try again in a moment.",
+      "MEEDAN_BUSY": "Meedan is busy or failed. Try again in a moment.",
+      "MEEDAN_INVALID": "Meedan refused the question."
+    },
+    "report": {
+      "summary": "{{read}} of {{matching}} items of {{team}} were read. This is what would happen if they were imported now. Nothing has been written.",
+      "totals": {
+        "wouldCreate": "Would be added",
+        "alreadyHere": "Already here",
+        "cannotImport": "Cannot be imported"
+      },
+      "findings": "What needs your attention",
+      "ready": "Nothing has to be fixed before importing.",
+      "notReady": "Fix the items marked \"Must fix\" before importing, then run the check again.",
+      "severity": {
+        "MUST": "Must fix",
+        "SHOULD": "Should fix",
+        "INFO": "For information"
+      },
+      "verdicts": "Verdicts in Meedan",
+      "verdictsHint": "A story needs a verdict that exists here. Add the ones marked \"Not here\" in Configurations, Verdicts.",
+      "categories": "Categories in Meedan",
+      "categoriesHint": "A story is imported without a category that does not exist here. Add the ones marked \"Not here\" in Configurations, Categories.",
+      "name": "Name",
+      "stories": "Stories",
+      "here": "Here",
+      "found": "Here",
+      "missing": "Not here",
+      "problems": "Stories that cannot be imported",
+      "problemsHint": "Each one is left out of the import. Fix it in Meedan, or leave it out.",
+      "byImportedStatus": "Would be added as",
+      "byMeedanStatus": "Status in Meedan",
+      "byReportState": "Report in Meedan",
+      "reportStates": {
+        "published": "Published",
+        "paused": "Paused",
+        "none": "No report"
+      }
+    },
+    "findings": {
+      "nothing_to_import": {
+        "title": "Nothing was found to import",
+        "hint": "No items of this workspace match the dates. Check the workspace and the dates."
+      },
+      "cannot_import": {
+        "title_one": "{{count}} item cannot be imported",
+        "title_other": "{{count}} items cannot be imported",
+        "hint": "They are listed below with the reason, and would be left out."
+      },
+      "verdict_missing": {
+        "title_one": "{{count}} story needs a verdict that is not here",
+        "title_other": "{{count}} stories need a verdict that is not here",
+        "hint": "Add the verdicts marked \"Not here\" below in Configurations, or those stories would be imported without one."
+      },
+      "no_verdict": {
+        "title_one": "{{count}} story has no verdict in Meedan",
+        "title_other": "{{count}} stories have no verdict in Meedan",
+        "hint": "They are ready for review or published, but Meedan gives them no verdict. They would be imported without one."
+      },
+      "category_missing": {
+        "title_one": "{{count}} story has a category that is not here",
+        "title_other": "{{count}} stories have a category that is not here",
+        "hint": "Add the categories marked \"Not here\" below, or those stories would be imported without a category."
+      },
+      "server_language": {
+        "title": "The language of the site may not match the Meedan names",
+        "hint": "The site is set to \"{{server}}\" and the Meedan names are in \"{{meedan}}\". Verdicts and categories are matched by name in English and in the language of the site. Ask whoever runs the server to set PUBLISHING_LANGUAGE."
+      },
+      "no_storage": {
+        "title_one": "{{count}} story has a picture and there is nowhere to keep it",
+        "title_other": "{{count}} stories have a picture and there is nowhere to keep them",
+        "hint": "This installation has no picture storage set up, so they would be imported without their pictures."
+      },
+      "not_assigned": {
+        "title_one": "{{count}} story is being worked on and nobody is assigned",
+        "title_other": "{{count}} stories are being worked on and nobody is assigned",
+        "hint": "Meedan does not say who worked on them. Assign them after the import."
+      },
+      "already_here": {
+        "title_one": "{{count}} story is already here",
+        "title_other": "{{count}} stories are already here",
+        "hint": "They were imported before and are left alone."
+      },
+      "titles_from_claim": {
+        "title_one": "{{count}} story has no report headline",
+        "title_other": "{{count}} stories have no report headline",
+        "hint": "Their title is the claim as it was sent in."
+      },
+      "titles_shortened": {
+        "title_one": "{{count}} title is longer than 300 characters",
+        "title_other": "{{count}} titles are longer than 300 characters",
+        "hint": "They are cut to 300 characters."
+      },
+      "pictures_not_checked": {
+        "title_one": "{{count}} story has a picture",
+        "title_other": "{{count}} stories have a picture",
+        "hint": "Whether each picture can be fetched is not checked here. A picture that cannot be fetched is skipped during the import and the story is still imported."
+      }
+    },
+    "fix": {
+      "kind": {
+        "verdict": "verdict",
+        "category": "category"
+      },
+      "hint": "Choose what to do with each name that is not here. Nothing is added without your confirmation.",
+      "whatToDo": "What to do",
+      "addNew": {
+        "verdict": "Add it as a new verdict",
+        "category": "Add it as a new category"
+      },
+      "use": "Use \"{{name}}\"",
+      "placeholder": "Choose",
+      "choose": "What to do about {{name}}",
+      "apply": "Apply",
+      "mapped": "\"{{name}}\" will be read as \"{{target}}\". Run the check again.",
+      "mappedTo": "Read as \"{{target}}\"",
+      "addedDone": "Added",
+      "added": "\"{{name}}\" was added",
+      "add": "Add",
+      "askTitle": {
+        "verdict": "Add a new verdict?",
+        "category": "Add a new category?"
+      },
+      "ask": {
+        "verdict": "The verdict \"{{name}}\" will be added to the list, in grey, with that name. You can change its name, colour and icon in Configurations, Verdicts.",
+        "category": "The category \"{{name}}\" will be added to the list with that name. You can change it in Configurations, Categories."
+      },
+      "addAllBody": "These will be added to the lists, with the names Meedan uses. You can change them afterwards in Configurations.",
+      "runAgain": "Something changed after this check. Run the check again to see what is left.",
+      "addedMany_one": "{{count}} item was added",
+      "addedMany_other": "{{count}} items were added",
+      "addAll_one": "Add the {{count}} missing as new",
+      "addAll_other": "Add all {{count}} missing as new",
+      "addAllTitle_one": "Add {{count}} item?",
+      "addAllTitle_other": "Add {{count}} items?"
+    },
+    "importFailures": {
+      "key": "Meedan did not accept the key. What was added so far stays.",
+      "workspace": "Meedan has no workspace with this name for this key. What was added so far stays.",
+      "unreachable": "Meedan did not answer. What was added so far stays; start the import again to go on.",
+      "busy": "Meedan is busy or failed. What was added so far stays; start the import again to go on.",
+      "invalid": "Meedan refused the question. What was added so far stays.",
+      "timeout": "The import took too long and was stopped. What was added so far stays; start the import again, or narrow the dates.",
+      "stuck": "Meedan keeps sending the same stories, so the import was stopped. What was added so far stays.",
+      "unexpected": "The import stopped because of a fault here. What was added so far stays and the numbers shown may be a little short; run the check again to see what is still missing, and tell an administrator if it keeps happening."
+    },
+    "import": {
+      "title": "Import",
+      "safe": "A story that is already here is never added twice, so the import can be stopped and started again.",
+      "start": "Start the import",
+      "progress": "Progress of the import",
+      "done": "The import is finished.",
+      "cancelled": "The import was stopped. What was added stays; start it again to go on.",
+      "stop": "Stop the import",
+      "again": "Run the check and the import again later to bring in what was created in Meedan since.",
+      "failures": "Stories that could not be saved",
+      "warnings": "What was left out",
+      "warningsHint": "The stories were imported all the same. These are things that could not be matched or kept.",
+      "picturesHint": "Each picture is fetched from the report and kept as the story picture. One that cannot be fetched is skipped.",
+      "noStorage": "There is no picture storage set up, or no story has a picture.",
+      "counts": {
+        "created": "Added",
+        "alreadyHere": "Already here",
+        "failed": "Failed"
+      },
+      "running": "Importing: {{read}} of {{total}} items read",
+      "summary_one": "{{count}} story will be added. {{here}} already here are left alone.",
+      "summary_other": "{{count}} stories will be added. {{here}} already here are left alone.",
+      "pictures_one": "Also keep the picture of the {{count}} story that has one",
+      "pictures_other": "Also keep the pictures of the {{count}} stories that have one",
+      "leftOut_one": "I understand that {{count}} story cannot be imported and is left out",
+      "leftOut_other": "I understand that {{count}} stories cannot be imported and are left out"
+    }
+  }
+}
