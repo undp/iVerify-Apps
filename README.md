@@ -1,3 +1,5 @@
+> **Versions:** iVerify is now on **V3** (the iVerify Backoffice). See [VERSIONS.md](VERSIONS.md) for what V1, V2 and V3 are and what changed in each.
+
 > **This is the `back-office` branch: the new iVerify Backoffice (`apps/backoffice`, `apps/backoffice-web`, `apps/triage`).**
 > The Meedan Check era apps and libraries (`publisher`, `wp-client`, the old email and common libraries, and the Meedan
 > Check client) were removed here on purpose and live on in `main`, which the countries that have not cut over still run.
@@ -206,9 +208,11 @@ All backend apps have Swagger. To access the API docs go to APP_URL/api.
 
 ## **Release notes**
 
-- v1.0: Zambia
-- v2.0: Honduras
-- v3.0: Kenya
+See [VERSIONS.md](VERSIONS.md) for the full story. In short:
+
+- **V1 – First model (2021–2022):** Meedan Check, Publisher, Triage and an analytics dashboard with MySQL. First used in Zambia, then Honduras and Kenya.
+- **V2 – Simpler and easier to roll out (2023–2025):** dashboard and database dropped, only Publisher and Triage run. Added file uploads, emails to people who send stories, newsletter, United Wave radio, more languages and AWS / Docker deployment.
+- **V3 – Latest, the iVerify Backoffice (2025–now):** iVerify's own web app and database replace Meedan Check. Stories come in from the website, WhatsApp and Messenger, and are checked, reviewed and published to WordPress from the Backoffice.
 
 <a name="support"></a>
 
