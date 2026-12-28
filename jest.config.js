@@ -1,23 +1,6 @@
+// Lists the projects by their config files. getJestProjectsAsync() also picks up the --config of the
+// backoffice-db test-db target and resolves it against the wrong folder, which made every test fail
+// when run from an editor with this file.
 module.exports = {
-  projects: [
-    '<rootDir>/apps/iverify',
-    '<rootDir>/apps/api',
-    '<rootDir>/apps/publisher',
-    '<rootDir>/libs/meedan-check-client',
-    '<rootDir>/libs/wp-client',
-    '<rootDir>/apps/triage',
-    '<rootDir>/libs/crowdtangle-client',
-    '<rootDir>/libs/ml-service-client',
-    '<rootDir>/libs/iverify-common',
-    '<rootDir>/libs/api-client',
-    '<rootDir>/libs/email',
-    '<rootDir>/libs/perspective-client',
-    '<rootDir>/libs/shared',
-    '<rootDir>/libs/common',
-    '<rootDir>/libs/unitedwave-client',
-    '<rootDir>/libs/libs/s3',
-    '<rootDir>/libs/s3',
-    '<rootDir>/libs/libs/auth',
-    '<rootDir>/libs/auth',
-  ],
+  projects: ['<rootDir>/{apps,libs}/*/jest.config.{js,cjs,ts}'],
 };

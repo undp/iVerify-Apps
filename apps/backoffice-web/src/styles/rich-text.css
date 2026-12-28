@@ -1,0 +1,42 @@
+/* The text inside the rich-text editor, and the same text when it is shown read-only (class `rich-text`) */
+.rich-text > * + * {
+  margin-top: 0.75rem;
+}
+.rich-text h1 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.75rem;
+}
+.rich-text ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.rich-text ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+}
+.rich-text blockquote {
+  border-left: 3px solid var(--color-line-strong);
+  padding-left: 0.75rem;
+  color: var(--color-text-muted);
+}
+.rich-text a {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+.rich-text strong {
+  font-weight: 600;
+}
+.rich-text p.is-editor-empty:first-child::before,
+.rich-text[data-placeholder] > p:only-child:empty::before {
+  content: attr(data-placeholder);
+  color: var(--color-text-subtle);
+  pointer-events: none;
+  float: left;
+  height: 0;
+}
+
+/* A picture placed in the text: it can only be taken out while the text can be changed */
+.rich-text[contenteditable='false'] .rich-text-picture-remove {
+  display: none;
+}

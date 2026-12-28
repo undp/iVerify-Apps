@@ -1,0 +1,179 @@
+name: CI
+
+on:
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    # A real database for the migration checks and the backoffice image
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: iverify
+          POSTGRES_PASSWORD: iverify
+          POSTGRES_DB: iverify_backoffice
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U iverify -d iverify_backoffice"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    # Throw-away settings, only for this job's database
+    env:
+      DATABASE_HOST: localhost
+      DATABASE_PORT: 5432
+      DATABASE_USER: iverify
+      DATABASE_PASSWORD: iverify
+      DATABASE_NAME: iverify_backoffice
+      JWT_ACCESS_SECRET: ci-access-secret-0123456789-abcdefghijklmnop
+      JWT_REFRESH_SECRET: ci-refresh-secret-9876543210-ponmlkjihgfedcba
+      PGPASSWORD: iverify
+      # Lets the migrations switch on the triage role's login, so the stores are also tested as that role
+      TRIAGE_DATABASE_PASSWORD: ci-triage-password-0123456789
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Lint
+        run: npx nx run-many -t lint
+
+      - name: Type-check
+        # Vite builds do not type-check, so the frontend is checked here, against freshly generated GraphQL types
+        run: npx nx run-many -t typecheck
+
+      - name: Test
+        run: npx nx run-many -t test
+
+      - name: Build
+        run: npx nx run-many -t build --configuration=production
+
+      - name: Apply the database migrations to an empty database
+        run: npm run db:migrate
+
+      - name: Check how triage records intakes, against the migrated database
+        # libs/backoffice-db's intake recorder and tipline store, against the tables the migrations made
+        run: npx nx run backoffice-db:test-db
+
+      - name: Check the migrations match the entities
+        run: |
+          # Asks TypeORM for the migration the entities would need. It writes a file only when there is a difference, and
+          # exits with 1 when there is none, so that exit code is only an error when the answer is not "no changes".
+          npm run db:migration:generate -- libs/backoffice-db/src/lib/migrations/CheckForMissingMigration 2>&1 | tee generate.log || true
+          if ! grep -q "No changes in database schema were found" generate.log && [ -z "$(git status --porcelain -- libs/backoffice-db/src)" ]; then
+            echo "::error::Generating the migration failed."
+            exit 1
+          fi
+          rm -f generate.log
+          if [ -n "$(git status --porcelain -- libs/backoffice-db/src)" ]; then
+            echo "::error::The entities and the migrations do not match. Generate a migration (npm run db:migration:generate) in libs/backoffice-db and add it to migrations/index.ts."
+            git status --short -- libs/backoffice-db/src
+            cat libs/backoffice-db/src/lib/migrations/*CheckForMissingMigration.ts
+            exit 1
+          fi
+
+      # - name: Build the backoffice image
+      #   run: docker build -f apps/backoffice/Dockerfile -t backoffice-ci .
+
+      # - name: Build the backoffice web image and check that it serves the app
+      #   run: |
+      #     docker build -f apps/backoffice-web/Dockerfile -t backoffice-web-ci .
+      #     docker run -d --name backoffice-web -p 8080:8080 backoffice-web-ci
+      #     for i in $(seq 1 15); do curl -fs http://localhost:8080/ > /dev/null && break; sleep 1; done
+      #     curl -fs http://localhost:8080/ | grep -q '<div id="root">'
+      #     # A client-side route must also answer with the app
+      #     curl -fs http://localhost:8080/stories/123 | grep -q '<div id="root">'
+      #     docker rm -f backoffice-web
+
+      # - name: Start the image on a new database and check that it answers
+      #   run: |
+      #     psql -h localhost -U iverify -d iverify_backoffice -c 'CREATE DATABASE iverify_smoke'
+      #     docker run -d --name backoffice --network host \
+      #       -e DATABASE_HOST -e DATABASE_PORT -e DATABASE_USER -e DATABASE_PASSWORD \
+      #       -e DATABASE_NAME=iverify_smoke \
+      #       -e JWT_ACCESS_SECRET -e JWT_REFRESH_SECRET \
+      #       -e BOOTSTRAP_ADMIN_EMAIL=admin@example.org \
+      #       -e BOOTSTRAP_ADMIN_PASSWORD=ci-bootstrap-password \
+      #       backoffice-ci
+      #
+      #     for attempt in $(seq 1 30); do
+      #       if curl -fsS http://localhost:3336/health; then break; fi
+      #       if [ "$attempt" = 30 ]; then echo "::error::The backoffice did not become healthy"; exit 1; fi
+      #       sleep 2
+      #     done
+      #     echo
+      #
+      #     # The migrations ran, the default roles and the first Admin exist, and signing in works
+      #     response=$(curl -fsS http://localhost:3336/graphql \
+      #       -H 'content-type: application/json' \
+      #       -d '{"query":"mutation { login(input: {email: \"admin@example.org\", password: \"ci-bootstrap-password\"}) { user { roleName mustChangePassword } } }"}')
+      #     echo "$response"
+      #     echo "$response" | grep -q '"roleName":"Admin"'
+
+      # - name: Build the triage image and check that it starts, and records a tip
+      #   # Triage writes intakes into the back office's database as the triage role (the migrations above made it and
+      #   # switched its login on); the smoke database was migrated by the backoffice container
+      #   run: |
+      #     docker build -f apps/triage/Dockerfile -t triage-ci .
+      #     docker run -d --name triage --network host \
+      #       -e PORT=3335 \
+      #       -e DATABASE_HOST -e DATABASE_PORT -e DATABASE_NAME=iverify_smoke \
+      #       -e DATABASE_USER=triage -e DATABASE_PASSWORD=$TRIAGE_DATABASE_PASSWORD \
+      #       -e API_KEY=ci-key -e S3_BUCKET=ci-bucket \
+      #       triage-ci
+      #     for attempt in $(seq 1 30); do
+      #       # Any answer at all means it is up
+      #       if curl -s -o /dev/null http://localhost:3335/triage/get-token; then break; fi
+      #       if [ "$attempt" = 30 ]; then echo "::error::Triage did not start"; docker logs triage; exit 1; fi
+      #       sleep 2
+      #     done
+      #     # A tip is recorded as an intake, and triage answers with it
+      #     response=$(curl -fsS -X POST http://localhost:3335/triage/submit-story \
+      #       -H 'x-api-key: ci-key' -H 'content-type: application/json' \
+      #       -d '{"content":"Is this true?","url":"https://example.org/ci"}')
+      #     echo "$response"
+      #     echo "$response" | grep -q '"intakeId":"INTAKE-'
+
+      - name: Check the compose file
+        env:
+          ECR_REGISTRY: registry.example.org
+          DATABASE_PASSWORD: ci
+          JWT_ACCESS_SECRET: ci-access-secret-0123456789-abcdefghijklmnop
+          JWT_REFRESH_SECRET: ci-refresh-secret-9876543210-ponmlkjihgfedcba
+          S3_BUCKET: ci-bucket
+          TRIAGE_API_KEY: ci
+          TRIAGE_DATABASE_PASSWORD: ci-triage-password-0123456789
+          PUBLIC_DOMAIN: backoffice.example.org
+          WORDPRESS_DOMAIN: wordpress.example.org
+          WORDPRESS_DB_PASSWORD: ci
+          WORDPRESS_DB_ROOT_PASSWORD: ci
+        run: |
+          docker compose config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.https.yml config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.https.yml -f docker-compose.wordpress.yml config --quiet
+
+      - name: Show the logs
+        if: failure()
+        run: |
+          docker logs backoffice || true
+          docker logs triage || true

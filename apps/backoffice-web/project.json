@@ -1,0 +1,27 @@
+{
+  "name": "backoffice-web",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/backoffice-web/src",
+  "projectType": "application",
+  "tags": [],
+  "// targets": "build, serve, dev, preview, typecheck, test and lint are inferred by the Nx Vite, Vitest and ESLint plugins",
+  "targets": {
+    "codegen": {
+      "command": "graphql-codegen --config apps/backoffice-web/codegen.ts",
+      "cache": true,
+      "inputs": [
+        "{workspaceRoot}/apps/backoffice/schema.gql",
+        "{projectRoot}/codegen.ts",
+        "{projectRoot}/src/**/*.{ts,tsx}",
+        "!{projectRoot}/src/gql/**/*"
+      ],
+      "outputs": ["{projectRoot}/src/gql"]
+    },
+    "build": { "dependsOn": ["codegen"] },
+    "serve": { "dependsOn": ["codegen"] },
+    "dev": { "dependsOn": ["codegen"] },
+    "typecheck": { "dependsOn": ["codegen"] },
+    "test": { "dependsOn": ["codegen"] },
+    "lint": { "dependsOn": ["codegen"] }
+  }
+}

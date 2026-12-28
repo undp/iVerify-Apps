@@ -19,10 +19,14 @@ async function bootstrap() {
     };
     app = await NestFactory.create(AppModule, {
       httpsOptions,
+      rawBody: true,
     });
   } else {
-    app = await NestFactory.create(AppModule);
+    // The tipline webhook is signed over the exact bytes Meta sent, which the signature check needs
+    app = await NestFactory.create(AppModule, { rawBody: true });
   }
+  // Lets the connection to the back office's database close when the task is stopped
+  app.enableShutdownHooks();
   app.enableCors();
   const globalPrefix = 'triage';
   app.setGlobalPrefix(globalPrefix);
@@ -32,6 +36,27 @@ async function bootstrap() {
     .setDescription('The Triage API description')
     .setVersion('1.0')
     .addTag('Triage')
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        in: 'header',
+        name: 'Authorization',
+        description: 'Bearer <JWT token here>',
+      },
+      'jwt', // <-- security scheme name
+    )
+    // API key
+    .addApiKey(
+      {
+        type: 'apiKey',
+        name: 'x-api-key',
+        in: 'header',
+        description: 'API key for system-to-system access',
+      },
+      'api-key', // scheme name
+    )
     .build();
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api', app, document);

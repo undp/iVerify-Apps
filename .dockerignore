@@ -1,0 +1,22 @@
+# What a Docker build from the repository root does not need to be sent to Docker.
+# The images are built from dist/ (and ssl/ for triage), so those stay.
+
+.git
+.github
+.nx
+.vscode
+.idea
+
+**/node_modules
+coverage
+tmp
+out-tsc
+**/*.log
+
+# Never put settings or secrets into an image
+.env
+.env.*
+projects.env
+
+# Local-only test files
+apps/*/postman

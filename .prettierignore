@@ -2,3 +2,6 @@
 
 /dist
 /coverage
+
+# Written by the back office build
+apps/backoffice/schema.gql

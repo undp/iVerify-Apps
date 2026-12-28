@@ -1,0 +1,18 @@
+{
+  "name": "backoffice-db",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/backoffice-db/src",
+  "projectType": "library",
+  "tags": [],
+  "targets": {
+    "test": {
+      "options": {
+        "passWithNoTests": true
+      }
+    },
+    "test-db": {
+      "command": "jest --config libs/backoffice-db/jest.db.config.js",
+      "cache": false
+    }
+  }
+}

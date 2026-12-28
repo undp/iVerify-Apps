@@ -1,90 +1,72 @@
 {
-  "implicitDependencies": {
-    "package.json": {
-      "dependencies": "*",
-      "devDependencies": "*"
-    },
-    ".eslintrc.json": "*"
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "analytics": false,
+  "namedInputs": {
+    "default": ["{projectRoot}/**/*", "sharedGlobals"],
+    "production": [
+      "default",
+      "!{projectRoot}/.eslintrc.json",
+      "!{projectRoot}/eslint.config.mjs",
+      "!{projectRoot}/**/?(*.)+(spec|test).[jt]s?(x)?(.snap)",
+      "!{projectRoot}/tsconfig.spec.json",
+      "!{projectRoot}/jest.config.[jt]s",
+      "!{projectRoot}/src/test-setup.[jt]s"
+    ],
+    "sharedGlobals": []
   },
-  "affected": {
-    "defaultBase": "master"
-  },
-  "npmScope": "iverify",
-  "tasksRunnerOptions": {
-    "default": {
-      "runner": "@nrwl/workspace/tasks-runners/default",
+  "plugins": [
+    {
+      "plugin": "@nx/webpack/plugin",
       "options": {
-        "cacheableOperations": ["build", "lint", "test", "e2e"]
+        "buildTargetName": "build",
+        "serveTargetName": "serve-webpack",
+        "previewTargetName": "preview",
+        "buildDepsTargetName": "build-deps",
+        "watchDepsTargetName": "watch-deps",
+        "serveStaticTargetName": "serve-static"
+      }
+    },
+    {
+      "plugin": "@nx/eslint/plugin",
+      "options": {
+        "targetName": "lint"
+      }
+    },
+    {
+      "plugin": "@nx/jest/plugin",
+      "options": {
+        "targetName": "test"
+      }
+    },
+    {
+      "plugin": "@nx/vite/plugin",
+      "options": {
+        "buildTargetName": "build",
+        "serveTargetName": "serve",
+        "devTargetName": "dev",
+        "previewTargetName": "preview",
+        "serveStaticTargetName": "serve-static",
+        "typecheckTargetName": "typecheck",
+        "buildDepsTargetName": "build-deps",
+        "watchDepsTargetName": "watch-deps"
+      }
+    },
+    {
+      "plugin": "@nx/vitest",
+      "options": {
+        "testTargetName": "test",
+        "ciTargetName": "test-ci",
+        "testMode": "run"
       }
     }
-  },
-  "projects": {
-    "iverify": {
-      "tags": []
-    },
-    "iverify-e2e": {
-      "tags": [],
-      "implicitDependencies": ["iverify"]
-    },
-    "api": {
-      "tags": []
-    },
-    "api-interfaces": {
-      "tags": []
-    },
-    "publisher": {
-      "tags": []
-    },
-    "meedan-check-client": {
-      "tags": []
-    },
-    "wp-client": {
-      "tags": []
-    },
-    "triage": {
-      "tags": []
-    },
-    "crowdtangle-client": {
-      "tags": []
-    },
-    "ml-service-client": {
-      "tags": []
-    },
-    "libs": {
-      "tags": []
-    },
-    "iverify-common": {
-      "tags": []
-    },
-    "api-client": {
-      "tags": []
-    },
-    "email": {
-      "tags": []
-    },
-    "perspective-client": {
-      "tags": []
-    },
-    "shared": {
-      "tags": []
-    },
-    "common": {
-      "tags": []
-    },
-    "unitedwave-client": {
-      "tags": []
-    },
-    "libs-s3": {
-      "tags": []
-    },
-    "s3": {
-      "tags": []
-    },
-    "libs-auth": {
-      "tags": []
-    },
-    "auth": {
-      "tags": []
+  ],
+  "targetDefaults": {
+    "test": {
+      "options": {
+        "env": {
+          "NODE_OPTIONS": "--experimental-vm-modules"
+        }
+      }
     }
   }
 }
