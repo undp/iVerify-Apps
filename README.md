@@ -76,14 +76,15 @@ flowchart LR
 In plain words:
 
 - **Triage** is the front door. Every story from the public comes in here and is saved straight into the
-  Backoffice database. Triage can only add new stories; it cannot see users or published reports.
+  Backoffice database. Triage can only add new stories and run the tiplines; it cannot see users or published
+  reports.
 - The **Backoffice API** is the brain. It holds all stories, users, roles and settings, and it publishes to WordPress.
 - The **Backoffice web app** is what staff open in their browser. It talks only to the Backoffice API.
 - **PostgreSQL** stores everything. **Amazon S3** stores files: pictures, evidence and files people send in.
 - In production a web server (nginx or a load balancer) sits in front and sends each address to the right app.
 
-The public WordPress website lives in a separate repository:
-[undp-iVerify-web](https://github.com/undp/undp-iVerify-web).
+The public WordPress website and its theme are not in this repository. `docker-compose.wordpress.yml` can run a
+WordPress server next to the Backoffice, but the site itself is set up separately.
 
 ## What is in this repository
 
@@ -100,13 +101,13 @@ This is an [Nx](https://nx.dev) monorepo (several apps and shared code in one re
 | `libs/theme` | Colours and fonts shared by the web app and the emails |
 | `libs/unitedwave-client` | Reads messages from the United Wave radio feed |
 | `deploy/` | Everything needed to deploy: nginx, ECS task definitions, settings examples. [README](deploy/README.md) |
-| `docs/` | Extra documentation |
+| `docs/` | Diagrams of the V2 flows (submitting a story, triage, fact-checking result, publication, stats), kept for reference |
 
 ## Main features
 
 **For the team**
 - Personal accounts, invitation links by email, and **roles and permissions** (Admin, Editor, Senior Editor,
-  Senior Supervisor, Fact-Checker). Admins can change what each role may do.
+  Supervisor, Senior Supervisor, Fact-Checker). Admins can change what each role may do.
 - **Intake** page: all new stories in one list, with suggestions for repeated claims (by link, file or similar text).
 - **Story steps**: research, writing, review and publishing, with checklists at each step.
 - **Rich text editor**, references, and evidence as photos, videos, audio or PDFs.
@@ -200,8 +201,10 @@ listed in `deploy/nginx/edge.conf` should be open to the outside.
 
 **Step-by-step guide:** [deploy/README.md](deploy/README.md).
 
-The GitHub Action [`deploy-backoffice.yml`](.github/workflows/deploy-backoffice.yml) runs the checks, builds the three
-images, pushes them to Amazon ECR and updates the test server.
+The GitHub Action [`deploy-backoffice.yml`](.github/workflows/deploy-backoffice.yml) is set up for the development
+team's test server. It runs on a push to `back-office`, a branch that exists only in the development team's
+repository, and can also be started by hand. It runs the checks, builds the three images, pushes them to Amazon ECR
+and updates that server. To use it for another server, change its branch and set its AWS and server secrets.
 
 ## Moving a country from V2 to V3
 
@@ -223,8 +226,9 @@ npm test
 npm run build
 ```
 
-On every pull request, CI ([`ci.yml`](.github/workflows/ci.yml)) also runs the database migrations on an empty
-database and fails if a table change has no migration. To write one:
+`deploy-backoffice.yml` runs the checks in [`ci.yml`](.github/workflows/ci.yml) before each deployment. They do not
+run on pull requests. Besides lint, typecheck, tests and build, they run the database migrations on an empty
+database and fail if a table change has no migration. To write one:
 
 ```bash
 npm run db:migration:generate -- libs/backoffice-db/src/lib/migrations/<Name>
