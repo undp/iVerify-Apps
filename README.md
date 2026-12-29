@@ -83,8 +83,8 @@ In plain words:
 - **PostgreSQL** stores everything. **Amazon S3** stores files: pictures, evidence and files people send in.
 - In production a web server (nginx or a load balancer) sits in front and sends each address to the right app.
 
-The public WordPress website and its theme are not in this repository. `docker-compose.wordpress.yml` can run a
-WordPress server next to the Backoffice, but the site itself is set up separately.
+The public WordPress website lives in a separate repository:
+[iVerify-Website](https://github.com/undp/iVerify-Website).
 
 ## What is in this repository
 
