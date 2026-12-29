@@ -25,7 +25,7 @@ This is how iVerify was first built.
   database**.
 
 It was first used in Zambia, then in Honduras and Kenya. (The old release notes called these v1.0, v2.0
-and v3.0. They are all part of V1 here.)
+and v3.0. They are all part of V1 here. The old `v2.0` tag, the "Honduras" release of 2022, is not V2.)
 
 ---
 
@@ -34,12 +34,12 @@ and v3.0. They are all part of V1 here.)
 V2 kept Meedan Check at the centre but made the system lighter and added what countries asked for.
 
 **Simpler to run**
-- The analytics dashboard and its MySQL database were **dropped**. Only two apps run now: **Publisher**
-  and **Triage**. There is no database to look after.
+- The analytics dashboard and its MySQL database are **no longer used**. Only two apps run now:
+  **Publisher** and **Triage**. There is no database to look after. (The dashboard's code, `apps/api` and
+  `apps/iverify`, is still in the V2 code but is not deployed.)
 - Each country's settings live in **one `.env` file**.
 - Two ways to deploy: **AWS** (ECS, with GitHub Actions building and pushing the images) or **Docker on a
   single server** (with nginx and SSL).
-- A step-by-step guide for adding a new country (`docs/country-onboarding/`).
 
 **Better story submission**
 - People can **attach files and images** when they send a story. Files are kept in **Amazon S3** and
@@ -76,8 +76,8 @@ iVerify.
   WordPress is now done by the Backoffice.
 
 **What fact-checkers can do**
-- Log in with their own account. **Roles and permissions** (Admin, Editor, Senior Editor, Senior Supervisor
-  and Fact-Checker) decide what each person can see and do.
+- Log in with their own account. **Roles and permissions** (Admin, Editor, Senior Editor, Supervisor,
+  Senior Supervisor and Fact-Checker) decide what each person can see and do.
 - See every story that comes in on an **Intake** page, then **admit** or **reject** it. Similar or
   repeated claims are suggested so work is not done twice.
 - Take a story through clear **steps**: research, writing, review and publishing.
@@ -112,3 +112,6 @@ git clone --branch v1.0.0 https://github.com/undp/iVerify-Apps.git   # V1
 ```
 
 If you already have a copy, run `git fetch --tags` and then `git checkout v2.0.0` (or the version you need).
+
+A tag never changes. To fix or update a country that still runs V2, work on the `v2` branch and make a new
+V2 release from it.
