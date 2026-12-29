@@ -3,11 +3,11 @@
 iVerify has gone through three big versions. This page explains, in plain words, what each one is and
 what changed.
 
-| Version | In short | Where the code is | Status |
+| Version | In short | Get the code | Status |
 |---|---|---|---|
-| **V1** | The first iVerify, built around Meedan Check, with a dashboard | `main` branch, history up to 2022 | Retired |
-| **V2** | The same idea made simpler, cheaper and easier to roll out to new countries | `main` branch | Still running in countries that have not moved to V3 |
-| **V3** | iVerify's own Backoffice. Meedan Check is no longer needed | `backoffice` branch | Latest |
+| **V1** | The first iVerify, built around Meedan Check, with a dashboard | [`v1.0.0`](https://github.com/undp/iVerify-Apps/releases/tag/v1.0.0) | Retired |
+| **V2** | The same idea made simpler, cheaper and easier to roll out to new countries | [`v2.0.0`](https://github.com/undp/iVerify-Apps/releases/tag/v2.0.0) | Still running in countries that have not moved to V3 |
+| **V3** | iVerify's own Backoffice. Meedan Check is no longer needed | `main` branch, or [`v3.0.0`](https://github.com/undp/iVerify-Apps/releases/tag/v3.0.0) | Latest |
 
 ---
 
@@ -72,7 +72,7 @@ iVerify.
 - **Backoffice web app** (`apps/backoffice-web`): a **React** website where staff log in and work on
   stories.
 - **Triage** stays, and now sends stories to the Backoffice instead of Meedan Check.
-- The old Publisher app and the Meedan Check client are **removed** from this branch. Publishing to
+- The old Publisher app and the Meedan Check client are **removed** in V3. Publishing to
   WordPress is now done by the Backoffice.
 
 **What fact-checkers can do**
@@ -100,5 +100,15 @@ iVerify.
 - A **migration screen** that reads an existing Meedan Check workspace, shows what is missing and
   **imports** it, so a V2 country can move to V3.
 
-> **Important:** V3 lives on the `backoffice` branch. Do not merge it into `main`, because it removes the
-> V2 apps that countries still running V2 depend on.
+---
+
+## How to get each version
+
+`main` always has the latest version (V3). For an older version, use its tag:
+
+```bash
+git clone --branch v2.0.0 https://github.com/undp/iVerify-Apps.git   # V2
+git clone --branch v1.0.0 https://github.com/undp/iVerify-Apps.git   # V1
+```
+
+If you already have a copy, run `git fetch --tags` and then `git checkout v2.0.0` (or the version you need).

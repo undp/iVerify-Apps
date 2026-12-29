@@ -1,10 +1,6 @@
 > **Versions:** iVerify is now on **V3** (the iVerify Backoffice). See [VERSIONS.md](VERSIONS.md) for what V1, V2 and V3 are and what changed in each.
-
-> **This is the `back-office` branch: the new iVerify Backoffice (`apps/backoffice`, `apps/backoffice-web`, `apps/triage`).**
-> The Meedan Check era apps and libraries (`publisher`, `wp-client`, the old email and common libraries, and the Meedan
-> Check client) were removed here on purpose and live on in `main`, which the countries that have not cut over still run.
-> **Never open a pull request from this branch to `main`: it would delete them.** The text below describes that
-> earlier platform and is kept for reference.
+>
+> The rest of this page describes V2 (Meedan Check, Publisher and Triage) and is kept for reference. To get the V2 code, use the [`v2.0.0`](https://github.com/undp/iVerify-Apps/releases/tag/v2.0.0) release. To run V3, see [`apps/backoffice`](apps/backoffice/README.md) and [`apps/backoffice-web`](apps/backoffice-web/README.md).
 
 ## **Index**
 
