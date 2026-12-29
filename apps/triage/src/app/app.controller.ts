@@ -1,13 +1,19 @@
-import { Body, Controller, Get, HttpException, HttpStatus, Post, UploadedFiles, UseGuards, UseInterceptors } from '@nestjs/common';
 import {
-  ApiBody,
-  ApiTags,
-  ApiProperty
-} from '@nestjs/swagger';
+  Body,
+  Controller,
+  Get,
+  HttpException,
+  HttpStatus,
+  Post,
+  UploadedFiles,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { ApiBody, ApiTags, ApiProperty, ApiSecurity, ApiExcludeEndpoint, ApiBearerAuth } from '@nestjs/swagger';
 import { AppService } from './app.service';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { AuthService } from '@iverify/auth/src/lib/auth.service';
-import { JwtAuthGuard } from '@iverify/auth/src/lib/guard/JwtAuthGuard.guard';
+import { JwtOrApiKeyAuthGuard } from './guards/jwt-or-apikey-auth.guard';
 
 class SubmitStoryDto {
   @ApiProperty()
@@ -39,28 +45,31 @@ export class AppController {
 
   @Post('submit-story')
   @ApiTags('Submit story')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtOrApiKeyAuthGuard)
   @ApiBody({ type: SubmitStoryDto })
+  @ApiBearerAuth('jwt')
+  @ApiSecurity('api-key')
   @UseInterceptors(FilesInterceptor('files'))
   async submitStory(@Body() body, @UploadedFiles() files: any){
-    const {url, content,email} = body;
+    const {url, content, email} = body;
     console.log('Submit story', body)
     // const secretEnv = process.env.SECRET_ENV || '1v3r1fy';
     // if(secret !== secretEnv ) return new HttpException('Not authorized.', 403);
     try {
-      return await this.appService.createItemFromWp(url, content ,files , email)
-    }catch(e){
-      return new HttpException(e.message, 500)
+      return await this.appService.createItemFromWp(url, content, files, email);
+    } catch (e) {
+      return new HttpException(e.message, 500);
     }
   }
 
   @Get('get-token')
+  @ApiExcludeEndpoint()
   @ApiTags('Get Submit Story Token')
   async generateToken() {
     const token = await this.authService.createSubmitStoryToken();
     return { token };
   }
-   // test end point for UW
+  // test end point for UW
   // @Get('radio-messages')
   // @ApiTags('Radio Messages')
   // async testRadioMessages(){
