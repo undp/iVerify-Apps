@@ -3,11 +3,11 @@
 iVerify has gone through three big versions. This page explains, in plain words, what each one is and
 what changed.
 
-| Version | In short | Where the code is | Status |
+| Version | In short | Get the code | Status |
 |---|---|---|---|
-| **V1** | The first iVerify, built around Meedan Check, with a dashboard | `main` branch, history up to 2022 | Retired |
-| **V2** | The same idea made simpler, cheaper and easier to roll out to new countries | `main` branch | Still running in countries that have not moved to V3 |
-| **V3** | iVerify's own Backoffice. Meedan Check is no longer needed | `backoffice` branch | Latest |
+| **V1** | The first iVerify, built around Meedan Check, with a dashboard | [`v1.0.0`](https://github.com/undp/iVerify-Apps/releases/tag/v1.0.0) | Retired |
+| **V2** | The same idea made simpler, cheaper and easier to roll out to new countries | [`v2.0.0`](https://github.com/undp/iVerify-Apps/releases/tag/v2.0.0) | Still running in countries that have not moved to V3 |
+| **V3** | iVerify's own Backoffice. Meedan Check is no longer needed | `main` branch, or [`v3.0.0`](https://github.com/undp/iVerify-Apps/releases/tag/v3.0.0) | Latest |
 
 ---
 
@@ -25,7 +25,7 @@ This is how iVerify was first built.
   database**.
 
 It was first used in Zambia, then in Honduras and Kenya. (The old release notes called these v1.0, v2.0
-and v3.0. They are all part of V1 here.)
+and v3.0. They are all part of V1 here. The old `v2.0` tag, the "Honduras" release of 2022, is not V2.)
 
 ---
 
@@ -34,12 +34,12 @@ and v3.0. They are all part of V1 here.)
 V2 kept Meedan Check at the centre but made the system lighter and added what countries asked for.
 
 **Simpler to run**
-- The analytics dashboard and its MySQL database were **dropped**. Only two apps run now: **Publisher**
-  and **Triage**. There is no database to look after.
+- The analytics dashboard and its MySQL database are **no longer used**. Only two apps run now:
+  **Publisher** and **Triage**. There is no database to look after. (The dashboard's code, `apps/api` and
+  `apps/iverify`, is still in the V2 code but is not deployed.)
 - Each country's settings live in **one `.env` file**.
 - Two ways to deploy: **AWS** (ECS, with GitHub Actions building and pushing the images) or **Docker on a
   single server** (with nginx and SSL).
-- A step-by-step guide for adding a new country (`docs/country-onboarding/`).
 
 **Better story submission**
 - People can **attach files and images** when they send a story. Files are kept in **Amazon S3** and
@@ -72,12 +72,12 @@ iVerify.
 - **Backoffice web app** (`apps/backoffice-web`): a **React** website where staff log in and work on
   stories.
 - **Triage** stays, and now sends stories to the Backoffice instead of Meedan Check.
-- The old Publisher app and the Meedan Check client are **removed** from this branch. Publishing to
+- The old Publisher app and the Meedan Check client are **removed** in V3. Publishing to
   WordPress is now done by the Backoffice.
 
 **What fact-checkers can do**
-- Log in with their own account. **Roles and permissions** (Admin, Editor, Senior Editor, Senior Supervisor
-  and Fact-Checker) decide what each person can see and do.
+- Log in with their own account. **Roles and permissions** (Admin, Editor, Senior Editor, Supervisor,
+  Senior Supervisor and Fact-Checker) decide what each person can see and do.
 - See every story that comes in on an **Intake** page, then **admit** or **reject** it. Similar or
   repeated claims are suggested so work is not done twice.
 - Take a story through clear **steps**: research, writing, review and publishing.
@@ -100,5 +100,18 @@ iVerify.
 - A **migration screen** that reads an existing Meedan Check workspace, shows what is missing and
   **imports** it, so a V2 country can move to V3.
 
-> **Important:** V3 lives on the `backoffice` branch. Do not merge it into `main`, because it removes the
-> V2 apps that countries still running V2 depend on.
+---
+
+## How to get each version
+
+`main` always has the latest version (V3). For an older version, use its tag:
+
+```bash
+git clone --branch v2.0.0 https://github.com/undp/iVerify-Apps.git   # V2
+git clone --branch v1.0.0 https://github.com/undp/iVerify-Apps.git   # V1
+```
+
+If you already have a copy, run `git fetch --tags` and then `git checkout v2.0.0` (or the version you need).
+
+A tag never changes. To fix or update a country that still runs V2, work on the `v2` branch and make a new
+V2 release from it.
